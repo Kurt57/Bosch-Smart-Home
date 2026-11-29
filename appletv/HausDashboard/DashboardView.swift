@@ -475,6 +475,11 @@ private struct MoreSections: View {
                             toggle: { kid, item in toggle(routine.id, kid, item) },
                             timer: { start in timer(routine.id, start) })
             }
+            if let board = payload.board {
+                FocusCard {
+                    BoardCard(board: board)
+                }
+            }
             HStack(alignment: .top, spacing: 36) {
                 if !(payload.events ?? []).isEmpty {
                     FocusCard {
@@ -494,6 +499,82 @@ private struct MoreSections: View {
                 }
             }
         }
+    }
+}
+
+/// Familien-Board (Kanban) on the TV – read only: what is in progress and what
+/// comes next, and for whom. Changed in the app or on the wall iPad (…/#board).
+private struct BoardCard: View {
+    let board: TVBoard
+
+    private var summary: String {
+        var s = "\(board.todo_n ?? board.todo.count) zu tun · \(board.doing_n ?? board.doing.count) in Arbeit"
+        if let done = board.done_today, done > 0 {
+            s += " · heute \(done) erledigt"
+        }
+        return s
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle(text: "Familien-Board")
+                Spacer(minLength: 8)
+                Text(summary)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            HStack(alignment: .top, spacing: 28) {
+                BoardColumn(title: "🔨 In Arbeit", tasks: board.doing,
+                            more: (board.doing_n ?? board.doing.count) - board.doing.count, empty: "Gerade nichts")
+                BoardColumn(title: "📝 Als Nächstes", tasks: board.todo,
+                            more: (board.todo_n ?? board.todo.count) - board.todo.count, empty: "Nichts zu tun 🎉")
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
+    }
+}
+
+private struct BoardColumn: View {
+    let title: String
+    let tasks: [TVBoardTask]
+    let more: Int
+    let empty: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(.secondary)
+            if tasks.isEmpty {
+                Text(empty)
+                    .font(.system(size: 22))
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(tasks) { task in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(task.title)
+                        .font(.system(size: 24, weight: .semibold))
+                        .lineLimit(2)
+                    if let who = task.who, !who.isEmpty {
+                        Text(who.joined(separator: " · "))
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(Palette.house)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            if more > 0 {
+                Text("+ \(more) weitere")
+                    .font(.system(size: 17))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 

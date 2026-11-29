@@ -117,6 +117,22 @@ struct TVRoutine: Decodable, Identifiable {
     let done_text: String?      // "Alle fertig – gute Nacht! 🌙"
 }
 
+/// Familien-Board (Kanban): one task – shown read only on the TV.
+struct TVBoardTask: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let who: [String]?          // "🦊 Name" – from Setup → Familien-Board
+}
+
+/// What is in progress and what comes next (changed in the app or on the wall iPad).
+struct TVBoard: Decodable {
+    let doing: [TVBoardTask]
+    let todo: [TVBoardTask]
+    let doing_n: Int?
+    let todo_n: Int?
+    let done_today: Int?
+}
+
 struct TVPayload: Decodable {
     let ok: Bool?
     let ts: Int?
@@ -136,6 +152,7 @@ struct TVPayload: Decodable {
     let ticker: [TVTickerItem]?
     let weather: TVWeather?
     let consumers: [TVConsumer]?
+    let board: TVBoard?
     let note: String?
 }
 

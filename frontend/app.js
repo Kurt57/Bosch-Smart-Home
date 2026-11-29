@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v244';   // short tag shown always-on in the header
-const APP_VERSION = 'v244 · 2026-11-29 · Kinder-Routine: neu die Morgenroutine (Mo–Fr 06:30–07:45, mit Beispielaufgaben), jede Routine mit Wochentagen und Countdown – „▶︎ Los!“ im Wohn-Dashboard oder auf dem Apple TV (oder von selbst zur eingestellten Uhrzeit), dann läuft die Zeit rückwärts mit schrumpfendem Balken bis „⏰ Zeit um!“. Wer zuerst fertig ist, bekommt einen Extra-Stern (🏆). Sterne sind jetzt ein Konto je Kind: Setup → ⭐ Sterne der Kinder mit +1/−1, auf 0, Buchung mit Notiz (z. B. eingelöst) und Verlauf zum Rückgängigmachen. ' +
+const APP_BUILD = 'v245';   // short tag shown always-on in the header
+const APP_VERSION = 'v245 · 2026-11-29 · Neu: 📋 Familien-Board (Kanban) – Zu tun, In Arbeit, Erledigt; Aufgaben mit Titel, ▲▼ für die Wichtigkeit, ▶/✓/◀ zum Weiterschieben, antippen zum Umbenennen, Zuordnen (eine oder mehrere Personen) und Löschen, Filter je Person. Öffnen über 📋 im Wohn-Dashboard (dort auch eine Kurzübersicht), Setup oder …/#board; die Familie unter Setup → 📋 Familien-Board. Alle Geräte sehen dasselbe Board, das Apple TV zeigt, was in Arbeit ist. Setup: ungespeicherte Eingaben bei Routine und Familie bleiben stehen, bis gespeichert wird. ' +
+  'v244 · 2026-11-29 · Kinder-Routine: neu die Morgenroutine (Mo–Fr 06:30–07:45, mit Beispielaufgaben), jede Routine mit Wochentagen und Countdown – „▶︎ Los!“ im Wohn-Dashboard oder auf dem Apple TV (oder von selbst zur eingestellten Uhrzeit), dann läuft die Zeit rückwärts mit schrumpfendem Balken bis „⏰ Zeit um!“. Wer zuerst fertig ist, bekommt einen Extra-Stern (🏆). Sterne sind jetzt ein Konto je Kind: Setup → ⭐ Sterne der Kinder mit +1/−1, auf 0, Buchung mit Notiz (z. B. eingelöst) und Verlauf zum Rückgängigmachen. ' +
   'v243 · 2026-11-29 · PV: Tagesverlauf jetzt in 5-Minuten-Werten wie Solar.web (vorher 15), Antippen zeigt die Zeitspanne (z. B. 13:15–13:20) und die Summen bis dahin; auch die String-Kurven. Tageswerte: was in kurzen Datenlücken (Bridge-Neustart, Rechner im Ruhezustand) durch den Smart Meter lief, wird jetzt zum Verbrauch gezählt (bisher fehlte es – Verbrauch, Autarkie und „gespart“ lagen dadurch etwas zu niedrig, z. B. 75,4 statt 75,8 kWh), Sonne in solchen Lücken aus den Werten davor und danach. Netzbezug und Einspeisung mit einer Nachkommastelle. ' +
   'v242 · 2026-11-29 · PV → Deine PV-Anlage: Antippen im Tagesverlauf zeigt jetzt auch die Summen des Tages bis zu dieser Viertelstunde (☀️ PV, 🏠 Verbrauch, 🔌 Bezug) – zum Abgleich mit Fronius Solar.web, dessen Tageswerte oft verzögert ankommen (die Live-Werte nicht). Hinweis dazu unter dem Diagramm. ' +
   'v241 · 2026-11-28 · Übersicht: neue Karte „🔌 Steckdosen live“ – was jedes Gerät mit Strommessung gerade zieht, so schnell es der Controller weiß: Die Bridge hält jetzt eine Live-Verbindung zum Smart Home Controller (seine Ereignis-Schnittstelle, wie Home Assistant sie nutzt) statt nur alle 30 s nachzufragen, die Karte aktualisiert sich alle 2 s. Je Gerät: große Watt-Zahl (blitzt bei neuem Wert auf), wie alt der Wert ist (zählt sekündlich mit), wie oft das Gerät gemessen neue Werte schickt, die letzten 10 Minuten als Kurve und der Verbrauch heute in kWh und €. Oben rechts „live“ oder „alle 30 s“, wenn die Live-Verbindung gerade nicht steht. ' +
@@ -3023,14 +3024,14 @@ const VIEW_RENDERS = {
   borse: ['renderBorse', 'renderCarbon', 'renderSmart'],
   konzept: ['renderKonzept'],
   settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
-    'renderRoutineSetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup'],
+    'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup'],
 };
 // the order renderAll() always used (some renders build on earlier ones)
 const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHistory', 'renderHeatpump', 'renderProfile', 'renderPv',
   'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
-  'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderRadioSetup',
-  'renderFootballSetup', 'renderNewsSetup'];
+  'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
+  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup'];
 const _viewStale = {};                 // view -> Set of render names waiting for that view
 function activeView() { const el = document.querySelector('.view.on'); return el ? el.id.replace(/^v-/, '') : 'overview'; }
 function _runRender(name) {
@@ -4012,6 +4013,7 @@ const ROUTINE_DEFS = [
 const ROUTINE_WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 let _routine = null, _routineT = null, _routineBusy = 0;    // _routineBusy: taps still on their way to the bridge
 let _routineSkew = 0, _routineTickT = null;                 // bridge clock − this clock (only when it is off by > 3 s)
+let _krtDirty = false;                   // Setup form changed but not saved yet: don't fill it from the saved settings
 const _routineSeen = {};                 // "routine|day|kid" → was complete (confetti only on the change)
 function routineCfg() {
   let c = null; try { c = JSON.parse(localStorage.getItem(ROUTINE_LS) || 'null'); } catch (e) {}
@@ -4197,17 +4199,20 @@ function renderRoutineSetup() {
   [1, 2].forEach(i => {
     const sel = $('krt-k' + i + 'e'), inp = $('krt-k' + i), k = C.kids[i - 1];
     if (sel && !sel.options.length) sel.innerHTML = ROUTINE_EMOJI.map(e => `<option>${e}</option>`).join('');
+    if (_krtDirty) return;
     if (sel && document.activeElement !== sel) sel.value = ROUTINE_EMOJI.includes(k.emoji) ? k.emoji : ROUTINE_EMOJI[i - 1];
     if (inp && document.activeElement !== inp) inp.value = k.name;
   });
-  if (document.activeElement !== on) on.checked = C.on;
+  if (!_krtDirty && document.activeElement !== on) on.checked = C.on;
   const box = $('krt-routines');
   if (box && !box.children.length) box.innerHTML = ROUTINE_DEFS.map(routineBlockHtml).join('');
   C.routines.forEach(r => {
     const p = 'krt-' + r.id, set = (id, v, prop) => { const el = $(p + id); if (el && document.activeElement !== el) el[prop || 'value'] = v; };
-    set('-on', r.on, 'checked'); set('-from', r.from); set('-to', r.to); set('-timer', String(r.timer));
-    set('-autoon', !!r.auto, 'checked'); set('-auto', r.auto || r.from); set('-items', r.items);
-    document.querySelectorAll(`#${p}-days input`).forEach(i => { if (document.activeElement !== i) i.checked = r.days.includes(+i.value); });
+    if (!_krtDirty) {
+      set('-on', r.on, 'checked'); set('-from', r.from); set('-to', r.to); set('-timer', String(r.timer));
+      set('-autoon', !!r.auto, 'checked'); set('-auto', r.auto || r.from); set('-items', r.items);
+      document.querySelectorAll(`#${p}-days input`).forEach(i => { if (document.activeElement !== i) i.checked = r.days.includes(+i.value); });
+    }
     routineSum(r);
   });
   const test = $('krt-test'), today = ymdLocal(new Date());
@@ -4237,6 +4242,7 @@ async function routineSaveSetup() {
     routines };
   const v = JSON.stringify(cfg);
   try { localStorage.setItem(ROUTINE_LS, v); } catch (e) {}
+  _krtDirty = false;
   const note = $('krt-note'); if (note) note.textContent = 'Speichere …';
   try { await postJSON('/api/settings', { settings: { [ROUTINE_LS]: v } }); } catch (e) { /* the sweep sends it again */ }
   renderRoutineSetup();
@@ -4302,6 +4308,10 @@ function initRoutineSetup() {
     const upd = e => { const blk = e.target.closest('.krt-r'); const d = blk && ROUTINE_DEFS.find(x => x.id === blk.dataset.rid); if (d) routineSum(d); };
     rb.addEventListener('input', upd); rb.addEventListener('change', upd);
   }
+  // typed but not saved: the saved settings must not overwrite it (e.g. after "zum Testen")
+  const rcard = $('routine-card'); if (rcard) ['input', 'change'].forEach(ev => rcard.addEventListener(ev, e => {
+    if (e.target.matches('input, select, textarea') && !e.target.closest('#krt-preview')) _krtDirty = true;
+  }));
   const p = $('krt-preview'); if (p) p.addEventListener('click', async e => {
     const g = e.target.closest('.krt-go');
     if (g) { const r = await routineTimerTap(g, true); if (r) { p.innerHTML = (r.routines || []).map(routineHtml).join(''); routineTickStart(); } return; }
@@ -4327,6 +4337,286 @@ function initRoutineSetup() {
     if (!n) { const sn = $('stars-note'); if (sn) sn.textContent = '⚠︎ Wie viele Sterne? (z. B. 3 oder −10)'; return; }
     if (await starsDo({ action: 'add', kid: ($('stars-kid') || {}).value, n, note })) { const tx = $('stars-text'); if (tx) tx.value = ''; }
   });
+}
+
+/* ---- Familien-Board (Kanban): Zu tun → In Arbeit → Erledigt -----------------
+ * Full screen like the Wohn-Dashboard (…/#board, or 📋 there). The board lives
+ * in the bridge (/api/kanban): every tap is one operation there, so the wall
+ * iPad and the phones never overwrite each other. A task is a title and who it
+ * is for (Setup → Familie, synced as bhe_family – names only there); the order
+ * in a column is the priority (▲▼). The filter (whose tasks) is per device. */
+const FAMILY_LS = 'bhe_family', BOARD_WHO_LS = 'board_who', FAMILY_MAX = 8;
+const FAMILY_EMOJI = ['👩', '👨', '🧑', '👧', '👦', '🧒', '👶', '👵', '👴', ...ROUTINE_EMOJI];
+const BOARD_COLS = [['todo', '📝', 'Zu tun'], ['doing', '🔨', 'In Arbeit'], ['done', '✅', 'Erledigt']];
+const BOARD_EMPTY = { todo: 'Nichts zu tun 🎉', doing: 'Gerade nichts in Arbeit', done: 'Noch nichts erledigt' };
+let _board = null, _boardT = null, _boardBusy = 0, _boardEdit = null, _boardFlash = '', _famDirty = false;
+function boardOpen() { const b = $('board'); return !!(b && !b.hidden); }
+function boardWho() {
+  let w = ''; try { w = localStorage.getItem(BOARD_WHO_LS) || ''; } catch (e) {}
+  return w && _board && (_board.members || []).some(m => m.id === w) ? w : '';
+}
+function boardMember(id) { return ((_board && _board.members) || []).find(m => m.id === id); }
+function boardFind(id) {
+  for (const [c] of BOARD_COLS) { const t = ((_board && _board.cols[c]) || []).find(x => x.id === id); if (t) return { col: c, task: t }; }
+  return null;
+}
+function boardNote(txt) { const n = $('board-note'); if (n) n.textContent = txt || ''; }
+async function boardLoad() {
+  if (_boardBusy) return;
+  let r = null; try { r = await api('/api/kanban'); } catch (e) { /* not from the bridge */ }
+  if (!r || !r.ok) { boardNote('Das Board liegt in der Bridge – bitte die Seite über die Bridge öffnen.'); return; }
+  if (_boardBusy) return;                                   // a tap was faster
+  const changed = !_board || r.rev !== _board.rev || JSON.stringify(r.members) !== JSON.stringify(_board.members);
+  _board = r;
+  if (changed) renderBoard();
+  renderKioskBoard();
+}
+// one change in the bridge; it answers with the whole board
+async function boardDo(body) {
+  _boardBusy++;
+  let ok = null;
+  try {
+    const r = await postJSON('/api/kanban', body);
+    if (r && r.ok) { _board = r; ok = r; boardNote(''); }
+    else {
+      boardNote('⚠︎ ' + ((r && r.error) || 'nicht gespeichert'));
+      try { const g = await api('/api/kanban'); if (g && g.ok) _board = g; } catch (e) {}   // e.g. deleted elsewhere
+    }
+  } catch (e) { boardNote('⚠︎ Bridge nicht erreichbar – ' + (e.message || e)); }
+  finally { _boardBusy = Math.max(0, _boardBusy - 1); renderBoard(); renderKioskBoard(); }
+  return ok;
+}
+function boardWhen(ts) {
+  const d = new Date(ts * 1000), today = ymdLocal(new Date()) === ymdLocal(d);
+  return today ? 'heute ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+}
+function boardCardHtml(t, c, prev, next) {
+  const who = (t.who || []).map(boardMember).filter(Boolean);
+  const chips = who.map(m => `<span class="bd-av">${esc(m.emoji)} ${esc(m.name)}</span>`).join('');
+  const when = c === 'done' && t.done_ts ? `<span class="bd-when">✓ ${esc(boardWhen(t.done_ts))}</span>` : '';
+  const b = (act, label, aria, dis) => `<button data-act="${act}" aria-label="${aria}" title="${aria}"${dis ? ' disabled' : ''}>${label}</button>`;
+  const moves = c === 'todo' ? b('doing', '▶', 'Anfangen – nach In Arbeit') + b('done', '✓', 'Erledigt')
+    : c === 'doing' ? b('todo', '◀', 'Zurück nach Zu tun') + b('done', '✓', 'Erledigt')
+    : b('todo', '↺', 'Wieder öffnen – nach Zu tun');
+  return `<div class="bd-card${_boardFlash === t.id ? ' flash' : ''}" data-id="${esc(t.id)}" data-prev="${prev ? esc(prev.id) : ''}" ` +
+    `data-next="${next ? esc(next.id) : ''}"><button class="bd-main" data-act="edit" aria-label="${esc(t.title)} – bearbeiten">` +
+    `<span class="bd-tt">${esc(t.title)}</span>${chips || when ? `<span class="bd-meta">${chips}${when}</span>` : ''}</button>` +
+    `<div class="bd-acts">${b('up', '▲', 'Höher – wichtiger', !prev)}${b('down', '▼', 'Tiefer', !next)}<i></i>${moves}</div></div>`;
+}
+function renderBoard() {
+  const box = $('board-cols'); if (!box || !_board) return;
+  const who = boardWho(), mem = _board.members || [], vis = t => !who || (t.who || []).includes(who);
+  const wb = $('board-who');
+  if (wb) wb.innerHTML = mem.length ? `<button class="bd-chip${who ? '' : ' on'}" data-who="" aria-pressed="${!who}">Alle</button>` +
+    mem.map(m => `<button class="bd-chip${who === m.id ? ' on' : ''}" data-who="${esc(m.id)}" aria-pressed="${who === m.id}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('') : '';
+  // keep what is being typed into "Neue Aufgabe" across the redraw
+  const ni = $('bd-new'), typed = ni ? ni.value : '', focused = ni && document.activeElement === ni;
+  box.innerHTML = BOARD_COLS.map(([c, ico, name]) => {
+    const all = _board.cols[c] || [], list = all.filter(vis);
+    const cards = list.map((t, i) => boardCardHtml(t, c, list[i - 1], list[i + 1])).join('');
+    return `<section class="bd-col" data-col="${c}"><div class="bd-ch"><span>${ico} ${name}</span><b class="bd-n">${list.length}</b></div>` +
+      `<div class="bd-list">${cards || `<div class="bd-empty">${BOARD_EMPTY[c]}</div>`}</div>` +
+      (c === 'todo' ? `<form class="bd-add" autocomplete="off"><input id="bd-new" maxlength="120" placeholder="${who ? 'Neue Aufgabe für ' + esc(boardMember(who).name) : 'Neue Aufgabe'} …" ` +
+        `enterkeyhint="done" aria-label="Neue Aufgabe"><button aria-label="Hinzufügen">＋</button></form>` : '') +
+      (c === 'done' && all.length ? `<button class="bd-clear" data-act="clear">Erledigte leeren (${all.length})</button>` : '') + '</section>';
+  }).join('');
+  const n2 = $('bd-new'); if (n2 && typed) n2.value = typed; if (n2 && focused) n2.focus();
+  const n = c => (_board.cols[c] || []).length, sub = $('board-sub');
+  if (sub) sub.textContent = `${n('todo')} zu tun · ${n('doing')} in Arbeit · ${n('done')} erledigt` +
+    (who ? ` · nur ${boardMember(who).emoji} ${boardMember(who).name}` : '') + (mem.length ? '' : ' · Familie im Setup eintragen');
+  _boardFlash = '';
+}
+// the editor: title, who, column; delete
+function boardSheetOpen(id) {
+  const f = boardFind(id); if (!f) return;
+  _boardEdit = { id, col: f.col, who: [...(f.task.who || [])] };
+  $('bs-title').value = f.task.title;
+  const n = $('bs-note'); if (n) n.textContent = '';
+  renderBoardSheet();
+  $('board-sheet').hidden = false;
+}
+function renderBoardSheet() {
+  const E = _boardEdit; if (!E || !_board) return;
+  const mem = _board.members || [];
+  $('bs-who').innerHTML = mem.length ? mem.map(m => `<button class="bd-chip${E.who.includes(m.id) ? ' on' : ''}" data-who="${esc(m.id)}" ` +
+    `aria-pressed="${E.who.includes(m.id)}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('')
+    : '<span class="k-sub">Noch niemand eingetragen – in der App unter Setup → 📋 Familien-Board.</span>';
+  $('bs-col').innerHTML = BOARD_COLS.map(([c, ico, name]) => `<button class="${E.col === c ? 'on' : ''}" data-col="${c}" aria-pressed="${E.col === c}">${ico} ${name}</button>`).join('');
+}
+function boardSheetClose() { const s = $('board-sheet'); if (s) s.hidden = true; _boardEdit = null; }
+async function boardSheetSave() {
+  const E = _boardEdit; if (!E) return;
+  const f = boardFind(E.id);
+  if (!f) { boardSheetClose(); boardNote('Diese Aufgabe gibt es nicht mehr.'); return; }
+  const title = ($('bs-title').value || '').replace(/\s+/g, ' ').trim();
+  if (!title) { $('bs-note').textContent = '⚠︎ Bitte einen Titel eingeben.'; return; }
+  _boardFlash = E.id;
+  if (title !== f.task.title && !(await boardDo({ action: 'edit', id: E.id, title }))) return;
+  if (JSON.stringify(E.who) !== JSON.stringify(f.task.who || []) && !(await boardDo({ action: 'assign', id: E.id, who: E.who }))) return;
+  if (E.col !== f.col) { _boardFlash = E.id; if (!(await boardDo({ action: 'move', id: E.id, col: E.col }))) return; if (E.col === 'done') confetti('burst'); }
+  boardSheetClose();
+}
+function applyBoardTheme(t) {
+  const b = $('board'); if (b) b.setAttribute('data-ktheme', t);
+  const tb = $('board-theme'); if (tb) tb.textContent = t === 'light' ? '☀️' : '🌙';
+}
+function openBoard() {
+  const b = $('board'); if (!b) return;
+  b.hidden = false;
+  applyBoardTheme(kioskTheme());
+  try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', kioskTheme() === 'light' ? '#f2f2f7' : '#000000'); } catch (e) {}
+  try { if (location.hash !== '#board') history.replaceState(null, '', '#board'); } catch (e) {}
+  if (_board) renderBoard();
+  boardLoad();
+  clearInterval(_boardT); _boardT = setInterval(() => { if (boardOpen() && !document.hidden) boardLoad(); }, 4000);
+  plugsStart();
+}
+function closeBoard() {
+  const b = $('board'); if (b) b.hidden = true;
+  boardSheetClose();
+  clearInterval(_boardT); _boardT = null;
+  try {
+    if (location.hash === '#board') history.replaceState(null, '', kioskOpen() ? '#dash' : location.pathname + location.search);
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', kioskOpen() ? (kioskTheme() === 'light' ? '#f2f2f7' : '#000000') : '#0b1220');
+  } catch (e) {}
+  if (kioskOpen()) renderKioskBoard();
+  plugsStart();
+}
+// Wohn-Dashboard: what is in progress and next – a tap opens the board
+function renderKioskBoard() {
+  const el = $('kiosk-board-card'); if (!el) return;
+  const B = _board, doing = (B && B.cols.doing) || [], todo = (B && B.cols.todo) || [];
+  if (!doing.length && !todo.length) { if (el.innerHTML) el.innerHTML = ''; return; }
+  const row = t => `<div class="kb-row"><span class="kb-t">${esc(t.title)}</span><span class="kb-w">` +
+    (t.who || []).map(boardMember).filter(Boolean).map(m => esc(m.emoji)).join('') + '</span></div>';
+  const h = `<div class="kb-card" role="button" tabindex="0" aria-label="Familien-Board öffnen"><div class="kb-head"><span>📋 Familien-Board</span>` +
+    `<small>${todo.length} zu tun · ${doing.length} in Arbeit ›</small></div>` +
+    (doing.length ? `<div class="kb-sec">🔨 In Arbeit</div>${doing.slice(0, 4).map(row).join('')}` : '') +
+    (todo.length ? `<div class="kb-sec">📝 Als Nächstes</div>${todo.slice(0, 3).map(row).join('')}` : '') + '</div>';
+  if (el.innerHTML !== h) el.innerHTML = h;
+}
+// Setup → 📋 Familien-Board: the family (until saved: the routine's children, same ids)
+function familyCfg() {
+  let a = null; try { a = JSON.parse(localStorage.getItem(FAMILY_LS) || 'null'); } catch (e) {}
+  if (Array.isArray(a)) return { saved: true, list: a.filter(m => m && m.id && m.name).slice(0, FAMILY_MAX) };
+  return { saved: false, list: routineCfg().kids.map((k, i) => ({ id: 'k' + (i + 1), name: k.name.trim(), emoji: k.emoji })).filter(m => m.name) };
+}
+function familyRowHtml(m) {
+  const em = FAMILY_EMOJI.includes(m.emoji) ? FAMILY_EMOJI : [m.emoji].concat(FAMILY_EMOJI);
+  return `<div class="fam-row" data-id="${esc(m.id)}"><select class="fam-e" aria-label="Symbol">` +
+    em.map(e => `<option${e === m.emoji ? ' selected' : ''}>${esc(e)}</option>`).join('') + '</select>' +
+    `<input class="fam-n" maxlength="24" autocomplete="off" placeholder="Name" value="${esc(m.name)}">` +
+    '<button class="fam-del" aria-label="Entfernen" title="Entfernen">✕</button></div>';
+}
+function renderFamilySetup() {
+  const box = $('fam-rows'); if (!box) return;
+  if (_famDirty || box.contains(document.activeElement)) return;  // typed, not saved yet: leave it
+  const C = familyCfg();
+  box.innerHTML = C.list.map(familyRowHtml).join('');
+  const n = $('fam-note');
+  if (n) n.textContent = !C.saved && C.list.length ? 'Vorschlag aus der Kinder-Routine – ergänzen und speichern.'
+    : !C.list.length ? 'Noch niemand eingetragen – mit „＋ Person“ anlegen.' : '';
+  const add = $('fam-add'); if (add) add.disabled = C.list.length >= FAMILY_MAX;
+}
+async function familySave() {
+  const list = [...document.querySelectorAll('#fam-rows .fam-row')].map(r => ({ id: r.dataset.id,
+    name: (r.querySelector('.fam-n').value || '').replace(/\s+/g, ' ').trim().slice(0, 24), emoji: r.querySelector('.fam-e').value }))
+    .filter(m => m.name).slice(0, FAMILY_MAX);
+  const v = JSON.stringify(list);
+  try { localStorage.setItem(FAMILY_LS, v); } catch (e) {}
+  _famDirty = false;
+  const n = $('fam-note'); if (n) n.textContent = 'Speichere …';
+  try { await postJSON('/api/settings', { settings: { [FAMILY_LS]: v } }); } catch (e) { /* the sweep sends it again */ }
+  if (document.activeElement) document.activeElement.blur();
+  renderFamilySetup();
+  if (n) n.textContent = `✅ Gespeichert – ${list.length} ${list.length === 1 ? 'Person' : 'Personen'}.`;
+  _board = null; boardLoad();
+}
+function initBoard() {
+  const cols = $('board-cols'); if (cols) {
+    cols.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b || b.disabled || _boardBusy) return;
+      const act = b.dataset.act;
+      if (act === 'clear') {
+        if (confirm('Alle erledigten Aufgaben vom Board nehmen?')) await boardDo({ action: 'clear_done' });
+        return;
+      }
+      const card = b.closest('.bd-card'); if (!card || !act) return;
+      const id = card.dataset.id;
+      if (act === 'edit') { boardSheetOpen(id); return; }
+      _boardFlash = id;
+      if (act === 'up') await boardDo({ action: 'move', id, before: card.dataset.prev });
+      else if (act === 'down') await boardDo({ action: 'move', id, after: card.dataset.next });
+      else if (BOARD_COLS.some(([c]) => c === act)) { if (await boardDo({ action: 'move', id, col: act }) && act === 'done') confetti('burst'); }
+    });
+    cols.addEventListener('submit', async e => {
+      e.preventDefault();
+      const inp = e.target.querySelector('input'), title = ((inp && inp.value) || '').trim(); if (!title || _boardBusy) return;
+      const who = boardWho();
+      inp.value = '';
+      const r = await boardDo({ action: 'add', title, who: who ? [who] : [] });
+      const ni = $('bd-new');
+      if (!r) { if (ni && !ni.value) ni.value = title; return; }
+      _boardFlash = r.id; renderBoard();
+      const n3 = $('bd-new'); if (n3) n3.focus();
+    });
+  }
+  const wb = $('board-who'); if (wb) wb.addEventListener('click', e => {
+    const b = e.target.closest('[data-who]'); if (!b) return;
+    try { localStorage.setItem(BOARD_WHO_LS, b.dataset.who); } catch (err) {}
+    renderBoard();
+  });
+  const ex = $('board-exit'); if (ex) ex.addEventListener('click', closeBoard);
+  const th = $('board-theme'); if (th) th.addEventListener('click', () => {
+    const next = kioskTheme() === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('kiosk_theme', next); } catch (e) {}
+    applyBoardTheme(next); applyKioskTheme(next);
+  });
+  const sh = $('board-sheet'); if (sh) {
+    sh.addEventListener('click', e => {
+      if (e.target === sh || e.target.closest('#bs-x')) { boardSheetClose(); return; }
+      const w = e.target.closest('#bs-who [data-who]');
+      if (w && _boardEdit) { const id = w.dataset.who, L = _boardEdit.who; _boardEdit.who = L.includes(id) ? L.filter(x => x !== id) : L.concat([id]); renderBoardSheet(); return; }
+      const c = e.target.closest('#bs-col [data-col]');
+      if (c && _boardEdit) { _boardEdit.col = c.dataset.col; renderBoardSheet(); }
+    });
+    const sv = $('bs-save'); if (sv) sv.addEventListener('click', boardSheetSave);
+    const dl = $('bs-del'); if (dl) dl.addEventListener('click', async () => {
+      const E = _boardEdit, f = E && boardFind(E.id); if (!f) { boardSheetClose(); return; }
+      if (!confirm(`„${f.task.title}“ löschen?`)) return;
+      if (await boardDo({ action: 'delete', id: E.id })) boardSheetClose();
+    });
+    const ti = $('bs-title'); if (ti) ti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); boardSheetSave(); } });
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && _boardEdit) boardSheetClose(); });
+  const kb = $('kiosk-board'); if (kb) kb.addEventListener('click', openBoard);
+  const kc = $('kiosk-board-card'); if (kc) {
+    kc.addEventListener('click', openBoard);
+    kc.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBoard(); } });
+  }
+  const ob = $('open-board'); if (ob) ob.addEventListener('click', openBoard);
+  const fa = $('fam-add'); if (fa) fa.addEventListener('click', () => {
+    const box = $('fam-rows'); if (!box || box.children.length >= FAMILY_MAX) return;
+    const used = [...box.querySelectorAll('.fam-e')].map(s => s.value);
+    const id = 'f' + Math.random().toString(36).slice(2, 8);
+    _famDirty = true;
+    box.insertAdjacentHTML('beforeend', familyRowHtml({ id, name: '', emoji: FAMILY_EMOJI.find(e => !used.includes(e)) || '🙂' }));
+    box.lastElementChild.querySelector('.fam-n').focus();
+    fa.disabled = box.children.length >= FAMILY_MAX;
+  });
+  const fr = $('fam-rows'); if (fr) fr.addEventListener('click', e => {
+    const d = e.target.closest('.fam-del'); if (!d) return;
+    d.closest('.fam-row').remove();
+    _famDirty = true;
+    const n = $('fam-note'); if (n) n.textContent = 'Entfernt – zum Übernehmen „Familie speichern“. Die Aufgaben dieser Person bleiben, nur ohne Namen.';
+    const add = $('fam-add'); if (add) add.disabled = false;
+  });
+  const fs = $('fam-save'); if (fs) fs.addEventListener('click', familySave);
+  if (fr) ['input', 'change'].forEach(ev => fr.addEventListener(ev, () => { _famDirty = true; }));
+  window.addEventListener('hashchange', () => { if (location.hash === '#board') openBoard(); else if (boardOpen()) closeBoard(); });
+  if (location.hash === '#board') setTimeout(openBoard, 300);
 }
 
 /* ---- Radio auf dem Apple TV: Sender (bhe_radio, synced), Suche über die Bridge ----
@@ -4669,6 +4959,7 @@ async function kioskLoadData() {
   try { await kioskLoadCal(); } catch (e) {}
   try { await kioskPullSettings(); } catch (e) {}
   try { await routineLoad(); } catch (e) {}
+  try { await boardLoad(); } catch (e) {}
   try { await kioskLoadNews(); } catch (e) {}
   paintKiosk();
 }
@@ -15120,7 +15411,7 @@ let _plugs = null, _plugsAt = 0, _plugsT = null, _plugsTickT = null, _plugsBusy 
 let _plugsPrev = {}, _plugsOrder = [];
 const PLUGS_MS = 2000, PLUGS_IDLE_W = 2;
 // not behind the wall dashboards (#dash, #dash2): there the overview stays "on" underneath for days
-function plugsWanted() { return !STATE.demo && activeView() === 'overview' && document.visibilityState === 'visible' && !kioskOpen() && !houseOpen(); }
+function plugsWanted() { return !STATE.demo && activeView() === 'overview' && document.visibilityState === 'visible' && !kioskOpen() && !houseOpen() && !boardOpen(); }
 function plugsStart() {
   if (!plugsWanted()) { plugsStop(); return; }
   if (!_plugsT) { _plugsT = setInterval(plugsLoad, PLUGS_MS); _plugsTickT = setInterval(plugsTick, 1000); }
@@ -17496,6 +17787,7 @@ function initMusicSetup() {
 function initCalSetup() {
   initDashSetup();
   initRoutineSetup();
+  initBoard();
   initRadioSetup();
   initFootballSetup();
   initNewsSetup();

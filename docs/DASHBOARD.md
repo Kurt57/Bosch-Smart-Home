@@ -162,6 +162,29 @@ Countdown und die Sterne von heute zurück; die Vorschau im Setup lässt sich wi
 Namen und Aufgaben stehen nur in den Einstellungen der Bridge (`bhe_routine`), Häkchen und Sterne in ihrer Datenbank –
 nichts davon im Repository.
 
+## Familien-Board (Kanban)
+
+Aufgaben für die ganze Familie in drei Spalten: **📝 Zu tun → 🔨 In Arbeit → ✅ Erledigt**. Öffnen über **📋** oben im
+Wohn-Dashboard (dort steht auch eine Kurzübersicht: was gerade in Arbeit ist und was als Nächstes kommt – antippen
+öffnet das Board), über Setup → **📋 Familien-Board** oder direkt **…/#board** (auf dem iPad als Lesezeichen zum
+Homescreen). Auf breiten Bildschirmen stehen die Spalten nebeneinander, auf dem Handy untereinander; hell/dunkel wie
+das Wohn-Dashboard.
+
+- **Aufgabe anlegen:** unten in „Zu tun“ tippen, Enter oder ＋. Eine Aufgabe hat nur einen **Titel**.
+- **Wichtigkeit:** die Reihenfolge in der Spalte – **▲ ▼** schieben eine Aufgabe hoch oder runter.
+- **Spalte wechseln:** ▶ (anfangen), ✓ (erledigt, mit Konfetti), ◀ (zurück), ↺ (wieder öffnen); eine Aufgabe landet
+  in der neuen Spalte oben. Erledigtes zeigt, wann; „Erledigte leeren“ räumt die Spalte, nach 30 Tagen verschwindet
+  Erledigtes von selbst.
+- **Antippen** öffnet die Aufgabe: Titel ändern, **einer oder mehreren Personen zuordnen**, Spalte wählen, löschen.
+- **Filter** oben („Alle“ oder eine Person) zeigt nur deren Aufgaben – gemerkt je Gerät; was bei aktivem Filter neu
+  angelegt wird, gehört gleich dieser Person.
+
+Die **Familie** trägst du in Setup → 📋 Familien-Board ein (Name + Symbol, bis 8 Personen; Vorschlag: die Kinder aus
+der Kinder-Routine). Das Board liegt in der Bridge (`GET /api/kanban`, Änderungen einzeln per `POST /api/kanban`, z. B.
+`{"action": "move", "id": "…", "before": "…"}`), deshalb sehen Handy, Wand-iPad und Apple TV denselben Stand – ein
+offenes Board holt sich Änderungen anderer Geräte alle paar Sekunden. Namen stehen nur in den Einstellungen der Bridge
+(`bhe_family`), die Aufgaben in ihrer Datenbank – nichts davon im Repository.
+
 ## Apple TV
 
 Das Wohn-Dashboard gibt es auch als eigene **Apple-TV-App** (Ordner `appletv/`, Daten über `GET /api/tv`) –

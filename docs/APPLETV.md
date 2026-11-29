@@ -82,6 +82,11 @@ ihn die Bridge führt. Klicken auf eine Aufgabe hakt ab, noch einmal klicken nim
 geschafft hat, bekommt Konfetti und einen ⭐, wer zuerst fertig ist, einen zusätzlich. Die Sterne verwaltest du in der
 App unter Setup → *⭐ Sterne der Kinder*.
 
+**Familien-Board 📋:** Gibt es offene Aufgaben, steht unterhalb der ersten Seite (nach der Kinder-Routine) eine
+Karte mit dem, was gerade **in Arbeit** ist und was **als Nächstes** kommt, jeweils mit den Personen („🦊 Name“) und
+„… zu tun · … in Arbeit · heute … erledigt“. Auf dem Fernseher nur zum Anschauen – geändert wird in der App oder auf
+dem Wand-iPad (…/#board).
+
 **Platz auf dem Fernseher – erste Seite und „weiter unten“:** Die erste Seite ist genau so hoch wie der Bildschirm
 (nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Räume und – wenn noch Platz
 ist – die nächsten Termine, ganz unten ein **Laufband** mit Fußball-Ergebnissen, den nächsten Spielen und

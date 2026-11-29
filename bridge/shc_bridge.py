@@ -12585,6 +12585,10 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 out["routines"] = []
             try:
+                out["board"] = kanban_tv(self.store, st, now)
+            except Exception:
+                out["board"] = None
+            try:
                 out["weather"] = tv_weather(self.ctx, st, now)
                 _tv_weather_hooks(out, fr)
             except Exception:
@@ -13179,6 +13183,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_routine(body, "timer")
             if parsed.path == "/api/routine/stars":
                 return self._post_routine_stars(body)
+            if parsed.path == "/api/kanban":
+                return self._post_kanban(body)
             if parsed.path == "/api/observation/start":
                 return self._post_observation_start(body)
             if parsed.path == "/api/observation/stop":
@@ -13906,6 +13912,15 @@ class Handler(BaseHTTPRequestHandler):
         return self._send_json({**compute_routines(self.store, st, include_all=bool(body.get("all"))),
                                 "changed": changed})
 
+    def _post_kanban(self, body):
+        """Familien-Board: one change (see kanban_apply); answers with the board."""
+        try:
+            out = kanban_apply(self.store, self._settings_load(), body)
+        except ValueError as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, 400)
+        self.ctx.calc_clear("tv")                  # the TV shows what is in progress
+        return self._send_json(out)
+
     def _post_routine_stars(self, body):
         """Setup → ⭐ Sterne: add/take away, set, undo a booking."""
         try:
@@ -14364,6 +14379,8 @@ class Handler(BaseHTTPRequestHandler):
                                                         include_all=qs.get("all", ["0"])[0] == "1"))
             if path == "/api/routine/stars":
                 return self._send_json(routine_stars_view(self.store, self._settings_load()))
+            if path == "/api/kanban":
+                return self._send_json(kanban_view(self.store, self._settings_load()))
             if path == "/api/news":
                 return self._send_json(news_snapshot(self.ctx, self._settings_load(),
                                                      wait=qs.get("wait", ["0"])[0] == "1"))
@@ -15670,6 +15687,207 @@ def routine_stars_edit(store: "Store", st: dict | None, body: dict, now: float |
         if awards is not None:
             store.kv_set(ROUTINE_AWARD_KEY, json.dumps(awards))
     return routine_stars_view(store, st, now)
+
+
+# --------------------------------------------------------------------------- #
+# Familien-Board (Kanban): Zu tun / In Arbeit / Erledigt. A task is a title
+# and the family members it is for (ids from the synced bhe_family – the names
+# live only there); the order inside a column is the priority. Every change is
+# one operation applied here under a lock, so the phones and the wall iPad
+# never overwrite each other. Done tasks leave the board after 30 days.
+# --------------------------------------------------------------------------- #
+KANBAN_KEY = "kanban"                   # kv: {"tasks": {id: task}, "cols": {col: [id, …]}, "rev": n}
+KANBAN_LOCK = threading.Lock()
+KANBAN_COLS = ("todo", "doing", "done")
+KANBAN_COL_DE = {"todo": "Zu tun", "doing": "In Arbeit", "done": "Erledigt"}
+KANBAN_MAX = 300                        # tasks on the board
+KANBAN_TITLE_MAX = 120
+KANBAN_DONE_KEEP_S = 30 * 86400
+FAMILY_MAX = 8
+
+
+def family_members(st: dict | None) -> list:
+    """The family for the board: Setup → Familie (bhe_family). Until that is
+    saved, the children of the Kinder-Routine – with their ids k1, k2, so the
+    tasks keep them when the list is saved later."""
+    st = st or {}
+    try:
+        raw = json.loads(st.get("bhe_family") or "null")
+    except (TypeError, ValueError):
+        raw = None
+    out = []
+    if isinstance(raw, list):
+        for m in raw[:FAMILY_MAX]:
+            if not isinstance(m, dict):
+                continue
+            mid = re.sub(r"[^a-z0-9]", "", str(m.get("id") or "").lower())[:12]
+            name = " ".join(str(m.get("name") or "").split())[:24]
+            if mid and name and all(x["id"] != mid for x in out):
+                out.append({"id": mid, "name": name, "emoji": str(m.get("emoji") or "")[:8] or "🙂"})
+        return out
+    try:
+        rr = json.loads(st.get("bhe_routine") or "{}")
+    except (TypeError, ValueError):
+        rr = {}
+    for i, k in enumerate(((rr if isinstance(rr, dict) else {}).get("kids") or [])[:4]):
+        name = " ".join(str((k or {}).get("name") or "").split())[:24] if isinstance(k, dict) else ""
+        if name:
+            out.append({"id": f"k{i + 1}", "name": name, "emoji": str(k.get("emoji") or "")[:8] or ROUTINE_KID_EMOJI[i]})
+    return out
+
+
+def _kanban_load(store: "Store", now: float) -> dict:
+    """The board, cleaned: every task in exactly one column, old done tasks gone."""
+    d = _kv_json(store, KANBAN_KEY)
+    tasks = d.get("tasks") if isinstance(d.get("tasks"), dict) else {}
+    cols = d.get("cols") if isinstance(d.get("cols"), dict) else {}
+    tasks = {k: v for k, v in tasks.items() if isinstance(v, dict) and v.get("title")}
+    seen, clean = set(), {}
+    for c in KANBAN_COLS:
+        lst = []
+        for tid in cols.get(c) or []:
+            if tid in tasks and tid not in seen:
+                if c == "done" and now - float(tasks[tid].get("done_ts") or now) > KANBAN_DONE_KEEP_S:
+                    continue
+                lst.append(tid)
+                seen.add(tid)
+        clean[c] = lst
+    for tid in list(tasks):
+        if tid not in seen:
+            if any(tid in (cols.get(c) or []) for c in KANBAN_COLS):
+                tasks.pop(tid)                       # done long ago
+            else:
+                clean["todo"].append(tid)            # in no column (should not happen): back to "Zu tun"
+                seen.add(tid)
+    return {"tasks": tasks, "cols": clean, "rev": int(d.get("rev") or 0)}
+
+
+def kanban_view(store: "Store", st: dict | None, now: float | None = None) -> dict:
+    """The board for the app: the columns in order, with the family."""
+    now = float(now or time.time())
+    d = _kanban_load(store, now)
+    members = family_members(st)
+    ids = {m["id"] for m in members}
+
+    def out(t):
+        r = {"id": t["id"], "title": t["title"], "who": [w for w in t.get("who") or [] if w in ids],
+             "ts": t.get("ts")}
+        if t.get("done_ts"):
+            r["done_ts"] = t["done_ts"]
+        return r
+    return {"ok": True, "rev": d["rev"], "members": members, "names": KANBAN_COL_DE,
+            "cols": {c: [out(d["tasks"][t]) for t in d["cols"][c]] for c in KANBAN_COLS}}
+
+
+def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None = None) -> dict:
+    """One change: add, edit (title), assign (who), move (to a column and/or
+    before/after another task, or to its top/bottom), delete, clear_done."""
+    now = float(now or time.time())
+    act = str(body.get("action") or "")
+    members = {m["id"] for m in family_members(st)}
+
+    def title_of(v):
+        t = " ".join(str(v or "").split())[:KANBAN_TITLE_MAX]
+        if not t:
+            raise ValueError("Bitte einen Titel eingeben.")
+        return t
+
+    def who_of(v):
+        out = []
+        for w in v if isinstance(v, list) else []:
+            w = str(w)
+            if w in members and w not in out:
+                out.append(w)
+        return out
+
+    with KANBAN_LOCK:
+        d = _kanban_load(store, now)
+        tasks, cols = d["tasks"], d["cols"]
+
+        def where(tid):
+            for c in KANBAN_COLS:
+                if tid in cols[c]:
+                    return c
+            raise ValueError("Diese Aufgabe gibt es nicht mehr – das Board ist neu geladen.")
+        tid, new_id = str(body.get("id") or ""), None
+        if act == "add":
+            if len(tasks) >= KANBAN_MAX:
+                raise ValueError(f"Höchstens {KANBAN_MAX} Aufgaben – erst „Erledigte leeren“.")
+            col = body.get("col") if body.get("col") in KANBAN_COLS else "todo"
+            new_id = os.urandom(5).hex()
+            tasks[new_id] = {"id": new_id, "title": title_of(body.get("title")), "who": who_of(body.get("who")),
+                             "ts": int(now)}
+            if col == "done":
+                tasks[new_id]["done_ts"] = int(now)
+            if body.get("pos") == "top":
+                cols[col].insert(0, new_id)
+            else:
+                cols[col].append(new_id)
+        elif act == "edit":
+            where(tid)
+            tasks[tid]["title"] = title_of(body.get("title"))
+        elif act == "assign":
+            where(tid)
+            tasks[tid]["who"] = who_of(body.get("who"))
+        elif act == "move":
+            c = where(tid)
+            to = str(body.get("col") or c)
+            if to not in KANBAN_COLS:
+                raise ValueError("Welche Spalte?")
+            i = cols[c].index(tid)
+            cols[c].remove(tid)
+            lst = cols[to]
+            before, after = str(body.get("before") or ""), str(body.get("after") or "")
+            if before and before in lst:
+                j = lst.index(before)
+            elif after and after in lst:
+                j = lst.index(after) + 1
+            elif before or after:
+                j = min(i, len(lst)) if to == c else 0     # the neighbour is gone: stay put
+            elif body.get("pos") == "bottom":
+                j = len(lst)
+            else:
+                j = 0                                      # another column: on top
+            lst.insert(j, tid)
+            if to != c:
+                if to == "done":
+                    tasks[tid]["done_ts"] = int(now)
+                else:
+                    tasks[tid].pop("done_ts", None)
+        elif act == "delete":
+            c = where(tid)
+            cols[c].remove(tid)
+            tasks.pop(tid, None)
+        elif act == "clear_done":
+            for t in cols["done"]:
+                tasks.pop(t, None)
+            cols["done"] = []
+        else:
+            raise ValueError("Unbekannte Aktion.")
+        d["rev"] += 1
+        store.kv_set(KANBAN_KEY, json.dumps({"tasks": tasks, "cols": cols, "rev": d["rev"]}))
+    out = kanban_view(store, st, now)
+    if new_id:
+        out["id"] = new_id
+    return out
+
+
+def kanban_tv(store: "Store", st: dict | None, now: float | None = None) -> dict | None:
+    """For the Apple TV (read only): what is in progress and next, with who."""
+    v = kanban_view(store, st, now)
+    mem = {m["id"]: m for m in v["members"]}
+    nd = datetime.fromtimestamp(float(now or time.time()))
+    d0 = nd.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+    def row(t):
+        return {"id": t["id"], "title": t["title"],
+                "who": [f"{mem[w]['emoji']} {mem[w]['name']}" for w in t["who"] if w in mem]}
+    todo, doing = v["cols"]["todo"], v["cols"]["doing"]
+    if not todo and not doing:
+        return None
+    return {"doing": [row(t) for t in doing[:6]], "todo": [row(t) for t in todo[:6]],
+            "doing_n": len(doing), "todo_n": len(todo),
+            "done_today": sum(1 for t in v["cols"]["done"] if float(t.get("done_ts") or 0) >= d0)}
 
 
 # --------------------------------------------------------------------------- #
