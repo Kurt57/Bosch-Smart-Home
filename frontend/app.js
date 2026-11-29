@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v243';   // short tag shown always-on in the header
-const APP_VERSION = 'v243 · 2026-11-29 · PV: Tagesverlauf jetzt in 5-Minuten-Werten wie Solar.web (vorher 15), Antippen zeigt die Zeitspanne (z. B. 13:15–13:20) und die Summen bis dahin; auch die String-Kurven. Tageswerte: was in kurzen Datenlücken (Bridge-Neustart, Rechner im Ruhezustand) durch den Smart Meter lief, wird jetzt zum Verbrauch gezählt (bisher fehlte es – Verbrauch, Autarkie und „gespart“ lagen dadurch etwas zu niedrig, z. B. 75,4 statt 75,8 kWh), Sonne in solchen Lücken aus den Werten davor und danach. Netzbezug und Einspeisung mit einer Nachkommastelle. ' +
+const APP_BUILD = 'v244';   // short tag shown always-on in the header
+const APP_VERSION = 'v244 · 2026-11-29 · Kinder-Routine: neu die Morgenroutine (Mo–Fr 06:30–07:45, mit Beispielaufgaben), jede Routine mit Wochentagen und Countdown – „▶︎ Los!“ im Wohn-Dashboard oder auf dem Apple TV (oder von selbst zur eingestellten Uhrzeit), dann läuft die Zeit rückwärts mit schrumpfendem Balken bis „⏰ Zeit um!“. Wer zuerst fertig ist, bekommt einen Extra-Stern (🏆). Sterne sind jetzt ein Konto je Kind: Setup → ⭐ Sterne der Kinder mit +1/−1, auf 0, Buchung mit Notiz (z. B. eingelöst) und Verlauf zum Rückgängigmachen. ' +
+  'v243 · 2026-11-29 · PV: Tagesverlauf jetzt in 5-Minuten-Werten wie Solar.web (vorher 15), Antippen zeigt die Zeitspanne (z. B. 13:15–13:20) und die Summen bis dahin; auch die String-Kurven. Tageswerte: was in kurzen Datenlücken (Bridge-Neustart, Rechner im Ruhezustand) durch den Smart Meter lief, wird jetzt zum Verbrauch gezählt (bisher fehlte es – Verbrauch, Autarkie und „gespart“ lagen dadurch etwas zu niedrig, z. B. 75,4 statt 75,8 kWh), Sonne in solchen Lücken aus den Werten davor und danach. Netzbezug und Einspeisung mit einer Nachkommastelle. ' +
   'v242 · 2026-11-29 · PV → Deine PV-Anlage: Antippen im Tagesverlauf zeigt jetzt auch die Summen des Tages bis zu dieser Viertelstunde (☀️ PV, 🏠 Verbrauch, 🔌 Bezug) – zum Abgleich mit Fronius Solar.web, dessen Tageswerte oft verzögert ankommen (die Live-Werte nicht). Hinweis dazu unter dem Diagramm. ' +
   'v241 · 2026-11-28 · Übersicht: neue Karte „🔌 Steckdosen live“ – was jedes Gerät mit Strommessung gerade zieht, so schnell es der Controller weiß: Die Bridge hält jetzt eine Live-Verbindung zum Smart Home Controller (seine Ereignis-Schnittstelle, wie Home Assistant sie nutzt) statt nur alle 30 s nachzufragen, die Karte aktualisiert sich alle 2 s. Je Gerät: große Watt-Zahl (blitzt bei neuem Wert auf), wie alt der Wert ist (zählt sekündlich mit), wie oft das Gerät gemessen neue Werte schickt, die letzten 10 Minuten als Kurve und der Verbrauch heute in kWh und €. Oben rechts „live“ oder „alle 30 s“, wenn die Live-Verbindung gerade nicht steht. ' +
   'v240 · 2026-11-27 · Setup → Wohn-Dashboard: neu „📺 Apple TV: weitere Verbraucher“ – einstellbar, ab welcher Leistung ein Gerät mit eigener Messung (50 W bis 2 kW, Standard 100 W) und der „Rest im Haus“ (150 W bis 2 kW, Standard 150 W) unter dem Energiefluss des Apple TV erscheinen, jeweils auch „nie“. Darunter, was gerade gemessen wird und was davon auf dem Fernseher steht (✅). Die Apple-TV-App selbst zeigt seit dem letzten Stand die weiteren großen Verbraucher mit Ring für den Anteil am Hausverbrauch. ' +
@@ -3994,45 +3995,122 @@ function partyToast(P) {
 /* ---- Kinder-Routine: Abhakliste je Kind (Regeln und Häkchen in der Bridge) -----
  * The lists come from Setup (bhe_routine, synced; names only there), the bridge
  * decides what runs now (/api/routine) and keeps the ticks, so the wall iPad,
- * the phone and the Apple TV (remote) all tick the same list. A child that is
- * done gets confetti and a ⭐ (finished days, last 7). */
+ * the phone and the Apple TV (remote) all tick the same list. Two routines –
+ * morning (school days) and evening – each with an optional countdown ("Los!"
+ * or by itself at a set time). Stars are an account per child in the bridge:
+ * ⭐ for every routine done, one more for the child that finished first;
+ * Setup → ⭐ Sterne adds, takes away and undoes them. */
 const ROUTINE_LS = 'bhe_routine', ROUTINE_TEST_LS = 'bhe_routine_test';
 const ROUTINE_EMOJI = ['🦊', '🐻', '🐼', '🦄', '🐯', '🐸', '🐰', '🐶', '🐱', '🦁', '🐨', '🐵', '🐢', '🦖', '🐬', '🦋'];
 const ROUTINE_DEFAULT_ITEMS = '🧸 Zimmer aufräumen\n🎒 Tasche für morgen packen\n👕 Schlafanzug anziehen\n🪥 Zähne putzen\n🚽 Noch mal aufs Klo\n📖 Buch aussuchen';
+const ROUTINE_MORNING_ITEMS = '🛏️ Bett machen\n👕 Anziehen\n🥣 Frühstücken\n🪥 Zähne putzen\n💇 Haare kämmen\n🎒 Schulranzen & Brotdose\n🧥 Jacke & Schuhe an';
+// the same two routines (and defaults) as the bridge's ROUTINE_DEFAULTS
+const ROUTINE_DEFS = [
+  { id: 'morgen', title: 'Morgenroutine', emoji: '☀️', from: '06:30', to: '07:45', days: [0, 1, 2, 3, 4], timer: 20, items: ROUTINE_MORNING_ITEMS },
+  { id: 'abend', title: 'Abendroutine', emoji: '🌙', from: '18:30', to: '20:30', days: [0, 1, 2, 3, 4, 5, 6], timer: 30, items: ROUTINE_DEFAULT_ITEMS },
+];
+const ROUTINE_WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 let _routine = null, _routineT = null, _routineBusy = 0;    // _routineBusy: taps still on their way to the bridge
+let _routineSkew = 0, _routineTickT = null;                 // bridge clock − this clock (only when it is off by > 3 s)
 const _routineSeen = {};                 // "routine|day|kid" → was complete (confetti only on the change)
 function routineCfg() {
   let c = null; try { c = JSON.parse(localStorage.getItem(ROUTINE_LS) || 'null'); } catch (e) {}
   c = c && typeof c === 'object' ? c : {};
   const kids = [0, 1].map(i => { const k = (Array.isArray(c.kids) && c.kids[i]) || {};
     return { name: String(k.name || ''), emoji: k.emoji || ROUTINE_EMOJI[i] }; });
-  const r = (Array.isArray(c.routines) && c.routines.find(x => x && x.id === 'abend')) || {};
-  return { on: !!c.on, kids, abend: { from: r.from || '18:30', to: r.to || '20:30', items: r.items != null ? String(r.items) : ROUTINE_DEFAULT_ITEMS } };
+  const saved = Array.isArray(c.routines) ? c.routines.filter(x => x && x.id) : [];
+  // saved before the morning routine existed (only the evening one): it joins with its examples
+  const routines = ROUTINE_DEFS.map(d => {
+    const r = saved.find(x => x.id === d.id);
+    if (!r) return Object.assign({}, d, { on: true, auto: '', days: d.days.slice() });
+    const t = Number(r.timer);
+    return { id: d.id, title: d.title, emoji: d.emoji, on: r.on !== false, from: r.from || d.from, to: r.to || d.to,
+      days: Array.isArray(r.days) ? r.days.map(Number).filter(i => i >= 0 && i <= 6) : d.days.slice(),
+      timer: r.timer != null && r.timer !== '' && isFinite(t) ? Math.max(0, Math.min(180, Math.round(t))) : d.timer,
+      auto: typeof r.auto === 'string' && /^\d{1,2}:\d{2}$/.test(r.auto) ? r.auto : '',
+      items: r.items != null ? String(r.items) : d.items };
+  });
+  return { on: !!c.on, kids, routines };
 }
+// "Mo–Fr", "täglich", "Sa, So", "Mo, Mi, Fr"
+function routineDaysText(days) {
+  const d = [...new Set(days)].sort((a, b) => a - b);
+  if (d.length === 7) return 'täglich';
+  if (!d.length) return 'an keinem Tag';
+  const runs = []; let s = d[0], p = d[0];
+  for (const x of d.slice(1).concat([99])) {
+    if (x === p + 1) { p = x; continue; }
+    runs.push(p - s >= 2 ? `${ROUTINE_WD[s]}–${ROUTINE_WD[p]}` : ROUTINE_WD.slice(s, p + 1).join(', '));
+    s = p = x;
+  }
+  return runs.join(', ');
+}
+function routineDur(sec) {
+  const s = Math.max(0, Math.round(sec)), m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+function routineNow() { return Date.now() / 1000 + _routineSkew; }
 function routineHtml(R) {
+  const T = R.timer, now = routineNow();
   const kids = (R.kids || []).map(k => {
     const pct = k.total ? Math.round(100 * k.done / k.total) : 0;
-    const stars = k.stars ? ' · ' + '⭐'.repeat(Math.min(7, k.stars)) : '';
-    return `<div class="krt-kid${k.complete ? ' ok' : ''}"><div class="krt-kh"><span class="em">${esc(k.emoji || '🙂')}</span><div>` +
-      `<b>${esc(k.name)}</b><small>${k.complete ? 'Alles erledigt – super! 🎉' : `${k.done} von ${k.total} erledigt`}${stars}</small></div></div>` +
+    const took = k.complete && k.took != null ? ` · in ${routineDur(k.took)} Min.` + (k.in_time ? ' ✓' : '') : '';
+    return `<div class="krt-kid${k.complete ? ' ok' : ''}"><div class="krt-kh"><span class="em">${esc(k.emoji || '🙂')}</span><div class="nm">` +
+      `<b>${esc(k.name)}</b><small>${k.complete ? 'Alles erledigt – super! 🎉' + took : `${k.done} von ${k.total} erledigt`}</small></div>` +
+      `<span class="krt-st" aria-label="${k.stars || 0} Sterne">⭐ ${k.stars || 0}</span></div>` +
+      (k.first ? '<div class="krt-first">🏆 Zuerst fertig – ⭐ extra!</div>' : '') +
       `<div class="krt-bar"><i style="width:${pct}%"></i></div>` +
       (k.items || []).map(it => `<button class="krt-it${it.done ? ' done' : ''}" data-rt="${esc(R.id)}" data-kid="${esc(k.id)}" ` +
         `data-item="${esc(it.id)}" aria-pressed="${it.done ? 'true' : 'false'}"><span class="bx">${it.done ? '✓' : ''}</span>` +
         (it.emoji ? `<span class="ie">${esc(it.emoji)}</span>` : '') + `<span class="tx">${esc(it.text)}</span></button>`).join('') +
       '</div>';
   }).join('');
-  const sub = R.all_done ? 'Alle fertig – gute Nacht! 🌙' : R.active ? `bis ${esc(R.to)} Uhr` : `Vorschau – läuft ${esc(R.from)}–${esc(R.to)} Uhr`;
-  return `<div class="krt-card"><div class="krt-head"><span>${esc(R.emoji || '✅')} ${esc(R.title)}</span><small>${sub}</small></div>` +
+  const sub = R.all_done ? esc(R.done_text || 'Alle fertig! 🎉') : R.active ? `bis ${esc(R.to)} Uhr` : `Vorschau – läuft ${esc(R.from)}–${esc(R.to)} Uhr`;
+  // the countdown: "Los!" until it runs, then the time left (ticks every second, see routineTick)
+  let tm = '', bar = '';
+  if (T && !R.all_done) {
+    tm = `<span class="krt-cd" data-end="${T.end}" data-start="${T.start}">⏱️ ${routineDur(Math.ceil(Math.max(0, T.end - now)))}</span>` +
+      `<button class="krt-go stop" data-go="stop" data-rt="${esc(R.id)}" aria-label="Countdown anhalten">■</button>`;
+    bar = `<div class="krt-tbar" data-end="${T.end}" data-start="${T.start}"><i></i></div>`;
+  } else if (!T && R.timer_min > 0 && !R.all_done) {
+    tm = `<button class="krt-go" data-go="start" data-rt="${esc(R.id)}">▶︎ Los! ${R.timer_min} Min.</button>`;
+  }
+  const auto = !T && R.auto_at && !R.all_done ? ` · Countdown startet ${esc(R.auto_at)} Uhr` : '';
+  return `<div class="krt-card"><div class="krt-head"><span>${esc(R.emoji || '✅')} ${esc(R.title)}</span>` +
+    `<small>${sub}${auto}</small>${tm ? `<span class="krt-tm">${tm}</span>` : ''}</div>${bar}` +
     `<div class="krt-kids">${kids}</div></div>`;
+}
+// every second: the countdowns on screen (text, colour, bar) – no re-render, so taps are never lost
+function routineTick() {
+  const els = document.querySelectorAll('.krt-cd[data-end], .krt-tbar[data-end]');
+  if (!els.length) { clearInterval(_routineTickT); _routineTickT = null; return; }
+  const now = routineNow();
+  els.forEach(el => {
+    const end = +el.dataset.end, start = +el.dataset.start, left = end - now;
+    const soon = left > 0 && left <= Math.min(120, 0.2 * (end - start)), over = left <= 0;
+    el.classList.toggle('soon', soon); el.classList.toggle('over', over);
+    if (el.classList.contains('krt-cd')) {
+      const t = over ? '⏰ Zeit um!' : '⏱️ ' + routineDur(Math.ceil(left));
+      if (el.textContent !== t) el.textContent = t;
+    } else {
+      const i = el.firstElementChild;
+      if (i) i.style.width = (over ? 100 : Math.max(0, Math.min(100, 100 * left / Math.max(1, end - start)))).toFixed(1) + '%';
+    }
+  });
+}
+function routineTickStart() {
+  routineTick();
+  if (!_routineTickT && document.querySelector('.krt-cd[data-end], .krt-tbar[data-end]')) _routineTickT = setInterval(routineTick, 1000);
 }
 // confetti + a word of praise when a child has just finished (not on the first look)
 function routineCelebrate(data) {
+  if (data && data.ts) { const sk = data.ts - Date.now() / 1000; _routineSkew = Math.abs(sk) > 3 ? sk : 0; }
   ((data && data.routines) || []).forEach(R => (R.kids || []).forEach(k => {
     const key = `${R.id}|${R.day}|${k.id}`, was = _routineSeen[key];
     _routineSeen[key] = !!k.complete;
     if (was === false && k.complete) {
       confetti('burst');
-      partyToast({ emoji: k.emoji || '⭐', title: `Super, ${k.name}! Alles erledigt` });
+      partyToast({ emoji: k.first ? '🏆' : (k.emoji || '⭐'), title: k.first ? `${k.name} war zuerst fertig – ⭐ extra!` : `Super, ${k.name}! Alles erledigt` });
     }
   }));
 }
@@ -4043,8 +4121,10 @@ async function routineLoad() {
 function renderKioskRoutine() {
   const el = $('kiosk-routine'); if (!el) return;
   const list = (_routine && _routine.routines) || [];
-  const h = list.map(routineHtml).join('');
-  if (el.innerHTML !== h) el.innerHTML = h;
+  // compare with what was drawn last (the countdown's text changes in between)
+  const h = list.map(routineHtml).join('').replace(/(<span class="krt-cd"[^>]*>)[^<]*/g, '$1');
+  if (el._h !== h || el.innerHTML === '' && h) { el.innerHTML = h; el._h = h; }
+  routineTickStart();
 }
 // tap: tick at once on screen, then let the bridge confirm (it holds the truth)
 async function routineTap(btn, all) {
@@ -4063,7 +4143,55 @@ async function routineTap(btn, all) {
     return null;
   } finally { btn.classList.remove('busy'); _routineBusy = Math.max(0, _routineBusy - 1); }
 }
-// Setup → Kinder-Routine
+// ▶︎ Los! / ■ – the countdown runs in the bridge, so every screen shows the same
+async function routineTimerTap(btn, all) {
+  if (!btn || btn.disabled) return null;
+  const start = btn.dataset.go === 'start';
+  if (!start && !confirm('Countdown anhalten?')) return null;
+  btn.disabled = true;
+  try {
+    const r = await postJSON('/api/routine/timer', { routine: btn.dataset.rt, start, all: !!all });
+    if (r && r.ok) { routineCelebrate(r); if (!all) _routine = r; return r; }
+    throw new Error((r && r.error) || 'nicht gespeichert');
+  } catch (e) {
+    const note = $('krt-note'); if (note && all) note.textContent = '⚠︎ ' + (e.message || e);
+    else partyToast({ emoji: '⚠︎', title: 'Countdown: ' + (e.message || e) });
+    return null;
+  } finally { btn.disabled = false; }
+}
+// Setup → Kinder-Routine: one block per routine (built once, then filled)
+function routineBlockHtml(d) {
+  const p = 'krt-' + d.id;
+  return `<details class="krt-r" id="${p}" data-rid="${d.id}"><summary><b>${d.emoji} ${d.title}</b><small id="${p}-sum"></small></summary>` +
+    `<label class="krt-chk"><input type="checkbox" id="${p}-on"> ${d.title} anzeigen</label>` +
+    `<div class="krt-row"><div><label for="${p}-from">von</label><input id="${p}-from" type="time"></div>` +
+    `<div><label for="${p}-to">bis</label><input id="${p}-to" type="time"></div></div>` +
+    `<label>An diesen Tagen</label><div class="krt-days" id="${p}-days" role="group" aria-label="Wochentage ${d.title}">` +
+    ROUTINE_WD.map((w, i) => `<label><input type="checkbox" value="${i}"><span>${w}</span></label>`).join('') + '</div>' +
+    `<div class="krt-row"><div><label for="${p}-timer">⏱️ Countdown in Minuten (0 = ohne)</label>` +
+    `<input id="${p}-timer" type="number" min="0" max="180" step="1" inputmode="numeric"></div>` +
+    `<div><label class="krt-chk" style="margin:0 0 4px"><input type="checkbox" id="${p}-autoon"> startet von selbst um</label>` +
+    `<input id="${p}-auto" type="time" aria-label="Countdown startet um"></div></div>` +
+    `<div class="note" style="margin:2px 0 8px">Ohne „von selbst“ startet der Countdown mit <b>▶︎ Los!</b> im Wohn-Dashboard oder auf dem Apple TV.</div>` +
+    `<label for="${p}-items">Aufgaben – eine pro Zeile, ein Emoji vorne ist erlaubt. Nur für ein Kind: <code>Name: Aufgabe</code></label>` +
+    `<textarea id="${p}-items" class="krt-ta" rows="7" autocomplete="off" spellcheck="false"></textarea></details>`;
+}
+// what a routine block holds right now (for the summary line and for saving)
+function routineFromForm(d) {
+  const p = 'krt-' + d.id, v = id => ($(p + id) || {}).value || '';
+  const t = Math.round(Number(v('-timer')));
+  return { id: d.id, title: d.title, emoji: d.emoji, on: !!($(p + '-on') || {}).checked, from: v('-from') || d.from, to: v('-to') || d.to,
+    days: [...document.querySelectorAll(`#${p}-days input:checked`)].map(i => +i.value),
+    timer: isFinite(t) ? Math.max(0, Math.min(180, t)) : 0,
+    auto: ($(p + '-autoon') || {}).checked ? v('-auto') : '', items: String(v('-items')).slice(0, 4000) };
+}
+function routineSum(d) {
+  const el = $('krt-' + d.id + '-sum'); if (!el) return;
+  const r = routineFromForm(d), n = r.items.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length;
+  el.textContent = !r.on ? 'aus' : `${routineDaysText(r.days)} · ${r.from}–${r.to}` +
+    (r.timer ? ` · ⏱️ ${r.timer} Min.${r.auto ? ' ab ' + r.auto : ''}` : '') + ` · ${n} Aufgabe${n === 1 ? '' : 'n'}`;
+  const a = $('krt-' + d.id + '-auto'); if (a) a.disabled = !($('krt-' + d.id + '-autoon') || {}).checked;
+}
 function renderRoutineSetup() {
   const C = routineCfg(), on = $('krt-on'); if (!on) return;
   [1, 2].forEach(i => {
@@ -4073,13 +4201,19 @@ function renderRoutineSetup() {
     if (inp && document.activeElement !== inp) inp.value = k.name;
   });
   if (document.activeElement !== on) on.checked = C.on;
-  const f = $('krt-from'), t = $('krt-to'), it = $('krt-items');
-  if (f && document.activeElement !== f) f.value = C.abend.from;
-  if (t && document.activeElement !== t) t.value = C.abend.to;
-  if (it && document.activeElement !== it) it.value = C.abend.items;
+  const box = $('krt-routines');
+  if (box && !box.children.length) box.innerHTML = ROUTINE_DEFS.map(routineBlockHtml).join('');
+  C.routines.forEach(r => {
+    const p = 'krt-' + r.id, set = (id, v, prop) => { const el = $(p + id); if (el && document.activeElement !== el) el[prop || 'value'] = v; };
+    set('-on', r.on, 'checked'); set('-from', r.from); set('-to', r.to); set('-timer', String(r.timer));
+    set('-autoon', !!r.auto, 'checked'); set('-auto', r.auto || r.from); set('-items', r.items);
+    document.querySelectorAll(`#${p}-days input`).forEach(i => { if (document.activeElement !== i) i.checked = r.days.includes(+i.value); });
+    routineSum(r);
+  });
   const test = $('krt-test'), today = ymdLocal(new Date());
   if (test) test.textContent = localStorage.getItem(ROUTINE_TEST_LS) === today ? 'Test beenden (wieder nur zur Uhrzeit)' : 'Heute zum Testen den ganzen Tag zeigen';
   routinePreview();
+  starsLoad();
 }
 async function routinePreview() {
   const box = $('krt-preview'), note = $('krt-note'); if (!box) return;
@@ -4087,23 +4221,69 @@ async function routinePreview() {
   if (!r || !r.ok) { box.innerHTML = ''; if (note) note.textContent = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.'; return; }
   routineCelebrate(r);
   box.innerHTML = (r.routines || []).map(routineHtml).join('');
+  routineTickStart();
   const C = routineCfg(), today = ymdLocal(new Date()), testing = localStorage.getItem(ROUTINE_TEST_LS) === today;
+  const when = C.routines.filter(x => x.on).map(x => `${x.emoji} ${routineDaysText(x.days)} ${esc(x.from)}–${esc(x.to)} Uhr`).join(' · ');
   if (note) note.innerHTML = !C.on ? 'Aus – zum Einschalten oben den Haken setzen und speichern.'
     : testing ? '🧪 Test: heute den ganzen Tag im Wohn-Dashboard und auf dem Apple TV zu sehen.'
     : (r.routines || []).some(x => x.active) ? '✅ Läuft gerade – im Wohn-Dashboard und auf dem Apple TV zu sehen.'
-    : `Erscheint täglich von ${esc(C.abend.from)} bis ${esc(C.abend.to)} Uhr. Häkchen hier in der Vorschau zählen wie echte.`;
+    : when ? `Erscheint ${when}. Häkchen hier in der Vorschau zählen wie echte (auch die Sterne).`
+    : 'Beide Routinen sind ausgeschaltet.';
 }
 async function routineSaveSetup() {
+  const routines = ROUTINE_DEFS.map(routineFromForm);
   const cfg = { on: $('krt-on').checked,
     kids: [1, 2].map(i => ({ name: ($('krt-k' + i).value || '').replace(/\s+/g, ' ').trim().slice(0, 24), emoji: $('krt-k' + i + 'e').value })),
-    routines: [{ id: 'abend', title: 'Abendroutine', emoji: '🌙', from: $('krt-from').value || '18:30', to: $('krt-to').value || '20:30',
-      items: String($('krt-items').value || '').slice(0, 4000) }] };
+    routines };
   const v = JSON.stringify(cfg);
   try { localStorage.setItem(ROUTINE_LS, v); } catch (e) {}
   const note = $('krt-note'); if (note) note.textContent = 'Speichere …';
   try { await postJSON('/api/settings', { settings: { [ROUTINE_LS]: v } }); } catch (e) { /* the sweep sends it again */ }
   renderRoutineSetup();
+  const noDays = routines.filter(r => r.on && !r.days.length);
+  if (note && noDays.length) setTimeout(() => { note.textContent = `⚠︎ ${noDays.map(r => r.title).join(' und ')}: kein Wochentag gewählt – erscheint nie.`; }, 400);
   if (kioskOpen()) routineLoad();
+}
+/* Setup → ⭐ Sterne der Kinder: the accounts in the bridge (+1/−1, a number with
+ * a note, back to 0) and the latest bookings, each can be undone. */
+let _stars = null, _starsAt = 0;
+async function starsLoad(force) {
+  if (!$('stars-card') || (!force && Date.now() - _starsAt < 4000)) return;
+  _starsAt = Date.now();
+  let r = null; try { r = await api('/api/routine/stars'); } catch (e) { /* not from the bridge */ }
+  const note = $('stars-note');
+  if (!r || !r.ok) { if (note) note.textContent = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.'; return; }
+  _stars = r; renderStars();
+}
+function renderStars() {
+  const box = $('stars-kids'), log = $('stars-log'), sel = $('stars-kid'); if (!box || !_stars) return;
+  box.innerHTML = (_stars.kids || []).map(k => `<div class="st-kid"><span class="em">${esc(k.emoji)}</span>` +
+    `<b class="nm">${esc(k.name)}</b><span class="st-n">⭐ ${k.stars}</span>` +
+    `<button class="st-b" data-st="add" data-kid="${esc(k.id)}" data-n="-1" aria-label="Einen Stern abziehen"${k.stars ? '' : ' disabled'}>−1</button>` +
+    `<button class="st-b" data-st="add" data-kid="${esc(k.id)}" data-n="1" aria-label="Einen Stern dazu">+1</button>` +
+    `<button class="st-b sm" data-st="zero" data-kid="${esc(k.id)}"${k.stars ? '' : ' disabled'}>auf 0</button></div>`).join('');
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = (_stars.kids || []).map(k => `<option value="${esc(k.id)}">${esc(k.emoji)} ${esc(k.name)}</option>`).join('');
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+  if (log) log.innerHTML = (_stars.log || []).length ? _stars.log.map(e => {
+    const when = new Date(e.ts * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div class="st-row"><span class="st-amt ${e.n > 0 ? 'pos' : 'neg'}">${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} ⭐</span>` +
+      `<span class="st-tx"><b>${esc(e.emoji)} ${esc(e.name)}</b> · ${esc(e.text)}<small>${esc(when)}</small></span>` +
+      `<button class="st-del" data-st="del" data-id="${esc(e.id)}" aria-label="Eintrag rückgängig machen" title="rückgängig">🗑</button></div>`;
+  }).join('') : '<div class="note">Noch keine Sterne gebucht.</div>';
+}
+async function starsDo(body) {
+  const note = $('stars-note'); if (note) note.textContent = 'Speichere …';
+  let r = null; try { r = await postJSON('/api/routine/stars', body); } catch (e) { r = { error: e.message || String(e) }; }
+  if (r && r.ok) {
+    _stars = r; _starsAt = Date.now(); renderStars(); if (note) note.textContent = '';
+    routinePreview(); if (kioskOpen()) routineLoad();
+    return true;
+  }
+  if (note) note.textContent = '⚠︎ ' + ((r && r.error) || 'nicht gespeichert');
+  return false;
 }
 function initRoutineSetup() {
   const s = $('krt-save'); if (s) s.addEventListener('click', routineSaveSetup);
@@ -4114,13 +4294,38 @@ function initRoutineSetup() {
     renderRoutineSetup();
   });
   const x = $('krt-reset'); if (x) x.addEventListener('click', async () => {
-    try { await postJSON('/api/routine/reset', { routine: 'abend', all: true }); } catch (e) {}
-    routinePreview();
+    if (!confirm('Häkchen, Countdown und die Sterne von heute zurücknehmen?')) return;
+    for (const d of ROUTINE_DEFS) { try { await postJSON('/api/routine/reset', { routine: d.id, all: true }); } catch (e) {} }
+    routinePreview(); starsLoad(true);
   });
+  const rb = $('krt-routines'); if (rb) {
+    const upd = e => { const blk = e.target.closest('.krt-r'); const d = blk && ROUTINE_DEFS.find(x => x.id === blk.dataset.rid); if (d) routineSum(d); };
+    rb.addEventListener('input', upd); rb.addEventListener('change', upd);
+  }
   const p = $('krt-preview'); if (p) p.addEventListener('click', async e => {
+    const g = e.target.closest('.krt-go');
+    if (g) { const r = await routineTimerTap(g, true); if (r) { p.innerHTML = (r.routines || []).map(routineHtml).join(''); routineTickStart(); } return; }
     const b = e.target.closest('.krt-it'); if (!b) return;
     const r = await routineTap(b, true);
-    if (r && !_routineBusy) p.innerHTML = (r.routines || []).map(routineHtml).join('');
+    if (r && !_routineBusy) { p.innerHTML = (r.routines || []).map(routineHtml).join(''); routineTickStart(); starsLoad(true); }
+  });
+  const sk = $('stars-kids'); if (sk) sk.addEventListener('click', e => {
+    const b = e.target.closest('[data-st]'); if (!b || b.disabled) return;
+    const k = ((_stars && _stars.kids) || []).find(x => x.id === b.dataset.kid); if (!k) return;
+    if (b.dataset.st === 'zero') {
+      if (confirm(`Alle ${k.stars} ⭐ von ${k.name} löschen (auf 0 setzen)?`)) starsDo({ action: 'set', kid: k.id, n: 0 });
+    } else starsDo({ action: 'add', kid: k.id, n: +b.dataset.n });
+  });
+  const sl = $('stars-log'); if (sl) sl.addEventListener('click', e => {
+    const b = e.target.closest('[data-st="del"]'); if (!b) return;
+    const en = ((_stars && _stars.log) || []).find(x => x.id === b.dataset.id); if (!en) return;
+    const amt = `${en.n > 0 ? '+' : '−'}${Math.abs(en.n)} ⭐`;
+    if (confirm(`Rückgängig machen: ${amt} für ${en.name} („${en.text}“)?`)) starsDo({ action: 'delete', id: en.id });
+  });
+  const go = $('stars-go'); if (go) go.addEventListener('click', async () => {
+    const n = Math.round(Number(($('stars-n') || {}).value)), note = (($('stars-text') || {}).value || '').trim();
+    if (!n) { const sn = $('stars-note'); if (sn) sn.textContent = '⚠︎ Wie viele Sterne? (z. B. 3 oder −10)'; return; }
+    if (await starsDo({ action: 'add', kid: ($('stars-kid') || {}).value, n, note })) { const tx = $('stars-text'); if (tx) tx.value = ''; }
   });
 }
 
@@ -14236,6 +14441,8 @@ function init() {
   });
   const kp = $('kiosk-party'); if (kp) kp.addEventListener('click', () => confetti('burst'));
   const kr = $('kiosk-routine'); if (kr) kr.addEventListener('click', async e => {
+    const g = e.target.closest('.krt-go');
+    if (g) { if (await routineTimerTap(g, false)) renderKioskRoutine(); return; }
     const b = e.target.closest('.krt-it'); if (!b) return;
     const r = await routineTap(b, false);
     if (r && !_routineBusy) renderKioskRoutine();        // quick taps: draw once the last one is confirmed

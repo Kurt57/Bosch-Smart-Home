@@ -346,10 +346,15 @@ struct DashboardView: View {
     /// While the children's routine runs (its card lies below the first screen):
     /// a hint among the alerts – how far they are, and where to tick off.
     private func routineHint(_ payload: TVPayload) -> [TVAlert] {
-        guard let routine = payload.routines?.first, routine.all_done != true else { return [] }
+        guard let routine = (payload.routines ?? []).first(where: { $0.all_done != true }) else { return [] }
         let done = routine.kids.reduce(0) { $0 + $1.done }
         let total = routine.kids.reduce(0) { $0 + $1.total }
-        let until = routine.to.map { "bis " + $0 + " Uhr · " } ?? ""
+        var until = routine.to.map { "bis " + $0 + " Uhr · " } ?? ""
+        if let timer = routine.timer {
+            // the page is drawn again every minute – minutes are enough up here
+            let left = timer.end - Date().timeIntervalSince1970
+            until = left > 0 ? "⏱️ noch \(Int((left / 60).rounded(.up))) Min. · " : "⏰ Zeit um! · "
+        }
         return [TVAlert(id: "routine-hint", level: "info", icon: routine.emoji ?? "✅",
                         title: "\(routine.title): \(done) von \(total) erledigt",
                         detail: until + "zum Abhaken nach unten wischen", blink: nil)]
@@ -368,9 +373,13 @@ struct DashboardView: View {
                     }
                     .frame(height: geo.size.height)
                     if let payload = model.payload {
-                        MoreSections(payload: payload) { routine, kid, item in
-                            Task { await model.toggleRoutine(routine: routine, kid: kid, item: item) }
-                        }
+                        MoreSections(payload: payload,
+                                     toggle: { routine, kid, item in
+                                         Task { await model.toggleRoutine(routine: routine, kid: kid, item: item) }
+                                     },
+                                     timer: { routine, start in
+                                         Task { await model.routineTimer(routine: routine, start: start) }
+                                     })
                         .padding(.bottom, 40)
                     }
                 }
@@ -451,17 +460,20 @@ struct DashboardView: View {
 // MARK: - Below the first screen
 
 /// Reached by swiping down: every card can take the remote's focus, so the
-/// page scrolls along. First the children's routine while it runs (one swipe
-/// down lands on its tasks), then all dates (with the football matches) and
-/// the news.
+/// page scrolls along. First the children's routines while they run (one swipe
+/// down lands on the countdown button and the tasks), then all dates (with the
+/// football matches) and the news.
 private struct MoreSections: View {
     let payload: TVPayload
     let toggle: (String, String, String) -> Void          // routine, kid, item
+    let timer: (String, Bool) -> Void                     // routine, start (false: stop)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            if let routine = payload.routines?.first {
-                RoutineCard(routine: routine) { kid, item in toggle(routine.id, kid, item) }
+            ForEach(payload.routines ?? []) { routine in
+                RoutineCard(routine: routine,
+                            toggle: { kid, item in toggle(routine.id, kid, item) },
+                            timer: { start in timer(routine.id, start) })
             }
             HStack(alignment: .top, spacing: 36) {
                 if !(payload.events ?? []).isEmpty {
@@ -1760,26 +1772,63 @@ private struct RadioChipBody: View {
 
 // MARK: - Kinder-Routine
 
-/// The children's checklist (e.g. the evening routine) – the first card below the
-/// first screen while it runs: the children side by side, their tasks two by two,
-/// every task a button – swipe down, select it with the remote, click to tick it off.
+/// The children's checklist (the morning or the evening routine) – the first card
+/// below the first screen while it runs: the countdown with "Los!" (or stop) in
+/// the header, the children side by side, their tasks two by two, every task a
+/// button – swipe down, select it with the remote, click to tick it off.
 struct RoutineCard: View {
     let routine: TVRoutine
     let toggle: (String, String) -> Void          // kid, item
+    let timer: (Bool) -> Void                     // start (false: stop)
+
+    private var subline: String {
+        if routine.all_done == true {
+            return routine.done_text ?? "Alle fertig! 🎉"
+        }
+        var s = routine.to.map { "bis " + $0 + " Uhr" } ?? ""
+        if routine.timer == nil, let at = routine.auto_at, (routine.timer_min ?? 0) > 0 {
+            s += " · Countdown ab " + at
+        }
+        return s
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 16) {
                 Text((routine.emoji ?? "✅") + " " + routine.title)
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(routine.all_done == true ? "Alle fertig – gute Nacht! 🌙"
-                     : (routine.to.map { "bis " + $0 + " Uhr" } ?? ""))
+                Text(subline)
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(routine.all_done == true ? Palette.green : Color.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                if routine.all_done != true {
+                    if let running = routine.timer {
+                        RoutineCountdown(timer: running)
+                        Button {
+                            timer(false)
+                        } label: {
+                            Image(systemName: "stop.fill")
+                                .font(.system(size: 20, weight: .semibold))
+                        }
+                        .buttonStyle(RadioChipStyle(active: false))
+                        .focusEffectDisabled()
+                    } else if let minutes = routine.timer_min, minutes > 0 {
+                        Button {
+                            timer(true)
+                        } label: {
+                            Label("Los! \(minutes) Min.", systemImage: "play.fill")
+                                .font(.system(size: 22, weight: .bold))
+                        }
+                        .buttonStyle(RadioChipStyle(active: true))
+                        .focusEffectDisabled()
+                    }
+                }
+            }
+            if let running = routine.timer, routine.all_done != true {
+                RoutineTimeBar(timer: running)
             }
             // the children side by side – below the first screen there is the whole width
             HStack(alignment: .top, spacing: 16) {
@@ -1803,9 +1852,12 @@ private struct KidBlock: View {
                            GridItem(.flexible(), spacing: 10, alignment: .topLeading)]
 
     private var line: String {
-        let stars = String(repeating: "⭐", count: min(7, kid.stars ?? 0))
-        let base = kid.complete ? "Alles erledigt – super! 🎉" : "\(kid.done) von \(kid.total) erledigt"
-        return stars.isEmpty ? base : base + " · " + stars
+        guard kid.complete else { return "\(kid.done) von \(kid.total) erledigt" }
+        var s = "Alles erledigt – super! 🎉"
+        if let took = kid.took {
+            s += " · in " + RoutineCountdown.clock(Double(took)) + " Min." + (kid.in_time == true ? " ✓" : "")
+        }
+        return s
     }
 
     var body: some View {
@@ -1824,8 +1876,21 @@ private struct KidBlock: View {
                         .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
+                Text("⭐ \(kid.stars ?? 0)")
+                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
                 Ring(fraction: Double(kid.done) / Double(max(1, kid.total)), color: Palette.green)
                     .frame(width: 34, height: 34)
+            }
+            if kid.first == true {
+                Text("🏆 Zuerst fertig – ⭐ extra!")
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(Palette.partyGold)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Palette.partyGold.opacity(0.18)))
             }
             LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
                 ForEach(Array(kid.items.prefix(maxItems))) { item in
@@ -1871,6 +1936,55 @@ private struct RoutineItemLabel: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Spacer(minLength: 0)
+        }
+    }
+}
+
+/// The countdown in a routine's header – counted on the TV itself, every second:
+/// amber in the last minutes, a blinking red "Zeit um!" when it has run out.
+private struct RoutineCountdown: View {
+    let timer: TVRoutineTimer
+
+    static func clock(_ seconds: Double) -> String {
+        let s = max(0, Int(seconds.rounded(.up)))
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let now = context.date.timeIntervalSince1970
+            let left = timer.end - now
+            let soon = left > 0 && left <= min(120, 0.2 * max(1, timer.end - timer.start))
+            Text(left > 0 ? "⏱️ " + RoutineCountdown.clock(left) : "⏰ Zeit um!")
+                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(left <= 0 ? Color.red : (soon ? Palette.warn : Color.primary))
+                .opacity(left <= 0 && Int(now) % 2 == 0 ? 0.45 : 1)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+}
+
+/// How much of the countdown is left, as a bar that shrinks (green → amber → red).
+private struct RoutineTimeBar: View {
+    let timer: TVRoutineTimer
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let total = max(1, timer.end - timer.start)
+            let left = timer.end - context.date.timeIntervalSince1970
+            let fraction = left <= 0 ? 1 : min(1, max(0, left / total))
+            let color = left <= 0 ? Color.red : (left <= min(120, 0.2 * total) ? Palette.warn : Palette.green)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.10))
+                    Capsule().fill(color)
+                        .frame(width: geo.size.width * fraction)
+                        .animation(.linear(duration: 1), value: fraction)
+                }
+            }
+            .frame(height: 8)
         }
     }
 }

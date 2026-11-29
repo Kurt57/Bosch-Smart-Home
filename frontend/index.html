@@ -395,6 +395,64 @@
   .krt-it.done .tx{text-decoration:line-through}
   .krt-it.done .bx{background:var(--kb-green, var(--good, #30d158)); border-color:transparent}
   .krt-it.busy{opacity:.7}
+  .krt-kh .nm{min-width:0; flex:1}
+  .krt-st{flex:none; font-size:20px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .krt-first{display:inline-block; margin:0 0 8px; padding:4px 12px; border-radius:999px; font-size:14px; font-weight:700;
+    background:var(--kb-amber-bg, rgba(255,159,10,.16)); color:var(--kb-amber, #ff9f0a); animation:krtPop .5s ease-out}
+  @keyframes krtPop{from{transform:scale(.6); opacity:0}}
+  .krt-tm{display:flex; align-items:center; gap:8px; margin-left:auto}
+  .krt-head small + .krt-tm{margin-left:12px}
+  .krt-cd{font:800 30px/1 ui-rounded,-apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .krt-cd.soon{color:var(--kb-amber, #ff9f0a)}
+  .krt-cd.over{color:var(--kb-red, #ff453a); animation:krtBlink 1.2s ease-in-out infinite}
+  @keyframes krtBlink{50%{opacity:.45}}
+  .krt-go{border:none; border-radius:999px; padding:10px 20px; font:700 18px/1 -apple-system,system-ui,sans-serif; cursor:pointer;
+    background:var(--kb-green, var(--good, #30d158)); color:#fff; -webkit-tap-highlight-color:transparent; white-space:nowrap}
+  .krt-go.stop{padding:9px 13px; font-size:15px; background:var(--k-card2, var(--card2)); color:var(--k-sub, var(--muted))}
+  .krt-go:active{transform:scale(.95)}
+  .krt-go:disabled{opacity:.5}
+  .krt-tbar{height:6px; border-radius:3px; background:var(--k-sep, var(--line)); overflow:hidden; margin:-2px 0 14px}
+  .krt-tbar i{display:block; height:100%; width:100%; background:var(--kb-green, var(--good, #30d158)); transition:width 1s linear, background .5s}
+  .krt-tbar.soon i{background:var(--kb-amber, #ff9f0a)}
+  .krt-tbar.over i{background:var(--kb-red, #ff453a)}
+  @media (prefers-reduced-motion: reduce){ .krt-cd.over, .krt-first{animation:none} .krt-tbar i{transition:none} }
+  /* Setup: one block per routine, the star accounts */
+  .krt-r{border:1px solid var(--line); border-radius:14px; padding:4px 12px; margin:0 0 10px; background:var(--card2)}
+  .krt-r > summary{cursor:pointer; padding:8px 0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; list-style:none}
+  .krt-r > summary::-webkit-details-marker{display:none}
+  .krt-r > summary::before{content:'▸'; color:var(--muted); font-size:13px}
+  .krt-r[open] > summary::before{content:'▾'}
+  .krt-r > summary small{color:var(--muted); font-size:13px}
+  .krt-r[open]{padding-bottom:12px}
+  .krt-chk{display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--ink); font-size:14px}
+  .krt-chk input{width:auto; margin:0}
+  .krt-row{display:flex; gap:8px; flex-wrap:wrap}
+  .krt-row > div{flex:1; min-width:140px}
+  .krt-days{display:flex; gap:6px; flex-wrap:wrap; margin:2px 0 8px}
+  .krt-days label{margin:0; cursor:pointer}
+  .krt-days input{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none}
+  .krt-days span{display:inline-block; min-width:38px; padding:7px 0; text-align:center; border-radius:10px; font-weight:600; font-size:14px;
+    border:1px solid var(--line); color:var(--muted); background:var(--card)}
+  .krt-days input:checked + span{background:var(--accent, #4b8bff); border-color:transparent; color:#fff}
+  .krt-days input:focus-visible + span{outline:2px solid var(--accent, #4b8bff); outline-offset:2px}
+  .krt-ta{width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--card);
+    color:var(--ink); font:14px/1.5 -apple-system,system-ui,sans-serif; resize:vertical}
+  .st-kid{display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line)}
+  .st-kid .em{font-size:28px; line-height:1}
+  .st-kid .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .st-n{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; margin-right:4px; white-space:nowrap}
+  .st-b{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:10px; min-width:44px; height:40px;
+    font:700 16px -apple-system,system-ui,sans-serif; cursor:pointer}
+  .st-b.sm{font-size:13px; font-weight:600; padding:0 10px}
+  .st-b:disabled{opacity:.4; cursor:default}
+  .st-row{display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .st-amt{flex:none; min-width:54px; font-weight:800; font-variant-numeric:tabular-nums}
+  .st-amt.pos{color:var(--good, #30d158)}
+  .st-amt.neg{color:var(--bad, #ff6b8a)}
+  .st-tx{flex:1; min-width:0}
+  .st-tx small{display:block; color:var(--muted); font-size:12px}
+  .st-del{flex:none; border:1px solid var(--line); background:var(--card2); border-radius:10px; font-size:17px; cursor:pointer;
+    width:40px; height:36px; padding:0}
   /* Nachrichten im Wohn-Dashboard */
   #kiosk-news:not(:empty){margin:16px 0; border-radius:22px; padding:18px 20px; background:var(--k-card);
     box-shadow:var(--k-shadow)}
@@ -2242,9 +2300,11 @@
     <div class="card" id="routine-card">
       <h2>🧒 Kinder-Routine</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Was die Kinder noch erledigen müssen – als <b>Abhakliste je Kind</b> im Wohn-Dashboard (antippen) und auf dem
-        <b>Apple TV</b> (mit der Fernbedienung abhaken). Wer alles geschafft hat, bekommt Konfetti und einen ⭐
-        (gezählt über 7 Tage). Namen und Aufgaben bleiben in der Bridge, wie die übrigen Einstellungen.
+        Was die Kinder morgens und abends erledigen müssen – als <b>Abhakliste je Kind</b> im Wohn-Dashboard (antippen)
+        und auf dem <b>Apple TV</b> (mit der Fernbedienung abhaken). Mit <b>Countdown</b>: „▶︎ Los!“ drücken (oder er
+        startet von selbst zur eingestellten Uhrzeit), dann läuft die Zeit rückwärts. Wer alles geschafft hat, bekommt
+        Konfetti und einen ⭐, <b>wer zuerst fertig ist, einen Extra-Stern</b> (die Sterne verwaltest du unten). Namen
+        und Aufgaben bleiben in der Bridge, wie die übrigen Einstellungen.
       </div>
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer"><input type="checkbox" id="krt-on"
         style="width:auto; margin:0"> Kinder-Routine anzeigen</label>
@@ -2256,15 +2316,7 @@
           <div style="display:flex; gap:6px"><select id="krt-k2e" aria-label="Symbol Kind 2" style="width:64px"></select>
             <input id="krt-k2" maxlength="24" autocomplete="off" placeholder="Name"></div></div>
       </div>
-      <h3 style="margin:14px 0 4px; font-size:15px">🌙 Abendroutine</h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <div style="flex:1; min-width:120px"><label for="krt-from">von</label><input id="krt-from" type="time" value="18:30"></div>
-        <div style="flex:1; min-width:120px"><label for="krt-to">bis</label><input id="krt-to" type="time" value="20:30"></div>
-      </div>
-      <label for="krt-items">Aufgaben – eine pro Zeile, ein Emoji vorne ist erlaubt. Nur für ein Kind: <code>Name: Aufgabe</code></label>
-      <textarea id="krt-items" rows="7" autocomplete="off" spellcheck="false"
-        style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
-               background:var(--card2); color:var(--ink); font:14px/1.5 -apple-system,system-ui,sans-serif; resize:vertical"></textarea>
+      <div id="krt-routines" style="margin-top:12px"></div>
       <button class="btn" id="krt-save">✅ Speichern</button>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
         <button class="btn sec" id="krt-test" style="width:auto; margin-top:0">Heute zum Testen den ganzen Tag zeigen</button>
@@ -2272,6 +2324,30 @@
       </div>
       <div class="note" id="krt-note" style="margin-top:8px"></div>
       <div id="krt-preview" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="stars-card">
+      <h2>⭐ Sterne der Kinder</h2>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Jedes Kind hat ein <b>Sternekonto</b>: ⭐ für jede geschaffte Routine und ⭐ extra für das Kind, das zuerst fertig
+        ist. Die Sterne bleiben, bis du sie hier abziehst – z. B. wenn sie gegen eine Belohnung eingelöst werden. Jeder
+        Eintrag im Verlauf lässt sich mit 🗑 rückgängig machen.
+      </div>
+      <div id="stars-kids"></div>
+      <details id="stars-book" style="margin-top:10px">
+        <summary style="cursor:pointer; font-weight:600">Mehrere Sterne buchen (mit Notiz) …</summary>
+        <div class="krt-row" style="margin-top:8px">
+          <div><label for="stars-kid">Kind</label><select id="stars-kid"></select></div>
+          <div><label for="stars-n">Sterne (minus = abziehen)</label>
+            <input id="stars-n" type="number" min="-99" max="99" step="1" value="1" inputmode="numeric"></div>
+        </div>
+        <label for="stars-text">Notiz (optional)</label>
+        <input id="stars-text" maxlength="60" autocomplete="off" placeholder="z. B. Eis eingelöst">
+        <button class="btn" id="stars-go">⭐ Buchen</button>
+      </details>
+      <div class="note" id="stars-note" style="margin-top:8px"></div>
+      <h3 style="margin:14px 0 4px; font-size:15px">Verlauf</h3>
+      <div id="stars-log"></div>
     </div>
 
     <div class="card" id="football-card">

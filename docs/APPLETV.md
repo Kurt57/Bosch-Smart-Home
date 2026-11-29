@@ -71,12 +71,16 @@ letzten Tagen aus der Sonne gemacht hat (dieselbe Rechnung wie im PV-Tab; brauch
 ein Tipp, z. B. „Heute am meisten Sonne 11–14 Uhr – gut für Waschmaschine, Spülmaschine & Co.“ oder, wenn heute nicht
 mehr viel kommt, „Morgen sonnig, ≈ 18 kWh erwartet“.
 
-**Kinder-Routine 🧒:** Läuft eine Routine (z. B. die Abendroutine, eingerichtet in der App unter Setup →
+**Kinder-Routine 🧒:** Läuft eine Routine (Morgen- oder Abendroutine, eingerichtet in der App unter Setup →
 *Kinder-Routine*), steht sie als erste Karte **unterhalb der ersten Seite** – die Kinder nebeneinander, je Kind eine
-Abhakliste. Die erste Seite bleibt wie immer (Energie, Räume); oben bei den Hinweisen steht dann „🌙 Abendroutine:
-3 von 12 erledigt – zum Abhaken nach unten wischen“. Von den Senderknöpfen aus einmal nach unten wischen landet auf
-den Aufgaben. Klicken hakt ab, noch einmal klicken nimmt den Haken zurück. Die Liste ist dieselbe wie im
-Wohn-Dashboard (die Bridge führt sie). Wer alles geschafft hat, bekommt Konfetti und einen ⭐.
+Abhakliste mit dem **Sternekonto** (⭐ 12) und, wer zuerst fertig war, „🏆 Zuerst fertig – ⭐ extra!“. Die erste Seite
+bleibt wie immer (Energie, Räume); oben bei den Hinweisen steht dann „🌙 Abendroutine: 3 von 12 erledigt – zum
+Abhaken nach unten wischen“ (läuft der Countdown: „⏱️ noch 12 Min.“). Von den Senderknöpfen aus einmal nach unten
+wischen landet auf der Karte. Im Kopf der Karte: **„▶︎ Los! 30 Min.“** startet den **Countdown** (der Fernseher zählt
+ihn selbst sekundengenau herunter, mit schrumpfendem Balken; ■ hält ihn an) – derselbe wie im Wohn-Dashboard, weil
+ihn die Bridge führt. Klicken auf eine Aufgabe hakt ab, noch einmal klicken nimmt den Haken zurück. Wer alles
+geschafft hat, bekommt Konfetti und einen ⭐, wer zuerst fertig ist, einen zusätzlich. Die Sterne verwaltest du in der
+App unter Setup → *⭐ Sterne der Kinder*.
 
 **Platz auf dem Fernseher – erste Seite und „weiter unten“:** Die erste Seite ist genau so hoch wie der Bildschirm
 (nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Räume und – wenn noch Platz

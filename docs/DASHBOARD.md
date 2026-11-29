@@ -124,18 +124,43 @@ weiter unten als Liste. Feeds mit DOCTYPE-Angabe werden aus Sicherheitsgründen 
 
 ## Kinder-Routine
 
-Setup → **🧒 Kinder-Routine**: einschalten, zwei Namen (mit Tier-Symbol), Uhrzeit (Abendroutine, Standard
-18:30–20:30) und die Aufgaben – eine pro Zeile, ein Emoji vorne ist erlaubt. Eine Zeile `Name: Aufgabe` gilt nur
-für dieses Kind (z. B. den Schulranzen nur für das Schulkind). Während der Uhrzeit steht im Wohn-Dashboard je Kind
-eine **Abhakliste** mit großen Tippflächen und Fortschrittsbalken, auf dem Apple TV dieselbe Liste zum Abhaken mit
-der Fernbedienung. Die Bridge führt die Häkchen (`GET /api/routine`, `POST /api/routine/toggle`), deshalb sehen
-iPad, Handy und Fernseher immer denselben Stand; um Mitternacht beginnt ein neuer Tag (eine Routine über
-Mitternacht gehört zum Abend, an dem sie begann). Wer fertig ist, bekommt Konfetti, ein Lob und einen **⭐** –
-gezählt werden die geschafften Abende der letzten 7 Tage.
+Setup → **🧒 Kinder-Routine**: einschalten, zwei Namen (mit Tier-Symbol) und zwei Routinen, jede zum Aufklappen:
 
-Zum Ausprobieren: **„Heute zum Testen den ganzen Tag zeigen“** (endet um Mitternacht oder per Knopf),
-**„Häkchen von heute löschen“** setzt zurück; die Vorschau im Setup lässt sich wie die echte Liste abhaken.
-Namen und Aufgaben stehen nur in den Einstellungen der Bridge (`bhe_routine`), nicht im Repository.
+| | Standard | einstellbar |
+|---|---|---|
+| ☀️ **Morgenroutine** | Mo–Fr 06:30–07:45, Countdown 20 Min., mit Beispielaufgaben (Bett machen, Anziehen, Frühstücken, Zähne putzen, Haare kämmen, Schulranzen & Brotdose, Jacke & Schuhe) | an/aus, Uhrzeit, Wochentage, Countdown, Auto-Start, Aufgaben |
+| 🌙 **Abendroutine** | täglich 18:30–20:30, Countdown 30 Min. | dasselbe |
+
+Aufgaben: eine pro Zeile, ein Emoji vorne ist erlaubt; eine Zeile `Name: Aufgabe` gilt nur für dieses Kind (z. B. den
+Schulranzen nur für das Schulkind). Während der Uhrzeit steht im Wohn-Dashboard je Kind eine **Abhakliste** mit großen
+Tippflächen und Fortschrittsbalken, auf dem Apple TV dieselbe Liste zum Abhaken mit der Fernbedienung. Die Bridge
+führt die Häkchen (`GET /api/routine`, `POST /api/routine/toggle`), deshalb sehen iPad, Handy und Fernseher immer
+denselben Stand; um Mitternacht beginnt ein neuer Tag (eine Routine über Mitternacht gehört zum Abend, an dem sie
+begann). Setups von vor v244 bekommen die Morgenroutine mit den Beispielen automatisch dazu.
+
+**Countdown ⏱️:** Im Kopf der Routine steht **„▶︎ Los! 30 Min.“** – antippen (oder auf dem Apple TV anklicken), dann
+zählt die Zeit rückwärts, mit einem Balken, der schrumpft (in den letzten 2 Minuten orange, danach rot blinkend
+„⏰ Zeit um!“). Mit **„startet von selbst um“** beginnt er ohne Knopf zur eingestellten Uhrzeit. ■ hält ihn an
+(danach geht „Los!“ wieder von vorn). Der Countdown läuft in der Bridge (`POST /api/routine/timer`
+`{"routine": "abend", "start": true|false}`), iPad und Fernseher zählen also dieselbe Zeit herunter. Wer fertig wird,
+während er läuft, sieht dazu, wie lange er gebraucht hat („in 12:34 Min. ✓“ = in der Zeit).
+
+**Sterne ⭐:** Jedes Kind hat ein **Sternekonto**. Wer eine Routine geschafft hat, bekommt Konfetti, ein Lob und
+**+1 ⭐**; **wer zuerst fertig ist, +1 ⭐ extra** („🏆 Zuerst fertig“, nur wenn mindestens zwei Kinder mitmachen).
+Wird ein Haken wieder herausgenommen, gehen die Sterne dieses Tages mit – und der Extra-Stern geht an das Kind, das
+jetzt als Erstes fertig ist. Die Sterne bleiben, bis du sie in Setup → **⭐ Sterne der Kinder** änderst: **+1/−1**,
+**auf 0**, mehrere auf einmal mit Notiz (z. B. „−10 · Eis eingelöst“) und ein **Verlauf**, in dem jeder Eintrag mit 🗑
+rückgängig gemacht werden kann (ein so entfernter Routine-Stern wird auch durch weiteres Abhaken nicht neu vergeben).
+Nie unter 0. Beim ersten Start von v244 übernimmt das Konto die Sterne, die vorher angezeigt wurden (geschaffte
+Routinen der letzten 7 Tage). Schnittstelle: `GET /api/routine/stars`, `POST /api/routine/stars` mit
+`{"action": "add", "kid": "k1", "n": -3, "note": "…"}`, `{"action": "set", "kid": "k1", "n": 0}` (ohne `kid`: alle) oder
+`{"action": "delete", "id": "…"}`.
+
+Zum Ausprobieren: **„Heute zum Testen den ganzen Tag zeigen“** (beide Routinen; endet um Mitternacht oder per Knopf;
+ein Auto-Start, der schon lange abgelaufen ist, zählt im Test nicht), **„Häkchen von heute löschen“** setzt Häkchen,
+Countdown und die Sterne von heute zurück; die Vorschau im Setup lässt sich wie die echte Liste abhaken (auch „Los!“).
+Namen und Aufgaben stehen nur in den Einstellungen der Bridge (`bhe_routine`), Häkchen und Sterne in ihrer Datenbank –
+nichts davon im Repository.
 
 ## Apple TV
 

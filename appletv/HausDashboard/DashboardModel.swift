@@ -89,10 +89,21 @@ struct TVRoutineKid: Decodable, Identifiable {
     let done: Int
     let total: Int
     let complete: Bool
-    let stars: Int?             // finished days in the last 7
+    let stars: Int?             // the child's star account (Setup → Sterne)
+    let first: Bool?            // finished first – one star extra
+    let took: Int?              // seconds from the countdown's start to "all done"
+    let in_time: Bool?          // … before the countdown ran out
 }
 
-/// A routine running now (e.g. the evening routine) – ticked off with the remote.
+/// The countdown of a routine (seconds since 1970) – the TV counts it down itself.
+struct TVRoutineTimer: Decodable, Equatable {
+    let start: Double
+    let end: Double
+    let min: Int?
+    let auto: Bool?
+}
+
+/// A routine running now (the morning or the evening routine) – ticked off with the remote.
 struct TVRoutine: Decodable, Identifiable {
     let id: String
     let title: String
@@ -100,6 +111,10 @@ struct TVRoutine: Decodable, Identifiable {
     let to: String?
     let kids: [TVRoutineKid]
     let all_done: Bool?
+    let timer: TVRoutineTimer?  // running (or run out); nil: not started
+    let timer_min: Int?         // the countdown's length, 0/nil: none set up
+    let auto_at: String?        // starts by itself at …
+    let done_text: String?      // "Alle fertig – gute Nacht! 🌙"
 }
 
 struct TVPayload: Decodable {
@@ -537,6 +552,29 @@ final class DashboardModel: ObservableObject {
             }
         } catch {
             self.error = "Abhaken hat nicht geklappt – \(error.localizedDescription)"
+        }
+        await load()
+    }
+
+    /// Kinder-Routine: start the countdown ("Los!") or stop it with the remote –
+    /// it runs in the bridge, so the wall dashboard counts down the same time.
+    func routineTimer(routine: String, start: Bool) async {
+        let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+        guard let url = DashboardModel.endpoint(raw, path: "/api/routine/timer") else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 10
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: Any] = ["routine": routine, "start": start]
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if code != 200 {
+                error = "Countdown hat nicht geklappt (Fehler \(code))."
+            }
+        } catch {
+            self.error = "Countdown hat nicht geklappt – \(error.localizedDescription)"
         }
         await load()
     }

@@ -13175,6 +13175,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_routine(body, "toggle")
             if parsed.path == "/api/routine/reset":
                 return self._post_routine(body, "reset")
+            if parsed.path == "/api/routine/timer":
+                return self._post_routine(body, "timer")
+            if parsed.path == "/api/routine/stars":
+                return self._post_routine_stars(body)
             if parsed.path == "/api/observation/start":
                 return self._post_observation_start(body)
             if parsed.path == "/api/observation/stop":
@@ -13877,7 +13881,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post_routine(self, body, action: str):
         """Kinder-Routine: tick a task (from the wall dashboard, the app or the
-        Apple TV's remote) or clear today's ticks; answers with the new state."""
+        Apple TV's remote), start or stop the countdown ({"start": true|false})
+        or clear today's ticks; answers with the new state."""
         st = self._settings_load()
         rid = str(body.get("routine") or "")
         kid = str(body.get("kid") or "") or None
@@ -13888,6 +13893,10 @@ class Handler(BaseHTTPRequestHandler):
                 d = body.get("done")
                 changed = routine_toggle(self.store, st, rid, kid, str(body.get("item") or ""),
                                          None if d is None else bool(d))
+            elif action == "timer":
+                start = body.get("start") is not False
+                routine_timer(self.store, st, rid, start)
+                changed = {"routine": rid, "timer": "start" if start else "stop"}
             else:
                 routine_reset(self.store, st, rid, kid)
                 changed = {"routine": rid, "kid": kid, "reset": True}
@@ -13896,6 +13905,15 @@ class Handler(BaseHTTPRequestHandler):
         self.ctx.calc_clear("tv")                  # the TVs see the tick on their next poll
         return self._send_json({**compute_routines(self.store, st, include_all=bool(body.get("all"))),
                                 "changed": changed})
+
+    def _post_routine_stars(self, body):
+        """Setup → ⭐ Sterne: add/take away, set, undo a booking."""
+        try:
+            out = routine_stars_edit(self.store, self._settings_load(), body)
+        except ValueError as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, 400)
+        self.ctx.calc_clear("tv")                  # the TV shows the stars too
+        return self._send_json(out)
 
     def _post_meter_delete(self, body):
         try:
@@ -14344,6 +14362,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/routine":
                 return self._send_json(compute_routines(self.store, self._settings_load(),
                                                         include_all=qs.get("all", ["0"])[0] == "1"))
+            if path == "/api/routine/stars":
+                return self._send_json(routine_stars_view(self.store, self._settings_load()))
             if path == "/api/news":
                 return self._send_json(news_snapshot(self.ctx, self._settings_load(),
                                                      wait=qs.get("wait", ["0"])[0] == "1"))
@@ -15155,20 +15175,37 @@ def bridge_note_start(store: "Store") -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Kinder-Routine: what the children still have to do – e.g. the evening
-# routine – as a checklist per child on the wall dashboard and the Apple TV
-# (ticked off there with the remote). The lists come from the synced settings
-# (bhe_routine, typed in Setup – the names live only there, never in the
-# repository); what is ticked off lives in the store, per routine and day.
-# A child that finishes gets confetti and a star (⭐ = finished days, last 7).
+# Kinder-Routine: what the children still have to do – the morning and the
+# evening routine – as a checklist per child on the wall dashboard and the
+# Apple TV (ticked off there with the remote). The lists come from the synced
+# settings (bhe_routine, typed in Setup – the names live only there, never in
+# the repository); what is ticked off lives in the store, per routine and day.
+# A routine can have a countdown (started with a button, or by itself at a set
+# time). Stars are an account per child: ⭐ for every routine done and one more
+# for the child that finished first; Setup adds, takes away and undoes stars.
 # --------------------------------------------------------------------------- #
 ROUTINE_STATE_KEY = "routine_state"     # kv: {"<routine>|<day>": {kid: {item: ts}}}
-ROUTINE_HIST_KEY = "routine_hist"       # kv: {"<day>": {routine: [kid, …]}} – finished (⭐)
-ROUTINE_LOCK = threading.Lock()
+ROUTINE_HIST_KEY = "routine_hist"       # kv: {"<day>": {routine: [kid, …]}} – finished, in this order
+ROUTINE_TIMER_KEY = "routine_timer"     # kv: {"<routine>|<day>": {"start": ts, "min": n} | {"stop": ts}}
+ROUTINE_AWARD_KEY = "routine_awards"    # kv: {"<routine>|<day>": {"<kid>:fertig|erster": booking id}}
+ROUTINE_STARS_KEY = "routine_stars"     # kv: {"bal": {kid: n}, "log": [booking, …], "seeded": 1}
+ROUTINE_LOCK = threading.RLock()        # re-entrant: the star account seeds itself under it
 ROUTINE_KID_EMOJI = ("🦊", "🐻", "🐼", "🦄")
 ROUTINE_DEFAULT_ITEMS = ("🧸 Zimmer aufräumen\n🎒 Tasche für morgen packen\n👕 Schlafanzug anziehen\n"
                          "🪥 Zähne putzen\n🚽 Noch mal aufs Klo\n📖 Buch aussuchen")
+ROUTINE_MORNING_ITEMS = ("🛏️ Bett machen\n👕 Anziehen\n🥣 Frühstücken\n🪥 Zähne putzen\n"
+                         "💇 Haare kämmen\n🎒 Schulranzen & Brotdose\n🧥 Jacke & Schuhe an")
+# the two routines every setup has (the morning one came later: added to older setups)
+ROUTINE_DEFAULTS = {
+    "morgen": {"title": "Morgenroutine", "emoji": "☀️", "from": 6 * 60 + 30, "to": 7 * 60 + 45,
+               "days": [0, 1, 2, 3, 4], "timer": 20, "items": ROUTINE_MORNING_ITEMS},
+    "abend": {"title": "Abendroutine", "emoji": "🌙", "from": 18 * 60 + 30, "to": 20 * 60 + 30,
+              "days": [0, 1, 2, 3, 4, 5, 6], "timer": 30, "items": ROUTINE_DEFAULT_ITEMS},
+}
 ROUTINE_MAX_ITEMS = 12
+ROUTINE_TIMER_MAX = 180                 # minutes
+ROUTINE_LOG_MAX = 300                   # star bookings kept for the list (the account itself always)
+ROUTINE_STARS_MAX = 9999
 
 
 def _hhmm(s, default: int) -> int:
@@ -15191,6 +15228,34 @@ def _kv_json(store: "Store", key: str) -> dict:
         return {}
 
 
+def _routine_days(v, default) -> list:
+    """Weekdays a routine runs on (0 = Monday); unreadable → the default."""
+    if not isinstance(v, list):
+        return list(default)
+    out = set()
+    for x in v:
+        try:
+            i = int(x)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= i <= 6:
+            out.add(i)
+    return sorted(out)
+
+
+def _routine_minutes(v, default: int) -> int:
+    try:
+        return max(0, min(ROUTINE_TIMER_MAX, int(float(v))))
+    except (TypeError, ValueError):
+        return default
+
+
+def _routine_default(rid: str) -> dict:
+    d = ROUTINE_DEFAULTS[rid]
+    return {"id": rid, "title": d["title"], "emoji": d["emoji"], "on": True, "from": d["from"], "to": d["to"],
+            "days": list(d["days"]), "timer": d["timer"], "auto": -1, "items": d["items"]}
+
+
 def routine_config(st: dict | None) -> dict:
     """The routine setup from the synced settings, cleaned: {on, kids, routines}."""
     try:
@@ -15209,13 +15274,22 @@ def routine_config(st: dict | None) -> dict:
     for r in (raw.get("routines") or [])[:4]:
         rid = re.sub(r"[^a-z0-9_-]", "", str((r or {}).get("id") or "").lower())[:20] if isinstance(r, dict) else ""
         if rid and all(x["id"] != rid for x in routines):
-            routines.append({"id": rid, "title": " ".join(str(r.get("title") or "Routine").split())[:40],
-                             "emoji": str(r.get("emoji") or "")[:8],
-                             "from": _hhmm(r.get("from"), 18 * 60 + 30), "to": _hhmm(r.get("to"), 20 * 60 + 30),
-                             "items": str(r.get("items") or "")[:4000]})
-    if not routines:
-        routines = [{"id": "abend", "title": "Abendroutine", "emoji": "🌙", "from": 18 * 60 + 30,
-                     "to": 20 * 60 + 30, "items": ROUTINE_DEFAULT_ITEMS}]
+            d = ROUTINE_DEFAULTS.get(rid) or {}
+            routines.append({"id": rid, "title": " ".join(str(r.get("title") or d.get("title") or "Routine").split())[:40],
+                             "emoji": str(r.get("emoji") if r.get("emoji") is not None else d.get("emoji", ""))[:8],
+                             "on": r.get("on") is not False,
+                             "from": _hhmm(r.get("from"), d.get("from", 18 * 60 + 30)),
+                             "to": _hhmm(r.get("to"), d.get("to", 20 * 60 + 30)),
+                             "days": _routine_days(r.get("days"), d.get("days", range(7))),
+                             "timer": _routine_minutes(r.get("timer"), d.get("timer", 0)),
+                             "auto": _hhmm(r.get("auto"), -1),
+                             "items": str(r.get("items") if r.get("items") is not None else d.get("items", ""))[:4000]})
+    # nothing saved yet: both; saved before the morning routine existed: it joins (with examples)
+    saved = bool(routines)
+    for rid in ("morgen", "abend"):
+        if len(routines) < 4 and all(x["id"] != rid for x in routines) and (rid == "morgen" or not saved):
+            routines.append(_routine_default(rid))
+    routines.sort(key=lambda x: (x["from"], x["id"]))
     return {"on": bool(raw.get("on")), "kids": kids, "routines": routines}
 
 
@@ -15244,53 +15318,184 @@ def _routine_items(text: str, kids: list) -> dict:
 
 def _routine_day(r: dict, nd: datetime, test: bool) -> str | None:
     """The day this routine runs for right now (YYYY-MM-DD), None outside its
-    time. A window past midnight (20:00–00:30) belongs to the evening it began."""
+    time or on a weekday it is off. A window past midnight (20:00–00:30)
+    belongs to the evening it began."""
     mins, f, t = nd.hour * 60 + nd.minute, r["from"], r["to"]
     today = nd.strftime("%Y-%m-%d")
     if test:
         return today
+    day = None
     if f < t:
-        return today if f <= mins < t else None
-    if f > t:
+        day = today if f <= mins < t else None
+    elif f > t:
         if mins >= f:
-            return today
-        if mins < t:
-            return (nd - timedelta(days=1)).strftime("%Y-%m-%d")
+            day = today
+        elif mins < t:
+            day = (nd - timedelta(days=1)).strftime("%Y-%m-%d")
+    days = r.get("days")
+    if day is None or days is None or len(days) == 7:
+        return day
+    return day if datetime.strptime(day, "%Y-%m-%d").weekday() in days else None
+
+
+def _routine_at(day: str, mins: int, r: dict) -> float:
+    """A clock time of a routine's day as a timestamp (past midnight in a
+    window that crosses it: the next calendar day)."""
+    d = datetime.strptime(day, "%Y-%m-%d").replace(hour=mins // 60, minute=mins % 60)
+    if r["from"] > r["to"] and mins < r["from"]:
+        d += timedelta(days=1)
+    return d.timestamp()
+
+
+def _routine_timer(r: dict, day: str, timers: dict, now: float, test: bool = False) -> dict | None:
+    """The countdown on this routine's day: started with the button, or by
+    itself at the set time; None while there is none (or it was stopped).
+    In test mode (the whole day) a start by itself that is long over does not
+    count – otherwise the morning would say "time is up" all afternoon."""
+    if not r["timer"]:
+        return None
+    t = timers.get(f"{r['id']}|{day}") or {}
+    if t.get("stop"):
+        return None
+    start, mins, auto = t.get("start"), _routine_minutes(t.get("min"), r["timer"]) or r["timer"], False
+    if not start and r["auto"] >= 0:
+        at = _routine_at(day, r["auto"], r)
+        if now >= at and not (test and now >= at + mins * 60):
+            start, auto = at, True
+    if not start:
+        return None
+    end = float(start) + mins * 60
+    return {"start": int(start), "end": int(end), "min": mins, "auto": auto,
+            "left": max(0, int(round(end - now))), "over": now >= end}
+
+
+def _stars_book(stars: dict, kid: str, n: int, why: str, now: float, note: str = "",
+                rid: str | None = None, day: str | None = None) -> str:
+    """Book stars on a child's account (never below 0); the booking's id, or
+    "" when nothing changed."""
+    bal = stars.setdefault("bal", {})
+    old = int(bal.get(kid) or 0)
+    new = max(0, min(ROUTINE_STARS_MAX, old + int(n)))
+    if new == old:
+        return ""
+    bal[kid] = new
+    e = {"id": os.urandom(5).hex(), "ts": int(now), "kid": kid, "n": new - old, "why": why}
+    if note:
+        e["note"] = note
+    if rid:
+        e["rid"], e["day"] = rid, day
+    log = stars.setdefault("log", [])
+    log.append(e)
+    del log[:-ROUTINE_LOG_MAX]
+    return e["id"]
+
+
+def _stars_undo(stars: dict, lid: str) -> dict | None:
+    """Take a booking back (the account goes back by its stars, not below 0)."""
+    log = stars.get("log") or []
+    for i, e in enumerate(log):
+        if e.get("id") == lid:
+            bal = stars.setdefault("bal", {})
+            bal[e["kid"]] = max(0, int(bal.get(e["kid"]) or 0) - int(e.get("n") or 0))
+            del log[i]
+            return e
     return None
+
+
+def _routine_stars(store: "Store", now: float | None = None) -> dict:
+    """The star account. The first time, it starts with what the ⭐ showed
+    before it existed: the routines finished in the last 7 days."""
+    d = _kv_json(store, ROUTINE_STARS_KEY)
+    if d.get("seeded"):
+        d["bal"] = d.get("bal") if isinstance(d.get("bal"), dict) else {}
+        d["log"] = d.get("log") if isinstance(d.get("log"), list) else []
+        return d
+    with ROUTINE_LOCK:
+        d = _kv_json(store, ROUTINE_STARS_KEY)
+        if d.get("seeded"):
+            return _routine_stars(store, now)
+        now = float(now or time.time())
+        nd = datetime.fromtimestamp(now)
+        week = {(nd - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)}
+        hist, awards = _kv_json(store, ROUTINE_HIST_KEY), _kv_json(store, ROUTINE_AWARD_KEY)
+        d = {"bal": {}, "log": [], "seeded": 1}
+        got = {}
+        for day in sorted(hist):
+            if day not in week or not isinstance(hist[day], dict):
+                continue
+            for rid, fin in hist[day].items():
+                for k in fin if isinstance(fin, list) else []:
+                    got[k] = got.get(k, 0) + 1
+                    awards.setdefault(f"{rid}|{day}", {}).setdefault(f"{k}:fertig", "")   # counted here
+        for k, n in sorted(got.items()):
+            _stars_book(d, k, n, "start", now)
+        store.kv_set(ROUTINE_STARS_KEY, json.dumps(d))
+        store.kv_set(ROUTINE_AWARD_KEY, json.dumps(awards))
+        return d
+
+
+def _routine_award(stars: dict, awards: dict, rid: str, day: str, fin: list, race: bool, now: float):
+    """Bring the automatic stars of one routine on one day in line with who
+    finished (in this order): ⭐ for each child that is done, one more for the
+    first – if at least two take part. A tick taken back takes them back."""
+    want = [f"{k}:fertig" for k in fin] + ([f"{fin[0]}:erster"] if race and fin else [])
+    have = awards.setdefault(f"{rid}|{day}", {})
+    for a in [a for a in have if a not in want]:
+        lid = have.pop(a)
+        if lid:
+            _stars_undo(stars, lid)
+    for a in want:
+        if a not in have:
+            kid, why = a.split(":", 1)
+            have[a] = _stars_book(stars, kid, 1, why, now, rid=rid, day=day)
 
 
 def compute_routines(store: "Store", st: dict | None, now: float | None = None, include_all: bool = False) -> dict:
     """The routines running now (include_all: also outside their time, for the
-    Setup preview) with every child's tasks, what is done and the ⭐."""
+    Setup preview) with every child's tasks, what is done, the countdown, who
+    finished first and the ⭐ on each child's account."""
     now = float(now or time.time())
     cfg = routine_config(st)
     nd = datetime.fromtimestamp(now)
     today = nd.strftime("%Y-%m-%d")
     test = str((st or {}).get("bhe_routine_test") or "") == today
     state, hist = _kv_json(store, ROUTINE_STATE_KEY), _kv_json(store, ROUTINE_HIST_KEY)
-    week = [(nd - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+    timers = _kv_json(store, ROUTINE_TIMER_KEY)
+    bal = _routine_stars(store, now)["bal"]
     out = []
     for r in cfg["routines"] if (cfg["on"] or include_all) else []:
+        if not r["on"]:
+            continue
         day = _routine_day(r, nd, test)
         active = day is not None and cfg["on"]
         if not active and not include_all:
             continue
         day = day or today
         items, done = _routine_items(r["items"], cfg["kids"]), state.get(f"{r['id']}|{day}") or {}
+        takers = [k for k in cfg["kids"] if items[k["id"]]]
+        race = len(takers) >= 2
+        fin = (hist.get(day) or {}).get(r["id"]) or []
+        timer = _routine_timer(r, day, timers, now, test)
         kids = []
-        for k in cfg["kids"]:
-            if not items[k["id"]]:
-                continue
+        for k in takers:
             dk = done.get(k["id"]) or {}
             rows = [{**it, "done": it["id"] in dk} for it in items[k["id"]]]
             n = sum(1 for x in rows if x["done"])
-            kids.append({"id": k["id"], "name": k["name"], "emoji": k["emoji"], "items": rows, "done": n,
-                         "total": len(rows), "complete": n == len(rows),
-                         "stars": sum(1 for d in week if k["id"] in ((hist.get(d) or {}).get(r["id"]) or []))})
+            complete = n == len(rows)
+            at = max(int(dk[x["id"]]) for x in rows) if complete else None
+            kid = {"id": k["id"], "name": k["name"], "emoji": k["emoji"], "items": rows, "done": n,
+                   "total": len(rows), "complete": complete, "stars": int(bal.get(k["id"]) or 0),
+                   "first": bool(race and complete and fin and fin[0] == k["id"]), "done_at": at}
+            if timer and at is not None and at >= timer["start"]:
+                kid["took"], kid["in_time"] = at - timer["start"], at <= timer["end"]
+            kids.append(kid)
         if kids:
             out.append({"id": r["id"], "title": r["title"], "emoji": r["emoji"], "day": day, "active": active,
                         "from": _fmt_hhmm(r["from"]), "to": _fmt_hhmm(r["to"]), "kids": kids,
-                        "all_done": all(k["complete"] for k in kids)})
+                        "all_done": all(k["complete"] for k in kids), "race": race, "timer": timer,
+                        "timer_min": r["timer"], "auto_at": _fmt_hhmm(r["auto"]) if r["auto"] >= 0 else None,
+                        "done_text": ("Alle fertig – einen schönen Tag! ☀️" if r["from"] < 12 * 60
+                                      else "Alle fertig – gute Nacht! 🌙")})
     return {"ok": True, "on": cfg["on"], "test": test, "routines": out, "ts": int(now)}
 
 
@@ -15306,10 +15511,25 @@ def _routine_target(st: dict | None, rid: str, kid: str | None, now: float):
     return r, cfg, _routine_day(r, nd, test) or nd.strftime("%Y-%m-%d"), nd
 
 
-def _routine_save(store: "Store", state: dict, hist: dict, nd: datetime):
+def _routine_save(store: "Store", state: dict, hist: dict, nd: datetime, stars: dict | None = None,
+                  awards: dict | None = None):
     cut, hcut = (nd - timedelta(days=3)).strftime("%Y-%m-%d"), (nd - timedelta(days=60)).strftime("%Y-%m-%d")
     store.kv_set(ROUTINE_STATE_KEY, json.dumps({k: v for k, v in state.items() if k.split("|", 1)[-1] >= cut}))
     store.kv_set(ROUTINE_HIST_KEY, json.dumps({d: v for d, v in hist.items() if d >= hcut}))
+    if awards is not None:
+        acut = (nd - timedelta(days=7)).strftime("%Y-%m-%d")
+        store.kv_set(ROUTINE_AWARD_KEY, json.dumps({k: v for k, v in awards.items() if k.split("|", 1)[-1] >= acut}))
+    if stars is not None:
+        store.kv_set(ROUTINE_STARS_KEY, json.dumps(stars))
+
+
+def _routine_settle(store: "Store", r: dict, cfg: dict, day: str, hist: dict, now: float):
+    """The stars of this routine and day after a change of the ticks → (stars, awards)."""
+    stars, awards = _routine_stars(store, now), _kv_json(store, ROUTINE_AWARD_KEY)
+    items = _routine_items(r["items"], cfg["kids"])
+    fin = (hist.get(day) or {}).get(r["id"]) or []
+    _routine_award(stars, awards, r["id"], day, fin, sum(1 for v in items.values() if v) >= 2, now)
+    return stars, awards
 
 
 def routine_toggle(store: "Store", st: dict | None, rid: str, kid: str, item: str, done=None,
@@ -15325,7 +15545,7 @@ def routine_toggle(store: "Store", st: dict | None, rid: str, kid: str, item: st
         dk = state.setdefault(f"{rid}|{day}", {}).setdefault(kid, {})
         new = (item not in dk) if done is None else bool(done)
         if new:
-            dk[item] = int(now)
+            dk.setdefault(item, int(now))
         else:
             dk.pop(item, None)
         complete = all(i["id"] in dk for i in items)
@@ -15334,24 +15554,122 @@ def routine_toggle(store: "Store", st: dict | None, rid: str, kid: str, item: st
             fin.append(kid)
         elif not complete and kid in fin:
             fin.remove(kid)
-        _routine_save(store, state, hist, nd)
-    return {"routine": rid, "kid": kid, "item": item, "done": new, "complete": complete}
+        stars, awards = _routine_settle(store, r, cfg, day, hist, now)
+        _routine_save(store, state, hist, nd, stars, awards)
+    return {"routine": rid, "kid": kid, "item": item, "done": new, "complete": complete,
+            "first": complete and bool(fin) and fin[0] == kid}
 
 
 def routine_reset(store: "Store", st: dict | None, rid: str, kid: str | None = None, now: float | None = None):
-    """Clear today's ticks of a routine (one child or all) – for trying it out."""
+    """Clear today's ticks of a routine (one child or all, with their stars of
+    today) – for trying it out; for all children also the countdown."""
     now = float(now or time.time())
-    _r, _cfg, day, nd = _routine_target(st, rid, kid, now)
+    r, cfg, day, nd = _routine_target(st, rid, kid, now)
     with ROUTINE_LOCK:
         state, hist = _kv_json(store, ROUTINE_STATE_KEY), _kv_json(store, ROUTINE_HIST_KEY)
         inst = state.get(f"{rid}|{day}") or {}
-        fin = (hist.get(day) or {}).get(rid) or []
+        fin = hist.setdefault(day, {}).setdefault(rid, [])
         for k in ([kid] if kid else list(inst.keys()) + list(fin)):
             inst.pop(k, None)
             if k in fin:
                 fin.remove(k)
         state[f"{rid}|{day}"] = inst
-        _routine_save(store, state, hist, nd)
+        stars, awards = _routine_settle(store, r, cfg, day, hist, now)
+        _routine_save(store, state, hist, nd, stars, awards)
+        if not kid:
+            timers = _kv_json(store, ROUTINE_TIMER_KEY)
+            if timers.pop(f"{rid}|{day}", None) is not None:
+                store.kv_set(ROUTINE_TIMER_KEY, json.dumps(timers))
+
+
+def routine_timer(store: "Store", st: dict | None, rid: str, start: bool, now: float | None = None):
+    """Start the countdown of a routine now (again from the full time), or stop it."""
+    now = float(now or time.time())
+    r, _cfg, day, nd = _routine_target(st, rid, None, now)
+    if start and not r["timer"]:
+        raise ValueError("Für diese Routine ist kein Countdown eingestellt (Setup → Kinder-Routine).")
+    with ROUTINE_LOCK:
+        timers = _kv_json(store, ROUTINE_TIMER_KEY)
+        timers[f"{rid}|{day}"] = {"start": int(now), "min": r["timer"]} if start else {"stop": int(now)}
+        cut = (nd - timedelta(days=3)).strftime("%Y-%m-%d")
+        store.kv_set(ROUTINE_TIMER_KEY, json.dumps({k: v for k, v in timers.items() if k.split("|", 1)[-1] >= cut}))
+
+
+def routine_stars_view(store: "Store", st: dict | None, now: float | None = None, n: int = 40) -> dict:
+    """Setup → ⭐ Sterne: every child's account and the latest bookings."""
+    cfg = routine_config(st)
+    stars = _routine_stars(store, now)
+    kids = {k["id"]: k for k in cfg["kids"]}
+    titles = {r["id"]: r["title"] for r in cfg["routines"]}
+    log = []
+    for e in reversed(stars["log"]):
+        k = kids.get(e.get("kid"))
+        if k is None:
+            continue                                  # a child no longer in the setup
+        why, t = e.get("why"), titles.get(e.get("rid") or "", "Routine")
+        text = {"fertig": f"{t} geschafft", "erster": f"{t}: zuerst fertig – Extra-Stern",
+                "start": "Übernommen: geschaffte Routinen der letzten 7 Tage",
+                "set": "Stand neu gesetzt"}.get(why, "von Hand")
+        if e.get("note"):
+            text = e["note"] if why == "hand" else f"{text} – {e['note']}"
+        log.append({"id": e.get("id"), "ts": e.get("ts"), "kid": k["id"], "name": k["name"], "emoji": k["emoji"],
+                    "n": e.get("n"), "why": why, "text": text})
+        if len(log) >= n:
+            break
+    return {"ok": True, "kids": [{"id": k["id"], "name": k["name"], "emoji": k["emoji"],
+                                  "stars": int(stars["bal"].get(k["id"]) or 0)} for k in cfg["kids"]],
+            "log": log}
+
+
+def routine_stars_edit(store: "Store", st: dict | None, body: dict, now: float | None = None) -> dict:
+    """Setup → ⭐ Sterne: add or take away (with a note, e.g. "Eis eingelöst"),
+    set an account to a number (0 = start again), or undo a booking – an
+    undone star for a routine is not given again by the next tick."""
+    now = float(now or time.time())
+    ids = [k["id"] for k in routine_config(st)["kids"]]
+    act = str(body.get("action") or "")
+    with ROUTINE_LOCK:
+        stars, awards = _routine_stars(store, now), None
+        if act == "add":
+            kid = str(body.get("kid") or "")
+            if kid not in ids:
+                raise ValueError("Dieses Kind gibt es nicht.")
+            try:
+                n = int(body.get("n"))
+            except (TypeError, ValueError):
+                n = 0
+            if not n or abs(n) > 99:
+                raise ValueError("Wie viele Sterne? (−99 bis 99, nicht 0)")
+            note = " ".join(str(body.get("note") or "").split())[:60]
+            if not _stars_book(stars, kid, n, "hand", now, note=note):
+                raise ValueError("Weniger als 0 Sterne geht nicht.")
+        elif act == "set":
+            kid = str(body.get("kid") or "")
+            if kid and kid not in ids:
+                raise ValueError("Dieses Kind gibt es nicht.")
+            try:
+                n = max(0, min(ROUTINE_STARS_MAX, int(body.get("n") or 0)))
+            except (TypeError, ValueError):
+                raise ValueError("Auf wie viele Sterne?")
+            for k in [kid] if kid else ids:
+                _stars_book(stars, k, n - int(stars["bal"].get(k) or 0), "set", now)
+        elif act == "delete":
+            lid = str(body.get("id") or "")
+            e = _stars_undo(stars, lid) if lid else None
+            if e is None:
+                raise ValueError("Diesen Eintrag gibt es nicht mehr – Liste neu laden.")
+            if e.get("why") in ("fertig", "erster"):
+                awards = _kv_json(store, ROUTINE_AWARD_KEY)
+                for got in awards.values():
+                    for a, v in list(got.items()):
+                        if v == lid:
+                            got[a] = ""               # stays "given": the next tick does not give it again
+        else:
+            raise ValueError("Unbekannte Aktion.")
+        store.kv_set(ROUTINE_STARS_KEY, json.dumps(stars))
+        if awards is not None:
+            store.kv_set(ROUTINE_AWARD_KEY, json.dumps(awards))
+    return routine_stars_view(store, st, now)
 
 
 # --------------------------------------------------------------------------- #
