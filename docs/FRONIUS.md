@@ -176,11 +176,20 @@ sein – beide lesen dieselben Geräte. Bei den **Tageswerten** („heute“) ka
 **hinterherhinken**: Nutzer berichten, dass die Tagessummen dort teils nur alle ein bis zwei Stunden
 (oder seltener) nachgezogen werden. Die App zeigt den Stand bis zur letzten Minute.
 
-**So prüfst du es:** PV → ☀️ Deine PV-Anlage → im Tagesverlauf auf eine Uhrzeit tippen. Unter den
-Momentanwerten steht **„bis HH:MM: ☀️ … · 🏠 … · 🔌 Bezug …“** – die Summen des Tages bis zum
-Ende dieser Viertelstunde (für die laufende Viertelstunde „bis jetzt“). Findest du eine frühere
-Uhrzeit, zu der PV, Verbrauch und Bezug gleichzeitig zu Solar.web passen, liegt der Unterschied nur
-an der Verzögerung. **Ganze Tage** (gestern) sollten in beiden nah beieinanderliegen.
+**So prüfst du es:** PV → ☀️ Deine PV-Anlage → im Tagesverlauf auf eine Uhrzeit tippen. Der
+Tagesverlauf hat wie Solar.web **5-Minuten-Werte** (seit v243; vorher Viertelstunden); angezeigt wird
+die Zeitspanne, die der Wert mittelt (z. B. „13:15–13:20“ – Solar.web nennt nur eine Uhrzeit). Darunter
+steht **„bis HH:MM: ☀️ … · 🏠 … · 🔌 Bezug …“** – die Summen des Tages bis zum Ende dieser fünf
+Minuten (für die laufenden „bis jetzt“). Findest du eine frühere Uhrzeit, zu der PV, Verbrauch und
+Bezug gleichzeitig zu Solar.web passen, liegt der Unterschied nur an der Verzögerung. **Ganze Tage**
+(gestern) sollten in beiden nah beieinanderliegen.
+
+**Kurze Datenlücken:** Läuft die Bridge kurz nicht (Neustart, Mac im Ruhezustand), fehlen Minutenwerte –
+der Smart Meter zählt aber weiter. Für Tage mit Lücken von zusammen unter 30 Minuten ergänzt die App
+den Verbrauch deshalb um das, was in der Lücke durch den Zähler lief (exakt), plus was Sonne/Batterie
+in der Zeit lieferten (aus den Werten davor und danach); die PV-Erzeugung in solchen Lücken ebenso
+geschätzt. Vorher fehlte dieser Teil – Verbrauch, Autarkie und „gespart“ lagen dann um etwa ein
+Prozent zu niedrig. Unter den Tageskacheln steht, wie viel ergänzt wurde.
 
 Kleine Unterschiede bleiben möglich: Die App summiert die **Leistung der Module** (`P_PV`, vor dem
 Wechselrichter) und die Hausleistung (`P_Load`) über die Minutenwerte; den Netzbezug nimmt sie aus

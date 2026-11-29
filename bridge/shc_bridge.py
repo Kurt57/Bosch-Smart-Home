@@ -10016,6 +10016,7 @@ class HeatPumpPoller(threading.Thread):
 # PV system (Fronius inverter): poller, demo installation, evaluation
 # --------------------------------------------------------------------------- #
 PV_STORE_EVERY = 60            # s – one stored row = mean of the live readings
+PV_SERIES_S = 300              # s – the day curve in 5-minute means (as Solar.web draws it)
 PV_STR_MIN_W = 50              # W – a string below this is not producing (night, dawn)
 PV_DETAILS_EVERY = 60          # s – inverter strings, meter counters, battery
 PV_IDENT_EVERY = 6 * 3600      # s – model / installed power (rarely changes)
@@ -10352,7 +10353,9 @@ def _pv_day_acc(day: str) -> dict:
             "pk1": 0.0, "pk2": 0.0, "tc1": 0.0, "tc2": 0.0,
             # the inverter's own energy counter vs its integrated AC output
             "et": 0.0, "et_n": 0, "et_bad": False, "ac_et": 0.0, "pv_et": 0.0,
-            "soc0": None, "soc1": None, "hc": [0.0] * 24, "pv_cov": 0.0}
+            "soc0": None, "soc1": None, "hc": [0.0] * 24, "pv_cov": 0.0,
+            # the house's own supply (sun/battery) and the PV while rows were missing – estimated
+            "gap_self": 0.0, "gap_pv": 0.0}
 
 
 def _pv_cnt_ok(a: dict) -> bool:
@@ -10391,13 +10394,22 @@ def pv_batt_pending(td: dict | None, details: dict | None, price: float, setting
 
 def _pv_day_result(a: dict, price: float, feedin: float) -> dict:
     """Energies of one day (kWh) + rates and money. Import/export come from the
-    smart meter's counters when the day has no data gap (exact), otherwise from
-    the integrated readings (consistent with the PV/consumption sums)."""
+    smart meter's counters when the day has no data gap of 30 min or more in all
+    (exact), otherwise from the integrated readings (consistent with the PV and
+    consumption sums). With the counters, what the minute rows missed during the
+    short gaps (bridge restart, computer asleep) is added to consumption and PV:
+    the meter keeps counting meanwhile – Solar.web, too, takes the consumption
+    from the meter."""
     imp, exp, src = a["imp_i"], a["exp_i"], "gemessen"
     if _pv_cnt_ok(a):                    # the meter's counters are exact
         imp, exp, src = a["imp_c"], a["exp_c"], "Zähler"
+    pv, pv_fix = a["pv"], None
+    if src == "Zähler" and a["gap_pv"] > 0:
+        pv_fix = a["gap_pv"]             # the sun during the gaps: from the rows around them (estimated)
+        pv += pv_fix
     k = lambda wh: round(wh / 1000.0, 3)
-    out = {"day": a["day"], "pv_kwh": k(a["pv"]), "peak_pv_w": round(a["peak"]),
+    out = {"day": a["day"], "pv_kwh": k(pv), "pv_fix_kwh": k(pv_fix) if pv_fix is not None else None,
+           "peak_pv_w": round(a["peak"]),
            "cov_h": round(a["cov"] / 3600.0, 2), "gap_h": round(a["gap"] / 3600.0, 2),
            "soc_min": a["soc_min"], "soc_max": a["soc_max"],
            "ch_kwh": k(a["ch"]) if a["has_batt"] else None, "dis_kwh": k(a["dis"]) if a["has_batt"] else None,
@@ -10413,13 +10425,21 @@ def _pv_day_result(a: dict, price: float, feedin: float) -> dict:
            # battery level at the day's first and last row (→ pv_batt_pending)
            "soc_start": a["soc0"], "soc_end": a["soc1"]}
     if a["has_load"]:
-        load = a["load"]
-        self_wh = max(0.0, a["pv"] - exp)
+        load, load_fix = a["load"], None
+        if src == "Zähler":
+            # grid part exact: the counters minus what the rows integrated; plus the
+            # house's own supply (sun/battery) during the gaps, estimated. Only plausible ones.
+            fix = (a["imp_c"] - a["exp_c"]) - (a["imp_i"] - a["exp_i"]) + a["gap_self"]
+            if abs(fix) <= 0.1 * max(load, 1000.0):
+                load += fix
+                load_fix = fix
+        self_wh = max(0.0, pv - exp)
         avoided = max(0.0, load - imp)
         out.update({"load_kwh": k(load), "imp_kwh": k(imp), "exp_kwh": k(exp), "grid_src": src,
+                    "load_fix_kwh": k(load_fix) if load_fix is not None else None,
                     "self_kwh": k(self_wh),
-                    "direct_kwh": k(max(0.0, a["pv"] - exp - max(0.0, a["ch"] - a["gch"]))),
-                    "self_rate": round(self_wh / a["pv"], 3) if a["pv"] > 50 else None,
+                    "direct_kwh": k(max(0.0, pv - exp - max(0.0, a["ch"] - a["gch"]))),
+                    "self_rate": round(self_wh / pv, 3) if pv > 50 else None,
                     "autarky": round(avoided / load, 3) if load > 50 else None,
                     # money: own consumption covered by sun/battery (not bought) + feed-in paid
                     "self_eur": round(avoided / 1000.0 * price, 2), "feed_eur": round(exp / 1000.0 * feedin, 2),
@@ -10427,7 +10447,7 @@ def _pv_day_result(a: dict, price: float, feedin: float) -> dict:
     else:
         out.update({"load_kwh": None, "imp_kwh": None, "exp_kwh": None, "grid_src": None, "self_kwh": None,
                     "direct_kwh": None, "self_rate": None, "autarky": None, "saved_eur": None,
-                    "self_eur": None, "feed_eur": None})
+                    "self_eur": None, "feed_eur": None, "load_fix_kwh": None})
     out["hp_kwh"] = k(a["hp"]) if a["hp_cov"] > 0 else None
     out["hp_sun_kwh"] = k(a["hp_sun"]) if a["hp_cov"] > 0 else None
     out["hp_sun_share"] = round(a["hp_sun"] / a["hp"], 3) if a["hp"] > 50 else None
@@ -10464,6 +10484,7 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
     SK2 = ("mpp2", "tc2", "pk2", "vw2", "wv2", I["mpp2_v"], XI["mpp2_max"], XI["vw2"], XI["wv2"])
     prev = store.pv_before(start)
     cap = max(90.0, 2.5 * (900 if bucketed else step))
+    ser_step = 900 if bucketed else PV_SERIES_S     # the day curve: 5 minutes (15 when SQLite averaged rows)
     D: dict = {}
     hours = [[0.0, 0.0, 0.0, 0.0, 0.0] for _ in range(24)]       # pv, load, imp, exp (Wh) + seconds
     ser: dict = {}                                               # today: 15-min buckets
@@ -10500,6 +10521,20 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
         is_gap = dt > cap or (bucketed and dt - eff > 120)
         if is_gap:
             a["gap"] += dt - eff
+            # what sun/battery gave the house meanwhile: the mean of the rows around the gap
+            # (its grid part comes exactly from the meter's counters, see _pv_day_result)
+            l1, g1 = r[I["load_w"]], r[I["grid_w"]]
+            if l1 is not None and g1 is not None:
+                sp = max(0.0, l1 - g1)
+                if last and last[I["load_w"]] is not None and last[I["grid_w"]] is not None:
+                    sp = (sp + max(0.0, last[I["load_w"]] - last[I["grid_w"]])) / 2.0
+                a["gap_self"] += sp * (dt - eff) / 3600.0
+            p1 = r[I["pv_w"]]
+            if p1 is not None:
+                pg = max(0.0, p1)
+                if last and last[I["pv_w"]] is not None:
+                    pg = (pg + max(0.0, last[I["pv_w"]])) / 2.0
+                a["gap_pv"] += pg * (dt - eff) / 3600.0
         pk = (r[XI["pv_max"]] or 0.0) if bucketed else pv
         if pk > a["peak"]:
             a["peak"] = pk
@@ -10604,7 +10639,7 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
         hb[3] += exp_w * h
         hb[4] += eff
         if ts >= today0:                              # a row at exactly 00:00:00 counts for today, too
-            b = max(0, int((ts - today0 - 1) // 900))
+            b = max(0, int((ts - today0 - 1) // ser_step))
             s_ = ser.setdefault(b, [0.0, 0.0, 0.0, 0.0, 0.0, None, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
             s_[0] += pv * eff
             s_[11] += imp_w * eff                    # import / export apart (grid is signed)
@@ -10679,7 +10714,7 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
     daily = [_pv_day_result(D[d], price, feedin) for d in sorted(D)]
 
     def total(items):
-        t = {"pv_kwh": 0.0, "load_kwh": 0.0, "imp_kwh": 0.0, "exp_kwh": 0.0, "self_kwh": 0.0,
+        t = {"pv_kwh": 0.0, "load_kwh": 0.0, "imp_kwh": 0.0, "exp_kwh": 0.0, "self_kwh": 0.0, "load_fix_kwh": 0.0, "pv_fix_kwh": 0.0,
              "direct_kwh": 0.0, "ch_kwh": 0.0, "dis_kwh": 0.0, "ch_grid_kwh": 0.0, "ch_pv_kwh": 0.0,
              "saved_eur": 0.0, "self_eur": 0.0, "feed_eur": 0.0, "hp_kwh": 0.0,
              "hp_sun_kwh": 0.0, "mpp1_kwh": 0.0, "mpp2_kwh": 0.0, "gap_h": 0.0, "days": len(items)}
@@ -10714,14 +10749,14 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
         hourly.append({"h": hh, "pv_w": round(pvw * f), "load_w": round(ldw * f) if has_load else None,
                        "imp_w": round(imw * f) if has_load else None, "exp_w": round(exw * f) if has_load else None})
     series = []
-    cum = [0.0, 0.0, 0.0, 0.0]                  # Wh since midnight up to the end of each quarter hour
+    cum = [0.0, 0.0, 0.0, 0.0]                  # Wh since midnight up to the end of each step
     for b in sorted(ser):
         s_ = ser[b]
         if s_[4] <= 0:
             continue
         for k_, j_ in ((0, 0), (1, 1), (2, 11), (3, 12)):
             cum[k_] += s_[j_] / 3600.0
-        series.append({"t": today0 + b * 900, "pv_w": round(s_[0] / s_[4]),
+        series.append({"t": today0 + b * ser_step, "pv_w": round(s_[0] / s_[4]),
                        # running sums (for comparing with an app whose day totals lag, e.g. Solar.web)
                        "cum": {"pv_wh": round(cum[0]), "load_wh": round(cum[1]) if has_load else None,
                                "imp_wh": round(cum[2]) if has_load else None,
@@ -10779,7 +10814,7 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
     return {**base, "empty": False, "step_s": step, "bucketed": bucketed,
             "has_meter": has_load, "has_battery": has_batt,
             "has_hp": hp_ok, "today": td, "daily": daily, "monthly": monthly, "totals": tot,
-            "hourly": hourly, "series": series, "strings": strings, "checks": checks}
+            "hourly": hourly, "series": series, "series_step": ser_step, "strings": strings, "checks": checks}
 
 
 def compute_pv_money(store: "Store", price: float, feedin: float, now: int | None = None) -> dict | None:

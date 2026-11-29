@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v242';   // short tag shown always-on in the header
-const APP_VERSION = 'v242 · 2026-11-29 · PV → Deine PV-Anlage: Antippen im Tagesverlauf zeigt jetzt auch die Summen des Tages bis zu dieser Viertelstunde (☀️ PV, 🏠 Verbrauch, 🔌 Bezug) – zum Abgleich mit Fronius Solar.web, dessen Tageswerte oft verzögert ankommen (die Live-Werte nicht). Hinweis dazu unter dem Diagramm. ' +
+const APP_BUILD = 'v243';   // short tag shown always-on in the header
+const APP_VERSION = 'v243 · 2026-11-29 · PV: Tagesverlauf jetzt in 5-Minuten-Werten wie Solar.web (vorher 15), Antippen zeigt die Zeitspanne (z. B. 13:15–13:20) und die Summen bis dahin; auch die String-Kurven. Tageswerte: was in kurzen Datenlücken (Bridge-Neustart, Rechner im Ruhezustand) durch den Smart Meter lief, wird jetzt zum Verbrauch gezählt (bisher fehlte es – Verbrauch, Autarkie und „gespart“ lagen dadurch etwas zu niedrig, z. B. 75,4 statt 75,8 kWh), Sonne in solchen Lücken aus den Werten davor und danach. Netzbezug und Einspeisung mit einer Nachkommastelle. ' +
+  'v242 · 2026-11-29 · PV → Deine PV-Anlage: Antippen im Tagesverlauf zeigt jetzt auch die Summen des Tages bis zu dieser Viertelstunde (☀️ PV, 🏠 Verbrauch, 🔌 Bezug) – zum Abgleich mit Fronius Solar.web, dessen Tageswerte oft verzögert ankommen (die Live-Werte nicht). Hinweis dazu unter dem Diagramm. ' +
   'v241 · 2026-11-28 · Übersicht: neue Karte „🔌 Steckdosen live“ – was jedes Gerät mit Strommessung gerade zieht, so schnell es der Controller weiß: Die Bridge hält jetzt eine Live-Verbindung zum Smart Home Controller (seine Ereignis-Schnittstelle, wie Home Assistant sie nutzt) statt nur alle 30 s nachzufragen, die Karte aktualisiert sich alle 2 s. Je Gerät: große Watt-Zahl (blitzt bei neuem Wert auf), wie alt der Wert ist (zählt sekündlich mit), wie oft das Gerät gemessen neue Werte schickt, die letzten 10 Minuten als Kurve und der Verbrauch heute in kWh und €. Oben rechts „live“ oder „alle 30 s“, wenn die Live-Verbindung gerade nicht steht. ' +
   'v240 · 2026-11-27 · Setup → Wohn-Dashboard: neu „📺 Apple TV: weitere Verbraucher“ – einstellbar, ab welcher Leistung ein Gerät mit eigener Messung (50 W bis 2 kW, Standard 100 W) und der „Rest im Haus“ (150 W bis 2 kW, Standard 150 W) unter dem Energiefluss des Apple TV erscheinen, jeweils auch „nie“. Darunter, was gerade gemessen wird und was davon auf dem Fernseher steht (✅). Die Apple-TV-App selbst zeigt seit dem letzten Stand die weiteren großen Verbraucher mit Ring für den Anteil am Hausverbrauch. ' +
   'v239 · 2026-11-25 · Wärme → Effizienz: (1) Monatsbilanz neu – Januar bis Dezember, Jahr wählbar, jede Reihe ein- und ausblendbar: Strom und Wärme gesamt und getrennt nach Heizen/Warmwasser, Heizstab, Solarstrom für die WP, dazu in kleinen Diagrammen Arbeitszahl, Außen- und Vorlauftemperatur (Monatsmittel aus HomeCom), Heizgradtage und Stromkosten; Tippen zeigt alle Werte des Monats, Tabelle mit Jahreszeile. (2) Neue Karte „📄 Verbrauchsausweis – nachgerechnet“: Strom für Heizung + Warmwasser der letzten 12 Monate ÷ Gebäudenutzfläche (Wohnfläche × 1,2 bzw. × 1,35 mit beheiztem Keller) → Effizienzklasse A+ bis H, Primärenergie, dasselbe mit der erzeugten Wärme als Vergleich zur Gasheizung; Klimafaktor (DWD) eintragbar, Bauphase-Monate geschätzt; Rechenweg und Monatstabelle zeigen jede Zahl. ' +
@@ -3274,7 +3275,8 @@ function kioskCo2Kg(F) {
   const ser = (F.today && F.today.series) || [];
   if (g && ser.some(p => p.pv_w > 0)) {
     let kg = 0;
-    ser.forEach(p => { kg += Math.max(0, p.pv_w || 0) * 0.25 / 1000 * (g[new Date(p.t * 1000).getHours()] || 0) / 1000; });
+    const hs = (F.today.series_step || 900) / 3600;
+    ser.forEach(p => { kg += Math.max(0, p.pv_w || 0) * hs / 1000 * (g[new Date(p.t * 1000).getHours()] || 0) / 1000; });
     return kg;
   }
   const avg = (C.month_avg_g && C.month_avg_g[mo]) || 380;
@@ -15404,12 +15406,15 @@ function pvHint(L, F) {
 
 // today in 15-min steps: PV (amber), house (blue), directly covered (green
 // area), battery charge level (violet, right axis 0–100 %)
-function pvRealDayChart(series) {
-  const h = 200, pad = 30, padR = 30, top = 12, base = h - 22, n = 96;
+// seconds after midnight → "HH:MM" (86400 → "24:00")
+const pvHm = sec => String(Math.floor(sec / 3600)).padStart(2, '0') + ':' + String(Math.floor(sec % 3600 / 60)).padStart(2, '0');
+function pvRealDayChart(series, step) {
+  step = step || 900;                                 // s per point: 300 = 5 min (bridge ≥ v243), 900 before
+  const h = 200, pad = 30, padR = 30, top = 12, base = h - 22, n = Math.round(86400 / step);
   const mid = new Date(); mid.setHours(0, 0, 0, 0);
   const t0 = mid.getTime() / 1000;
   const pts = new Array(n).fill(null);
-  (series || []).forEach(p => { const i = Math.round((p.t - t0) / 900); if (i >= 0 && i < n) pts[i] = p; });
+  (series || []).forEach(p => { const i = Math.round((p.t - t0) / step); if (i >= 0 && i < n) pts[i] = p; });
   const sc = niceScale(Math.max(0.1, ...(series || []).map(p => Math.max(p.pv_w || 0, p.load_w || 0) / 1000)));
   const max = sc.max;
   const X = i => pad + (CW - pad - padR) * (i / (n - 1));
@@ -15434,20 +15439,21 @@ function pvRealDayChart(series) {
   pts.forEach((p, i) => { if (p && p.load_w != null) run.push([i, Math.min(p.pv_w || 0, p.load_w)]); else flush(); });
   flush();
   let labels = '';
-  for (let hh = 0; hh <= 24; hh += 3) labels += `<text class="axis" x="${X(Math.min(n - 1, hh * 4)).toFixed(1)}" y="${h - 8}" text-anchor="middle">${hh}</text>`;
+  for (let hh = 0; hh <= 24; hh += 3) labels += `<text class="axis" x="${X(Math.min(n - 1, hh * 3600 / step)).toFixed(1)}" y="${h - 8}" text-anchor="middle">${hh}</text>`;
   let socAx = '';
   if (pts.some(p => p && p.soc != null)) {
     [0, 50, 100].forEach(sv => { socAx += `<text class="axis" x="${CW - padR + 4}" y="${(Ys(sv) + 3).toFixed(1)}" style="fill:${COL.batt}">${sv}%</text>`; });
   }
-  const now = Math.min(n - 1, Math.max(0, Math.round((Date.now() / 1000 - t0) / 900)));
-  const curB = Math.floor((Date.now() / 1000 - t0) / 900);          // the quarter hour we are in
+  const now = Math.min(n - 1, Math.max(0, Math.round((Date.now() / 1000 - t0) / step)));
+  const curB = Math.floor((Date.now() / 1000 - t0) / step);         // the step we are in
   const tips = pts.map((p, i) => {
-    const hh = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0');
+    // the interval this point averages – Solar.web labels its 5-minute values by one time only
+    const hh = pvHm(i * step) + '–' + pvHm((i + 1) * step);
     if (!p) return `<b>${hh}</b> – ${i > now ? 'kommt noch' : 'keine Daten'}`;
     const gridTxt = p.grid_w == null ? '' : ` · 🔌 ${p.grid_w >= 0 ? 'Bezug ' + kwOrW(p.grid_w) : 'Einspeisung ' + kwOrW(-p.grid_w)}`;
     // the day so far up to the end of this quarter hour – to compare with an app whose
     // day totals lag behind (Solar.web): find the time at which both agree
-    const c = p.cum, end = i + 1 >= n ? '24:00' : String(Math.floor((i + 1) / 4)).padStart(2, '0') + ':' + String(((i + 1) % 4) * 15).padStart(2, '0');
+    const c = p.cum, end = pvHm((i + 1) * step);
     const cumTxt = c ? `<br>bis ${i >= curB ? 'jetzt' : end}: ☀️ ${kwh(c.pv_wh / 1000, 2)}` +
       (c.load_wh != null ? ` · 🏠 ${kwh(c.load_wh / 1000, 1)} · 🔌 Bezug ${kwh(c.imp_wh / 1000, 1)}` +
         (c.exp_wh >= 50 ? ` · Einspeisung ${kwh(c.exp_wh / 1000, 1)}` : '') : '') : '';
@@ -15492,7 +15498,7 @@ function renderPvReal() {
     : `<div class="note">${F.error ? '⚠︎ ' + escIp(F.error) : 'Warte auf die erste Messung des Wechselrichters …'}</div>`;
   $('pvr-today').innerHTML = pvTodayKpis(F.today, F.live, F.money);
   const ser = (F.today && F.today.series) || [];
-  $('pvr-day').innerHTML = ser.length ? pvRealDayChart(ser) : '<div class="note">Der Tagesverlauf füllt sich ab der ersten gespeicherten Minute.</div>';
+  $('pvr-day').innerHTML = ser.length ? pvRealDayChart(ser, F.today.series_step) : '<div class="note">Der Tagesverlauf füllt sich ab der ersten gespeicherten Minute.</div>';
   $('pvr-day-legend').innerHTML = ser.length ? legendHtml([
     { label: 'PV-Erzeugung', color: COL.heat }, { label: 'Verbrauch Haus', color: COL.sh },
     { label: 'direkt mit Sonne gedeckt', color: COL.pv }].concat(ser.some(p => p.soc != null) ? [{ label: 'Batterie-Ladestand', color: COL.batt }] : [])) : '';
@@ -15877,12 +15883,12 @@ async function loadPvHist(force) {
   paintPvHist();
 }
 
-// today per hour, from the 15-min values: where the sun went and where the
+// today per hour, from the 5-min values (15 from older bridges): where the sun went and where the
 // power came from (charging from the grid is not counted as sun)
 function pvHourItems(R) {
   const H = Array.from({ length: 24 }, (_, h) => ({ h, pv_kwh: 0, exp_kwh: 0, imp_kwh: 0, load_kwh: 0, ch_pv_kwh: 0, direct_kwh: 0 }));
   (R.series || []).forEach(p => {
-    const x = H[new Date(p.t * 1000).getHours()], f = 0.25 / 1000;
+    const x = H[new Date(p.t * 1000).getHours()], f = (R.series_step || 900) / 3600 / 1000;
     const pv = Math.max(0, p.pv_w || 0) * f, grid = (p.grid_w || 0) * f, load = Math.max(0, p.load_w || 0) * f;
     const exp = Math.max(0, -grid), imp = Math.max(0, grid), ch = Math.max(0, -(p.batt_w || 0)) * f;
     const gch = p.grid_w != null && p.load_w != null && grid > load ? Math.min(grid - load, ch * 1.25) : 0;
@@ -16046,7 +16052,7 @@ function paintPvHist() {
   let k = tile(kwh(T.pv_kwh, T.pv_kwh < 100 ? 1 : 0), 'PV-Erzeugung');
   if (meter) k += tile(kwh(T.load_kwh, T.load_kwh < 100 ? 1 : 0), 'Verbrauch') +
     tile(pctQ(T.self_rate), 'Eigenverbrauch') + tile(pctQ(T.autarky), 'Autarkie') + tile(money(T.saved_eur), 'gespart') +
-    tile(kwh(T.exp_kwh, T.exp_kwh < 10 ? 1 : 0), 'eingespeist') + tile(kwh(T.imp_kwh, T.imp_kwh < 10 ? 1 : 0), 'Netzbezug');
+    tile(kwh(T.exp_kwh, T.exp_kwh < 100 ? 1 : 0), 'eingespeist') + tile(kwh(T.imp_kwh, T.imp_kwh < 100 ? 1 : 0), 'Netzbezug');
   if (T.hp_sun_share != null) k += tile(pctOf(T.hp_sun_share), 'WP-Strom von der Sonne');
   if (T.dis_kwh != null && cap) { const cy = T.dis_kwh / (cap / 1000); k += tile(fmt(cy, cy < 10 ? 1 : 0), 'Batterie-Vollzyklen'); }
   kp.innerHTML = `<div class="pvk">${k}</div>`;
@@ -16126,7 +16132,11 @@ function paintPvHist() {
   $('pvr-hist-note').innerHTML = [
     meter ? `<b>Gespart</b> = (Verbrauch − Netzbezug) × ${fmt((R.price || 0) * 100, 1)} ct + Einspeisung × ${fmt(feed, 2)} ct ` +
       `(Strompreis aus dem Setup, Vergütung aus dem PV-Planer – <a href="#" data-pvr-feed="1" style="color:var(--accent)">ändern</a>).` : '',
-    meter ? 'Bezug und Einspeisung stammen aus den <b>Zählerständen des Smart Meters</b> (exakt); Tage mit Datenlücke aus den Messwerten.' : '',
+    meter ? 'Bezug und Einspeisung stammen aus den <b>Zählerständen des Smart Meters</b> (exakt); Tage mit Datenlücke aus den Messwerten.' +
+      ((T.gap_h || 0) > 0 && ((T.load_fix_kwh || 0) >= 0.05 || (T.pv_fix_kwh || 0) >= 0.05)
+        ? ` In kurzen Lücken (Bridge-Neustart, Rechner im Ruhezustand – zusammen unter 30 min am Tag) zählt der Smart Meter weiter: ` +
+          `diesen Anteil hat die App ergänzt (Verbrauch ${(T.load_fix_kwh || 0) >= 0 ? '+' : '−'}${kwh(Math.abs(T.load_fix_kwh || 0), 2)}` +
+          ((T.pv_fix_kwh || 0) >= 0.05 ? `, PV +${kwh(T.pv_fix_kwh, 2)} aus den Werten davor und danach` : '') + ').' : '') : '',
     gaps ? `⚠︎ ${gaps} Tag(e) mit Datenlücke (Bridge oder Wechselrichter nicht erreichbar) – deren Werte sind unvollständig.` : '',
     showExp && !oneDay ? `<b>Erwartung</b> = ${fmt(spec, 0)} kWh/kWp (` +
       (fromStr ? 'aus der Ausrichtung der Strings: ' + [0, 1].map(i => `${PV_AZ_LABEL[sCfg[i].az]} ${fmt(sK.k[i], 1)} kWp × ${PV_AZ_SPEC[sCfg[i].az]}`).join(', ')
@@ -16307,13 +16317,14 @@ function pvStrLive(F, cfg, K) {
 
 // today in 15-min steps: one line per string (kW, or W per kWp)
 // dayKey: the day shown ('YYYY-MM-DD', default today) – the "now" line only today
-function pvStrDayChart(series, norm, K, dayKey) {
-  const h = 170, pad = 30, padR = 8, top = 12, base = h - 22, n = 96;
+function pvStrDayChart(series, norm, K, dayKey, step) {
+  step = step || 900;
+  const h = 170, pad = 30, padR = 8, top = 12, base = h - 22, n = Math.round(86400 / step);
   const isToday = !dayKey || dayKey === ymdLocal(new Date());
   const mid = isToday ? new Date() : new Date(dayKey + 'T00:00'); mid.setHours(0, 0, 0, 0);
   const t0 = mid.getTime() / 1000;
   const pts = new Array(n).fill(null);
-  (series || []).forEach(p => { const i = Math.round((p.t - t0) / 900); if (i >= 0 && i < n) pts[i] = p; });
+  (series || []).forEach(p => { const i = Math.round((p.t - t0) / step); if (i >= 0 && i < n) pts[i] = p; });
   const val = (p, k) => {
     const w = p ? p['mpp' + (k + 1) + '_w'] : null;
     return w == null ? null : (norm ? w / K.k[k] : w / 1000);
@@ -16333,11 +16344,11 @@ function pvStrDayChart(series, norm, K, dayKey) {
     return d;
   };
   let labels = '';
-  for (let hh = 0; hh <= 24; hh += 3) labels += `<text class="axis" x="${X(Math.min(n - 1, hh * 4)).toFixed(1)}" y="${h - 8}" text-anchor="middle">${hh}</text>`;
-  const now = isToday ? Math.min(n - 1, Math.max(0, Math.round((Date.now() / 1000 - t0) / 900))) : n - 1;
+  for (let hh = 0; hh <= 24; hh += 3) labels += `<text class="axis" x="${X(Math.min(n - 1, hh * 3600 / step)).toFixed(1)}" y="${h - 8}" text-anchor="middle">${hh}</text>`;
+  const now = isToday ? Math.min(n - 1, Math.max(0, Math.round((Date.now() / 1000 - t0) / step))) : n - 1;
   const f = v => v == null ? '–' : (norm ? fmt(v, 0) + ' W/kWp' : kwOrW(v * 1000));
   const tips = pts.map((p, i) => {
-    const hh = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0');
+    const hh = pvHm(i * step) + '–' + pvHm((i + 1) * step);
     if (!p || (p.mpp1_w == null && p.mpp2_w == null)) return `<b>${hh}</b> – ${i > now ? 'kommt noch' : 'keine String-Werte'}`;
     const a = p.mpp1_w || 0, b = p.mpp2_w || 0;
     return `<b>${hh}</b> · <span style="color:${STR_COL[0]}">●</span> String 1 ${f(val(p, 0))} · ` +
@@ -16536,7 +16547,7 @@ function renderPvStrings() {
   const sdn = $('pvr-str-daynav'); if (sdn) sdn.innerHTML = pvDayNavHtml();
   const ser = (DR && DR.series) || [];
   const hasSer = ser.some(p => p.mpp1_w != null || p.mpp2_w != null);
-  $('pvr-str-day').innerHTML = hasSer ? pvStrDayChart(ser, norm, K, pastDay ? pvDayKey() : null)
+  $('pvr-str-day').innerHTML = hasSer ? pvStrDayChart(ser, norm, K, pastDay ? pvDayKey() : null, DR && DR.series_step)
     : pastDay && !DR ? `<div class="note">Lade ${longDay(pvDayKey())} …</div>`
     : pastDay ? '<div class="note">Für diesen Tag gibt es keine String-Werte.</div>'
     : '<div class="note">Die String-Kurven füllen sich ab der ersten gespeicherten Minute mit String-Werten.</div>';
