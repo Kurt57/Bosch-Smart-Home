@@ -169,6 +169,24 @@ nach einem Neustart verbindet sich die Bridge von selbst wieder.
   (bis zu 30) vollständig erfassten Tagen aus der Einstrahlung gemacht hat – so steckt deine
   Ausrichtung, Verschattung und Anlagengröße schon drin; eine Schätzung, ab 3 Tagen.
 
+## Abgleich mit Fronius Solar.web
+
+Die **Live-Werte** (Sonne, Haus, Netz, Batterie) sollten in der App und in Solar.web fast gleich
+sein – beide lesen dieselben Geräte. Bei den **Tageswerten** („heute“) kann Solar.web dagegen
+**hinterherhinken**: Nutzer berichten, dass die Tagessummen dort teils nur alle ein bis zwei Stunden
+(oder seltener) nachgezogen werden. Die App zeigt den Stand bis zur letzten Minute.
+
+**So prüfst du es:** PV → ☀️ Deine PV-Anlage → im Tagesverlauf auf eine Uhrzeit tippen. Unter den
+Momentanwerten steht **„bis HH:MM: ☀️ … · 🏠 … · 🔌 Bezug …“** – die Summen des Tages bis zum
+Ende dieser Viertelstunde (für die laufende Viertelstunde „bis jetzt“). Findest du eine frühere
+Uhrzeit, zu der PV, Verbrauch und Bezug gleichzeitig zu Solar.web passen, liegt der Unterschied nur
+an der Verzögerung. **Ganze Tage** (gestern) sollten in beiden nah beieinanderliegen.
+
+Kleine Unterschiede bleiben möglich: Die App summiert die **Leistung der Module** (`P_PV`, vor dem
+Wechselrichter) und die Hausleistung (`P_Load`) über die Minutenwerte; den Netzbezug nimmt sie aus
+den Zählerständen des Smart Meters, wenn der Tag keine Lücke über 30 Minuten hat. Ob Solar.web die
+Erzeugung vor oder nach dem Wechselrichter zählt, ist von Fronius nicht eindeutig dokumentiert.
+
 ## Gesamtverbrauch des Hauses und Zählerablesungen
 
 Seit der PV-Anlage zählt der Stromzähler des Netzbetreibers nur noch, was **aus dem Netz** kommt

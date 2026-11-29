@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v241';   // short tag shown always-on in the header
-const APP_VERSION = 'v241 · 2026-11-28 · Übersicht: neue Karte „🔌 Steckdosen live“ – was jedes Gerät mit Strommessung gerade zieht, so schnell es der Controller weiß: Die Bridge hält jetzt eine Live-Verbindung zum Smart Home Controller (seine Ereignis-Schnittstelle, wie Home Assistant sie nutzt) statt nur alle 30 s nachzufragen, die Karte aktualisiert sich alle 2 s. Je Gerät: große Watt-Zahl (blitzt bei neuem Wert auf), wie alt der Wert ist (zählt sekündlich mit), wie oft das Gerät gemessen neue Werte schickt, die letzten 10 Minuten als Kurve und der Verbrauch heute in kWh und €. Oben rechts „live“ oder „alle 30 s“, wenn die Live-Verbindung gerade nicht steht. ' +
+const APP_BUILD = 'v242';   // short tag shown always-on in the header
+const APP_VERSION = 'v242 · 2026-11-29 · PV → Deine PV-Anlage: Antippen im Tagesverlauf zeigt jetzt auch die Summen des Tages bis zu dieser Viertelstunde (☀️ PV, 🏠 Verbrauch, 🔌 Bezug) – zum Abgleich mit Fronius Solar.web, dessen Tageswerte oft verzögert ankommen (die Live-Werte nicht). Hinweis dazu unter dem Diagramm. ' +
+  'v241 · 2026-11-28 · Übersicht: neue Karte „🔌 Steckdosen live“ – was jedes Gerät mit Strommessung gerade zieht, so schnell es der Controller weiß: Die Bridge hält jetzt eine Live-Verbindung zum Smart Home Controller (seine Ereignis-Schnittstelle, wie Home Assistant sie nutzt) statt nur alle 30 s nachzufragen, die Karte aktualisiert sich alle 2 s. Je Gerät: große Watt-Zahl (blitzt bei neuem Wert auf), wie alt der Wert ist (zählt sekündlich mit), wie oft das Gerät gemessen neue Werte schickt, die letzten 10 Minuten als Kurve und der Verbrauch heute in kWh und €. Oben rechts „live“ oder „alle 30 s“, wenn die Live-Verbindung gerade nicht steht. ' +
   'v240 · 2026-11-27 · Setup → Wohn-Dashboard: neu „📺 Apple TV: weitere Verbraucher“ – einstellbar, ab welcher Leistung ein Gerät mit eigener Messung (50 W bis 2 kW, Standard 100 W) und der „Rest im Haus“ (150 W bis 2 kW, Standard 150 W) unter dem Energiefluss des Apple TV erscheinen, jeweils auch „nie“. Darunter, was gerade gemessen wird und was davon auf dem Fernseher steht (✅). Die Apple-TV-App selbst zeigt seit dem letzten Stand die weiteren großen Verbraucher mit Ring für den Anteil am Hausverbrauch. ' +
   'v239 · 2026-11-25 · Wärme → Effizienz: (1) Monatsbilanz neu – Januar bis Dezember, Jahr wählbar, jede Reihe ein- und ausblendbar: Strom und Wärme gesamt und getrennt nach Heizen/Warmwasser, Heizstab, Solarstrom für die WP, dazu in kleinen Diagrammen Arbeitszahl, Außen- und Vorlauftemperatur (Monatsmittel aus HomeCom), Heizgradtage und Stromkosten; Tippen zeigt alle Werte des Monats, Tabelle mit Jahreszeile. (2) Neue Karte „📄 Verbrauchsausweis – nachgerechnet“: Strom für Heizung + Warmwasser der letzten 12 Monate ÷ Gebäudenutzfläche (Wohnfläche × 1,2 bzw. × 1,35 mit beheiztem Keller) → Effizienzklasse A+ bis H, Primärenergie, dasselbe mit der erzeugten Wärme als Vergleich zur Gasheizung; Klimafaktor (DWD) eintragbar, Bauphase-Monate geschätzt; Rechenweg und Monatstabelle zeigen jede Zahl. ' +
   'v238 · 2026-11-25 · Wärme → Effizienz → Gebäude-Einordnung: „Heizwärme gemessen“ und „Heizstrom gemessen“ kommen jetzt aus den echten Monatswerten von HomeCom – nur Heizen, ohne Warmwasser –, für die Monate nach der Bauphase, mit den üblichen Gradtagzahl-Anteilen je Monat aufs Jahr hochgerechnet (wie bei der Heizkostenabrechnung). Die Hochrechnung aus Tageswerten lag mit nur 12 % der Heizgradtage eines Jahres deutlich zu hoch; sie springt nur noch ohne HomeCom ein und erst ab 30 %. Außerdem: Heizstab-Anteil mit einer Nachkommastelle und wie bei Bosch abgeschnitten (7,9 % ↔ 7 %), der Zählerstands-Gegencheck ist eingeklappt, sobald HomeCom liefert. ' +
@@ -15439,14 +15440,21 @@ function pvRealDayChart(series) {
     [0, 50, 100].forEach(sv => { socAx += `<text class="axis" x="${CW - padR + 4}" y="${(Ys(sv) + 3).toFixed(1)}" style="fill:${COL.batt}">${sv}%</text>`; });
   }
   const now = Math.min(n - 1, Math.max(0, Math.round((Date.now() / 1000 - t0) / 900)));
+  const curB = Math.floor((Date.now() / 1000 - t0) / 900);          // the quarter hour we are in
   const tips = pts.map((p, i) => {
     const hh = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String((i % 4) * 15).padStart(2, '0');
     if (!p) return `<b>${hh}</b> – ${i > now ? 'kommt noch' : 'keine Daten'}`;
     const gridTxt = p.grid_w == null ? '' : ` · 🔌 ${p.grid_w >= 0 ? 'Bezug ' + kwOrW(p.grid_w) : 'Einspeisung ' + kwOrW(-p.grid_w)}`;
+    // the day so far up to the end of this quarter hour – to compare with an app whose
+    // day totals lag behind (Solar.web): find the time at which both agree
+    const c = p.cum, end = i + 1 >= n ? '24:00' : String(Math.floor((i + 1) / 4)).padStart(2, '0') + ':' + String(((i + 1) % 4) * 15).padStart(2, '0');
+    const cumTxt = c ? `<br>bis ${i >= curB ? 'jetzt' : end}: ☀️ ${kwh(c.pv_wh / 1000, 2)}` +
+      (c.load_wh != null ? ` · 🏠 ${kwh(c.load_wh / 1000, 1)} · 🔌 Bezug ${kwh(c.imp_wh / 1000, 1)}` +
+        (c.exp_wh >= 50 ? ` · Einspeisung ${kwh(c.exp_wh / 1000, 1)}` : '') : '') : '';
     return `<b>${hh}</b> · ☀️ ${kwOrW(p.pv_w)}${p.load_w != null ? ' · 🏠 ' + kwOrW(p.load_w) : ''}${gridTxt}` +
       (p.batt_w != null ? ` · 🔋 ${p.batt_w < 0 ? 'lädt ' + kwOrW(-p.batt_w) +
         (p.grid_w != null && p.load_w != null && p.grid_w > p.load_w + 25 ? ' aus dem Netz' : '') : (p.batt_w > 0 ? 'liefert ' + kwOrW(p.batt_w) : 'Ruhe')}` : '') +
-      (p.soc != null ? ` (${fmt(p.soc, 0)} %)` : '');
+      (p.soc != null ? ` (${fmt(p.soc, 0)} %)` : '') + cumTxt;
   });
   return svg(h, gridLines(h, top, base, pad, max, { step: sc.step, unit: 'kW' }) +
     (area ? `<path d="${area}" fill="${COL.pv}" opacity="0.28"/>` : '') +
@@ -15491,6 +15499,10 @@ function renderPvReal() {
   const pr = $('pv-plan-real'); if (pr) pr.hidden = false;
   const since = F.today && F.today.since;
   $('pvr-note').innerHTML = [pvHint(F.live, F),
+    ser.some(p => p.cum) && !F.demo ? '<b>Abgleich mit Fronius Solar.web:</b> Die Live-Werte dort sind sofort aktuell, die <b>Tageswerte</b> ' +
+      'kommen dort oft erst verzögert an. Tippe im Tagesverlauf auf eine Uhrzeit – „bis …“ zeigt unsere Summen bis dahin; ' +
+      'stimmen sie zu einer früheren Uhrzeit mit Solar.web überein, liegt der Unterschied nur an der Verzögerung. ' +
+      'Ganze Tage (gestern) sollten nah beieinander liegen.' : '',
     since ? `Gespeichert seit ${new Date(since * 1000).toLocaleDateString('de-DE')} (Minutenwerte; ${F.demo ? 'Demo-Daten' : 'der Wechselrichter selbst liefert keine abrufbare Historie'}).` : ''].filter(Boolean).join('<br>');
   renderPvDevices();
   renderPvStrings();

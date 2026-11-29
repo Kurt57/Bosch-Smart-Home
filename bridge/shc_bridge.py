@@ -10603,10 +10603,12 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
         hb[2] += imp_w * h
         hb[3] += exp_w * h
         hb[4] += eff
-        if ts > today0:
-            b = int((ts - today0 - 1) // 900)
-            s_ = ser.setdefault(b, [0.0, 0.0, 0.0, 0.0, 0.0, None, 0, 0.0, 0.0, 0.0, 0.0])
+        if ts >= today0:                              # a row at exactly 00:00:00 counts for today, too
+            b = max(0, int((ts - today0 - 1) // 900))
+            s_ = ser.setdefault(b, [0.0, 0.0, 0.0, 0.0, 0.0, None, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
             s_[0] += pv * eff
+            s_[11] += imp_w * eff                    # import / export apart (grid is signed)
+            s_[12] += exp_w * eff
             s_[1] += (load or 0.0) * eff
             s_[2] += (grid or 0.0) * eff
             s_[3] += (batt or 0.0) * eff
@@ -10712,11 +10714,18 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
         hourly.append({"h": hh, "pv_w": round(pvw * f), "load_w": round(ldw * f) if has_load else None,
                        "imp_w": round(imw * f) if has_load else None, "exp_w": round(exw * f) if has_load else None})
     series = []
+    cum = [0.0, 0.0, 0.0, 0.0]                  # Wh since midnight up to the end of each quarter hour
     for b in sorted(ser):
         s_ = ser[b]
         if s_[4] <= 0:
             continue
+        for k_, j_ in ((0, 0), (1, 1), (2, 11), (3, 12)):
+            cum[k_] += s_[j_] / 3600.0
         series.append({"t": today0 + b * 900, "pv_w": round(s_[0] / s_[4]),
+                       # running sums (for comparing with an app whose day totals lag, e.g. Solar.web)
+                       "cum": {"pv_wh": round(cum[0]), "load_wh": round(cum[1]) if has_load else None,
+                               "imp_wh": round(cum[2]) if has_load else None,
+                               "exp_wh": round(cum[3]) if has_load else None},
                        "load_w": round(s_[1] / s_[4]) if has_load else None,
                        "grid_w": round(s_[2] / s_[4]) if has_load else None,
                        "batt_w": round(s_[3] / s_[4]) if has_batt else None, "soc": s_[5],
