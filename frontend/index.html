@@ -251,11 +251,25 @@
      otherwise scrolling slides them under the header, which swallows the clicks */
   #heat-subnav{position:sticky; top:var(--hdr-h,64px); z-index:21; background:var(--bg);
     padding-top:8px; box-shadow:0 8px 14px -6px rgba(11,18,32,.55)}
-  #v-heatpump.hsa-heizung > .card:not([data-hs="heizung"]),
-  #v-heatpump.hsa-warmwasser > .card:not([data-hs="warmwasser"]),
-  #v-heatpump.hsa-abgleich > .card:not([data-hs="abgleich"]),
-  #v-heatpump.hsa-effizienz > .card:not([data-hs="effizienz"]),
-  #v-heatpump.hsa-einstellung > .card:not([data-hs="einstellung"]){display:none !important}
+  #v-heatpump.hsa-heizung > [data-hs]:not([data-hs="heizung"]),
+  #v-heatpump.hsa-kurve > [data-hs]:not([data-hs="kurve"]),
+  #v-heatpump.hsa-warmwasser > [data-hs]:not([data-hs="warmwasser"]),
+  #v-heatpump.hsa-abgleich > [data-hs]:not([data-hs="abgleich"]),
+  #v-heatpump.hsa-effizienz > [data-hs]:not([data-hs="effizienz"]){display:none !important}
+  /* sub-tabs of Verbrauch, PV and Setup (same look as the Wärme bar) */
+  .vsub{position:sticky; top:var(--hdr-h,64px); z-index:22; background:var(--bg);
+    padding-top:8px; box-shadow:0 8px 14px -6px rgba(11,18,32,.55)}
+  .view > .sub-off{display:none !important}
+  .subnav button[hidden]{display:none}
+  /* the time range sits right below the Verbrauch sub-tabs */
+  #v-history #hist-range{top:calc(var(--hdr-h,64px) + var(--sub-h,52px))}
+  /* one card, several views: a segmented control picks the card shown */
+  .cgroup > .card{background:none; border:0; border-radius:0; box-shadow:none; padding:0; margin:0}
+  .cgroup > .card.cg-off{display:none !important}
+  .cg-seg{overflow-x:auto; scrollbar-width:none; margin-bottom:14px}
+  .cg-seg::-webkit-scrollbar{display:none}
+  .cg-seg button{flex:1 0 auto; white-space:nowrap}
+  .cg-seg button[hidden]{display:none}
   .info{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px;
     border-radius:50%; border:1px solid var(--line); background:var(--card2); color:var(--muted);
     font-size:10px; font-style:italic; font-weight:700; cursor:pointer; vertical-align:middle;
@@ -451,6 +465,31 @@
   .st-amt.neg{color:var(--bad, #ff6b8a)}
   .st-tx{flex:1; min-width:0}
   .st-tx small{display:block; color:var(--muted); font-size:12px}
+  /* Heizkurve – was dein Haus braucht */
+  .hc-ans{background:var(--card2); border:1px solid var(--line); border-left:4px solid var(--accent2); border-radius:12px; padding:12px 14px}
+  .hc-ans-t{font-size:14px; line-height:1.45}
+  .hc-pts{display:flex; gap:6px; margin:10px 0 6px; flex-wrap:wrap}
+  .hc-pt{flex:1; min-width:54px; text-align:center; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px 2px}
+  .hc-pt small{display:block; font-size:11px; color:var(--muted)}
+  .hc-pt b{font-size:20px; font-variant-numeric:tabular-nums}
+  .hc-verdict{font-weight:700; font-size:14px; line-height:1.45; margin-top:6px}
+  .hc-adv{margin:6px 0 0; padding-left:18px; font-size:13px; line-height:1.5}
+  .hc-set{font-size:13px; line-height:1.5; margin-top:8px; padding-top:8px; border-top:1px solid var(--line)}
+  .hc-tgt{display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; font-size:13px}
+  .hc-tgt b{font-size:18px; min-width:38px; text-align:center; font-variant-numeric:tabular-nums}
+  .hc-tgt small{color:var(--muted)}
+  .hc-tab{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums}
+  .hc-tab th{font-size:11px; font-weight:600; color:var(--muted); text-align:right; padding:4px 6px; text-transform:uppercase; letter-spacing:.04em}
+  .hc-tab th:first-child,.hc-tab td:first-child{text-align:left}
+  .hc-tab td{padding:6px; text-align:right; border-top:1px solid var(--line)}
+  .hc-tab td small{color:var(--muted); font-size:11px}
+  .hc-tab tr.hc-norm td{background:rgba(59,169,255,.08)}
+  .hc-load{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+  .hc-load-h{font-weight:700; font-size:14px; margin-bottom:8px}
+  .hc-kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px}
+  .hc-kpis > div{background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 10px}
+  .hc-kpis b{display:block; font-size:18px; font-variant-numeric:tabular-nums}
+  .hc-kpis small{color:var(--muted); font-size:11.5px}
   /* Familien-Board – full screen like the Wohn-Dashboard, in its colours */
   #board{position:fixed; inset:0; z-index:260; background:var(--k-bg); color:var(--k-ink); overflow-y:auto;
     padding:0 20px calc(22px + var(--safe-b)); -webkit-overflow-scrolling:touch; letter-spacing:-.01em}
@@ -651,6 +690,8 @@
     #kiosk-top > div:nth-child(2) .k-sub{margin-top:0}
     #kiosk-away{padding:0 12px; font-size:13px}
   }
+  .subh{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:16px 0 6px}
+  .subsum{cursor:pointer; font-weight:600; font-size:13px}
   .copt-gap{font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--line)}
   .copx-item{padding:10px 0; border-bottom:1px solid var(--line)}
   .chk-h{font-size:14px; margin:16px 0 8px; font-weight:700}
@@ -880,33 +921,20 @@
       <div id="ov-budget-bar" style="margin-top:8px"></div>
       <div class="note" id="ov-budget-note" style="margin-top:8px"></div>
     </div>
-    <div class="card">
-      <h2><span class="info" data-info="wofuer" role="button" aria-label="Info">i</span>Wofür heute? <span class="r" id="ov-break-sum"></span></h2>
+    <div class="card" id="ov-today-card">
+      <h2><span class="info" data-info="wofuer" role="button" aria-label="Info">i</span>📅 Heute – wofür und wann <span class="r" id="ov-break-sum"></span></h2>
       <div id="ov-donut"></div>
       <div class="legend" id="ov-legend"></div>
       <div class="note" id="ov-break-note" hidden style="margin-top:10px"></div>
-    </div>
-    <div class="card">
-      <h2><span class="info" data-info="fill" role="button" aria-label="Info">i</span>Letzte 14 Tage · Strom gesamt</h2>
-      <div id="ov-daily"></div>
-      <div class="legend" id="ov-daily-legend">
+      <h3 class="subh">Nach Stunde · kWh</h3>
+      <div id="t-hourly"></div>
+      <div class="legend">
         <div class="it"><span class="sw" style="background:var(--sh)"></span>Smart Home</div>
         <div class="it"><span class="sw" style="background:var(--hp)"></span>Wärmepumpe</div>
-        <div class="it" id="ov-daily-leg-rest" hidden><span class="sw" style="background:#8b93a7"></span>Nicht einzeln gemessen (Smart Meter)</div>
+        <div class="it" id="t-leg-rest" hidden><span class="sw" style="background:#8b93a7"></span>Nicht einzeln gemessen</div>
       </div>
-      <div class="note" id="ov-daily-note" style="margin-top:8px" hidden></div>
-    </div>
-    <div class="card" id="ov-dark-card" hidden>
-      <h2><span class="info" data-info="dark" role="button" aria-label="Info">i</span>🔍 Noch nicht gemessen <span class="r" id="ov-dark-sum"></span></h2>
-      <div id="ov-dark-live"></div>
-      <div id="ov-dark-bar" style="margin-top:4px"></div>
-      <div id="ov-dark-kpi" class="grid2" style="margin-top:10px"></div>
-      <div id="ov-dark-list" style="margin-top:10px"></div>
-      <div class="note" id="ov-dark-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="ov-hp-card" hidden>
-      <h2>Wärmepumpe <span class="r" id="ov-hp-cop"></span></h2>
-      <div id="ov-hp-body"></div>
+      <div class="note" id="t-hourly-note" style="margin-top:8px"></div>
+      <details style="margin-top:10px"><summary class="subsum">Smart-Home-Geräte heute</summary><div id="t-devices" style="margin-top:6px"></div></details>
     </div>
     <div class="card" id="ov-aeg-card" hidden>
       <h2><span class="info" data-info="aeg" role="button" aria-label="Info">i</span>🧺 Haushaltsgeräte <span class="r" id="ov-aeg-sum"></span></h2>
@@ -919,13 +947,15 @@
       <div class="note" id="ov-ha-note" style="margin-top:8px"></div>
     </div>
     <div class="card" id="ov-savings-card" hidden>
-      <h2><span class="info" data-info="savings" role="button" aria-label="Info">i</span>💶 Sparpotenzial</h2>
-      <div id="ov-savings-body"></div>
-      <div class="note" id="ov-savings-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="ov-tips-card" hidden>
-      <h2>💡 Tipps & Einordnung</h2>
-      <div id="ov-tips"></div>
+      <h2><span class="info" data-info="savings" role="button" aria-label="Info">i</span>💶 Sparpotenzial &amp; Tipps</h2>
+      <div id="ov-savings-part">
+        <div id="ov-savings-body"></div>
+        <div class="note" id="ov-savings-note" style="margin-top:10px"></div>
+      </div>
+      <div id="ov-tips-card" hidden>
+        <h3 class="subh">💡 Einordnung</h3>
+        <div id="ov-tips"></div>
+      </div>
     </div>
     <div class="card" id="ov-switch-card" hidden>
       <h2><span class="info" data-info="switch" role="button" aria-label="Info">i</span>🔌 Geräte schalten
@@ -935,37 +965,10 @@
     </div>
   </section>
 
-  <!-- HEUTE --------------------------------------------------------------->
-  <section class="view" id="v-today">
-    <div class="grid3">
-      <div class="kpi sm"><div class="v" id="t-total">–</div><div class="l">Gesamt heute<small id="t-total-src" style="display:block;font-size:10.5px;color:var(--muted)"></small></div></div>
-      <div class="kpi sm"><div class="v" id="t-sh">–</div><div class="l">Smart Home</div></div>
-      <div class="kpi sm"><div class="v" id="t-hp">–</div><div class="l">Wärmepumpe</div></div>
-    </div>
-    <div class="card">
-      <h2>Heute nach Stunde · kWh</h2>
-      <div id="t-hourly"></div>
-      <div class="legend">
-        <div class="it"><span class="sw" style="background:var(--sh)"></span>Smart Home</div>
-        <div class="it"><span class="sw" style="background:var(--hp)"></span>Wärmepumpe</div>
-        <div class="it" id="t-leg-rest" hidden><span class="sw" style="background:#8b93a7"></span>Nicht einzeln gemessen</div>
-      </div>
-      <div class="note" id="t-hourly-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card">
-      <h2>Aufteilung heute</h2>
-      <div id="t-donut"></div>
-      <div class="legend" id="t-legend"></div>
-    </div>
-    <div class="card">
-      <h2>Smart-Home-Geräte heute</h2>
-      <div id="t-devices"></div>
-    </div>
-  </section>
-
   <!-- VERLAUF ------------------------------------------------------------->
   <section class="view" id="v-history">
-    <div class="seg" id="hist-range">
+    <div class="subnav vsub" data-subnav="history" role="group" aria-label="Verbrauch"><button data-s="verlauf" class="on">📊 Verlauf</button><button data-s="muster">🕒 Muster</button><button data-s="geraete">🔌 Geräte</button></div>
+    <div class="seg" id="hist-range" data-sub="verlauf">
       <button data-d="day">Tag</button>
       <button data-d="7">7 T</button>
       <button data-d="14" class="on">14 T</button>
@@ -974,44 +977,44 @@
       <button data-d="year">Jahr</button>
       <button data-d="custom">Zeitraum</button>
     </div>
-    <div id="hist-day" hidden>
+    <div id="hist-day" hidden data-sub="verlauf">
       <button class="btn sec" id="hist-day-prev" aria-label="voriger Tag">◀</button>
       <div id="hist-day-label">heute</div>
       <button class="btn sec" id="hist-day-next" aria-label="nächster Tag">▶</button>
     </div>
-    <div id="hist-custom" hidden>
+    <div id="hist-custom" hidden data-sub="verlauf">
       <div style="flex:1"><label>Von</label><input id="hist-from" type="date"></div>
       <div style="flex:1"><label>Bis</label><input id="hist-to" type="date"></div>
     </div>
-    <div class="grid2">
+    <div class="grid2" data-sub="verlauf">
       <div class="kpi"><div class="v" id="h-avg">–</div><div class="l">Ø gesamt / Tag</div></div>
       <div class="kpi"><div class="v" id="h-max">–</div><div class="l" id="h-max-l">Höchster Tag</div></div>
     </div>
-    <div class="card">
+    <div class="card" data-sub="verlauf">
       <h2 id="h-daily-title">Strom pro Tag</h2>
       <div id="h-daily"></div>
       <div class="legend" id="h-daily-legend"></div>
       <div class="note" id="h-daily-note" hidden style="margin-top:10px"></div>
     </div>
-    <div class="card" id="h-consum-card">
+    <div class="card" id="h-consum-card" data-sub="verlauf">
       <h2><span class="info" data-info="consum-year" role="button" aria-label="Info">i</span>📅 Verbrauch übers Jahr (erwartet)</h2>
       <div class="note" style="margin-bottom:8px">Erwarteter Tagesverbrauch über 365 Tage, aufgeteilt in <b>Hausstrom</b> und
         <b>Wärmepumpe</b> – dasselbe Modell wie im PV-Tab. Tippen/fahren für Details.</div>
       <div id="h-consum-chart"></div>
       <div class="note" id="h-consum-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="h-tibber-card" hidden>
+    <div class="card" id="h-tibber-card" hidden data-sub="verlauf">
       <h2><span class="info" data-info="tibber-cons" role="button" aria-label="Info">i</span>🏠 Gesamtverbrauch (Tibber)</h2>
       <div id="h-tibber-kpi"></div>
       <div id="h-tibber-chart" style="margin-top:10px"></div>
       <div class="note" id="h-tibber-note" style="margin-top:10px"></div>
     </div>
-    <div class="card">
+    <div class="card" data-sub="verlauf">
       <h2><span class="info" data-info="share" role="button" aria-label="Info">i</span>Anteil je Quelle (kumuliert)</h2>
       <div id="h-share"></div>
       <div class="note" id="h-share-note" style="margin-top:10px"></div>
     </div>
-    <div class="card">
+    <div class="card" data-sub="verlauf">
       <h2>Abwesenheit <span class="r" id="h-away-sum"></span></h2>
       <div id="h-presence"></div>
       <div class="note" style="margin-top:10px">
@@ -1020,7 +1023,7 @@
       </div>
       <div id="h-away-list" style="margin-top:10px"></div>
     </div>
-    <div class="card">
+    <div class="card" data-sub="verlauf">
       <h2><span class="info" data-info="forecast" role="button" aria-label="Info">i</span>Hochrechnung & Einordnung</h2>
       <div id="h-insights"></div>
       <div class="note" id="h-insights-note" style="margin-top:10px"></div>
@@ -1031,16 +1034,406 @@
         Gebäudemodell gedämpft</b>. Sommermonate bleiben unverändert.</span>
       </label>
     </div>
+    <div class="card cgroup" id="pf-prof-group" data-sub="muster">
+      <div class="seg cg-seg" role="group" aria-label="Lastprofil"><button data-cg="0" class="on">Ø Tag</button><button data-cg="1">Ø Woche</button><button data-cg="2">Wochentag × Stunde</button></div>
+      <div class="card">
+        <h2 id="profile-title">Tagesprofil · Ø Leistung je Stunde (Smart Home)</h2>
+        <div id="chart-hourly"></div>
+        <div class="legend" id="profile-legend" hidden></div>
+        <div class="note" id="profile-note" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2 id="profile-wd-title">Wochenprofil · Ø kWh je Wochentag</h2>
+        <div id="chart-weekday"></div>
+        <div class="note" id="profile-weekday-note" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2 id="profile-heat-title">Wärmekarte · Wochentag × Stunde (W)</h2>
+        <div id="chart-heat"></div>
+        <div class="note" id="profile-heat-note" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="card" id="pf-ins-card" data-sub="muster">
+      <h2><span class="info" data-info="behavior" role="button" aria-label="Info">i</span>🔍 Muster &amp; Empfehlungen</h2>
+      <div id="profile-insights"></div>
+      <h3 class="subh">Verhalten &amp; Empfehlungen</h3>
+      <div id="profile-behavior"></div>
+    </div>
+    <div class="card" id="pf-lp-card" data-sub="muster">
+      <h2><span class="info" data-info="loadpeaks" role="button" aria-label="Info">i</span>⚡ Lastspitzen &amp; Dimensionierung <span class="r" id="pf-lp-head"></span></h2>
+      <div class="seg" id="pf-lp-days" style="margin:0 0 12px">
+        <button data-lpd="1">24 h</button>
+        <button data-lpd="7" class="on">7 T</button>
+        <button data-lpd="30">30 T</button>
+      </div>
+      <div class="grid2" id="pf-lp-kpis"></div>
+      <div class="note" id="pf-lp-basis" style="margin-top:8px"></div>
+      <div id="pf-lp-break-wrap" hidden>
+        <h2 style="margin-top:16px">Aufschlüsselung je Gerät</h2>
+        <div class="note" id="pf-lp-break-note" style="margin-bottom:6px">Dein <b>Zählerverbrauch</b> aufgeteilt: gemessene Geräte real, der <b>ungemessene Rest</b> (Herd, Licht, Kleingeräte …) als eigener Posten.</div>
+        <div id="pf-lp-break"></div>
+      </div>
+      <div id="pf-lp-hours-wrap" hidden>
+        <h2 style="margin-top:16px">Verbrauch je Stunde</h2>
+        <div class="note" id="pf-lp-hours-note" style="margin-bottom:6px">Dein Zähler-Tagesverbrauch auf die Stunden verteilt – nach dem <b>Rhythmus</b> deiner gemessenen Geräte. Der helle Teil ist gemessen, der dunkle der verteilte Rest.</div>
+        <div id="pf-lp-hours"></div>
+      </div>
+      <h2 style="margin-top:16px">Lastdauerlinie</h2>
+      <div class="note" style="margin-bottom:6px">Für wie viel <b>% der Zeit</b> lag die Leistung über einem Wert – so siehst du, welche <b>Ausgangsleistung</b> wie viel abdeckt.</div>
+      <div id="pf-lp-ldc"></div>
+      <div id="pf-lp-levels" style="margin-top:10px"></div>
+      <h2 style="margin-top:16px">Top-10 Lastspitzen</h2>
+      <div id="pf-lp-events"></div>
+      <div class="note" id="pf-lp-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="ov-dark-card" hidden data-sub="geraete">
+      <h2><span class="info" data-info="dark" role="button" aria-label="Info">i</span>🔍 Noch nicht einzeln gemessen <span class="r" id="ov-dark-sum"></span></h2>
+      <div id="ov-dark-live"></div>
+      <div id="ov-dark-bar" style="margin-top:4px"></div>
+      <div id="ov-dark-kpi" class="grid2" style="margin-top:10px"></div>
+      <div id="ov-dark-list" style="margin-top:10px"></div>
+      <div class="note" id="ov-dark-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="pf-missing-card" data-sub="geraete">
+      <h2>🔍 Nicht gemessener Hausstrom</h2>
+      <div class="note" id="profile-missing" style="line-height:1.6"></div>
+    </div>
+    <div class="card" id="pf-base-card" data-sub="geraete">
+      <h2><span class="info" data-info="baseload" role="button" aria-label="Info">i</span>🔌 Grundlast &amp; Standby <span class="r" id="pf-sb-head"></span></h2>
+      <div id="pf-base-kpi"></div>
+      <div class="note" id="pf-base-note" style="margin-top:10px"></div>
+      <div id="pf-standby-card">
+        <h3 class="subh"><span class="info" data-info="standby" role="button" aria-label="Info" style="margin:0 6px 0 0">i</span>Standby je Gerät</h3>
+        <div class="note" id="pf-sb-basis" style="margin:0 0 10px"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
+          <div class="seg" id="pf-sb-days" style="flex:1;min-width:210px;margin:0">
+            <button data-sbd="1">24 h</button>
+            <button data-sbd="7">7 T</button>
+            <button data-sbd="30">30 T</button>
+            <button data-sbd="90" class="on">90 T</button>
+            <button data-sbd="3650">Gesamt</button>
+          </div>
+          <div class="seg" id="pf-sb-thr" style="flex:1;min-width:210px;margin:0">
+            <button data-sbt="0.3">ab 0,3 W</button>
+            <button data-sbt="0.8" class="on">0,8 W</button>
+            <button data-sbt="2">2 W</button>
+            <button data-sbt="5">5 W</button>
+          </div>
+        </div>
+        <div id="pf-sb-body"></div>
+        <div id="pf-sb-minor" style="margin-top:4px"></div>
+        <div class="note" id="pf-sb-note" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="card" id="pf-devtl-card" data-sub="geraete">
+      <h2><span class="info" data-info="devtl" role="button" aria-label="Info">i</span>📊 Verbrauch je Gerät · Zeitstrahl <span class="r" id="pf-devtl-head"></span></h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+        <div class="seg" id="pf-devtl-res" style="flex:1;min-width:200px;margin:0">
+          <button data-dtr="day" class="on">Tag</button>
+          <button data-dtr="hour">Stunde</button>
+          <button data-dtr="raw">Roh (W)</button>
+        </div>
+        <select id="pf-devtl-dev" style="width:auto;flex:1;min-width:190px"></select>
+      </div>
+      <div class="seg" id="pf-devtl-win" style="margin:0 0 12px"></div>
+      <div id="pf-devtl-chart"></div>
+      <div class="legend" id="pf-devtl-legend" style="margin-top:8px"></div>
+      <div class="note" id="pf-devtl-note" style="margin-top:8px"></div>
+    </div>
   </section>
 
   <!-- WÄRMEPUMPE ---------------------------------------------------------->
   <section class="view" id="v-heatpump">
     <div class="subnav" id="heat-subnav">
       <button data-hs="heizung" class="on">🔥 Heizung</button>
+      <button data-hs="kurve">📈 Heizkurve</button>
       <button data-hs="warmwasser">🚿 Warmwasser</button>
       <button data-hs="abgleich">⚖️ Abgleich</button>
       <button data-hs="effizienz">📊 Effizienz</button>
-      <button data-hs="einstellung">⚙️ Einstellung</button>
+    </div>
+    <div class="card" id="hp-card">
+      <h2>🔥 Wärmepumpe · Live</h2>
+      <div id="hp-body"><div class="note">Noch nicht verbunden – im Setup koppeln.</div></div>
+      <button class="btn sec" id="hp-refresh" style="margin-top:10px">🔄 Verbrauch jetzt nachladen</button>
+      <div class="note" id="hp-refresh-note" style="margin-top:8px">War die Wärmepumpe zwischendurch nicht erreichbar?
+        Der Zählerstand zählt trotzdem weiter – hiermit liest die App ihn frisch und holt versäumte kWh nach.</div>
+    </div>
+    <div class="card cgroup" id="cg-hpday">
+      <div class="seg cg-seg" role="group" aria-label="Wärmepumpe je Tag"><button data-cg="0" class="on">🕒 Ein Tag</button><button data-cg="1">⚖️ Zwei Tage vergleichen</button></div>
+      <div class="card" id="hpd-card">
+        <h2><span class="info" data-info="hp-day" role="button" aria-label="Info">i</span>🕒 Tagesverlauf Wärmepumpe <span class="r" id="hpd-date"></span></h2>
+        <div class="note" style="margin-bottom:10px">Chronologisch für einen Tag: <b>Zustände</b> (Heizung / Warmwasser / Abtauen / Pause), <b>Strom &amp; Wärme (kW)</b>, <b>Modulation</b>, COP und Temperaturen. Blättere durch die Tage, um die Wirkung von Einstellungen (z.&nbsp;B. hydraulischer Abgleich) zu sehen.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+          <button class="btn sec" id="hpd-prev" style="flex:0 0 auto;width:auto;min-width:48px;padding:10px 16px;font-size:18px">‹</button>
+          <div id="hpd-daylabel" style="flex:1 1 auto;min-width:0;text-align:center;font-weight:600">–</div>
+          <button class="btn sec" id="hpd-next" style="flex:0 0 auto;width:auto;min-width:48px;padding:10px 16px;font-size:18px">›</button>
+        </div>
+        <div class="seg" id="hpd-span" style="margin:0 0 12px;flex-wrap:wrap">
+          <button data-hsp="auto" class="on">Auto</button>
+          <button data-hsp="1">1h</button>
+          <button data-hsp="2">2h</button>
+          <button data-hsp="4">4h</button>
+          <button data-hsp="8">8h</button>
+          <button data-hsp="16">16h</button>
+          <button data-hsp="day">Tag</button>
+        </div>
+        <div class="grid3" id="hpd-kpis"></div>
+        <div id="hpd-tg" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px"></div>
+        <div id="hpd-rooms" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px"></div>
+        <div id="hpd-chart"></div>
+        <div class="legend" id="hpd-ribbon-legend" style="margin-top:8px"></div>
+        <h2 style="font-size:14px;margin-top:16px">Was ist passiert?</h2>
+        <div id="hpd-events"></div>
+        <div class="note" id="hpd-note" style="margin-top:12px"></div>
+      </div>
+      <div class="card" id="hpc-card">
+        <h2><span class="info" data-info="hp-compare" role="button" aria-label="Info">i</span>⚖️ Tagesvergleich Wärmepumpe</h2>
+        <div class="note" style="margin-bottom:10px">Zwei Tage direkt nebeneinander – ideal für <b>„vorher / nachher"</b> (z.&nbsp;B. ein Tag vor und einer nach dem hydraulischen Abgleich). Grün = Verbesserung von A → B.</div>
+        <div class="grid2">
+          <div><label>Tag A</label><input id="hpc-a" type="date"></div>
+          <div><label>Tag B</label><input id="hpc-b" type="date"></div>
+        </div>
+        <div id="hpc-table" style="margin-top:12px"></div>
+        <div id="hpc-ribbons" style="margin-top:12px"></div>
+        <div class="legend" id="hpc-legend" style="margin-top:8px"></div>
+        <div class="note" id="hpc-note" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="card" id="hd-card">
+      <h2><span class="info" data-info="heating-diag" role="button" aria-label="Info">i</span>🔧 Heizungs-Check <span class="r" id="hd-head"></span></h2>
+      <div class="note" style="margin-bottom:10px">Prüft deine <b>Raumthermostate</b> (Soll/Ist/Ventil) zusammen mit
+        <b>Vorlauf/Rücklauf</b> der Wärmepumpe auf typische <b>Einstellungsfehler &amp; Effizienz-Verluste</b>.
+        Betriebswerte sind eine Momentaufnahme, Einstellungen gelten dauerhaft.</div>
+      <div id="hd-kpi"></div>
+      <div id="hd-findings" style="margin-top:12px"></div>
+      <div id="hd-rooms" style="margin-top:12px"></div>
+      <div id="hd-vent"></div>
+      <button class="btn sec" id="hd-refresh" style="margin-top:10px">🔄 Heizungs-Check aktualisieren</button>
+      <button class="btn sec" id="hd-raw-btn" style="margin-top:10px">🔬 Thermostat-Rohdaten</button>
+      <button class="btn sec" id="hd-map-btn" style="margin-top:10px">🚪 Fenster-/Tür-Zuordnung</button>
+      <div id="hd-map" hidden style="margin-top:8px"></div>
+      <pre class="note" id="hd-raw" hidden style="margin-top:8px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px"></pre>
+      <div class="note" id="hd-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="hts-card">
+      <h2><span class="info" data-info="heat-timeseries" role="button" aria-label="Info">i</span>📉 Verlauf &amp; Effizienz <span class="r" id="hts-head"></span></h2>
+      <div class="note" style="margin-bottom:10px">Stündlich über die Zeit: <b>Außen-</b> &amp; <b>Vorlauftemperatur</b>, <b>Verbrauch</b>
+        (Heizung/Warmwasser) und die daraus abgeleitete <b>Arbeitszahl (COP)</b>. Darunter leite ich <b>Effizienz &amp; Regel-Logik</b> ab.</div>
+      <div id="hts-kpi"></div>
+      <div id="hts-chart" style="margin-top:10px"></div>
+      <div class="legend">
+        <div class="it"><span class="sw" style="background:#3ba9ff"></span>Außen °C</div>
+        <div class="it"><span class="sw" style="background:#ff6b8a"></span>Vorlauf °C</div>
+        <div class="it"><span class="sw" style="background:#b794f6"></span>Innen °C</div>
+        <div class="it"><span class="sw" style="background:var(--hp)"></span>Heizung kWh</div>
+        <div class="it"><span class="sw" style="background:var(--heat)"></span>Warmwasser kWh</div>
+        <div class="it"><span class="sw" style="background:#4be0b0"></span>COP</div>
+      </div>
+      <div id="hts-logic" style="margin-top:12px"></div>
+      <div class="note" id="hts-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card cgroup" id="cg-rooms">
+      <div class="seg cg-seg" role="group" aria-label="Räume"><button data-cg="0" class="on">Jetzt am Ziel?</button><button data-cg="1">Verlauf & Heizbetrieb</button></div>
+      <div class="card" id="roomtemp-card">
+        <h2><span class="info" data-info="roomtemp" role="button" aria-label="Info">i</span>🌡️ Raumtemperaturen – Ziel-Erreichung <span class="r" id="rt-head"></span></h2>
+        <div class="note" style="margin-bottom:10px">Alle Räume nebeneinander: <b>Balken</b> = aktuelle Temperatur, <b>gestrichelter Strich</b> = dein Ziel.
+          <b style="color:#4be0b0">Grün</b> = am Ziel, <b style="color:#ffb64d">gelb</b>/<b style="color:#ff6b8a">rot</b> = noch zu kalt.
+          Ziel des hydraulischen Abgleichs: bei offenen Ventilen erreicht <b>jeder</b> Raum sein Ziel – wer hinterherhinkt, braucht <b>mehr Durchfluss</b>.</div>
+        <div id="rt-chart"></div>
+        <div id="rt-targets" style="margin-top:14px"></div>
+        <div class="note" id="rt-note" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="rts-card">
+        <h2><span class="info" data-info="room-ts" role="button" aria-label="Info">i</span>🌡️ Räume &amp; Heizbetrieb <span class="r" id="rts-head"></span></h2>
+        <div class="note" style="margin-bottom:8px">Pro Raum: <b>Innentemperatur</b> über die Zeit, gestrichelt der <b>Sollwert</b>, unten der <b>WP-Heizbetrieb</b> (grün).
+          So erkennst du, welcher Raum sein Soll <b>nie</b> erreicht, wann Ventile <b>schließen</b> und <b>warum</b> die WP pausiert.</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <select id="rts-room" style="width:auto;padding:5px 10px;margin:0"></select>
+          <select id="rts-range" style="width:auto;padding:5px 10px;margin:0">
+            <option value="0.0104">15 Min</option>
+            <option value="0.0417">1 Std</option>
+            <option value="0.25">6 Std</option>
+            <option value="0.5">12 Std</option>
+            <option value="1">1 Tag</option>
+            <option value="2" selected>2 Tage</option>
+            <option value="7">7 Tage</option>
+          </select>
+        </div>
+        <div id="rts-chart"></div>
+        <div class="legend" id="rts-legend"></div>
+        <div id="rts-logic" style="margin-top:12px"></div>
+        <div class="note" id="rts-note" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="card" id="win-card">
+      <h2><span class="info" data-info="windows" role="button" aria-label="Info">i</span>🪟 Fenster &amp; Lüften <span class="r" id="win-head"></span></h2>
+      <div class="note" id="win-status" style="margin-bottom:8px"></div>
+      <div id="win-chart"></div>
+      <div class="legend">
+        <div class="it"><span class="sw" style="background:#ffb64d"></span>Fenster offen</div>
+        <div class="it"><span class="sw" style="background:#ff6b8a"></span>offen + WP heizt</div>
+        <div class="it"><span class="sw" style="background:#b794f6"></span>Innentemperatur</div>
+      </div>
+      <div id="win-logic" style="margin-top:12px"></div>
+      <div class="note" id="win-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="hc-card">
+      <h2><span class="info" data-info="heating-curve" role="button" aria-label="Info">i</span>📈 Heizkurve – was dein Haus braucht <span class="r" id="hc-head"></span></h2>
+      <div class="note" style="margin-bottom:10px">Gelernt aus deinen Heiztagen: wie viel Wärme das Haus bei welcher Kälte
+        gebraucht hat, bei welchem Vorlauf – und wie warm die Räume wurden. Daraus der <b>niedrigste Vorlauf</b>, mit dem die
+        Räume ihre <b>Zieltemperatur</b> erreichen. Die kalten Tage zählen am meisten.</div>
+      <div id="hc-answer"><div class="note">Lade …</div></div>
+      <div id="hc-chart" style="margin-top:12px"></div>
+      <div class="legend">
+        <div class="it"><span class="sw" style="background:#4be0b0"></span>nötig für die Zieltemperatur</div>
+        <div class="it"><span class="sw" style="background:repeating-linear-gradient(90deg,#ffb64d 0 6px,transparent 6px 10px)"></span>gefahren (gemessen)</div>
+        <div class="it"><span class="sw" style="background:#3ba9ff"></span>Geräte-Kurve</div>
+        <div class="it"><span class="sw" style="background:#4be0b0;border-radius:50%"></span>Tag: Räume am Ziel</div>
+        <div class="it"><span class="sw" style="background:#ff6b8a;border-radius:50%"></span>Räume zu kalt · weißer Ring = kalter Tag</div>
+      </div>
+      <div id="hc-ref" style="margin-top:10px"></div>
+      <div id="hc-load" style="margin-top:12px"></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px">
+        <b style="color:#3ba9ff">🔵 Geräte-Heizkurve:</b>
+        <label>Vorlauf bei <b>+20&nbsp;°C</b> <input id="hc-p20" type="number" step="0.5" placeholder="z. B. 22" style="width:88px;padding:5px 7px;margin:0"></label>
+        <label>bei <b>−10&nbsp;°C</b> <input id="hc-pm10" type="number" step="0.5" placeholder="z. B. 39" style="width:88px;padding:5px 7px;margin:0"></label>
+        <button class="btn sec" id="hc-dev-read" style="width:auto;padding:5px 12px;margin:0">🔄 Vom Gerät lesen</button>
+      </div>
+      <div class="note" id="hc-dev-note" style="margin-top:4px"></div>
+      <div class="note" id="hc-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="hpsig-card">
+      <h2><span class="info" data-info="hpsig" role="button" aria-label="Info">i</span>🌡️ Strom &amp; Wärme nach Außentemperatur</h2>
+      <div class="seg" id="hpsig-span" style="margin:0 0 10px">
+        <button data-sigd="90" class="on">90 Tage</button>
+        <button data-sigd="365">1 Jahr</button>
+        <button data-sigd="730">2 Jahre</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:8px; font-size:13px">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="hpsig-e" checked style="width:auto"> <span style="color:var(--hp)">●</span> Strom</label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="hpsig-h" checked style="width:auto"> <span style="color:var(--heat)">●</span> Wärme</label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="hpsig-fit" checked style="width:auto"> Trendlinien</label>
+      </div>
+      <div id="hpsig-chart"><div class="note">Lade …</div></div>
+      <div id="hpsig-kpis" style="margin-top:10px"></div>
+      <div class="note" id="hpsig-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card cgroup" id="cg-house">
+      <div class="seg cg-seg" role="group" aria-label="Gebäude"><button data-cg="0" class="on">Theorie</button><button data-cg="1">Monate</button><button data-cg="2">Einordnung</button><button data-cg="3">Ausweis</button><button data-cg="4">Sanierung</button></div>
+      <div class="card" id="hp-theory-card">
+        <h2><span class="info" data-info="theory" role="button" aria-label="Info">i</span>🏗️ Theorie vs. Praxis</h2>
+        <div id="hp-theory-result"></div>
+        <div id="hp-theory-breakdown" style="margin-top:12px"></div>
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer; color:var(--accent); font-size:13px">Gebäudedaten anpassen ▾</summary>
+          <div id="hp-theory-inputs" style="margin-top:12px"></div>
+          <button class="btn sec" id="hp-theory-reset">Auf meine Angaben zurücksetzen</button>
+          <div class="note" id="hp-theory-assump" style="margin-top:10px"></div>
+        </details>
+      </div>
+      <div class="card" id="hp-theory-month-card" hidden>
+        <h2><span class="info" data-info="theory-month" role="button" aria-label="Info">i</span>📅 Theorie vs. Praxis pro Monat</h2>
+        <div id="thm-toggles" style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:10px; font-size:13px">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-t" checked style="width:auto"> Theorie</label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-p" checked style="width:auto"> <span id="thm-p-label">Gemessen</span></label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-e" checked style="width:auto"> Erwartet</label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-v" style="width:auto"> <span id="thm-v-label">Vorjahr</span></label>
+        </div>
+        <div id="hp-theory-month"></div>
+        <div class="legend" id="hp-theory-month-legend" style="margin-top:8px"></div>
+        <div id="hp-theory-month-tot" style="margin-top:10px"></div>
+        <div class="note" id="hp-theory-month-note" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="hp-theory-class-card">
+        <h2><span class="info" data-info="theory-class" role="button" aria-label="Info">i</span>🏅 Gebäude-Einordnung</h2>
+        <div id="hp-theory-class"></div>
+        <div class="note" id="hp-theory-class-note" style="margin-top:8px"></div>
+        <div id="hp-theory-real" style="margin-top:12px"></div>
+      </div>
+      <div class="card" id="hp-va-card">
+        <h2><span class="info" data-info="hpva" role="button" aria-label="Info">i</span>📄 Verbrauchsausweis – nachgerechnet</h2>
+        <div class="grid2">
+          <div><label>Wohnfläche (m²)</label><input id="va-area" type="number" min="10" step="1" inputmode="decimal"></div>
+          <div><label>Klimafaktor (DWD, optional)</label><input id="va-kf" type="number" min="0.5" max="2" step="0.01" inputmode="decimal" placeholder="1,00"></div>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:8px; font-size:13px"><input type="checkbox" id="va-keller" style="width:auto"> Ein-/Zweifamilienhaus mit beheiztem Keller (× 1,35 statt × 1,2)</label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:4px; font-size:13px"><input type="checkbox" id="va-bau" style="width:auto" checked> Monate der Bauphase schätzen (sonst echte Werte)</label>
+        <div id="va-scale" style="margin-top:12px"></div>
+        <div id="va-kpi" style="margin-top:6px"></div>
+        <div id="va-calc" style="margin-top:10px"></div>
+        <div class="mtable" id="va-months"></div>
+        <div class="note" id="va-note" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="hp-theory-reno-card">
+        <h2><span class="info" data-info="theory-reno" role="button" aria-label="Info">i</span>🔧 Sanierung & Temperatur – was bringt's?</h2>
+        <div id="hp-theory-reno"></div>
+        <div class="note" style="margin:10px 0 4px" id="hp-theory-temp-head"></div>
+        <div id="hp-theory-temp"></div>
+        <div class="note" id="hp-theory-reno-note" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="card" id="roomsync-card">
+      <h2><span class="info" data-info="roomsync" role="button" aria-label="Info">i</span>🌡️ Raumtemperatur ↔ Wärmepumpe <span class="r" id="roomsync-head"></span></h2>
+      <div class="note" id="roomsync-verdict" style="margin-bottom:10px"></div>
+      <div id="roomsync-table"></div>
+      <div class="note" id="roomsync-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="hpctl-card" hidden>
+      <h2><span class="info" data-info="hp-control" role="button" aria-label="Info">i</span>🛠️ Wärmepumpe steuern <span class="r" style="color:var(--warn)">Experte</span></h2>
+      <div class="note" style="margin-bottom:10px;border-left:3px solid var(--warn);padding-left:10px">
+        <b>Direkt an die Wärmepumpe schreiben</b> (HomeCom-API): Betriebsart, Heizkurven-Niveau, Soll-Temperaturen.
+        Es werden nur Werte angeboten, die deine Anlage selbst als <b>änderbar</b> meldet, und nur im von ihr
+        erlaubten Bereich. Jede Änderung musst du <b>bestätigen</b>. ⚠︎ Wirkt <b>real</b> auf die Heizung –
+        in kleinen Schritten, und notiere dir den vorherigen Wert.
+      </div>
+      <button class="btn sec" id="hpctl-load" style="margin-bottom:8px">🔄 Steuerbare Werte laden</button>
+      <div id="hpctl-body"></div>
+      <div class="note" id="hpctl-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="dhwt-card">
+      <h2><span class="info" data-info="dhw-tank" role="button" aria-label="Info">i</span>🛁 Warmwasser-Speicher <span class="r" id="dhwt-head"></span></h2>
+      <div class="note" style="margin-bottom:10px">Wie schnell der Speicher <b>leer</b> wird, wie lange das <b>Nachladen</b> dauert und was das für <b>Legionellen</b> heißt – gemessen am Speicherfühler bei jeder Abfrage der Wärmepumpe. Solange sie Warmwasser macht, <b>pausiert die Heizung</b>.</div>
+      <div class="seg" id="dhwt-days" style="margin:0 0 12px">
+        <button data-dwt="7">7 T</button>
+        <button data-dwt="14" class="on">14 T</button>
+        <button data-dwt="30">30 T</button>
+      </div>
+      <div class="grid3" id="dhwt-kpis"></div>
+      <div id="dhwt-today" style="margin-top:14px"></div>
+      <h2 style="font-size:15px;margin-top:16px">Speicher in den letzten 2 Tagen</h2>
+      <div id="dhwt-chart"></div>
+      <div class="legend" id="dhwt-legend" style="margin-top:8px"></div>
+      <h2 style="font-size:15px;margin-top:16px">Aufheizen: Minuten pro Grad</h2>
+      <div id="dhwt-bands"></div>
+      <div class="note" id="dhwt-bands-note" style="margin-top:6px"></div>
+      <h2 style="font-size:15px;margin-top:16px">Entladen</h2>
+      <div class="note" id="dhwt-dis" style="line-height:1.6"></div>
+      <h2 style="font-size:15px;margin-top:16px">🦠 Legionellen</h2>
+      <div id="dhwt-legio"></div>
+      <h2 style="font-size:15px;margin-top:16px">Was wäre wenn …</h2>
+      <div id="dhwt-scen"></div>
+      <div id="dhwt-advice" style="margin-top:12px"></div>
+      <div class="note" id="dhwt-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="dhw-card">
+      <h2><span class="info" data-info="dhw-impact" role="button" aria-label="Info">i</span>🚿 Warmwasser kostet Komfort <span class="r" id="dhw-head"></span></h2>
+      <div class="note" style="margin-bottom:10px">Macht die WP <b>Warmwasser</b>, pausiert die <b>Heizung</b> (Warmwasser-Vorrang) und das Haus kühlt etwas aus. Hier: um wie viel die <b>Innentemperatur</b> sinkt – und wie lange es dauert, bis sie nach dem Heizungs-Neustart wieder den <b>Ausgangswert</b> erreicht.</div>
+      <div class="seg" id="dhw-days" style="margin:0 0 12px">
+        <button data-dwd="7">7 T</button>
+        <button data-dwd="14" class="on">14 T</button>
+        <button data-dwd="30">30 T</button>
+      </div>
+      <div class="grid3" id="dhw-kpis"></div>
+      <div id="dhw-pattern" style="margin-top:14px"></div>
+      <div id="dhw-levers" style="margin-top:14px"></div>
+      <h2 style="font-size:15px;margin-top:16px">Beispiel-Warmwasserphase</h2>
+      <div class="note" id="dhw-rep-note" style="margin-bottom:6px"></div>
+      <div id="dhw-chart"></div>
+      <div class="legend" id="dhw-legend" style="margin-top:8px"></div>
+      <div id="dhw-byout" style="margin-top:14px"></div>
+      <div id="dhw-events" style="margin-top:14px"></div>
+      <div class="note" id="dhw-note" style="margin-top:12px"></div>
+      <div id="dhw-op" style="margin-top:10px"></div>
     </div>
     <div class="card" id="ab-card">
       <h2><span class="info" data-info="abgleich" role="button" aria-label="Info">i</span>⚖️ Hydraulischer Abgleich <span class="r" id="ab-head"></span></h2>
@@ -1064,175 +1457,6 @@
         Raum antippen für Details (Trägheit, Heizlast, Wunschtemperatur).</div>
       <div id="abr-body"></div>
       <div class="note" id="abr-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="hp-card">
-      <h2>🔥 Wärmepumpe · Live</h2>
-      <div id="hp-body"><div class="note">Noch nicht verbunden – im Setup koppeln.</div></div>
-      <button class="btn sec" id="hp-refresh" style="margin-top:10px">🔄 Verbrauch jetzt nachladen</button>
-      <div class="note" id="hp-refresh-note" style="margin-top:8px">War die Wärmepumpe zwischendurch nicht erreichbar?
-        Der Zählerstand zählt trotzdem weiter – hiermit liest die App ihn frisch und holt versäumte kWh nach.</div>
-    </div>
-    <div class="card" id="hpd-card">
-      <h2><span class="info" data-info="hp-day" role="button" aria-label="Info">i</span>🕒 Tagesverlauf Wärmepumpe <span class="r" id="hpd-date"></span></h2>
-      <div class="note" style="margin-bottom:10px">Chronologisch für einen Tag: <b>Zustände</b> (Heizung / Warmwasser / Abtauen / Pause), <b>Strom &amp; Wärme (kW)</b>, <b>Modulation</b>, COP und Temperaturen. Blättere durch die Tage, um die Wirkung von Einstellungen (z.&nbsp;B. hydraulischer Abgleich) zu sehen.</div>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-        <button class="btn sec" id="hpd-prev" style="flex:0 0 auto;width:auto;min-width:48px;padding:10px 16px;font-size:18px">‹</button>
-        <div id="hpd-daylabel" style="flex:1 1 auto;min-width:0;text-align:center;font-weight:600">–</div>
-        <button class="btn sec" id="hpd-next" style="flex:0 0 auto;width:auto;min-width:48px;padding:10px 16px;font-size:18px">›</button>
-      </div>
-      <div class="seg" id="hpd-span" style="margin:0 0 12px;flex-wrap:wrap">
-        <button data-hsp="auto" class="on">Auto</button>
-        <button data-hsp="1">1h</button>
-        <button data-hsp="2">2h</button>
-        <button data-hsp="4">4h</button>
-        <button data-hsp="8">8h</button>
-        <button data-hsp="16">16h</button>
-        <button data-hsp="day">Tag</button>
-      </div>
-      <div class="grid3" id="hpd-kpis"></div>
-      <div id="hpd-tg" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px"></div>
-      <div id="hpd-rooms" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px"></div>
-      <div id="hpd-chart"></div>
-      <div class="legend" id="hpd-ribbon-legend" style="margin-top:8px"></div>
-      <h2 style="font-size:14px;margin-top:16px">Was ist passiert?</h2>
-      <div id="hpd-events"></div>
-      <div class="note" id="hpd-note" style="margin-top:12px"></div>
-    </div>
-    <div class="card" id="hpc-card">
-      <h2><span class="info" data-info="hp-compare" role="button" aria-label="Info">i</span>⚖️ Tagesvergleich Wärmepumpe</h2>
-      <div class="note" style="margin-bottom:10px">Zwei Tage direkt nebeneinander – ideal für <b>„vorher / nachher"</b> (z.&nbsp;B. ein Tag vor und einer nach dem hydraulischen Abgleich). Grün = Verbesserung von A → B.</div>
-      <div class="grid2">
-        <div><label>Tag A</label><input id="hpc-a" type="date"></div>
-        <div><label>Tag B</label><input id="hpc-b" type="date"></div>
-      </div>
-      <div id="hpc-table" style="margin-top:12px"></div>
-      <div id="hpc-ribbons" style="margin-top:12px"></div>
-      <div class="legend" id="hpc-legend" style="margin-top:8px"></div>
-      <div class="note" id="hpc-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="hpt-card">
-      <h2><span class="info" data-info="hp-trend" role="button" aria-label="Info">i</span>📉 Takt-Trend (Wochen)</h2>
-      <div class="note" style="margin-bottom:10px">Verdichter-<b>Takte pro Tag</b> und wie lang jeder Lauf dauert (<b>Min/Takt</b>) über die Zeit. Nach gutem Abgleich: <b>weniger Takte, längere Läufe</b>.</div>
-      <div class="seg" id="hpt-days" style="margin:0 0 10px">
-        <button data-htd="14">14 T</button>
-        <button data-htd="30" class="on">30 T</button>
-        <button data-htd="60">60 T</button>
-      </div>
-      <div class="grid2" style="margin-bottom:8px">
-        <div><label>⚖️ Abgleich am (optional)</label><input id="hpt-mark" type="date"></div>
-        <div style="display:flex;align-items:flex-end"><button class="btn sec" id="hpt-mark-clear" style="width:auto">Marke löschen</button></div>
-      </div>
-      <div id="hpt-ba"></div>
-      <div id="hpt-chart"></div>
-      <div class="legend" id="hpt-legend" style="margin-top:6px"></div>
-      <div class="note" id="hpt-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="hd-card">
-      <h2><span class="info" data-info="heating-diag" role="button" aria-label="Info">i</span>🔧 Heizungs-Check <span class="r" id="hd-head"></span></h2>
-      <div class="note" style="margin-bottom:10px">Prüft deine <b>Raumthermostate</b> (Soll/Ist/Ventil) zusammen mit
-        <b>Vorlauf/Rücklauf</b> der Wärmepumpe auf typische <b>Einstellungsfehler &amp; Effizienz-Verluste</b>.
-        Betriebswerte sind eine Momentaufnahme, Einstellungen gelten dauerhaft.</div>
-      <div id="hd-kpi"></div>
-      <div id="hd-findings" style="margin-top:12px"></div>
-      <div id="hd-rooms" style="margin-top:12px"></div>
-      <div id="hd-vent"></div>
-      <button class="btn sec" id="hd-refresh" style="margin-top:10px">🔄 Heizungs-Check aktualisieren</button>
-      <button class="btn sec" id="hd-raw-btn" style="margin-top:10px">🔬 Thermostat-Rohdaten</button>
-      <button class="btn sec" id="hd-map-btn" style="margin-top:10px">🚪 Fenster-/Tür-Zuordnung</button>
-      <div id="hd-map" hidden style="margin-top:8px"></div>
-      <pre class="note" id="hd-raw" hidden style="margin-top:8px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px"></pre>
-      <div class="note" id="hd-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="hc-card">
-      <h2><span class="info" data-info="heating-curve" role="button" aria-label="Info">i</span>📈 Heizkurve <span class="r" id="hc-head"></span></h2>
-      <div class="seg" id="hc-range" style="margin-bottom:10px">
-        <button data-hcr="today">Heute</button>
-        <button data-hcr="yesterday">Gestern</button>
-        <button data-hcr="7">7 T</button>
-        <button data-hcr="14">14 T</button>
-        <button data-hcr="30" class="on">30 T</button>
-        <button data-hcr="all">Gesamt</button>
-      </div>
-      <div class="note" style="margin-bottom:10px">Deine <b>echte Heizkurve</b>: gemessener <b>Vorlauf</b> über der <b>Außentemperatur</b>
-        (jeder Punkt ein Messwert beim Heizen). Die <b>grüne Linie</b> ist das WP-freundliche Zielband, die
-        <b>rote</b> deine gemessene Kurve. Liegt Rot über Grün, ist die Kurve zu hoch eingestellt.</div>
-      <div id="hc-chart"></div>
-      <div class="legend">
-        <div class="it"><span class="sw" style="background:#4be0b0"></span>Zielband (WP-freundlich)</div>
-        <div class="it"><span class="sw" style="background:#ff6b8a"></span>gemessen</div>
-        <div class="it"><span class="sw" style="background:#3ba9ff"></span>Geräte-Kurve</div>
-        <div class="it"><span class="sw" style="background:linear-gradient(90deg,#53627a,#ffd166)"></span>Messpunkte (älter → neuer)</div>
-        <div class="it"><span class="sw" style="background:#ffd166"></span>jetzt (aktueller Vorlauf)</div>
-      </div>
-      <div class="note" style="margin-top:6px">👆 Tipp: <b>auf die Kurve tippen</b> (oder mit der Maus darüberfahren) zeigt die <b>Vorlauftemperatur</b> jeder Kurve bei der jeweiligen <b>Außentemperatur</b>. Der <b style="color:#ffd166">gelbe Punkt</b> ist dein <b>aktueller</b> Betriebspunkt, der <b style="color:#4be0b0">grüne Ring</b> der Ziel-Vorlauf bei der momentanen Außentemperatur. Die <b>Messpunkte</b> sind nach Alter eingefärbt – <b style="color:#8a93a3">ältere blass/slate</b>, <b style="color:#ffd166">neuere golden</b>; so erkennst du, ob die Kurve zuletzt gewandert ist.</div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
-        <b style="color:#3ba9ff">🔵 Geräte-Heizkurve eintragen:</b>
-        <label>Vorlauf bei <b>+20&nbsp;°C</b> <input id="hc-p20" type="number" step="0.5" placeholder="z. B. 22" style="width:72px;padding:5px 7px;margin:0"></label>
-        <label>bei <b>−10&nbsp;°C</b> <input id="hc-pm10" type="number" step="0.5" placeholder="z. B. 39" style="width:72px;padding:5px 7px;margin:0"></label>
-        <button class="btn sec" id="hc-dev-read" style="width:auto;padding:5px 12px;margin:0">🔄 Vom Gerät lesen</button>
-      </div>
-      <div class="note" id="hc-dev-note" style="margin-top:4px">Lies die zwei Punkte an deiner Wärmepumpe ab (Menü <b>Heizkurve</b>) – dann zeichne ich sie blau mit ein und vergleiche.</div>
-      <div id="hc-ref" style="margin-top:10px"></div>
-      <div class="note" id="hc-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="hts-card">
-      <h2><span class="info" data-info="heat-timeseries" role="button" aria-label="Info">i</span>📉 Verlauf &amp; Effizienz <span class="r" id="hts-head"></span></h2>
-      <div class="note" style="margin-bottom:10px">Stündlich über die Zeit: <b>Außen-</b> &amp; <b>Vorlauftemperatur</b>, <b>Verbrauch</b>
-        (Heizung/Warmwasser) und die daraus abgeleitete <b>Arbeitszahl (COP)</b>. Darunter leite ich <b>Effizienz &amp; Regel-Logik</b> ab.</div>
-      <div id="hts-kpi"></div>
-      <div id="hts-chart" style="margin-top:10px"></div>
-      <div class="legend">
-        <div class="it"><span class="sw" style="background:#3ba9ff"></span>Außen °C</div>
-        <div class="it"><span class="sw" style="background:#ff6b8a"></span>Vorlauf °C</div>
-        <div class="it"><span class="sw" style="background:#b794f6"></span>Innen °C</div>
-        <div class="it"><span class="sw" style="background:var(--hp)"></span>Heizung kWh</div>
-        <div class="it"><span class="sw" style="background:var(--heat)"></span>Warmwasser kWh</div>
-        <div class="it"><span class="sw" style="background:#4be0b0"></span>COP</div>
-      </div>
-      <div id="hts-logic" style="margin-top:12px"></div>
-      <div class="note" id="hts-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="roomtemp-card">
-      <h2><span class="info" data-info="roomtemp" role="button" aria-label="Info">i</span>🌡️ Raumtemperaturen – Ziel-Erreichung <span class="r" id="rt-head"></span></h2>
-      <div class="note" style="margin-bottom:10px">Alle Räume nebeneinander: <b>Balken</b> = aktuelle Temperatur, <b>gestrichelter Strich</b> = dein Ziel.
-        <b style="color:#4be0b0">Grün</b> = am Ziel, <b style="color:#ffb64d">gelb</b>/<b style="color:#ff6b8a">rot</b> = noch zu kalt.
-        Ziel des hydraulischen Abgleichs: bei offenen Ventilen erreicht <b>jeder</b> Raum sein Ziel – wer hinterherhinkt, braucht <b>mehr Durchfluss</b>.</div>
-      <div id="rt-chart"></div>
-      <div id="rt-targets" style="margin-top:14px"></div>
-      <div class="note" id="rt-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="rts-card">
-      <h2><span class="info" data-info="room-ts" role="button" aria-label="Info">i</span>🌡️ Räume &amp; Heizbetrieb <span class="r" id="rts-head"></span></h2>
-      <div class="note" style="margin-bottom:8px">Pro Raum: <b>Innentemperatur</b> über die Zeit, gestrichelt der <b>Sollwert</b>, unten der <b>WP-Heizbetrieb</b> (grün).
-        So erkennst du, welcher Raum sein Soll <b>nie</b> erreicht, wann Ventile <b>schließen</b> und <b>warum</b> die WP pausiert.</div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-        <select id="rts-room" style="width:auto;padding:5px 10px;margin:0"></select>
-        <select id="rts-range" style="width:auto;padding:5px 10px;margin:0">
-          <option value="0.0104">15 Min</option>
-          <option value="0.0417">1 Std</option>
-          <option value="0.25">6 Std</option>
-          <option value="0.5">12 Std</option>
-          <option value="1">1 Tag</option>
-          <option value="2" selected>2 Tage</option>
-          <option value="7">7 Tage</option>
-        </select>
-      </div>
-      <div id="rts-chart"></div>
-      <div class="legend" id="rts-legend"></div>
-      <div id="rts-logic" style="margin-top:12px"></div>
-      <div class="note" id="rts-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="win-card">
-      <h2><span class="info" data-info="windows" role="button" aria-label="Info">i</span>🪟 Fenster &amp; Lüften <span class="r" id="win-head"></span></h2>
-      <div class="note" id="win-status" style="margin-bottom:8px"></div>
-      <div id="win-chart"></div>
-      <div class="legend">
-        <div class="it"><span class="sw" style="background:#ffb64d"></span>Fenster offen</div>
-        <div class="it"><span class="sw" style="background:#ff6b8a"></span>offen + WP heizt</div>
-        <div class="it"><span class="sw" style="background:#b794f6"></span>Innentemperatur</div>
-      </div>
-      <div id="win-logic" style="margin-top:12px"></div>
-      <div class="note" id="win-note" style="margin-top:8px"></div>
     </div>
     <div class="card" id="opt-card">
       <h2><span class="info" data-info="optimize" role="button" aria-label="Info">i</span>🔁 Schritt-Protokoll <span class="r" id="opt-head"></span></h2>
@@ -1297,100 +1521,11 @@
         <div class="note" id="lay-note" style="margin-top:8px"></div>
       </details>
     </div>
-    <div class="card" id="dhwt-card">
-      <h2><span class="info" data-info="dhw-tank" role="button" aria-label="Info">i</span>🛁 Warmwasser-Speicher <span class="r" id="dhwt-head"></span></h2>
-      <div class="note" style="margin-bottom:10px">Wie schnell der Speicher <b>leer</b> wird, wie lange das <b>Nachladen</b> dauert und was das für <b>Legionellen</b> heißt – gemessen am Speicherfühler bei jeder Abfrage der Wärmepumpe. Solange sie Warmwasser macht, <b>pausiert die Heizung</b>.</div>
-      <div class="seg" id="dhwt-days" style="margin:0 0 12px">
-        <button data-dwt="7">7 T</button>
-        <button data-dwt="14" class="on">14 T</button>
-        <button data-dwt="30">30 T</button>
-      </div>
-      <div class="grid3" id="dhwt-kpis"></div>
-      <div id="dhwt-today" style="margin-top:14px"></div>
-      <h2 style="font-size:15px;margin-top:16px">Speicher in den letzten 2 Tagen</h2>
-      <div id="dhwt-chart"></div>
-      <div class="legend" id="dhwt-legend" style="margin-top:8px"></div>
-      <h2 style="font-size:15px;margin-top:16px">Aufheizen: Minuten pro Grad</h2>
-      <div id="dhwt-bands"></div>
-      <div class="note" id="dhwt-bands-note" style="margin-top:6px"></div>
-      <h2 style="font-size:15px;margin-top:16px">Entladen</h2>
-      <div class="note" id="dhwt-dis" style="line-height:1.6"></div>
-      <h2 style="font-size:15px;margin-top:16px">🦠 Legionellen</h2>
-      <div id="dhwt-legio"></div>
-      <h2 style="font-size:15px;margin-top:16px">Was wäre wenn …</h2>
-      <div id="dhwt-scen"></div>
-      <div id="dhwt-advice" style="margin-top:12px"></div>
-      <div class="note" id="dhwt-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="dhw-card">
-      <h2><span class="info" data-info="dhw-impact" role="button" aria-label="Info">i</span>🚿 Warmwasser kostet Komfort <span class="r" id="dhw-head"></span></h2>
-      <div class="note" style="margin-bottom:10px">Macht die WP <b>Warmwasser</b>, pausiert die <b>Heizung</b> (Warmwasser-Vorrang) und das Haus kühlt etwas aus. Hier: um wie viel die <b>Innentemperatur</b> sinkt – und wie lange es dauert, bis sie nach dem Heizungs-Neustart wieder den <b>Ausgangswert</b> erreicht.</div>
-      <div class="seg" id="dhw-days" style="margin:0 0 12px">
-        <button data-dwd="7">7 T</button>
-        <button data-dwd="14" class="on">14 T</button>
-        <button data-dwd="30">30 T</button>
-      </div>
-      <div class="grid3" id="dhw-kpis"></div>
-      <div id="dhw-pattern" style="margin-top:14px"></div>
-      <div id="dhw-levers" style="margin-top:14px"></div>
-      <h2 style="font-size:15px;margin-top:16px">Beispiel-Warmwasserphase</h2>
-      <div class="note" id="dhw-rep-note" style="margin-bottom:6px"></div>
-      <div id="dhw-chart"></div>
-      <div class="legend" id="dhw-legend" style="margin-top:8px"></div>
-      <div id="dhw-byout" style="margin-top:14px"></div>
-      <div id="dhw-events" style="margin-top:14px"></div>
-      <div class="note" id="dhw-note" style="margin-top:12px"></div>
-      <div id="dhw-op" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="roomsync-card">
-      <h2><span class="info" data-info="roomsync" role="button" aria-label="Info">i</span>🌡️ Raumtemperatur ↔ Wärmepumpe <span class="r" id="roomsync-head"></span></h2>
-      <div class="note" id="roomsync-verdict" style="margin-bottom:10px"></div>
-      <div id="roomsync-table"></div>
-      <div class="note" id="roomsync-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="hpctl-card" hidden>
-      <h2><span class="info" data-info="hp-control" role="button" aria-label="Info">i</span>🛠️ Wärmepumpe steuern <span class="r" style="color:var(--warn)">Experte</span></h2>
-      <div class="note" style="margin-bottom:10px;border-left:3px solid var(--warn);padding-left:10px">
-        <b>Direkt an die Wärmepumpe schreiben</b> (HomeCom-API): Betriebsart, Heizkurven-Niveau, Soll-Temperaturen.
-        Es werden nur Werte angeboten, die deine Anlage selbst als <b>änderbar</b> meldet, und nur im von ihr
-        erlaubten Bereich. Jede Änderung musst du <b>bestätigen</b>. ⚠︎ Wirkt <b>real</b> auf die Heizung –
-        in kleinen Schritten, und notiere dir den vorherigen Wert.
-      </div>
-      <button class="btn sec" id="hpctl-load" style="margin-bottom:8px">🔄 Steuerbare Werte laden</button>
-      <div id="hpctl-body"></div>
-      <div class="note" id="hpctl-note" style="margin-top:8px"></div>
-    </div>
-    <div class="grid2">
+    <div class="grid2" data-hs="effizienz">
       <div class="kpi sm"><div class="v" id="hp-today-e">–</div><div class="l">Strom heute</div></div>
       <div class="kpi sm"><div class="v" id="hp-today-h">–</div><div class="l">Wärme heute</div></div>
       <div class="kpi sm"><div class="v" id="hp-scop">–</div><div class="l" id="hp-scop-l">Arbeitszahl (Zeitraum)</div></div>
       <div class="kpi sm"><div class="v" id="hp-cost">–</div><div class="l">Stromkosten (Zeitraum)</div></div>
-    </div>
-    <div class="card" id="hp-fc-card">
-      <h2><span class="info" data-info="hp-forecast" role="button" aria-label="Info">i</span>🌦️ Strombedarf-Prognose (Wetter)</h2>
-      <div class="note" style="margin-bottom:10px">
-        Erwarteter Wärmepumpen-Strom der nächsten Tage – aus der Außentemperatur-Vorhersage und deinen
-        Gebäudedaten. Braucht deinen Standort (im <b>PV</b>-Tab eintragen).
-      </div>
-      <button class="btn" id="hp-fc-btn" style="margin-bottom:6px">🌦️ Prognose holen</button>
-      <div class="note" id="hp-fc-note" style="margin-bottom:8px"></div>
-      <div id="hp-fc-kpi"></div>
-      <div id="hp-fc-chart" style="margin-top:10px"></div>
-      <div class="legend" id="hp-fc-legend"></div>
-    </div>
-    <div class="card">
-      <h2>Wofür läuft die Wärmepumpe? <span class="r" id="hp-mode-sum"></span></h2>
-      <div id="hp-mode-donut"></div>
-      <div class="legend" id="hp-mode-legend"></div>
-      <div class="note" id="hp-mode-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card">
-      <h2>Strom & Wärme pro Tag</h2>
-      <div id="hp-daily"></div>
-      <div class="legend">
-        <div class="it"><span class="sw" style="background:var(--hp)"></span>Strom (kWh)</div>
-        <div class="it"><span class="sw" style="background:var(--heat)"></span>Wärme (kWh)</div>
-      </div>
     </div>
     <div class="card" id="copt-card">
       <h2><span class="info" data-info="cop-theory" role="button" aria-label="Info">i</span>⚖️ Arbeitszahl: Datenblatt vs. Praxis <span class="r" id="copt-head"></span></h2>
@@ -1417,56 +1552,27 @@
       </details>
       <div class="note" id="copt-note" style="margin-top:10px"></div>
     </div>
-    <div class="card" id="copx-card">
-      <h2><span class="info" data-info="cop-levers" role="button" aria-label="Info">i</span>🔧 Verbesserungs-Check <span class="r" id="copx-head"></span></h2>
-      <div class="note" id="copx-intro" style="margin-bottom:8px;clear:both"></div>
-      <div id="copx-list"></div>
-      <div class="note" id="copx-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="chk-card">
-      <h2><span class="info" data-info="hp-check" role="button" aria-label="Info">i</span>🩺 Anlagen-Check <span class="r" id="chk-head"></span></h2>
-      <div class="note" style="margin-bottom:10px;clear:both">Troubleshooting: Was deine Messwerte über Einbau und Einstellung verraten – und was du vor Ort nachsehen kannst.</div>
-      <h3 class="chk-h" id="chk-h1">Ist der Abstand zum Datenblatt normal?</h3>
-      <div id="chk-verdict"></div>
-      <h3 class="chk-h">Reichen die 7 kW? Heizlast gegen Leistung</h3>
-      <div id="chk-load"></div>
-      <h3 class="chk-h">Automatische Prüfungen</h3>
-      <div id="chk-auto"></div>
-      <h3 class="chk-h">Vor Ort nachsehen</h3>
-      <div class="note" style="margin-bottom:4px">Abhaken, was du selbst sehen kannst – den Rest mit dem Installateur oder bei der Wartung.</div>
-      <div id="chk-manual"></div>
-      <div class="note" id="chk-note" style="margin-top:10px"></div>
-    </div>
     <div class="card">
-      <h2><span class="info" data-info="cop" role="button" aria-label="Info">i</span>Wirkungsgrad (COP) pro Tag</h2>
-      <div id="hp-cop-chart"></div>
-      <div class="note" id="hp-cop-note" style="margin-top:10px"></div>
+      <h2>Wofür läuft die Wärmepumpe? <span class="r" id="hp-mode-sum"></span></h2>
+      <div id="hp-mode-donut"></div>
+      <div class="legend" id="hp-mode-legend"></div>
+      <div class="note" id="hp-mode-note" style="margin-top:10px"></div>
     </div>
-    <div class="card">
-      <h2><span class="info" data-info="coptemp" role="button" aria-label="Info">i</span>Effizienz nach Außentemperatur</h2>
-      <div id="hp-coptemp"></div>
-      <div class="note" id="hp-coptemp-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="hpsig-card">
-      <h2><span class="info" data-info="hpsig" role="button" aria-label="Info">i</span>🌡️ Strom &amp; Wärme nach Außentemperatur</h2>
-      <div class="seg" id="hpsig-span" style="margin:0 0 10px">
-        <button data-sigd="90" class="on">90 Tage</button>
-        <button data-sigd="365">1 Jahr</button>
-        <button data-sigd="730">2 Jahre</button>
+    <div class="card cgroup" id="cg-hpdaily">
+      <div class="seg cg-seg" role="group" aria-label="Pro Tag"><button data-cg="0" class="on">Strom & Wärme</button><button data-cg="1">COP</button></div>
+      <div class="card">
+        <h2>Strom & Wärme pro Tag</h2>
+        <div id="hp-daily"></div>
+        <div class="legend">
+          <div class="it"><span class="sw" style="background:var(--hp)"></span>Strom (kWh)</div>
+          <div class="it"><span class="sw" style="background:var(--heat)"></span>Wärme (kWh)</div>
+        </div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:8px; font-size:13px">
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="hpsig-e" checked style="width:auto"> <span style="color:var(--hp)">●</span> Strom</label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="hpsig-h" checked style="width:auto"> <span style="color:var(--heat)">●</span> Wärme</label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="hpsig-fit" checked style="width:auto"> Trendlinien</label>
+      <div class="card">
+        <h2><span class="info" data-info="cop" role="button" aria-label="Info">i</span>Wirkungsgrad (COP) pro Tag</h2>
+        <div id="hp-cop-chart"></div>
+        <div class="note" id="hp-cop-note" style="margin-top:10px"></div>
       </div>
-      <div id="hpsig-chart"><div class="note">Lade …</div></div>
-      <div id="hpsig-kpis" style="margin-top:10px"></div>
-      <div class="note" id="hpsig-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="hp-cophour-card" hidden>
-      <h2><span class="info" data-info="cophour" role="button" aria-label="Info">i</span>Effizienz nach Uhrzeit (COP)</h2>
-      <div id="hp-cophour"></div>
-      <div class="note" id="hp-cophour-note" style="margin-top:10px"></div>
     </div>
     <div class="card" id="hp-month-card">
       <h2><span class="info" data-info="hpmonth" role="button" aria-label="Info">i</span>Monatsbilanz</h2>
@@ -1478,192 +1584,89 @@
       <div class="mtable" id="hp-month-table"></div>
       <div class="note" id="hp-month-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="hp-copmonth-card" hidden>
-      <h2><span class="info" data-info="cop" role="button" aria-label="Info">i</span>COP pro Monat</h2>
-      <div id="hp-copmonth"></div>
-      <div class="note" id="hp-copmonth-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="hp-theory-card">
-      <h2><span class="info" data-info="theory" role="button" aria-label="Info">i</span>🏗️ Theorie vs. Praxis</h2>
-      <div id="hp-theory-result"></div>
-      <div id="hp-theory-breakdown" style="margin-top:12px"></div>
-      <details style="margin-top:12px">
-        <summary style="cursor:pointer; color:var(--accent); font-size:13px">Gebäudedaten anpassen ▾</summary>
-        <div id="hp-theory-inputs" style="margin-top:12px"></div>
-        <button class="btn sec" id="hp-theory-reset">Auf meine Angaben zurücksetzen</button>
-        <div class="note" id="hp-theory-assump" style="margin-top:10px"></div>
-      </details>
-    </div>
-    <div class="card" id="hp-theory-month-card" hidden>
-      <h2><span class="info" data-info="theory-month" role="button" aria-label="Info">i</span>📅 Theorie vs. Praxis pro Monat</h2>
-      <div id="thm-toggles" style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:10px; font-size:13px">
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-t" checked style="width:auto"> Theorie</label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-p" checked style="width:auto"> <span id="thm-p-label">Gemessen</span></label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-e" checked style="width:auto"> Erwartet</label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer"><input type="checkbox" id="thm-v" style="width:auto"> <span id="thm-v-label">Vorjahr</span></label>
+    <div class="card" id="hpt-card">
+      <h2><span class="info" data-info="hp-trend" role="button" aria-label="Info">i</span>📉 Takt-Trend (Wochen)</h2>
+      <div class="note" style="margin-bottom:10px">Verdichter-<b>Takte pro Tag</b> und wie lang jeder Lauf dauert (<b>Min/Takt</b>) über die Zeit. Nach gutem Abgleich: <b>weniger Takte, längere Läufe</b>.</div>
+      <div class="seg" id="hpt-days" style="margin:0 0 10px">
+        <button data-htd="14">14 T</button>
+        <button data-htd="30" class="on">30 T</button>
+        <button data-htd="60">60 T</button>
       </div>
-      <div id="hp-theory-month"></div>
-      <div class="legend" id="hp-theory-month-legend" style="margin-top:8px"></div>
-      <div id="hp-theory-month-tot" style="margin-top:10px"></div>
-      <div class="note" id="hp-theory-month-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="hp-theory-class-card">
-      <h2><span class="info" data-info="theory-class" role="button" aria-label="Info">i</span>🏅 Gebäude-Einordnung</h2>
-      <div id="hp-theory-class"></div>
-      <div class="note" id="hp-theory-class-note" style="margin-top:8px"></div>
-      <div id="hp-theory-real" style="margin-top:12px"></div>
-    </div>
-    <div class="card" id="hp-va-card">
-      <h2><span class="info" data-info="hpva" role="button" aria-label="Info">i</span>📄 Verbrauchsausweis – nachgerechnet</h2>
-      <div class="grid2">
-        <div><label>Wohnfläche (m²)</label><input id="va-area" type="number" min="10" step="1" inputmode="decimal"></div>
-        <div><label>Klimafaktor (DWD, optional)</label><input id="va-kf" type="number" min="0.5" max="2" step="0.01" inputmode="decimal" placeholder="1,00"></div>
+      <div class="grid2" style="margin-bottom:8px">
+        <div><label>⚖️ Abgleich am (optional)</label><input id="hpt-mark" type="date"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn sec" id="hpt-mark-clear" style="width:auto">Marke löschen</button></div>
       </div>
-      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:8px; font-size:13px"><input type="checkbox" id="va-keller" style="width:auto"> Ein-/Zweifamilienhaus mit beheiztem Keller (× 1,35 statt × 1,2)</label>
-      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:4px; font-size:13px"><input type="checkbox" id="va-bau" style="width:auto" checked> Monate der Bauphase schätzen (sonst echte Werte)</label>
-      <div id="va-scale" style="margin-top:12px"></div>
-      <div id="va-kpi" style="margin-top:6px"></div>
-      <div id="va-calc" style="margin-top:10px"></div>
-      <div class="mtable" id="va-months"></div>
-      <div class="note" id="va-note" style="margin-top:10px"></div>
+      <div id="hpt-ba"></div>
+      <div id="hpt-chart"></div>
+      <div class="legend" id="hpt-legend" style="margin-top:6px"></div>
+      <div class="note" id="hpt-note" style="margin-top:10px"></div>
     </div>
-    <div class="card" id="hp-theory-reno-card">
-      <h2><span class="info" data-info="theory-reno" role="button" aria-label="Info">i</span>🔧 Sanierung & Temperatur – was bringt's?</h2>
-      <div id="hp-theory-reno"></div>
-      <div class="note" style="margin:10px 0 4px" id="hp-theory-temp-head"></div>
-      <div id="hp-theory-temp"></div>
-      <div class="note" id="hp-theory-reno-note" style="margin-top:8px"></div>
+    <div class="card cgroup" id="cg-hpchk">
+      <div class="seg cg-seg" role="group" aria-label="Checks"><button data-cg="0" class="on">🔧 Verbesserungen</button><button data-cg="1">🩺 Anlagen-Check</button></div>
+      <div class="card" id="copx-card">
+        <h2><span class="info" data-info="cop-levers" role="button" aria-label="Info">i</span>🔧 Verbesserungs-Check <span class="r" id="copx-head"></span></h2>
+        <div class="note" id="copx-intro" style="margin-bottom:8px;clear:both"></div>
+        <div id="copx-list"></div>
+        <div class="note" id="copx-note" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="chk-card">
+        <h2><span class="info" data-info="hp-check" role="button" aria-label="Info">i</span>🩺 Anlagen-Check <span class="r" id="chk-head"></span></h2>
+        <div class="note" style="margin-bottom:10px;clear:both">Troubleshooting: Was deine Messwerte über Einbau und Einstellung verraten – und was du vor Ort nachsehen kannst.</div>
+        <h3 class="chk-h" id="chk-h1">Ist der Abstand zum Datenblatt normal?</h3>
+        <div id="chk-verdict"></div>
+        <h3 class="chk-h">Reichen die 7 kW? Heizlast gegen Leistung</h3>
+        <div id="chk-load"></div>
+        <h3 class="chk-h">Automatische Prüfungen</h3>
+        <div id="chk-auto"></div>
+        <h3 class="chk-h">Vor Ort nachsehen</h3>
+        <div class="note" style="margin-bottom:4px">Abhaken, was du selbst sehen kannst – den Rest mit dem Installateur oder bei der Wartung.</div>
+        <div id="chk-manual"></div>
+        <div class="note" id="chk-note" style="margin-top:10px"></div>
+      </div>
     </div>
-    <div class="card" id="hp-cal-card" hidden>
-      <h2><span class="info" data-info="hp-cal" role="button" aria-label="Info">i</span>Kalender · Stromverbrauch pro Tag</h2>
-      <div id="hp-cal"></div>
-      <div class="note" id="hp-cal-note" style="margin-top:8px"></div>
+    <div class="card" id="hp-cophour-card" hidden>
+      <h2><span class="info" data-info="cophour" role="button" aria-label="Info">i</span>Effizienz nach Uhrzeit (COP)</h2>
+      <div id="hp-cophour"></div>
+      <div class="note" id="hp-cophour-note" style="margin-top:10px"></div>
     </div>
     <div class="card">
       <h2>Wärmekarte <span class="r"><select id="hp-heat-month" style="width:auto; padding:4px 8px; margin:0; font-size:12px"><option value="">Gesamt</option></select></span></h2>
       <div id="hp-heat"></div>
       <div class="note" id="hp-heat-note" style="margin-top:8px">Wochentag × Stunde · Ø elektrische Leistung (W). Leere Zellen sind mit dem Stunden-Durchschnitt gefüllt.</div>
     </div>
-    <div class="card">
-      <h2><span class="info" data-info="hp-counter" role="button" aria-label="Info">i</span>Prognose Wärmepumpe</h2>
-      <div id="hp-forecast"></div>
-    </div>
-  </section>
-
-  <!-- PROFIL -------------------------------------------------------------->
-  <section class="view" id="v-profile">
-    <div class="card">
-      <h2 id="profile-title">Tagesprofil · Ø Leistung je Stunde (Smart Home)</h2>
-      <div id="chart-hourly"></div>
-      <div class="legend" id="profile-legend" hidden></div>
-      <div class="note" id="profile-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="pf-base-card">
-      <h2><span class="info" data-info="baseload" role="button" aria-label="Info">i</span>🔌 Grundlast · was läuft immer?</h2>
-      <div id="pf-base-kpi"></div>
-      <div class="note" id="pf-base-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="pf-standby-card">
-      <h2><span class="info" data-info="standby" role="button" aria-label="Info">i</span>🕵️ Standby je Gerät <span class="r" id="pf-sb-head"></span></h2>
-      <div class="note" id="pf-sb-basis" style="margin:0 0 10px"></div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
-        <div class="seg" id="pf-sb-days" style="flex:1;min-width:210px;margin:0">
-          <button data-sbd="1">24 h</button>
-          <button data-sbd="7">7 T</button>
-          <button data-sbd="30">30 T</button>
-          <button data-sbd="90" class="on">90 T</button>
-          <button data-sbd="3650">Gesamt</button>
+    <div class="card cgroup" id="cg-hpfc">
+      <div class="seg cg-seg" role="group" aria-label="Prognose"><button data-cg="0" class="on">Nächste Tage</button><button data-cg="1">Jahr & Monat</button></div>
+      <div class="card" id="hp-fc-card">
+        <h2><span class="info" data-info="hp-forecast" role="button" aria-label="Info">i</span>🌦️ Strombedarf-Prognose (Wetter)</h2>
+        <div class="note" style="margin-bottom:10px">
+          Erwarteter Wärmepumpen-Strom der nächsten Tage – aus der Außentemperatur-Vorhersage und deinen
+          Gebäudedaten. Braucht deinen Standort (im <b>PV</b>-Tab eintragen).
         </div>
-        <div class="seg" id="pf-sb-thr" style="flex:1;min-width:210px;margin:0">
-          <button data-sbt="0.3">ab 0,3 W</button>
-          <button data-sbt="0.8" class="on">0,8 W</button>
-          <button data-sbt="2">2 W</button>
-          <button data-sbt="5">5 W</button>
-        </div>
+        <button class="btn" id="hp-fc-btn" style="margin-bottom:6px">🌦️ Prognose holen</button>
+        <div class="note" id="hp-fc-note" style="margin-bottom:8px"></div>
+        <div id="hp-fc-kpi"></div>
+        <div id="hp-fc-chart" style="margin-top:10px"></div>
+        <div class="legend" id="hp-fc-legend"></div>
       </div>
-      <div id="pf-sb-body"></div>
-      <div id="pf-sb-minor" style="margin-top:4px"></div>
-      <div class="note" id="pf-sb-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="pf-devtl-card">
-      <h2><span class="info" data-info="devtl" role="button" aria-label="Info">i</span>📊 Verbrauch je Gerät · Zeitstrahl <span class="r" id="pf-devtl-head"></span></h2>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-        <div class="seg" id="pf-devtl-res" style="flex:1;min-width:200px;margin:0">
-          <button data-dtr="day" class="on">Tag</button>
-          <button data-dtr="hour">Stunde</button>
-          <button data-dtr="raw">Roh (W)</button>
-        </div>
-        <select id="pf-devtl-dev" style="width:auto;flex:1;min-width:190px"></select>
+      <div class="card">
+        <h2><span class="info" data-info="hp-counter" role="button" aria-label="Info">i</span>Prognose Wärmepumpe</h2>
+        <div id="hp-forecast"></div>
       </div>
-      <div class="seg" id="pf-devtl-win" style="margin:0 0 12px"></div>
-      <div id="pf-devtl-chart"></div>
-      <div class="legend" id="pf-devtl-legend" style="margin-top:8px"></div>
-      <div class="note" id="pf-devtl-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="pf-lp-card">
-      <h2><span class="info" data-info="loadpeaks" role="button" aria-label="Info">i</span>⚡ Lastspitzen &amp; Dimensionierung <span class="r" id="pf-lp-head"></span></h2>
-      <div class="seg" id="pf-lp-days" style="margin:0 0 12px">
-        <button data-lpd="1">24 h</button>
-        <button data-lpd="7" class="on">7 T</button>
-        <button data-lpd="30">30 T</button>
-      </div>
-      <div class="grid2" id="pf-lp-kpis"></div>
-      <div class="note" id="pf-lp-basis" style="margin-top:8px"></div>
-      <div id="pf-lp-break-wrap" hidden>
-        <h2 style="margin-top:16px">Aufschlüsselung je Gerät</h2>
-        <div class="note" id="pf-lp-break-note" style="margin-bottom:6px">Dein <b>Zählerverbrauch</b> aufgeteilt: gemessene Geräte real, der <b>ungemessene Rest</b> (Herd, Licht, Kleingeräte …) als eigener Posten.</div>
-        <div id="pf-lp-break"></div>
-      </div>
-      <div id="pf-lp-hours-wrap" hidden>
-        <h2 style="margin-top:16px">Verbrauch je Stunde</h2>
-        <div class="note" id="pf-lp-hours-note" style="margin-bottom:6px">Dein Zähler-Tagesverbrauch auf die Stunden verteilt – nach dem <b>Rhythmus</b> deiner gemessenen Geräte. Der helle Teil ist gemessen, der dunkle der verteilte Rest.</div>
-        <div id="pf-lp-hours"></div>
-      </div>
-      <h2 style="margin-top:16px">Lastdauerlinie</h2>
-      <div class="note" style="margin-bottom:6px">Für wie viel <b>% der Zeit</b> lag die Leistung über einem Wert – so siehst du, welche <b>Ausgangsleistung</b> wie viel abdeckt.</div>
-      <div id="pf-lp-ldc"></div>
-      <div id="pf-lp-levels" style="margin-top:10px"></div>
-      <h2 style="margin-top:16px">Top-10 Lastspitzen</h2>
-      <div id="pf-lp-events"></div>
-      <div class="note" id="pf-lp-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card">
-      <h2 id="profile-wd-title">Wochenprofil · Ø kWh je Wochentag</h2>
-      <div id="chart-weekday"></div>
-      <div class="note" id="profile-weekday-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2 id="profile-heat-title">Wärmekarte · Wochentag × Stunde (W)</h2>
-      <div id="chart-heat"></div>
-      <div class="note" id="profile-heat-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2>Einblicke & Muster</h2>
-      <div id="profile-insights"></div>
-    </div>
-    <div class="card" id="profile-behavior-card">
-      <h2><span class="info" data-info="behavior" role="button" aria-label="Info">i</span>🔍 Verhalten & Empfehlungen</h2>
-      <div id="profile-behavior"></div>
-    </div>
-    <div class="card">
-      <h2>Nicht gemessener Hausstrom</h2>
-      <div class="note" id="profile-missing" style="line-height:1.6"></div>
     </div>
   </section>
 
   <!-- PV-PLANER ----------------------------------------------------------->
   <section class="view" id="v-pv">
-    <div class="card" id="pvr-card" hidden>
+    <div class="subnav vsub" data-subnav="pv" role="group" aria-label="PV"><button data-s="anlage" class="on">☀️ Meine Anlage</button><button data-s="planen">🧮 Planen</button><button data-s="kosten">💶 Kosten & Kauf</button></div>
+    <div class="card" id="pvr-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-real" role="button" aria-label="Info">i</span>☀️ Deine PV-Anlage <span class="r" id="pvr-head"></span></h2>
-      <div id="pvr-flow"></div>
-      <div id="pvr-today" style="margin-top:10px"></div>
-      <div id="pvr-wx" style="margin-top:10px"></div>
+      <div id="pvr-wx"></div>
       <h2 style="font-size:14px;margin-top:16px">Heute im Tagesverlauf</h2>
       <div id="pvr-day"></div>
       <div class="legend" id="pvr-day-legend"></div>
       <div class="note" id="pvr-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="pvr-hist-card" hidden>
+    <div class="card" id="pvr-hist-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-hist" role="button" aria-label="Info">i</span>📊 Erzeugung &amp; Verbrauch <span class="r" id="pvr-hist-head"></span></h2>
       <div class="seg" id="pvr-range" style="margin-bottom:10px">
         <button data-d="1">Tag</button>
@@ -1692,7 +1695,21 @@
       <div id="pvr-months" style="margin-top:12px"></div>
       <div class="note" id="pvr-hist-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="pvr-str-card" hidden>
+    <div class="card" id="pv-econ-live-card" hidden data-sub="anlage">
+      <h2><span class="info" data-info="pv-econ-live" role="button" aria-label="Info">i</span>💶 Wirtschaftlichkeit · gemessen <span class="r" id="pv-econ-live-head"></span></h2>
+      <div id="pv-econ-live"><div class="note">Lade die Messwerte deiner Anlage …</div></div>
+      <div id="pv-econ-live-back" style="margin-top:12px"></div>
+      <div class="note" id="pv-econ-live-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="pv-tp-card" hidden data-sub="anlage">
+      <h2><span class="info" data-info="pv-tp" role="button" aria-label="Info">i</span>🔬 Theorie vs. Praxis <span class="r" id="pv-tp-head"></span></h2>
+      <div class="note" id="pv-tp-basis" style="margin-bottom:8px"></div>
+      <div id="pv-tp-chart"></div>
+      <div class="legend" id="pv-tp-legend"></div>
+      <div id="pv-tp-table" style="margin-top:10px"></div>
+      <div class="note" id="pv-tp-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="pvr-str-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-str" role="button" aria-label="Info">i</span>🧵 String-Vergleich <span class="r" id="pvr-str-head"></span></h2>
       <div id="pvr-str-live"></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:14px">
@@ -1715,15 +1732,15 @@
         <div id="pvr-str-form" style="margin-top:10px"></div>
       </details>
     </div>
-    <div class="card" id="pvr-chk-card" hidden>
+    <div class="card" id="pvr-chk-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-chk" role="button" aria-label="Info">i</span>🔎 Plausibilitätsprüfung <span class="r" id="pvr-chk-head"></span></h2>
       <div id="pvr-chk"></div>
     </div>
-    <div class="card" id="pvr-dev-card" hidden>
+    <div class="card" id="pvr-dev-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-dev" role="button" aria-label="Info">i</span>🔧 Wechselrichter, Speicher &amp; Zähler <span class="r" id="pvr-dev-head"></span></h2>
       <div id="pvr-dev"></div>
     </div>
-    <div class="card">
+    <div class="card" data-sub="planen">
       <h2><span class="info" data-info="pv-sim" role="button" aria-label="Info">i</span>☀️ PV-Anlage planen</h2>
       <div class="note" id="pv-plan-real" hidden style="margin-bottom:8px;border-left:3px solid var(--accent);padding-left:10px">
         Deine <b>echte Anlage</b> steht oben. Der Planer bleibt für Erweiterungen – z. B. mehr Module, ein größerer
@@ -1808,21 +1825,21 @@
         Vorschlag aus deinem Jahresverbrauch & Profil.
       </div>
     </div>
-    <div class="grid2">
+    <div class="grid2" data-sub="planen">
       <div class="kpi"><div class="v" id="pv-yield">–</div><div class="l">PV-Ertrag / Jahr</div></div>
       <div class="kpi"><div class="v" id="pv-autarky">–</div><div class="l">Autarkie <span class="info" data-info="pv-quote" role="button" aria-label="Info" style="margin-left:3px">i</span></div></div>
       <div class="kpi"><div class="v" id="pv-self">–</div><div class="l">Eigenverbrauchsquote</div></div>
       <div class="kpi"><div class="v" id="pv-benefit">–</div><div class="l">Ersparnis / Jahr</div></div>
     </div>
-    <div class="note" id="pv-basis" style="margin-top:4px"></div>
-    <div class="card" id="pv-orient-card">
+    <div class="note" id="pv-basis" style="margin-top:4px" data-sub="planen"></div>
+    <div class="card" id="pv-orient-card" data-sub="planen">
       <h2><span class="info" data-info="pv-orient-opt" role="button" aria-label="Info">i</span>🧭 Optimale Ausrichtung &amp; Größe</h2>
       <div class="note" style="margin-bottom:10px">Aus deinem Verbrauch und den Uhrzeiten: wie viel kWp in welcher Ausrichtung,
         so dass der <b>Sommer ~100 % autark</b> ist und der <b>Winter</b> bestmöglich gedeckt wird.</div>
       <div id="pv-orient-body"></div>
       <div class="note" id="pv-orient-note" style="margin-top:10px"></div>
     </div>
-    <div class="card" id="pv-surf-card">
+    <div class="card" id="pv-surf-card" data-sub="planen">
       <h2><span class="info" data-info="pv-surf" role="button" aria-label="Info">i</span>🏠 Meine Flächen belegen</h2>
       <div class="note" style="margin-bottom:10px">Trag ein, <b>welche Flächen</b> du hast (Dach, Garten, Wand, Terrasse) –
         ich sage dir, wie du sie am besten belegst und wie viel sie bringen. Das fließt auch in die Ertrags-/Autarkie-Rechnung oben ein.</div>
@@ -1857,7 +1874,7 @@
       </div>
       <div class="note" id="pv-surf-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="pv-combo-card" hidden>
+    <div class="card" id="pv-combo-card" hidden data-sub="planen">
       <h2>🧮 Ausgewählte Flächen · kombiniert</h2>
       <div class="note" style="margin-bottom:10px">Summe aller oben <b>angehakten</b> Flächen – kumuliertes Jahres-Diagramm (Ertrag vs. Verbrauch) und Gesamt-Kennzahlen.</div>
       <div id="pv-combo-body"></div>
@@ -1865,39 +1882,119 @@
       <div class="note" id="pv-combo-note" style="margin-top:8px"></div>
       <button class="btn" id="pv-combo-use" style="margin-top:10px">Diese Auswahl als Anlage übernehmen</button>
     </div>
-    <div class="card">
-      <h2><span class="info" data-info="pv-forecast" role="button" aria-label="Info">i</span>🌤️ Wetter-Prognose · morgen</h2>
-      <div class="note" style="margin-bottom:10px">
-        Erwarteter PV-Ertrag und – aus deinen Gebäudedaten – der voraussichtliche
-        Wärmepumpen-Strombedarf für die nächsten Tage. Braucht deinen Standort (oben bei PVGIS eintragen).
-      </div>
-      <button class="btn" id="pv-weather" style="margin-bottom:6px">🌤️ Wetter-Prognose holen</button>
-      <div class="note" id="pv-weather-note" style="margin-bottom:10px"></div>
-      <div id="pv-weather-kpi"></div>
-      <div id="pv-weather-chart" style="margin-top:10px"></div>
-      <div class="legend" id="pv-weather-legend"></div>
-      <div class="note" id="pv-weather-best" style="margin-top:10px"></div>
-    </div>
-    <div class="card">
+    <div class="card" data-sub="planen">
       <h2><span class="info" data-info="pv-batt" role="button" aria-label="Info">i</span>PV-Nutzung pro Monat</h2>
       <div id="pv-monthly"></div>
       <div class="legend" id="pv-monthly-legend"></div>
       <div class="note" id="pv-monthly-note" style="margin-top:10px"></div>
     </div>
-    <div class="card" id="pv-tp-card" hidden>
-      <h2><span class="info" data-info="pv-tp" role="button" aria-label="Info">i</span>🔬 Theorie vs. Praxis <span class="r" id="pv-tp-head"></span></h2>
-      <div class="note" id="pv-tp-basis" style="margin-bottom:8px"></div>
-      <div id="pv-tp-chart"></div>
-      <div class="legend" id="pv-tp-legend"></div>
-      <div id="pv-tp-table" style="margin-top:10px"></div>
-      <div class="note" id="pv-tp-note" style="margin-top:8px"></div>
+    <div class="card" data-sub="planen">
+      <h2>Typischer Tag · Erzeugung & Verbrauch</h2>
+      <div style="display:flex; gap:6px; margin-bottom:8px">
+        <button class="btn sec" id="pv-day-summer" style="flex:1; padding:8px">☀︎ Sommer</button>
+        <button class="btn sec" id="pv-day-winter" style="flex:1; padding:8px">❄︎ Winter</button>
+      </div>
+      <div id="pv-day"></div>
+      <div class="legend">
+        <div class="it"><span class="sw" style="background:var(--heat)"></span>PV-Erzeugung</div>
+        <div class="it"><span class="sw" style="background:var(--sh)"></span>Verbrauch</div>
+        <div class="it"><span class="sw" style="background:var(--accent2)"></span>Eigenverbrauch</div>
+      </div>
+      <div class="note" id="pv-day-note" style="margin-top:8px"></div>
     </div>
-    <div class="card">
-      <h2><span class="info" data-info="pv-econ" role="button" aria-label="Info">i</span>Wirtschaftlichkeit nach Anlagengröße</h2>
-      <div id="pv-econchart"></div>
-      <div class="note" id="pv-econchart-note" style="margin-top:10px"></div>
+    <div class="card" data-sub="planen">
+      <h2><span class="info" data-info="pv-gridfree" role="button" aria-label="Info">i</span>🔌 Wann brauchst du kein Netz?</h2>
+      <div id="pv-gridfree-kpi"></div>
+      <div id="pv-gridfree-strip" style="margin-top:10px"></div>
+      <div class="note" id="pv-gridfree-strip-note" style="margin-top:8px"></div>
+      <div class="note" style="margin:14px 0 6px"><b>Und mit einer größeren Anlage?</b> Netzfreie Monate je Anlagengröße (kWp):</div>
+      <div id="pv-gridfree"></div>
+      <div class="note" id="pv-gridfree-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="pv-build-card">
+    <div class="card" id="pv-night-card" data-sub="planen">
+      <h2><span class="info" data-info="pv-night" role="button" aria-label="Info">i</span>🌙 Nachtverbrauch &amp; Speichergröße</h2>
+      <div class="note" style="margin-bottom:10px">Wie viel Strom du von <b>Sonnenuntergang bis Sonnenaufgang</b> brauchst –
+        das muss der <b>Speicher</b> aus dem Tags-Überschuss überbrücken. Daraus ergibt sich die sinnvolle Speichergröße.</div>
+      <div id="pv-night-body"></div>
+      <div id="pv-night-chart" style="margin-top:10px"></div>
+      <div class="note" id="pv-night-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card cgroup" id="cg-pvecon" data-sub="kosten">
+      <div class="seg cg-seg" role="group" aria-label="Wirtschaftlichkeit"><button data-cg="0" class="on">Überblick</button><button data-cg="1">nach Anlagengröße</button><button data-cg="2">mehr kWp?</button></div>
+      <div class="card">
+        <h2>Wirtschaftlichkeit</h2>
+        <div id="pv-econ"></div>
+        <div class="note" style="margin-top:10px">
+          Grobe Orientierung ohne Gewähr: reale Erträge hängen von Standort, Dach,
+          Verschattung und Wetter ab. Der Eigenverbrauch ist aus deinem echten
+          Tagesprofil geschätzt – je besser Verbrauch und Sonne zusammenpassen
+          (z. B. Wärmepumpe/Warmwasser tagsüber, Batterie), desto höher.
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="info" data-info="pv-econ" role="button" aria-label="Info">i</span>Wirtschaftlichkeit nach Anlagengröße</h2>
+        <div id="pv-econchart"></div>
+        <div class="note" id="pv-econchart-note" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="pv-margin-card">
+        <h2><span class="info" data-info="pv-margin" role="button" aria-label="Info">i</span>📈 Ab wann lohnt mehr kWp?</h2>
+        <div class="note" style="margin-bottom:10px">Aus deinem Verbrauch &amp; Profil: wie viel <b>€/Jahr</b> jedes zusätzliche kWp bringt –
+          und ab wann der <b>Grenznutzen</b> unter die Kosten fällt. Darunter lohnt Ausbau kaum noch (außer du planst Mehrverbrauch).</div>
+        <div class="grid3" style="margin-bottom:8px">
+          <div><label>PV €/kWp</label><input id="pv-cost-kwp" type="number" min="0" step="50" inputmode="numeric" value="1400"></div>
+          <div><label>Speicher €/kWh</label><input id="pv-cost-kwh" type="number" min="0" step="50" inputmode="numeric" value="700"></div>
+          <div><label>Grundkosten €</label><input id="pv-cost-base" type="number" min="0" step="100" inputmode="numeric" value="2000"></div>
+        </div>
+        <div id="pv-margin-kpi"></div>
+        <div id="pv-margin-chart" style="margin-top:8px"></div>
+        <div class="legend" id="pv-margin-legend" style="margin-top:2px"></div>
+        <div id="pv-margin-chart2" style="margin-top:12px"></div>
+        <div class="legend" id="pv-margin-legend2" style="margin-top:2px"></div>
+        <div class="note" id="pv-margin-note" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="card" id="konzept-fin-card" data-sub="kosten">
+      <h2><span class="info" data-info="finance" role="button" aria-label="Info">i</span>💰 Investition &amp; Finanzierung</h2>
+      <div class="grid2">
+        <div><label>Investition (€)</label>
+          <input id="fin-invest" type="number" min="0" step="500" inputmode="numeric" placeholder="z. B. 18000"></div>
+        <div><label>Kreditzins (% p. a.)</label>
+          <input id="fin-rate" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 4"></div>
+        <div><label>Kreditlaufzeit (Jahre)</label>
+          <input id="fin-years" type="number" min="0" step="1" inputmode="numeric" placeholder="z. B. 10"></div>
+        <div><label>Strompreis-Steigerung (%/a)</label>
+          <input id="fin-infl" type="number" min="0" step="0.5" inputmode="decimal" placeholder="z. B. 3"></div>
+      </div>
+      <div id="fin-kpi" style="margin-top:12px"></div>
+      <div id="fin-chart" style="margin-top:10px"></div>
+      <div class="note" id="fin-note" style="margin-top:8px"></div>
+
+      <hr style="border:none;border-top:1px solid var(--card-bd,#2a2f3a);margin:16px 0">
+      <h3 style="margin:0 0 4px;font-size:15px">🚗 E-Auto-Vorteile</h3>
+      <div class="note" style="margin-bottom:10px">Fahrleistung &amp; Verbrauch kommen aus dem <b>PV-Planer</b> (Unter-Tab „Planen“).
+        Hier der Vergleich zum Verbrenner plus Steuer/THG/Wartung.</div>
+      <div class="grid2">
+        <div><label>Verbrenner-Verbrauch (l/100 km)</label>
+          <input id="ev-l100" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 7"></div>
+        <div><label>Sprit-Preis (€/l)</label>
+          <input id="ev-fuelp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 1,80"></div>
+        <div><label>Ladepreis (€/kWh)</label>
+          <input id="ev-chargep" type="number" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 0,30"></div>
+        <div><label>Kfz-Steuer gespart (€/a)</label>
+          <input id="ev-tax" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 120"></div>
+        <div><label>THG-Quote (€/a)</label>
+          <input id="ev-thg" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 60"></div>
+        <div><label>Wartung gespart (€/a)</label>
+          <input id="ev-maint" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 200"></div>
+      </div>
+      <label class="toggle" style="margin-top:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" id="ev-incl" style="margin-top:2px">
+        <span>E-Auto-Vorteile in die <b>Amortisation</b> oben einbeziehen (gesamter Vorteil der Elektrifizierung).</span>
+      </label>
+      <div id="ev-kpi" style="margin-top:12px"></div>
+      <div class="note" id="ev-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="pv-build-card" data-sub="kosten">
       <h2><span class="info" data-info="pv-build" role="button" aria-label="Info">i</span>🧰 Selbstbau vs. Fachfirma</h2>
       <div class="note" style="margin-bottom:10px">Trag einfach <b>zwei Preise</b> ein: dein <b>Komplett-Set</b> (Selbstbau) und
         das <b>Komplett-Angebot</b> der Fachfirma. Die Förderung ziehe ich beim Angebot ab.</div>
@@ -1919,93 +2016,31 @@
       </div>
       <div class="note" id="pc-note" style="margin-top:10px"></div>
     </div>
-    <div class="card">
-      <h2><span class="info" data-info="pv-gridfree" role="button" aria-label="Info">i</span>🔌 Wann brauchst du kein Netz?</h2>
-      <div id="pv-gridfree-kpi"></div>
-      <div id="pv-gridfree-strip" style="margin-top:10px"></div>
-      <div class="note" id="pv-gridfree-strip-note" style="margin-top:8px"></div>
-      <div class="note" style="margin:14px 0 6px"><b>Und mit einer größeren Anlage?</b> Netzfreie Monate je Anlagengröße (kWp):</div>
-      <div id="pv-gridfree"></div>
-      <div class="note" id="pv-gridfree-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2>Typischer Tag · Erzeugung & Verbrauch</h2>
-      <div style="display:flex; gap:6px; margin-bottom:8px">
-        <button class="btn sec" id="pv-day-summer" style="flex:1; padding:8px">☀︎ Sommer</button>
-        <button class="btn sec" id="pv-day-winter" style="flex:1; padding:8px">❄︎ Winter</button>
+    <div class="card cgroup" id="cg-pvprod" data-sub="kosten">
+      <div class="seg cg-seg" role="group" aria-label="Produkte"><button data-cg="0" class="on">🧩 Komponenten</button><button data-cg="1">🛒 Produktauswahl</button></div>
+      <div class="card" id="pv-product-card">
+        <h2><span class="info" data-info="pv-product" role="button" aria-label="Info">i</span>🧩 Konkrete Komponenten (Fronius + Speicher)</h2>
+        <div class="note" style="margin-bottom:10px">Vorschlag für deine aktuelle Planung (<b id="pv-product-head">– kWp</b>) – <b>ausbaufähig</b>:
+          Wechselrichter mit Reserve, Module jetzt, Speicher modular.</div>
+        <label style="display:block">Modul-Leistung (Wp) <span style="color:var(--muted)">Standard: AIKO Neostar (ABC) ~460</span></label>
+        <input id="pv-mod-wp" type="number" min="200" max="700" step="5" inputmode="numeric" value="460" style="width:auto">
+        <div id="pv-product-body" style="margin-top:10px"></div>
+        <div class="note" id="pv-product-note" style="margin-top:10px"></div>
       </div>
-      <div id="pv-day"></div>
-      <div class="legend">
-        <div class="it"><span class="sw" style="background:var(--heat)"></span>PV-Erzeugung</div>
-        <div class="it"><span class="sw" style="background:var(--sh)"></span>Verbrauch</div>
-        <div class="it"><span class="sw" style="background:var(--accent2)"></span>Eigenverbrauch</div>
-      </div>
-      <div class="note" id="pv-day-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2>Wirtschaftlichkeit</h2>
-      <div id="pv-econ"></div>
-      <div class="note" style="margin-top:10px">
-        Grobe Orientierung ohne Gewähr: reale Erträge hängen von Standort, Dach,
-        Verschattung und Wetter ab. Der Eigenverbrauch ist aus deinem echten
-        Tagesprofil geschätzt – je besser Verbrauch und Sonne zusammenpassen
-        (z. B. Wärmepumpe/Warmwasser tagsüber, Batterie), desto höher.
+      <div class="card" id="pp-card">
+        <h2><span class="info" data-info="pvpick" role="button" aria-label="Info">i</span>🛒 Produktauswahl: welches System passt zu dir?</h2>
+        <div class="note" style="margin-bottom:12px">Aus deinem <b>Verbrauch</b> und deinen <b>Prioritäten</b> suche ich dir aus den hinterlegten Geräten das passende System – <b>ohne Fachchinesisch</b>. Begriffe erklärt das Glossar unten.</div>
+        <div class="grid3" id="pp-sizing"></div>
+        <div class="note" id="pp-sizing-note" style="margin:8px 0 14px"></div>
+        <h2 style="font-size:15px;margin-top:6px">Was ist dir wichtig?</h2>
+        <div class="note" style="margin-bottom:8px">Tippe an/aus – die Empfehlung sortiert sich neu.</div>
+        <div id="pp-prios" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <div id="pp-ranking" style="margin-top:16px"></div>
+        <div id="pp-glossary" style="margin-top:14px"></div>
+        <div class="note" id="pp-note" style="margin-top:12px"></div>
       </div>
     </div>
-    <div class="card" id="pv-econ-live-card" hidden>
-      <h2><span class="info" data-info="pv-econ-live" role="button" aria-label="Info">i</span>💶 Wirtschaftlichkeit · gemessen <span class="r" id="pv-econ-live-head"></span></h2>
-      <div id="pv-econ-live"><div class="note">Lade die Messwerte deiner Anlage …</div></div>
-      <div id="pv-econ-live-back" style="margin-top:12px"></div>
-      <div class="note" id="pv-econ-live-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="pv-night-card">
-      <h2><span class="info" data-info="pv-night" role="button" aria-label="Info">i</span>🌙 Nachtverbrauch &amp; Speichergröße</h2>
-      <div class="note" style="margin-bottom:10px">Wie viel Strom du von <b>Sonnenuntergang bis Sonnenaufgang</b> brauchst –
-        das muss der <b>Speicher</b> aus dem Tags-Überschuss überbrücken. Daraus ergibt sich die sinnvolle Speichergröße.</div>
-      <div id="pv-night-body"></div>
-      <div id="pv-night-chart" style="margin-top:10px"></div>
-      <div class="note" id="pv-night-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="pv-margin-card">
-      <h2><span class="info" data-info="pv-margin" role="button" aria-label="Info">i</span>📈 Ab wann lohnt mehr kWp?</h2>
-      <div class="note" style="margin-bottom:10px">Aus deinem Verbrauch &amp; Profil: wie viel <b>€/Jahr</b> jedes zusätzliche kWp bringt –
-        und ab wann der <b>Grenznutzen</b> unter die Kosten fällt. Darunter lohnt Ausbau kaum noch (außer du planst Mehrverbrauch).</div>
-      <div class="grid3" style="margin-bottom:8px">
-        <div><label>PV €/kWp</label><input id="pv-cost-kwp" type="number" min="0" step="50" inputmode="numeric" value="1400"></div>
-        <div><label>Speicher €/kWh</label><input id="pv-cost-kwh" type="number" min="0" step="50" inputmode="numeric" value="700"></div>
-        <div><label>Grundkosten €</label><input id="pv-cost-base" type="number" min="0" step="100" inputmode="numeric" value="2000"></div>
-      </div>
-      <div id="pv-margin-kpi"></div>
-      <div id="pv-margin-chart" style="margin-top:8px"></div>
-      <div class="legend" id="pv-margin-legend" style="margin-top:2px"></div>
-      <div id="pv-margin-chart2" style="margin-top:12px"></div>
-      <div class="legend" id="pv-margin-legend2" style="margin-top:2px"></div>
-      <div class="note" id="pv-margin-note" style="margin-top:10px"></div>
-    </div>
-    <div class="card" id="pv-product-card">
-      <h2><span class="info" data-info="pv-product" role="button" aria-label="Info">i</span>🧩 Konkrete Komponenten (Fronius + Speicher)</h2>
-      <div class="note" style="margin-bottom:10px">Vorschlag für deine aktuelle Planung (<b id="pv-product-head">– kWp</b>) – <b>ausbaufähig</b>:
-        Wechselrichter mit Reserve, Module jetzt, Speicher modular.</div>
-      <label style="display:block">Modul-Leistung (Wp) <span style="color:var(--muted)">Standard: AIKO Neostar (ABC) ~460</span></label>
-      <input id="pv-mod-wp" type="number" min="200" max="700" step="5" inputmode="numeric" value="460" style="width:auto">
-      <div id="pv-product-body" style="margin-top:10px"></div>
-      <div class="note" id="pv-product-note" style="margin-top:10px"></div>
-    </div>
-
-    <div class="card" id="pp-card">
-      <h2><span class="info" data-info="pvpick" role="button" aria-label="Info">i</span>🛒 Produktauswahl: welches System passt zu dir?</h2>
-      <div class="note" style="margin-bottom:12px">Aus deinem <b>Verbrauch</b> und deinen <b>Prioritäten</b> suche ich dir aus den hinterlegten Geräten das passende System – <b>ohne Fachchinesisch</b>. Begriffe erklärt das Glossar unten.</div>
-      <div class="grid3" id="pp-sizing"></div>
-      <div class="note" id="pp-sizing-note" style="margin:8px 0 14px"></div>
-      <h2 style="font-size:15px;margin-top:6px">Was ist dir wichtig?</h2>
-      <div class="note" style="margin-bottom:8px">Tippe an/aus – die Empfehlung sortiert sich neu.</div>
-      <div id="pp-prios" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-      <div id="pp-ranking" style="margin-top:16px"></div>
-      <div id="pp-glossary" style="margin-top:14px"></div>
-      <div class="note" id="pp-note" style="margin-top:12px"></div>
-    </div>
-
-    <div class="card" id="bk-card">
+    <div class="card" id="bk-card" data-sub="kosten">
       <h2><span class="info" data-info="balkon" role="button" aria-label="Info">i</span>🌇 Balkonkraftwerk (800 W) <span class="r" id="bk-head"></span></h2>
       <div class="note" style="margin-bottom:12px">
         Steckersolar darfst du bis <b>800 W Einspeiseleistung</b> selbst installieren. Module dürfen <b>mehr</b> –
@@ -2067,22 +2102,31 @@
     <div class="card" id="borse-now-card" hidden>
       <div id="borse-now-banner"></div>
     </div>
-    <div class="card" id="borse-worth-card" hidden>
-      <h2><span class="info" data-info="spot-worth" role="button" aria-label="Info">i</span>💶 Lohnt sich Börsenstrom für dich?</h2>
+    <div class="card" id="tarif-card">
+      <h2><span class="info" data-info="konzept" role="button" aria-label="Info">i</span>💶 Welcher Tarif ist für dich am günstigsten?</h2>
       <div id="borse-worth-verdict"></div>
-      <div id="borse-worth-kpi" style="margin-top:10px"></div>
-      <div id="borse-worth-body" style="margin-top:10px"></div>
-      <div class="note" id="borse-worth-note" style="margin-top:10px"></div>
+      <div class="note" id="konzept-intro" style="margin-top:6px"></div>
+      <h3 class="subh">Ohne PV · Kosten pro Jahr</h3>
+      <div id="konzept-nopv"></div>
+      <div class="note" id="konzept-nopv-note" style="margin-top:8px"></div>
+      <div id="konzept-pv-card">
+        <h3 class="subh">Mit deiner PV · Kosten pro Jahr</h3>
+        <div id="konzept-pv"></div>
+        <div class="note" id="konzept-pv-note" style="margin-top:8px"></div>
+      </div>
+      <div id="borse-worth-wrap" hidden>
+        <h3 class="subh">Börsenstrom – worauf es ankommt</h3>
+        <div id="borse-worth-body"></div>
+        <div class="note" id="borse-worth-note" style="margin-top:8px"></div>
+      </div>
+      <h3 class="subh">🔧 Empfehlung</h3>
+      <div id="konzept-reco"></div>
     </div>
     <div class="card" id="borse-price-card" hidden>
       <h2><span class="info" data-info="spot" role="button" aria-label="Info">i</span>Börsenpreis je Stunde <span class="r" id="borse-now"></span></h2>
       <div id="borse-chart"></div>
       <div class="legend" id="borse-legend" style="margin-top:8px"></div>
       <div class="note" id="borse-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="borse-best-card" hidden>
-      <h2>🕒 Beste Zeiten für flexible Lasten</h2>
-      <div id="borse-best"></div>
     </div>
     <div class="card" id="borse-co2-card">
       <h2><span class="info" data-info="carbon" role="button" aria-label="Info">i</span>🌱 CO₂-Bilanz &amp; grünste Stunden</h2>
@@ -2111,6 +2155,10 @@
         <option value="pv">PV-Überschuss</option>
       </select>
       <div id="smart-result" style="margin-top:12px"></div>
+      <div id="borse-best-wrap" hidden style="margin-top:14px">
+        <h3 class="subh">🕒 Günstigste Fenster ab jetzt · Börsenpreis</h3>
+        <div id="borse-best"></div>
+      </div>
       <div class="note" id="smart-note" style="margin-top:8px"></div>
     </div>
     <div class="card" id="borse-batt-card" hidden>
@@ -2118,121 +2166,16 @@
       <div id="borse-batt"></div>
       <div class="note" id="borse-batt-note" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="borse-cost-card" hidden>
-      <h2><span class="info" data-info="spot-cost" role="button" aria-label="Info">i</span>Dynamisch vs. Festpreis</h2>
-      <div class="grid2">
-        <div class="kpi sm"><div class="v" id="borse-dyn">–</div><div class="l">Ø dynamisch (heute)</div></div>
-        <div class="kpi sm"><div class="v" id="borse-fix">–</div><div class="l">dein Festpreis</div></div>
-      </div>
-      <div id="borse-cost-body" style="margin-top:12px"></div>
-      <div class="note" id="borse-cost-note" style="margin-top:8px"></div>
-    </div>
-  </section>
-
-  <!-- KONZEPT (Tarifvergleich + Empfehlung) ------------------------------->
-  <section class="view" id="v-konzept">
-    <div class="card">
-      <h2><span class="info" data-info="konzept" role="button" aria-label="Info">i</span>💡 Dein Gesamt-Konzept</h2>
-      <div class="note" id="konzept-intro"></div>
-    </div>
-    <div class="card">
-      <h2>Tarifvergleich – ohne PV</h2>
-      <div id="konzept-nopv"></div>
-      <div class="note" id="konzept-nopv-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="konzept-pv-card">
-      <h2>Tarifvergleich – mit deiner PV</h2>
-      <div id="konzept-pv"></div>
-      <div class="note" id="konzept-pv-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="konzept-fin-card">
-      <h2><span class="info" data-info="finance" role="button" aria-label="Info">i</span>💰 Investition &amp; Finanzierung</h2>
-      <div class="grid2">
-        <div><label>Investition (€)</label>
-          <input id="fin-invest" type="number" min="0" step="500" inputmode="numeric" placeholder="z. B. 18000"></div>
-        <div><label>Kreditzins (% p. a.)</label>
-          <input id="fin-rate" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 4"></div>
-        <div><label>Kreditlaufzeit (Jahre)</label>
-          <input id="fin-years" type="number" min="0" step="1" inputmode="numeric" placeholder="z. B. 10"></div>
-        <div><label>Strompreis-Steigerung (%/a)</label>
-          <input id="fin-infl" type="number" min="0" step="0.5" inputmode="decimal" placeholder="z. B. 3"></div>
-      </div>
-      <div id="fin-kpi" style="margin-top:12px"></div>
-      <div id="fin-chart" style="margin-top:10px"></div>
-      <div class="note" id="fin-note" style="margin-top:8px"></div>
-
-      <hr style="border:none;border-top:1px solid var(--card-bd,#2a2f3a);margin:16px 0">
-      <h3 style="margin:0 0 4px;font-size:15px">🚗 E-Auto-Vorteile</h3>
-      <div class="note" style="margin-bottom:10px">Fahrleistung &amp; Verbrauch kommen aus dem <b>PV</b>-Tab.
-        Hier der Vergleich zum Verbrenner plus Steuer/THG/Wartung.</div>
-      <div class="grid2">
-        <div><label>Verbrenner-Verbrauch (l/100 km)</label>
-          <input id="ev-l100" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 7"></div>
-        <div><label>Sprit-Preis (€/l)</label>
-          <input id="ev-fuelp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 1,80"></div>
-        <div><label>Ladepreis (€/kWh)</label>
-          <input id="ev-chargep" type="number" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 0,30"></div>
-        <div><label>Kfz-Steuer gespart (€/a)</label>
-          <input id="ev-tax" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 120"></div>
-        <div><label>THG-Quote (€/a)</label>
-          <input id="ev-thg" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 60"></div>
-        <div><label>Wartung gespart (€/a)</label>
-          <input id="ev-maint" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 200"></div>
-      </div>
-      <label class="toggle" style="margin-top:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" id="ev-incl" style="margin-top:2px">
-        <span>E-Auto-Vorteile in die <b>Amortisation</b> oben einbeziehen (gesamter Vorteil der Elektrifizierung).</span>
-      </label>
-      <div id="ev-kpi" style="margin-top:12px"></div>
-      <div class="note" id="ev-note" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2>🔧 Empfehlung für dich</h2>
-      <div id="konzept-reco"></div>
-    </div>
   </section>
 
   <!-- SETUP --------------------------------------------------------------->
   <section class="view" id="v-settings">
-    <div class="card">
-      <h2>📺 Wohn-Dashboard</h2>
-      <div class="note" style="margin-bottom:10px">Vollbild-Ansicht für ein <b>Wand-iPad</b> o. Ä.: Räume auf einen Blick,
-        Lüften-Hinweise und „jetzt waschen?“ (Börse/PV). Tipp: auf dem iPad als Lesezeichen auf
-        <b>…/#dash</b> speichern und zum Homescreen hinzufügen – dann startet es direkt im Dashboard.</div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px">
-        <button class="btn" id="open-kiosk" style="width:auto;padding:10px 18px">📺 Dashboard öffnen</button>
-        <button class="btn sec" id="open-house" style="width:auto;padding:10px 18px">🏡 Haus-Dashboard</button>
-      </div>
-      <div class="note" style="margin-top:8px">Das <b>Haus-Dashboard</b> (…/#dash2) zeigt die PV-Anlage als Haus-Grafik mit den Live-Werten und der Tagesenergie. Zwischen beiden Dashboards wischen oder unten auf die Punkte tippen.</div>
-    </div>
-    <div class="card">
+    <div class="subnav vsub" data-subnav="settings" role="group" aria-label="Setup"><button data-s="verb" class="on">🔌 Verbindungen</button><button data-s="dash">📺 Wohn-Dashboard</button><button data-s="sys">⚙️ System</button></div>
+    <div class="card" data-sub="verb">
       <h2>Status</h2>
       <div id="status-rows"></div>
     </div>
-
-    <div class="card">
-      <h2><span class="info" data-info="tariff" role="button" aria-label="Info">i</span>Stromtarif</h2>
-      <label>Arbeitspreis Haushalt pro kWh (<span id="cur">€</span>)</label>
-      <input id="price" type="number" step="0.01" inputmode="decimal" value="0.35">
-      <label style="margin-top:10px; display:block">Grundpreis Haushalt (€ / Jahr)</label>
-      <input id="tar-hhbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 120">
-      <label style="margin-top:12px; display:flex; align-items:center; gap:8px; cursor:pointer">
-        <input type="checkbox" id="tar-wp" style="width:auto"> 🔥 Eigener Wärmepumpen-Tarif (Zweitzähler)
-      </label>
-      <div class="grid2" id="tar-wp-row" style="margin-top:8px" hidden>
-        <div><label>WP-Arbeitspreis (€/kWh)</label>
-          <input id="tar-wpct" type="number" step="0.01" min="0" inputmode="decimal" placeholder="z. B. 0.25"></div>
-        <div><label>WP-Grundpreis (€/Jahr)</label>
-          <input id="tar-wpbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 100"></div>
-        <div><label>Zweitzähler / Messkosten (€/Jahr)</label>
-          <input id="tar-meter2" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 60"></div>
-      </div>
-      <label style="margin-top:10px; display:block">Börse-Grundpreis (€/Jahr, für den Tarifvergleich)</label>
-      <input id="tar-spotbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 140">
-      <div class="note" id="tar-note" style="margin-top:8px">Wird lokal gespeichert und im Tab <b>Konzept</b> verglichen.</div>
-    </div>
-
-    <div class="card" id="pair-card">
+    <div class="card" id="pair-card" data-sub="verb">
       <h2>Controller II koppeln</h2>
       <button class="btn sec" id="discover" style="margin-top:0">🔎 Controller automatisch finden</button>
       <div class="note" id="discover-note" style="margin:8px 0 4px"></div>
@@ -2255,8 +2198,7 @@
       <button class="btn" id="pair-btn">🔗 Jetzt koppeln &amp; live schalten</button>
       <div class="note" id="pair-note" style="margin-top:10px"></div>
     </div>
-
-    <div class="card" id="homecom-card">
+    <div class="card" id="homecom-card" data-sub="verb">
       <h2>🔥 Wärmepumpe (HomeCom)</h2>
       <div class="note" id="hp-status" style="margin-bottom:10px"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px">
@@ -2281,8 +2223,7 @@
       <button class="btn" id="hp-connect">✅ Verbinden</button>
       <div class="note" id="hp-connect-note" style="margin-top:10px"></div>
     </div>
-
-    <div class="card" id="fr-card">
+    <div class="card" id="fr-card" data-sub="verb">
       <h2><span class="info" data-info="fronius" role="button" aria-label="Info">i</span>☀️ PV-Anlage (Fronius) verbinden</h2>
       <div class="note" id="fr-status" style="margin-bottom:10px"></div>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
@@ -2318,8 +2259,178 @@
       </details>
       <button class="btn sec" id="fr-disconnect" style="margin-top:10px" hidden>Verbindung trennen</button>
     </div>
-
-    <div class="card" id="dash-card">
+    <div class="card" id="meter-card" data-sub="verb">
+      <h2><span class="info" data-info="meter" role="button" aria-label="Info">i</span>🔢 Stromzähler &amp; Smart Meter</h2>
+      <div class="note" id="meter-intro" style="line-height:1.6; margin-bottom:10px">
+        Trag ab und zu deinen <b>Zählerstand vom Hauptstromzähler</b> ein (Gesamt = Haushalt
+        <b>+</b> Wärmepumpe). Aus zwei Ablesungen berechnet die App den <b>echten
+        Gesamtverbrauch</b>, deckt den <b>noch nicht gemessenen Hausstrom</b> auf und
+        <b>kalibriert die Prognosen</b>. Je mehr Ablesungen, desto genauer.
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap">
+        <div style="flex:1; min-width:130px"><label>Datum</label>
+          <input id="meter-date" type="date"></div>
+        <div style="flex:1; min-width:100px"><label>Uhrzeit</label>
+          <input id="meter-time" type="time"></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-top:8px">
+        <div style="flex:1; min-width:130px"><label id="meter-kwh-l">Zählerstand (kWh)</label>
+          <input id="meter-kwh" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 2337"></div>
+        <div style="flex:1; min-width:130px" id="meter-exp-box"><label>Einspeisung 2.8.0 (kWh, optional)</label>
+          <input id="meter-exp" type="number" min="0" step="0.1" inputmode="decimal" placeholder="leer lassen, wenn nicht abgelesen"></div>
+        <button class="btn" id="meter-add" style="flex:0 0 auto">Hinzufügen</button>
+      </div>
+      <div class="note" id="meter-note" style="margin-top:10px"></div>
+      <div id="meter-check" style="margin-top:4px"></div>
+      <div id="meter-list" style="margin-top:8px"></div>
+    </div>
+    <div class="card" data-sub="verb">
+      <h2>🏠 Haushaltsstrom ergänzen</h2>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Die Licht-/Rollladenmodule messen nur ihre eigenen Stromkreise – <b>nicht</b> Kühlschrank,
+        Herd, Waschmaschine, Router usw. Trag hier deinen <b>Jahresverbrauch von der Stromrechnung</b>
+        ein (nur Haushalt, <b>ohne</b> Wärmepumpe), dann rechnen Prognose & PV-Planer mit dem echten
+        Wert. Leer lassen = nur die gemessenen Module.
+      </div>
+      <label>Haushalts-Jahresverbrauch ohne Wärmepumpe (kWh)</label>
+      <input id="house-kwh" type="number" min="0" step="100" inputmode="numeric" placeholder="z. B. 2800">
+      <div class="note" id="house-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="aeg-card" hidden data-sub="verb">
+      <h2><span class="info" data-info="aeg" role="button" aria-label="Info">i</span>🧺 AEG / Electrolux verbinden</h2>
+      <div class="note" id="aeg-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6">
+        <b>Waschmaschine/Trockner mit WLAN</b> (AEG/Electrolux) einbinden – zeigt Stromverbrauch
+        pro Waschgang und gesamt. So bekommst du die Zugangsdaten:<br>
+        1. Auf <b>developer.electrolux.one</b> mit <b>derselben E-Mail wie in der AEG-App</b>
+           registrieren und einloggen.<br>
+        2. Im <b>Dashboard</b> einen <b>API-Key</b> erstellen und einen <b>Access-</b> &amp;
+           <b>Refresh-Token</b> generieren.<br>
+        3. API-Key und Refresh-Token hier einfügen und „Verbinden" tippen. Alles bleibt
+           <b>lokal</b> auf der Bridge.
+      </div>
+      <button class="btn sec" id="aeg-dash" style="margin-top:10px">🔗 Developer-Dashboard öffnen</button>
+      <label style="margin-top:10px; display:block">API-Key</label>
+      <input id="aeg-key" placeholder="API-Key aus dem Dashboard"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label style="margin-top:10px; display:block">Refresh-Token</label>
+      <input id="aeg-refresh" placeholder="Refresh-Token"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label style="margin-top:10px; display:block">Access-Token <span style="color:var(--muted)">(optional)</span></label>
+      <input id="aeg-access" placeholder="Access-Token (optional)"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" id="aeg-connect">✅ Verbinden</button>
+      <button class="btn sec" id="aeg-disconnect" style="margin-top:8px">🛑 Deaktivieren (brauche ich nicht)</button>
+      <div class="note" id="aeg-connect-note" style="margin-top:10px"></div>
+      <label style="margin-top:12px; display:block">Ø kWh pro Waschgang <span style="color:var(--muted)">(nur falls dein Gerät keinen kWh-Wert meldet – dann wird darüber geschätzt)</span></label>
+      <input id="aeg-kpc" type="number" min="0" step="0.05" inputmode="decimal" placeholder="0.8">
+      <div class="note" id="aeg-kpc-note" style="margin-top:6px"></div>
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer; color:var(--accent); font-size:13px">Diagnose: Rohdaten anzeigen ▾</summary>
+        <div class="note" style="margin:8px 0">Zeigt die tatsächlichen Feldnamen deines Geräts –
+          hilfreich, falls der Energiewert nicht stimmt.</div>
+        <button class="btn sec" id="aeg-probe">🔎 Gerät abfragen</button>
+        <pre id="aeg-probe-out" style="margin-top:10px; overflow:auto; max-height:300px; background:var(--bg2); padding:10px; border-radius:8px; font-size:11px; white-space:pre-wrap"></pre>
+      </details>
+    </div>
+    <div class="card" id="ha-card" data-sub="verb">
+      <h2><span class="info" data-info="ha" role="button" aria-label="Info">i</span>🏠 Home Assistant verbinden</h2>
+      <div class="note" id="ha-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Läuft bei dir <b>Home Assistant</b>? Dann kann die App beliebige <b>Leistung/Energie-Sensoren</b> von dort
+        lesen – z. B. einen Lesekopf am Hauptzähler, PV/Batterie oder andere Nicht-Bosch-Geräte. (Für messende
+        Steckdosen ist der <b>Bosch Smart Plug+</b> einfacher – der erscheint automatisch als Bosch-Zähler.) So geht's:<br>
+        1. In HA: Profil → <b>Langlebige Zugangs-Tokens</b> → Token erstellen.<br>
+        2. Adresse (z. B. <code>http://homeassistant.local:8123</code>) und Token hier eintragen.<br>
+        Token &amp; Adresse bleiben <b>lokal</b> auf der Bridge (in <code>config.json</code>).
+      </div>
+      <div class="grid2">
+        <div><label>Home-Assistant-Adresse <a href="#" class="iptog-in" data-for="ha-url">anzeigen</a></label>
+          <input id="ha-url" class="ipsec hid" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="http://homeassistant.local:8123"></div>
+        <div><label>Zugangs-Token</label>
+          <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="Long-Lived Access Token"></div>
+      </div>
+      <label style="margin-top:10px; display:block">Nur bestimmte Sensoren (optional, Komma-getrennt)</label>
+      <input id="ha-entities" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="leer = alle Leistungs-/Energiesensoren">
+      <button class="btn" id="ha-connect" style="margin-top:8px">Verbinden</button>
+      <div class="note" id="ha-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" data-sub="verb">
+      <h2><span class="info" data-info="tariff" role="button" aria-label="Info">i</span>Stromtarif</h2>
+      <label>Arbeitspreis Haushalt pro kWh (<span id="cur">€</span>)</label>
+      <input id="price" type="number" step="0.01" inputmode="decimal" value="0.35">
+      <label style="margin-top:10px; display:block">Grundpreis Haushalt (€ / Jahr)</label>
+      <input id="tar-hhbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 120">
+      <label style="margin-top:12px; display:flex; align-items:center; gap:8px; cursor:pointer">
+        <input type="checkbox" id="tar-wp" style="width:auto"> 🔥 Eigener Wärmepumpen-Tarif (Zweitzähler)
+      </label>
+      <div class="grid2" id="tar-wp-row" style="margin-top:8px" hidden>
+        <div><label>WP-Arbeitspreis (€/kWh)</label>
+          <input id="tar-wpct" type="number" step="0.01" min="0" inputmode="decimal" placeholder="z. B. 0.25"></div>
+        <div><label>WP-Grundpreis (€/Jahr)</label>
+          <input id="tar-wpbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 100"></div>
+        <div><label>Zweitzähler / Messkosten (€/Jahr)</label>
+          <input id="tar-meter2" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 60"></div>
+      </div>
+      <label style="margin-top:10px; display:block">Börse-Grundpreis (€/Jahr, für den Tarifvergleich)</label>
+      <input id="tar-spotbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 140">
+      <div class="note" id="tar-note" style="margin-top:8px">Wird lokal gespeichert und im Tab <b>Tarif</b> verglichen.</div>
+    </div>
+    <div class="card" id="spot-card" data-sub="verb">
+      <h2><span class="info" data-info="spot" role="button" aria-label="Info">i</span>⚡ Dynamischer Börsentarif</h2>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Wenn du einen <b>dynamischen Tarif</b> hast (Tibber, aWATTar, Ostrom …), zeigt die App
+        die <b>stündlichen Börsenpreise</b> und die günstigsten Zeiten. Die Preise kommen von
+        <b>aWATTar/EPEX</b> (kostenlos, ohne Konto).
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer">
+        <input type="checkbox" id="spot-enabled" style="width:auto"> Börsentarif aktivieren
+      </label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px">
+        <div style="flex:1; min-width:110px"><label>Land</label>
+          <select id="spot-market"><option value="de">Deutschland</option><option value="at">Österreich</option></select></div>
+        <div style="flex:1; min-width:110px"><label>Aufschlag ct/kWh</label>
+          <input id="spot-surcharge" type="number" min="0" step="0.5" inputmode="decimal" placeholder="15"></div>
+        <div style="flex:1; min-width:90px"><label>MwSt. %</label>
+          <input id="spot-vat" type="number" min="0" step="1" inputmode="decimal" placeholder="19"></div>
+      </div>
+      <div class="note" style="margin-top:8px">Verbraucherpreis = Börsenpreis × (1 + MwSt.) + Aufschlag
+        (Netzentgelte, Steuern, Abgaben, Marge). Steht auf deiner Tarifübersicht.</div>
+      <div class="note" id="spot-note" style="margin-top:8px"></div>
+      <div class="note" style="margin-top:8px; color:var(--muted)">Hast du <b>Tibber</b>? Dann verbinde unten dein
+        Konto – die App nutzt dann deine <b>echten Tarifpreise</b> statt der Börse-plus-Aufschlag-Schätzung.</div>
+    </div>
+    <div class="card" id="tibber-card" data-sub="verb">
+      <h2><span class="info" data-info="tibber" role="button" aria-label="Info">i</span>⚡ Tibber verbinden (echte Preise)</h2>
+      <div class="note" id="tibber-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Mit einem <b>Tibber</b>-Konto zeigt die App deine <b>tatsächlichen</b> stündlichen Tarifpreise
+        (all-in, inkl. Netz/Abgaben/MwSt.) – genauer als die Börse-Schätzung. So bekommst du den Token:<br>
+        1. Auf <b>developer.tibber.com</b> mit deinem Tibber-Konto einloggen →
+        2. <b>Access Token</b> erzeugen/kopieren →
+        3. hier einfügen. Der Token bleibt <b>lokal</b> auf der Bridge (in <code>config.json</code>).
+      </div>
+      <label>Tibber Access Token</label>
+      <input id="tibber-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Token aus developer.tibber.com">
+      <button class="btn" id="tibber-connect" style="margin-top:8px">Verbinden</button>
+      <div class="note" id="tibber-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" data-sub="dash">
+      <h2>📺 Wohn-Dashboard</h2>
+      <div class="note" style="margin-bottom:10px">Vollbild-Ansicht für ein <b>Wand-iPad</b> o. Ä.: Räume auf einen Blick,
+        Lüften-Hinweise und „jetzt waschen?“ (Börse/PV). Tipp: auf dem iPad als Lesezeichen auf
+        <b>…/#dash</b> speichern und zum Homescreen hinzufügen – dann startet es direkt im Dashboard.</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px">
+        <button class="btn" id="open-kiosk" style="width:auto;padding:10px 18px">📺 Dashboard öffnen</button>
+        <button class="btn sec" id="open-house" style="width:auto;padding:10px 18px">🏡 Haus-Dashboard</button>
+      </div>
+      <div class="note" style="margin-top:8px">Das <b>Haus-Dashboard</b> (…/#dash2) zeigt die PV-Anlage als Haus-Grafik mit den Live-Werten und der Tagesenergie. Zwischen beiden Dashboards wischen oder unten auf die Punkte tippen.</div>
+    </div>
+    <div class="card" id="dash-card" data-sub="dash">
       <h2>🖥️ Wohn-Dashboard</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Vollbild-Ansicht für ein Wand-iPad: <a href="#dash">…/#dash öffnen</a>. Diese Einstellungen gelten für
@@ -2381,8 +2492,7 @@
         <div class="note" id="party-note" style="margin-top:8px"></div>
       </div>
     </div>
-
-    <div class="card" id="routine-card">
+    <div class="card" id="routine-card" data-sub="dash">
       <h2>🧒 Kinder-Routine</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Was die Kinder morgens und abends erledigen müssen – als <b>Abhakliste je Kind</b> im Wohn-Dashboard (antippen)
@@ -2410,8 +2520,7 @@
       <div class="note" id="krt-note" style="margin-top:8px"></div>
       <div id="krt-preview" style="margin-top:10px"></div>
     </div>
-
-    <div class="card" id="stars-card">
+    <div class="card" id="stars-card" data-sub="dash">
       <h2>⭐ Sterne der Kinder</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Jedes Kind hat ein <b>Sternekonto</b>: ⭐ für jede geschaffte Routine und ⭐ extra für das Kind, das zuerst fertig
@@ -2434,8 +2543,7 @@
       <h3 style="margin:14px 0 4px; font-size:15px">Verlauf</h3>
       <div id="stars-log"></div>
     </div>
-
-    <div class="card" id="family-card">
+    <div class="card" id="family-card" data-sub="dash">
       <h2>📋 Familien-Board</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Aufgaben für die ganze Familie als <b>Kanban-Board</b>: <b>Zu tun → In Arbeit → Erledigt</b>. Eine Aufgabe hat
@@ -2450,8 +2558,71 @@
       <div class="note" id="fam-note" style="margin-top:8px"></div>
       <button class="btn sec" id="open-board">📋 Board öffnen</button>
     </div>
-
-    <div class="card" id="football-card">
+    <div class="card" id="cal-card" data-sub="dash">
+      <h2>📅 Kalender im Wohn-Dashboard</h2>
+      <div class="note" id="cal-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Zeigt eure Termine auf dem Wohn-Dashboard (<b>…/#dash</b>) – heute, morgen und die nächsten Tage; was in der
+        nächsten Stunde ansteht und Mülltermine am Vorabend als Hinweis. <b>Nur lesend.</b><br>
+        <b>iPhone (iCloud):</b> Kalender-App → <b>Kalender</b> → <b>ⓘ</b> neben dem Kalender → <b>„Öffentlicher
+        Kalender“</b> einschalten → <b>„Link teilen …“</b> → kopieren (beginnt mit <code>webcal://</code>).<br>
+        <b>Google:</b> Kalender-Einstellungen → <b>„Privatadresse im iCal-Format“</b>.<br>
+        Mehrere Kalender: eine Adresse pro Zeile. Die Adressen bleiben <b>nur lokal in der Bridge</b> – wer sie kennt,
+        kann den Kalender lesen.
+      </div>
+      <label>Kalender-Adresse(n)</label>
+      <textarea id="cal-urls" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="webcal://p…-caldav.icloud.com/published/2/…"
+        style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+               background:var(--card2); color:var(--ink); font:inherit; font-size:14px; resize:vertical"></textarea>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn" id="cal-save" style="flex:1; min-width:140px">✅ Speichern &amp; prüfen</button>
+        <button class="btn sec" id="cal-clear" style="flex:1; min-width:140px" hidden>Entfernen</button>
+      </div>
+      <div class="note" id="cal-note" style="margin-top:8px; line-height:1.6"></div>
+    </div>
+    <div class="card" id="school-card" data-sub="dash">
+      <h2>🎒 Stundenplan im Wohn-Dashboard</h2>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Eine Zeile je Stunde: <code>Zeit | Mo | Di | Mi | Do | Fr</code>, „-“ = frei. Das Dashboard zeigt den heutigen
+        bzw. nächsten Schultag, die laufende Stunde und den Schulschluss, am Vorabend „Morgen Sport – Sportsachen
+        einpacken“. <b>Feiertage in NRW</b> erkennt es selbst; <b>Ferien</b>: ganztägiger Kalendertermin mit „Ferien“
+        oder „schulfrei“ im Namen. Der Plan bleibt in der Bridge (wie die übrigen Einstellungen).
+      </div>
+      <label>Titel (optional)</label>
+      <input id="school-title" autocomplete="off" placeholder="z. B. Stundenplan Klasse 1a">
+      <label>Stundenplan</label>
+      <textarea id="school-plan" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="08:10-08:55 | Deutsch | Mathe | Religion | Deutsch | Mathe"
+        style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+               background:var(--card2); color:var(--ink); font:13px ui-monospace,Menlo,monospace; resize:vertical"></textarea>
+      <div id="school-preview" style="margin-top:8px; overflow-x:auto"></div>
+      <button class="btn" id="school-save">✅ Speichern</button>
+      <div class="note" id="school-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="awb-card" data-sub="dash">
+      <h2>🗑️ Müllabfuhr (AWB Köln)</h2>
+      <div class="note" id="awb-status" style="margin-bottom:10px; line-height:1.6"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Holt die Abfuhrtermine deiner Adresse direkt bei den <b>AWB Köln</b> und zeigt sie im Wohn-Dashboard –
+        mit Hinweis am Vorabend („Morgen: Biotonne“). Die Adresse bleibt <b>nur lokal in der Bridge</b> und geht
+        nur an awbkoeln.de. Hinweis: AWB hat dafür keine offizielle Schnittstelle; die App nutzt dieselbe Abfrage
+        wie der Abfuhrkalender auf awbkoeln.de.
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <div style="flex:3; min-width:170px"><label>Straße</label>
+          <input id="awb-street" autocomplete="off" placeholder="z. B. Domkloster"></div>
+        <div style="flex:1; min-width:80px"><label>Hausnummer</label>
+          <input id="awb-nr" autocomplete="off" inputmode="text" placeholder="4"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn" id="awb-search" style="flex:1; min-width:140px">🔍 Adresse suchen</button>
+        <button class="btn sec" id="awb-clear" style="flex:1; min-width:140px" hidden>Entfernen</button>
+      </div>
+      <div id="awb-found" style="margin-top:8px"></div>
+      <div class="note" id="awb-note" style="margin-top:8px; line-height:1.6"></div>
+    </div>
+    <div class="card" id="football-card" data-sub="dash">
       <h2>⚽ Fußball im Kalender</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Die Spiele deiner Mannschaften – Vereine und <b>Nationalmannschaften</b> – erscheinen als Termine im
@@ -2468,8 +2639,7 @@
       <div id="fbl-list"></div>
       <div class="note" id="fbl-note" style="margin-top:8px"></div>
     </div>
-
-    <div class="card" id="news-card">
+    <div class="card" id="news-card" data-sub="dash">
       <h2>📰 Nachrichten</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Schlagzeilen aus RSS-Feeds – im Wohn-Dashboard als Liste, auf dem Apple TV im Laufband und weiter unten als
@@ -2486,8 +2656,7 @@
       <div id="nws-list"></div>
       <div class="note" id="nws-note" style="margin-top:8px"></div>
     </div>
-
-    <div class="card" id="radio-card">
+    <div class="card" id="radio-card" data-sub="dash">
       <h2>📻 Radio auf dem Apple TV</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Sender, die die <b>Apple-TV-App</b> selbst abspielt – das Dashboard bleibt dabei vorne. Auf dem Fernseher in der
@@ -2513,52 +2682,7 @@
       <audio id="rdo-audio" preload="none"></audio>
       <div class="note" id="rdo-note" style="margin-top:8px"></div>
     </div>
-
-    <div class="card" id="school-card">
-      <h2>🎒 Stundenplan im Wohn-Dashboard</h2>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Eine Zeile je Stunde: <code>Zeit | Mo | Di | Mi | Do | Fr</code>, „-“ = frei. Das Dashboard zeigt den heutigen
-        bzw. nächsten Schultag, die laufende Stunde und den Schulschluss, am Vorabend „Morgen Sport – Sportsachen
-        einpacken“. <b>Feiertage in NRW</b> erkennt es selbst; <b>Ferien</b>: ganztägiger Kalendertermin mit „Ferien“
-        oder „schulfrei“ im Namen. Der Plan bleibt in der Bridge (wie die übrigen Einstellungen).
-      </div>
-      <label>Titel (optional)</label>
-      <input id="school-title" autocomplete="off" placeholder="z. B. Stundenplan Klasse 1a">
-      <label>Stundenplan</label>
-      <textarea id="school-plan" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="08:10-08:55 | Deutsch | Mathe | Religion | Deutsch | Mathe"
-        style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
-               background:var(--card2); color:var(--ink); font:13px ui-monospace,Menlo,monospace; resize:vertical"></textarea>
-      <div id="school-preview" style="margin-top:8px; overflow-x:auto"></div>
-      <button class="btn" id="school-save">✅ Speichern</button>
-      <div class="note" id="school-note" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card" id="cal-card">
-      <h2>📅 Kalender im Wohn-Dashboard</h2>
-      <div class="note" id="cal-status" style="margin-bottom:10px"></div>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Zeigt eure Termine auf dem Wohn-Dashboard (<b>…/#dash</b>) – heute, morgen und die nächsten Tage; was in der
-        nächsten Stunde ansteht und Mülltermine am Vorabend als Hinweis. <b>Nur lesend.</b><br>
-        <b>iPhone (iCloud):</b> Kalender-App → <b>Kalender</b> → <b>ⓘ</b> neben dem Kalender → <b>„Öffentlicher
-        Kalender“</b> einschalten → <b>„Link teilen …“</b> → kopieren (beginnt mit <code>webcal://</code>).<br>
-        <b>Google:</b> Kalender-Einstellungen → <b>„Privatadresse im iCal-Format“</b>.<br>
-        Mehrere Kalender: eine Adresse pro Zeile. Die Adressen bleiben <b>nur lokal in der Bridge</b> – wer sie kennt,
-        kann den Kalender lesen.
-      </div>
-      <label>Kalender-Adresse(n)</label>
-      <textarea id="cal-urls" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="webcal://p…-caldav.icloud.com/published/2/…"
-        style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
-               background:var(--card2); color:var(--ink); font:inherit; font-size:14px; resize:vertical"></textarea>
-      <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <button class="btn" id="cal-save" style="flex:1; min-width:140px">✅ Speichern &amp; prüfen</button>
-        <button class="btn sec" id="cal-clear" style="flex:1; min-width:140px" hidden>Entfernen</button>
-      </div>
-      <div class="note" id="cal-note" style="margin-top:8px; line-height:1.6"></div>
-    </div>
-
-    <div class="card" id="music-card">
+    <div class="card" id="music-card" data-sub="dash">
       <h2>🎵 Musik im Wohn-Dashboard (YouTube Music)</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Deine Playlists als Kacheln im Wohn-Dashboard. Antippen öffnet die Playlist in der <b>YouTube-Music-App</b> –
@@ -2594,31 +2718,25 @@
           dann klappen weder App noch Kurzbefehl.</div>
       </details>
     </div>
-
-    <div class="card" id="awb-card">
-      <h2>🗑️ Müllabfuhr (AWB Köln)</h2>
-      <div class="note" id="awb-status" style="margin-bottom:10px; line-height:1.6"></div>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Holt die Abfuhrtermine deiner Adresse direkt bei den <b>AWB Köln</b> und zeigt sie im Wohn-Dashboard –
-        mit Hinweis am Vorabend („Morgen: Biotonne“). Die Adresse bleibt <b>nur lokal in der Bridge</b> und geht
-        nur an awbkoeln.de. Hinweis: AWB hat dafür keine offizielle Schnittstelle; die App nutzt dieselbe Abfrage
-        wie der Abfuhrkalender auf awbkoeln.de.
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <div style="flex:3; min-width:170px"><label>Straße</label>
-          <input id="awb-street" autocomplete="off" placeholder="z. B. Domkloster"></div>
-        <div style="flex:1; min-width:80px"><label>Hausnummer</label>
-          <input id="awb-nr" autocomplete="off" inputmode="text" placeholder="4"></div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap">
-        <button class="btn" id="awb-search" style="flex:1; min-width:140px">🔍 Adresse suchen</button>
-        <button class="btn sec" id="awb-clear" style="flex:1; min-width:140px" hidden>Entfernen</button>
-      </div>
-      <div id="awb-found" style="margin-top:8px"></div>
-      <div class="note" id="awb-note" style="margin-top:8px; line-height:1.6"></div>
+    <div class="card" data-sub="sys">
+      <h2>Anzeige</h2>
+      <label>Bridge-Adresse (leer = gleicher Server)</label>
+      <input id="base" placeholder="http://192.168.1.20:8090" autocomplete="off"
+             autocapitalize="off" spellcheck="false">
+      <button class="btn sec" id="save-base">Adresse speichern &amp; neu laden</button>
+      <button class="btn sec" id="use-demo">Demo-Daten anzeigen</button>
+      <div class="note" id="conn-note" style="margin-top:10px"></div>
     </div>
-
-    <div class="card" id="export-card">
+    <div class="card" id="rename-card" data-sub="sys">
+      <h2>Geräte benennen</h2>
+      <div class="note" style="margin-bottom:10px">
+        Eigene Namen werden <b>nur lokal</b> auf der Bridge gespeichert (nichts wird ins
+        Internet geladen). Leer lassen = automatischer Name. Änderung wird beim Verlassen
+        des Feldes gespeichert.
+      </div>
+      <div id="rename-list"></div>
+    </div>
+    <div class="card" id="export-card" data-sub="sys">
       <h2>📤 Verbrauchsdaten exportieren (CSV)</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Lade deine <b>Tageswerte</b> (Smart Home + Wärmepumpe, kWh &amp; Kosten) als <b>CSV</b> herunter –
@@ -2634,8 +2752,7 @@
       </div>
       <div class="note" id="export-note" style="margin-top:10px"></div>
     </div>
-
-    <div class="card" id="hp-import-card">
+    <div class="card" id="hp-import-card" data-sub="sys">
       <h2>📁 Wärmepumpen-Historie (CSV)</h2>
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Für <b>tag-genaue Vergangenheit</b>: exportiere in der <b>HomeCom Easy</b>-App/Website
@@ -2651,169 +2768,12 @@
       <button class="btn sec" id="hp-import-clear" style="margin-top:12px">🗑️ Importierte Historie löschen</button>
       <div class="note" id="hp-import-clear-note" style="margin-top:8px"></div>
     </div>
-
-    <div class="card" id="aeg-card" hidden>
-      <h2><span class="info" data-info="aeg" role="button" aria-label="Info">i</span>🧺 AEG / Electrolux verbinden</h2>
-      <div class="note" id="aeg-status" style="margin-bottom:10px"></div>
-      <div class="note" style="line-height:1.6">
-        <b>Waschmaschine/Trockner mit WLAN</b> (AEG/Electrolux) einbinden – zeigt Stromverbrauch
-        pro Waschgang und gesamt. So bekommst du die Zugangsdaten:<br>
-        1. Auf <b>developer.electrolux.one</b> mit <b>derselben E-Mail wie in der AEG-App</b>
-           registrieren und einloggen.<br>
-        2. Im <b>Dashboard</b> einen <b>API-Key</b> erstellen und einen <b>Access-</b> &amp;
-           <b>Refresh-Token</b> generieren.<br>
-        3. API-Key und Refresh-Token hier einfügen und „Verbinden" tippen. Alles bleibt
-           <b>lokal</b> auf der Bridge.
-      </div>
-      <button class="btn sec" id="aeg-dash" style="margin-top:10px">🔗 Developer-Dashboard öffnen</button>
-      <label style="margin-top:10px; display:block">API-Key</label>
-      <input id="aeg-key" placeholder="API-Key aus dem Dashboard"
-             autocomplete="off" autocapitalize="off" spellcheck="false">
-      <label style="margin-top:10px; display:block">Refresh-Token</label>
-      <input id="aeg-refresh" placeholder="Refresh-Token"
-             autocomplete="off" autocapitalize="off" spellcheck="false">
-      <label style="margin-top:10px; display:block">Access-Token <span style="color:var(--muted)">(optional)</span></label>
-      <input id="aeg-access" placeholder="Access-Token (optional)"
-             autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn" id="aeg-connect">✅ Verbinden</button>
-      <button class="btn sec" id="aeg-disconnect" style="margin-top:8px">🛑 Deaktivieren (brauche ich nicht)</button>
-      <div class="note" id="aeg-connect-note" style="margin-top:10px"></div>
-      <label style="margin-top:12px; display:block">Ø kWh pro Waschgang <span style="color:var(--muted)">(nur falls dein Gerät keinen kWh-Wert meldet – dann wird darüber geschätzt)</span></label>
-      <input id="aeg-kpc" type="number" min="0" step="0.05" inputmode="decimal" placeholder="0.8">
-      <div class="note" id="aeg-kpc-note" style="margin-top:6px"></div>
-      <details style="margin-top:12px">
-        <summary style="cursor:pointer; color:var(--accent); font-size:13px">Diagnose: Rohdaten anzeigen ▾</summary>
-        <div class="note" style="margin:8px 0">Zeigt die tatsächlichen Feldnamen deines Geräts –
-          hilfreich, falls der Energiewert nicht stimmt.</div>
-        <button class="btn sec" id="aeg-probe">🔎 Gerät abfragen</button>
-        <pre id="aeg-probe-out" style="margin-top:10px; overflow:auto; max-height:300px; background:var(--bg2); padding:10px; border-radius:8px; font-size:11px; white-space:pre-wrap"></pre>
-      </details>
-    </div>
-
-    <div class="card">
-      <h2>🏠 Haushaltsstrom ergänzen</h2>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Die Licht-/Rollladenmodule messen nur ihre eigenen Stromkreise – <b>nicht</b> Kühlschrank,
-        Herd, Waschmaschine, Router usw. Trag hier deinen <b>Jahresverbrauch von der Stromrechnung</b>
-        ein (nur Haushalt, <b>ohne</b> Wärmepumpe), dann rechnen Prognose & PV-Planer mit dem echten
-        Wert. Leer lassen = nur die gemessenen Module.
-      </div>
-      <label>Haushalts-Jahresverbrauch ohne Wärmepumpe (kWh)</label>
-      <input id="house-kwh" type="number" min="0" step="100" inputmode="numeric" placeholder="z. B. 2800">
-      <div class="note" id="house-note" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card" id="meter-card">
-      <h2><span class="info" data-info="meter" role="button" aria-label="Info">i</span>🔢 Stromzähler &amp; Smart Meter</h2>
-      <div class="note" id="meter-intro" style="line-height:1.6; margin-bottom:10px">
-        Trag ab und zu deinen <b>Zählerstand vom Hauptstromzähler</b> ein (Gesamt = Haushalt
-        <b>+</b> Wärmepumpe). Aus zwei Ablesungen berechnet die App den <b>echten
-        Gesamtverbrauch</b>, deckt den <b>noch nicht gemessenen Hausstrom</b> auf und
-        <b>kalibriert die Prognosen</b>. Je mehr Ablesungen, desto genauer.
-      </div>
-      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap">
-        <div style="flex:1; min-width:130px"><label>Datum</label>
-          <input id="meter-date" type="date"></div>
-        <div style="flex:1; min-width:100px"><label>Uhrzeit</label>
-          <input id="meter-time" type="time"></div>
-      </div>
-      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-top:8px">
-        <div style="flex:1; min-width:130px"><label id="meter-kwh-l">Zählerstand (kWh)</label>
-          <input id="meter-kwh" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 2337"></div>
-        <div style="flex:1; min-width:130px" id="meter-exp-box"><label>Einspeisung 2.8.0 (kWh, optional)</label>
-          <input id="meter-exp" type="number" min="0" step="0.1" inputmode="decimal" placeholder="leer lassen, wenn nicht abgelesen"></div>
-        <button class="btn" id="meter-add" style="flex:0 0 auto">Hinzufügen</button>
-      </div>
-      <div class="note" id="meter-note" style="margin-top:10px"></div>
-      <div id="meter-check" style="margin-top:4px"></div>
-      <div id="meter-list" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card" id="spot-card">
-      <h2><span class="info" data-info="spot" role="button" aria-label="Info">i</span>⚡ Dynamischer Börsentarif</h2>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Wenn du einen <b>dynamischen Tarif</b> hast (Tibber, aWATTar, Ostrom …), zeigt die App
-        die <b>stündlichen Börsenpreise</b> und die günstigsten Zeiten. Die Preise kommen von
-        <b>aWATTar/EPEX</b> (kostenlos, ohne Konto).
-      </div>
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer">
-        <input type="checkbox" id="spot-enabled" style="width:auto"> Börsentarif aktivieren
-      </label>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px">
-        <div style="flex:1; min-width:110px"><label>Land</label>
-          <select id="spot-market"><option value="de">Deutschland</option><option value="at">Österreich</option></select></div>
-        <div style="flex:1; min-width:110px"><label>Aufschlag ct/kWh</label>
-          <input id="spot-surcharge" type="number" min="0" step="0.5" inputmode="decimal" placeholder="15"></div>
-        <div style="flex:1; min-width:90px"><label>MwSt. %</label>
-          <input id="spot-vat" type="number" min="0" step="1" inputmode="decimal" placeholder="19"></div>
-      </div>
-      <div class="note" style="margin-top:8px">Verbraucherpreis = Börsenpreis × (1 + MwSt.) + Aufschlag
-        (Netzentgelte, Steuern, Abgaben, Marge). Steht auf deiner Tarifübersicht.</div>
-      <div class="note" id="spot-note" style="margin-top:8px"></div>
-      <div class="note" style="margin-top:8px; color:var(--muted)">Hast du <b>Tibber</b>? Dann verbinde unten dein
-        Konto – die App nutzt dann deine <b>echten Tarifpreise</b> statt der Börse-plus-Aufschlag-Schätzung.</div>
-    </div>
-
-    <div class="card" id="tibber-card">
-      <h2><span class="info" data-info="tibber" role="button" aria-label="Info">i</span>⚡ Tibber verbinden (echte Preise)</h2>
-      <div class="note" id="tibber-status" style="margin-bottom:10px"></div>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Mit einem <b>Tibber</b>-Konto zeigt die App deine <b>tatsächlichen</b> stündlichen Tarifpreise
-        (all-in, inkl. Netz/Abgaben/MwSt.) – genauer als die Börse-Schätzung. So bekommst du den Token:<br>
-        1. Auf <b>developer.tibber.com</b> mit deinem Tibber-Konto einloggen →
-        2. <b>Access Token</b> erzeugen/kopieren →
-        3. hier einfügen. Der Token bleibt <b>lokal</b> auf der Bridge (in <code>config.json</code>).
-      </div>
-      <label>Tibber Access Token</label>
-      <input id="tibber-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="Token aus developer.tibber.com">
-      <button class="btn" id="tibber-connect" style="margin-top:8px">Verbinden</button>
-      <div class="note" id="tibber-note" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card" id="ha-card">
-      <h2><span class="info" data-info="ha" role="button" aria-label="Info">i</span>🏠 Home Assistant verbinden</h2>
-      <div class="note" id="ha-status" style="margin-bottom:10px"></div>
-      <div class="note" style="line-height:1.6; margin-bottom:10px">
-        Läuft bei dir <b>Home Assistant</b>? Dann kann die App beliebige <b>Leistung/Energie-Sensoren</b> von dort
-        lesen – z. B. einen Lesekopf am Hauptzähler, PV/Batterie oder andere Nicht-Bosch-Geräte. (Für messende
-        Steckdosen ist der <b>Bosch Smart Plug+</b> einfacher – der erscheint automatisch als Bosch-Zähler.) So geht's:<br>
-        1. In HA: Profil → <b>Langlebige Zugangs-Tokens</b> → Token erstellen.<br>
-        2. Adresse (z. B. <code>http://homeassistant.local:8123</code>) und Token hier eintragen.<br>
-        Token &amp; Adresse bleiben <b>lokal</b> auf der Bridge (in <code>config.json</code>).
-      </div>
-      <div class="grid2">
-        <div><label>Home-Assistant-Adresse <a href="#" class="iptog-in" data-for="ha-url">anzeigen</a></label>
-          <input id="ha-url" class="ipsec hid" autocomplete="off" autocapitalize="off" spellcheck="false"
-                 placeholder="http://homeassistant.local:8123"></div>
-        <div><label>Zugangs-Token</label>
-          <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
-                 placeholder="Long-Lived Access Token"></div>
-      </div>
-      <label style="margin-top:10px; display:block">Nur bestimmte Sensoren (optional, Komma-getrennt)</label>
-      <input id="ha-entities" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="leer = alle Leistungs-/Energiesensoren">
-      <button class="btn" id="ha-connect" style="margin-top:8px">Verbinden</button>
-      <div class="note" id="ha-note" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card">
-      <h2>Anzeige</h2>
-      <label>Bridge-Adresse (leer = gleicher Server)</label>
-      <input id="base" placeholder="http://192.168.1.20:8090" autocomplete="off"
-             autocapitalize="off" spellcheck="false">
-      <button class="btn sec" id="save-base">Adresse speichern &amp; neu laden</button>
-      <button class="btn sec" id="use-demo">Demo-Daten anzeigen</button>
-      <div class="note" id="conn-note" style="margin-top:10px"></div>
-    </div>
-
-    <div class="card" id="net-card">
+    <div class="card" id="net-card" data-sub="sys">
       <h2><span class="info" data-info="net" role="button" aria-label="Info">i</span>📶 Erreichbarkeit &amp; Fernzugriff <span class="r" id="net-head"></span></h2>
       <div class="note" style="margin-bottom:8px;clear:both">Warum das iPhone die Bridge manchmal nicht erreicht – und wie es von unterwegs sicher klappt.</div>
       <div id="net-body"><div class="note">Wird beim Öffnen dieses Tabs geladen …</div></div>
     </div>
-
-    <div class="card" id="perf-card">
+    <div class="card" id="perf-card" data-sub="sys">
       <h2>⏱ Startzeit <span class="r" id="perf-head"></span></h2>
       <div class="note" style="margin-bottom:10px">Wie lange dieser Start gedauert hat – im Browser und auf der Bridge.
         Zum Vergleichen vor/nach einer Änderung.</div>
@@ -2821,18 +2781,7 @@
       <button class="btn sec" id="perf-bench" style="width:auto;padding:7px 14px">Bridge kalt nachrechnen</button>
       <div class="note" id="perf-note" style="margin-top:8px"></div>
     </div>
-
-    <div class="card" id="rename-card">
-      <h2>Geräte benennen</h2>
-      <div class="note" style="margin-bottom:10px">
-        Eigene Namen werden <b>nur lokal</b> auf der Bridge gespeichert (nichts wird ins
-        Internet geladen). Leer lassen = automatischer Name. Änderung wird beim Verlassen
-        des Feldes gespeichert.
-      </div>
-      <div id="rename-list"></div>
-    </div>
-
-    <div class="card">
+    <div class="card" data-sub="sys">
       <h2>Aktualisieren</h2>
       <div class="note" style="margin-bottom:6px">
         <b>Bridge aktualisieren</b> holt den neuesten Code (git pull) und startet die
@@ -2862,8 +2811,7 @@
       <button class="btn sec" id="hard-refresh">🔄 App-Cache leeren &amp; neu laden</button>
       <div class="note" id="version-note" style="margin-top:10px"></div>
     </div>
-
-    <div class="card">
+    <div class="card" data-sub="sys">
       <h2>Info</h2>
       <div class="note">
         Diese App liest die Leistungs-/Energiedaten der Bosch „Licht-/Rollladensteuerung II"
@@ -2871,7 +2819,7 @@
         HomeCom Easy. Zum Home-Bildschirm hinzufügen: Teilen-Symbol → „Zum Home-Bildschirm".
       </div>
     </div>
-    <div class="card">
+    <div class="card" data-sub="sys">
       <h2>Diagnose</h2>
       <pre class="note" id="diag" style="white-space:pre-wrap; word-break:break-all"></pre>
     </div>
@@ -2881,20 +2829,14 @@
 <nav id="nav">
   <button data-v="overview" class="on">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Übersicht</button>
-  <button data-v="today">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heute</button>
   <button data-v="history">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Verlauf</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Verbrauch</button>
   <button data-v="heatpump">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2s5 4.5 5 9a5 5 0 0 1-10 0c0-1.6.6-3 1.3-4.2"/></svg>Wärme</button>
-  <button data-v="profile">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Profil</button>
   <button data-v="pv">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>PV</button>
   <button data-v="borse">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Börse</button>
-  <button data-v="konzept">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21h6M10 21v-3M14 21v-3M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.2 1 2.5h6c0-1.3.3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Konzept</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tarif</button>
   <button data-v="settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Setup</button>
 </nav>

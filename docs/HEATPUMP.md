@@ -4,8 +4,8 @@ Die Bosch **Compress 6800i AW** (und verwandte 5800i/6800i) gehört **nicht** zu
 Smart Home Controller, sondern zur Bosch-Heizungswelt. Die App liest sie über
 **HomeCom Easy** (Bosch-Cloud) aus – zusätzlich zu den Licht-/Rollladenmodulen.
 
-Angezeigt werden (soweit deine Anlage sie liefert), im eigenen **Wärmepumpe**-Tab
-und kombiniert in **Übersicht/Heute/Verlauf**:
+Angezeigt werden (soweit deine Anlage sie liefert), im Tab **Wärme**
+und kombiniert in **Übersicht** und **Verbrauch**:
 
 * **Aktuelle elektrische & thermische Leistung** (W/kW) – aus den kumulativen
   Zählern je Poll abgeleitet
@@ -46,7 +46,7 @@ Alles passiert im **Setup**-Tab der App, Karte **„🔥 Wärmepumpe (HomeCom)"*
    **„Verbinden"** tippen.
 
 Bei Erfolg erkennt die Bridge automatisch dein Wärmepumpen-Gateway, beginnt zu
-pollen, und im **Live**-Tab erscheint die Wärmepumpen-Karte.
+pollen, und im Tab **Wärme → 🔥 Heizung** erscheint die Wärmepumpen-Karte.
 
 ### Safari zeigt „Adresse ungültig" – wie komme ich an den Code?
 Nach dem Login leitet Bosch auf eine **App-Adresse** `com.bosch.tt.dashtt.pointt://…?code=…`
@@ -153,6 +153,71 @@ Startskripte (`start-macos.command`, `update-macos.command`, …) nehmen ein sol
 
 ---
 
+## Aufbau des Wärme-Tabs (ab v246)
+
+Fünf Unter-Tabs, jede Grafik nur noch einmal:
+
+* **🔥 Heizung** – Live-Karte, **🕒 ein Tag ↔ ⚖️ zwei Tage vergleichen** (eine Karte, zwei Ansichten),
+  Heizungs-Check, Verlauf & Effizienz (stündlich), **Räume: jetzt am Ziel? ↔ Verlauf & Heizbetrieb**, Fenster & Lüften.
+* **📈 Heizkurve** – die Antwort auf „welche Heizkurve braucht mein Haus?“ (siehe unten), Strom & Wärme nach
+  Außentemperatur, die Gebäude-Karte (**Theorie ↔ Monate ↔ Einordnung ↔ Ausweis ↔ Sanierung**), Raumtemperatur ↔
+  Wärmepumpe und – im Expertenmodus – Wärmepumpe steuern. (Vorher „⚙️ Einstellung“; alte Lesezeichen landen hier.)
+* **🚿 Warmwasser**, **⚖️ Abgleich** – unverändert.
+* **📊 Effizienz** – Kennzahlen, Arbeitszahl Datenblatt vs. Praxis (mit der Arbeitszahl **je Außentemperatur**),
+  wofür die WP läuft, **Strom & Wärme ↔ COP pro Tag**, Monatsbilanz (die Arbeitszahl je Monat ist dort eine
+  wählbare Reihe), Takt-Trend, **Verbesserungen ↔ Anlagen-Check**, Wärmekarte, **Prognose nächste Tage ↔ Jahr**.
+
+Entfallen, weil doppelt: „Effizienz nach Außentemperatur“ (steckt in „Je Außentemperatur“ der Arbeitszahl-Karte),
+„COP pro Monat“ (Monatsbilanz) und „Kalender · Stromverbrauch pro Tag“ (Strom & Wärme pro Tag + Monatsbilanz).
+
+## 📈 Heizkurve – was dein Haus braucht (ab v246)
+
+Tab **Wärme → 📈 Heizkurve**. Die Karte beantwortet: **Wie muss die Heizkurve aussehen, damit die Räume ihre
+Zieltemperatur erreichen – mit dem niedrigsten Vorlauf?** Sie lernt das aus deinen Heiztagen; die **kalten Tage**
+zählen am meisten, weil sich dort zeigt, ob eine Kurve reicht.
+
+**Welche Daten:** die letzten 60 Tage der Bridge – je Tag Außentemperatur, erzeugte Heizwärme (Wärmezähler bzw.
+Leistung), Laufanteil der Wärmepumpe, Vor- und Rücklauf, Volumenstrom (gelesen oder Wärme ÷ Spreizung) und die
+Raumthermostate (Ist, Soll, Ventil). Ein Tag zählt, wenn er zu mindestens 75 % gemessen ist, außen höchstens
+15 °C hatte und mindestens 2 kWh Heizwärme brauchte; Warmwasser-Stunden werden herausgerechnet. Ohne
+Raumthermostate gibt es keine Antwort (die Karte sagt das).
+
+**Das Modell** (je Tag, Tagesmittel – der Estrich glättet ohnehin):
+
+* Wärmebedarf des Hauses: *Q = H · (T<sub>innen</sub> − T<sub>außen</sub>) − G*. **H** ist der Wärmeverlust je Grad
+  (W/K), **G** die Gewinne (Sonne, Personen, Geräte).
+* Was die Fußbodenheizung abgibt: *Q = K · (T<sub>Wasser</sub> − T<sub>innen</sub>)<sup>1,1</sup>* (Heizkörper: 1,3).
+* Daraus der nötige Vorlauf: *T<sub>Vorlauf</sub> = T<sub>Ziel</sub> + (Q/K)<sup>1/n</sup> + Q / (2 · ṁc)*, mit
+  dem Volumenstrom ṁc der Pumpe.
+* Gewichtet wird mit dem Laufanteil² – an kalten Tagen läuft die WP fast durch, dort ist die Messung am
+  aussagekräftigsten.
+
+**Zieltemperatur:** die Raumziele aus dem Abgleich/Setup (sonst die Thermostat-Sollwerte), nach Fläche gewichtet,
+wenn der Verteiler-Plan Flächen kennt. In der Karte lässt sie sich in 0,5-K-Schritten verstellen (gespeichert,
+„wie die Räume“ setzt zurück).
+
+**Was du bekommst:**
+
+* den **nötigen Vorlauf** bei −10, −5, 0, +5 und +10 °C außen und das **Urteil**: Kurve **absenken** (liegt ≥ 1,5 K
+  über dem Bedarf und die Räume waren an den kalten Tagen warm), **anheben** (liegt ≥ 1,5 K darunter und die Räume
+  blieben kalt), **passt** (±1,5 K) – oder: Kurve hoch genug, aber die Wärme kommt nicht an (dann Thermostate und
+  Abgleich prüfen, nicht die Kurve anheben). Verglichen wird am kalten Ende (Normaußentemperatur, −5, 0, +5 °C);
+  Räume, die an kalten Tagen hinterherhinken, während das Haus im Mittel warm ist, sind ein Fall für den Abgleich;
+* **zum Einstellen an der Wärmepumpe:** Vorlauf bei der Normaußentemperatur, Fußpunkt bei +20 °C (die Gerade
+  verlängert) und eine sinnvolle Maximal-Vorlauftemperatur;
+* die Grafik: nötige Kurve (grün), gefahrene Kurve (gemessen, orange gestrichelt), deine Geräte-Kurve (blau, wenn
+  eingetragen oder vom Gerät gelesen), jeder Tag als Punkt (grün = Räume am Ziel, rot = zu kalt, weißer Ring = kalter
+  Tag); darunter die Tabelle nötig / gefahren / Gerät;
+* die **Heizlast**: bei der Normaußentemperatur (im Verteiler-Plan unter ⚖️ Abgleich, Standard −12 °C), an den kalten Tagen, Wärmeverlust je Grad,
+  Heizgrenze, dazu die Leistung der Wärmepumpe dort und – falls sie nicht reicht – ab welcher Außentemperatur der
+  Heizstab nötig wird; und die **kalten Tage** einzeln (außen, Wärme, Laufanteil, Vorlauf gefahren/nötig, Räume vs. Ziel).
+
+**Güte:** „hoch“ ab 14 Heiztagen mit mindestens 8 K Temperaturspanne, R² ≥ 0,8 und einem Tag bei ≤ 2 °C; „mittel“
+ab 8 Tagen; sonst „vorläufig“. Getestet an einem simulierten Haus mit bekannten Werten (Wärmeverlust, Heizflächen,
+Durchfluss): die Analyse findet den Wärmeverlust auf ±12 % und den nötigen Vorlauf auf ±1,2 K wieder und erkennt
+„zu hoch“, „zu niedrig“ und „passt“. Für einen Heizkreis; eine **Schätzung aus Messwerten**, keine Heizlastberechnung
+nach DIN EN 12831. Ändere die Kurve in Schritten von 1–2 K und schau dir danach ein paar kalte Tage an.
+
 ## Arbeitszahl: Datenblatt vs. Praxis
 
 Tab **Wärme → 📊 Effizienz**, Karte **⚖️ Arbeitszahl: Datenblatt vs. Praxis**. Voreingestellt ist die
@@ -189,7 +254,7 @@ das aus der Wendel im Speicher zurückkommt (beobachtet: ~55 °C). Die App nimmt
 
 ### Verbesserungs-Check
 
-Karte **🔧 Verbesserungs-Check** direkt darunter: was einzelne Stellschrauben mit deinen Messwerten bringen
+Karte **🔧 Verbesserungen ↔ 🩺 Anlagen-Check** (ab v246 eine Karte mit zwei Ansichten), erste Ansicht: was einzelne Stellschrauben mit deinen Messwerten bringen
 würden, sortiert nach Wirkung –
 
 * **Vorlauf beim Heizen** 2 bzw. 4 K tiefer (Datenblatt-Modell auf die gemessene Heizwärme),
@@ -204,7 +269,7 @@ dem Setup). Schätzungen, nicht einfach addierbar.
 
 ### Anlagen-Check (Troubleshooting)
 
-Karte **🩺 Anlagen-Check** darunter – was die Messwerte über **Einbau und Einstellung** verraten. Die App sieht
+Zweite Ansicht derselben Karte, **🩺 Anlagen-Check** – was die Messwerte über **Einbau und Einstellung** verraten. Die App sieht
 Symptome, keine Rohre; jede Auffälligkeit nennt deshalb typische Ursachen, getrennt nach ⚙️ **Einstellung**
 (Regler/Fachmann-Menü) und 🔧 **Einbau/Mechanik** (Fachbetrieb).
 
@@ -252,8 +317,7 @@ bekommen Räume ohne Auskühl-Messung (τ) jetzt ihren Anteil an der gemessenen 
 
 ### Strom & Wärme nach Außentemperatur
 
-Tab **Wärme → 📊 Effizienz**, Karte **🌡️ Strom & Wärme nach Außentemperatur** (direkt unter „Effizienz nach
-Außentemperatur“). Ein Punkt je Tag: waagerecht die mittlere Außentemperatur des Tages (Fühler der Wärmepumpe;
+Tab **Wärme → 📈 Heizkurve**, Karte **🌡️ Strom & Wärme nach Außentemperatur** (unter der Heizkurve). Ein Punkt je Tag: waagerecht die mittlere Außentemperatur des Tages (Fühler der Wärmepumpe;
 wie bei der Heizkurve links warm, rechts kalt), senkrecht der **verbrauchte Strom** (rot, linke Achse) und die
 **erzeugte Wärme** (gelb, rechte Achse) – Heizen und Warmwasser zusammen. Gestrichelt die Trendlinien über die
 Heiztage unter 16 °C. Darunter: wie viel Strom und Wärme ein Grad kälter je Tag mehr bedeutet, was ein Tag mit
@@ -268,7 +332,7 @@ Setup sind ausgeblendet. Endpunkt: `GET /api/heatpump/tempdays?days=90|365|730`.
 
 ### Gebäude-Einordnung: „Real je m²“ und Abgleich mit der Bosch-App
 
-Tab **Wärme → 📊 Effizienz**, Karte mit der **Gebäude-Einordnung** (Skala in kWh/m²·a).
+Tab **Wärme → 📈 Heizkurve**, Gebäude-Karte → Ansicht **Einordnung** (Skala in kWh/m²·a).
 
 * **Heizwärme gemessen / Heizstrom gemessen (ab v238):** zuerst aus den **Monatswerten von HomeCom** – nur Heizen,
   ohne Warmwasser (siehe „Direkt aus HomeCom“ unten). Genommen werden die Monate der letzten 12, die nach dem
@@ -344,7 +408,7 @@ Monatsmittel geschätzt.
 
 ### Verbrauchsausweis – nachgerechnet (ab v239)
 
-Karte **📄 Verbrauchsausweis – nachgerechnet** direkt unter der Gebäude-Einordnung – so, wie ein
+Gebäude-Karte → Ansicht **Ausweis** (**📄 Verbrauchsausweis – nachgerechnet**) – so, wie ein
 Energieverbrauchsausweis für Wohngebäude rechnet (§ 82 GEG, seit 29.07.2026 Gebäudemodernisierungsgesetz;
 für Energieausweise von Wohngebäuden gilt bis zur späteren Umstellung das bisherige Recht, die Skala A+ bis H
 bleibt):
@@ -428,6 +492,8 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   1-kWh-Schritte) werden viele Läufe zusammengerechnet. Der Wert gilt für das
   Wasser durch die Wärmepumpe – mit Pufferspeicher oder hydraulischer Weiche
   fließt in den Heizkreisen eine andere Menge. Ergebnis: `/api/heatpump/flow`.
+* **Heizkurve für die Zieltemperatur:** `/api/heating/curve-target?target=21.5&design=-12` (beide optional; ohne
+  `target` die Raumziele aus dem Abgleich, ohne `design` die Normaußentemperatur aus dem Verteiler-Plan).
 * **Arbeitszahl Datenblatt vs. Praxis:** `/api/heatpump/coptheory?days=30&pts=-7:35:2.36,2:35:4.06,7:35:4.8`
   (Punkte: Außen:Vorlauf:COP; ohne `pts` die 6800i AW 7 OR-S).
 * **Warmwasser-Speicher:** `/api/heatpump/dhwtank?days=14` (Ladungen, Minuten je Grad,

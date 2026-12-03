@@ -3,6 +3,10 @@
 Vollbild-Ansicht für ein Wand-iPad oder ein altes Tablet: die App mit `#dash` am Ende der
 Adresse öffnen (z. B. `http://<bridge>:8090/#dash`) und zum Homescreen hinzufügen.
 
+Alle Einstellungen dazu stehen in der App unter **Setup → 📺 Wohn-Dashboard** (Unter-Tab, ab v246):
+Dashboard öffnen, Wohn-Dashboard, Kinder-Routine, Sterne, Familien-Board, Kalender, Stundenplan, Müllabfuhr,
+Fußball, Nachrichten, Radio und Musik.
+
 * **Hell/Dunkel:** dunkel ist Standard; der Knopf 🌙/☀️ oben schaltet um, die Wahl bleibt auf
   diesem Gerät gespeichert.
 * **Hinweis-Kacheln** oben – nur was gerade Aufmerksamkeit braucht, Dringendes pulsiert:
@@ -25,7 +29,7 @@ Adresse öffnen (z. B. `http://<bridge>:8090/#dash`) und zum Homescreen hinzufü
   **aus dem Netz** (und eingespeist), **gespart** (€, davon Einspeisung; dazu „+ ≈ … € im Akku“, solange heute
   Geladenes noch nicht verbraucht ist – siehe [FRONIUS.md](FRONIUS.md#so-rechnet-gespart)), **Batterie** (jetzt und
   heute min–max) und **CO₂ vermieden** (Sonnenstrom × CO₂-Gehalt des Netzstroms in derselben
-  Stunde, dasselbe Modell wie im Tab Börse – eine Schätzung). Darunter 7 Tage, Monat, seit
+  Stunde, dasselbe Modell wie im Tab Tarif – eine Schätzung). Darunter 7 Tage, Monat, seit
   Anschluss und der beste Sonnentag. Auf breiten Bildschirmen (iPad quer) neben dem Energiefluss.
 * **Räume:** Temperatur, Soll, Fenster, Luft.
 

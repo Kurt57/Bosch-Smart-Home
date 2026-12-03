@@ -5,7 +5,7 @@ stündlichen Tarifpreise** anzeigen – statt der Schätzung „Börsenpreis +
 Aufschlag". Diese Preise sind **all-in** (Energie + Netzentgelte + Steuern +
 MwSt.), also genau das, was du wirklich pro kWh zahlst.
 
-Sobald verbunden, nutzt der ganze **Börse-Tab** deine Tibber-Preise:
+Sobald verbunden, nutzt der ganze **Tarif-Tab** deine Tibber-Preise:
 Preiskurve, beste Zeiten für Warmwasser/Waschen/E-Auto, die **Live-Ampel**
 („jetzt guter Zeitpunkt?") und der **Smart-Timer**.
 
@@ -30,14 +30,14 @@ Der Token ist ein **Lese-Zugang** zu deinen Preis- und Verbrauchsdaten. Er wird
 * Eine **Live-Ampel**: kombiniert deinen aktuellen Preis mit der
   CO₂-Intensität des Netzes zu einer klaren „jetzt / später"-Empfehlung.
 
-Für die **saisonale Kostenrechnung** (Konzept-Tab, Jahreswerte) wird die
+Für die **saisonale Kostenrechnung** (Tarif-Tab, „Welcher Tarif ist für dich am günstigsten?“) wird die
 Tages-/Stundenkurve auf das typische Jahresprofil hochgerechnet, weil Tibber
 nur die nächsten ~2 Tage liefert.
 
 ## Echter Gesamtverbrauch
 
 Zusätzlich zu den Preisen liest die App deinen **tatsächlichen Verbrauch** aus
-dem Tibber-Zähler – den **Netzzähler des ganzen Hauses**. Im **Verlauf**-Tab
+dem Tibber-Zähler – den **Netzzähler des ganzen Hauses**. Im Tab **Verbrauch → Verlauf**
 erscheint dann die Karte **„Gesamtverbrauch (Tibber)"** mit den Tageswerten
 (kWh + Kosten) der letzten 30 Tage. Das erfasst **alle** Verbraucher, auch die,
 die die Bosch-Module nicht messen (Kühlschrank, Herd, Licht …) – eine gute

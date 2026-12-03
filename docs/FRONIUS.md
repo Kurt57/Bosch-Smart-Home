@@ -9,13 +9,15 @@ Was du danach siehst:
 * **Übersicht → Energiefluss jetzt:** Sonne, Haus, Batterie, Netz und Wärmepumpe mit
   laufenden Pfeilen, dazu die Zahlen von heute (PV, Autarkie, Eigenverbrauch, Einspeisung,
   Netzbezug, gespart, Anteil Sonnenstrom an der Wärmepumpe, Batterie).
-* **Tab PV → Deine PV-Anlage:** dasselbe plus der **Tagesverlauf** (PV, Verbrauch,
+* **Tab PV → ☀️ Meine Anlage** (ab v246 ein eigener Unter-Tab; Energiefluss und Tageszahlen stehen nur noch in der
+  Übersicht): der **Tagesverlauf** (PV, Verbrauch,
   Batterie-Ladestand), **Verlauf** über 7/30/90 Tage oder ein Jahr („Wohin ging der
   Sonnenstrom?", „Woher kam dein Strom?", typischer Tag), **Monatswerte** mit Vergleich
   zur **Erwartung** aus dem PV-Planer/PVGIS sowie **Wechselrichter, Strings, Batterie und
   Smart Meter** im Detail (Strings, Batterie mit Spannung/Strom/Temperatur/Modus, Smart Meter je
-  Phase mit Leistung, Strom, Spannung und cos φ). Der PV-Planer bleibt darunter für Erweiterungen.
-* **Tab PV → Wetter:** unter den Zahlen von heute drei Kacheln – heute, morgen, übermorgen – mit
+  Phase mit Leistung, Strom, Spannung und cos φ). Der PV-Planer für Erweiterungen steht im Unter-Tab
+  **🧮 Planen**, Wirtschaftlichkeit, Finanzierung und Produkte unter **💶 Kosten & Kauf**.
+* **Tab PV → ☀️ Meine Anlage → Wetter:** oben in der Karte drei Kacheln – heute, morgen, übermorgen – mit
   Wetterart (sonnig, heiter, wechselhaft, trüb; Regen/Schnee), **Sonnenstunden** von den Stunden
   Tageslicht, **Bewölkung**, Temperatur und dem **erwarteten Ertrag** (siehe „Wie gerechnet
   wird“). Im Verlauf („Erzeugung & Verbrauch“) unter den PV-Balken die **Sonnenstunden je Tag**
@@ -51,10 +53,10 @@ Was du danach siehst:
   ab etwa 330 gemessenen Tagen zählen nur noch die Messwerte (auf 365 Tage gerechnet). Mit einer
   Investition im Planer zusätzlich ein Balken „seit Messbeginn schon zurückverdient“. Strompreis
   aus dem Setup, Vergütung und Investition aus dem PV-Planer.
-* **Tab PV → 🧵 String-Vergleich:** die beiden MPP-Tracker (Strings) nebeneinander – jetzt, heute
+* **Tab PV → ☀️ Meine Anlage → 🧵 String-Vergleich:** die beiden MPP-Tracker (Strings) nebeneinander – jetzt, heute
   als Kurven, je Tag, je kWp, wann sie erzeugen, mit Bewertung (siehe unten).
-* **Tab PV → 🔎 Plausibilitätsprüfung:** passen die gespeicherten Zahlen zueinander? (siehe unten)
-* **Profil → ⚡ Lastspitzen & Dimensionierung:** mit Smart Meter der **gemessene Verbrauch des
+* **Tab PV → ☀️ Meine Anlage → 🔎 Plausibilitätsprüfung:** passen die gespeicherten Zahlen zueinander? (siehe unten)
+* **Verbrauch → 🕒 Muster → ⚡ Lastspitzen & Dimensionierung:** mit Smart Meter der **gemessene Verbrauch des
   ganzen Hauses** statt der Summe der einzeln gemessenen Steckdosen plus Schätzung: Lastdauerlinie
   und Kennwerte aus den Minutenmitteln, die Spitzen aus den einzelnen 15-s-Abfragen (die Bridge
   speichert je Minute auch den höchsten Wert), der höchste Netzbezug und die höchste

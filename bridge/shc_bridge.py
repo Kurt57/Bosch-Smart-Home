@@ -5001,6 +5001,444 @@ def compute_heating_curve(store: "Store", days: int = 30, hp_live: dict | None =
             "recommendation": rec, "ref": ref, "cycles": cyc, **win}
 
 
+# --------------------------------------------------------------------------- #
+# Heizkurve für die Zieltemperatur – "what curve does my house need?" Learned
+# per day from what the heat pump delivered, at which water temperature, and
+# how warm the rooms became. The cold days carry the most weight: the unit runs
+# almost without pause then, so house and floor show their true behaviour.
+#   house:  Q = H·(T_in − T_out) − G        H heat loss (W/K), G gains (W)
+#   floor:  Q = K·(T_water − T_in)^n         n = 1.1 floor heating, 1.3 radiators
+# For the TARGET room temperature: the heat needed at each outdoor temperature,
+# the mean water temperature that delivers it with the heat pump running
+# through (the efficient way), and flow = mean + spread/2 at the pump's flow.
+# --------------------------------------------------------------------------- #
+CT_DAYS = 60
+CT_MIN_COVER = 0.75             # share of a day the heat-pump data must cover
+CT_MIN_DAYS = 6
+CT_MIN_Q_W = 2000.0 / 24        # a heating day: ≥ 2 kWh of space-heating heat
+CT_MAX_OUT = 15.0               # warmer days sit on the flat part (gains, cycling)
+CT_N = {"floor": 1.1, "radiator": 1.3}
+CT_WK_PER_LMIN = 69.8           # W/K of 1 l/min of water (4186 J/kgK ÷ 60)
+CT_SPREAD_ASSUMED = 5.0         # K, when the return temperature is missing
+
+
+def _ct_wmedian(pairs):
+    """Weighted median of [(value, weight)]."""
+    pairs = sorted((v, w) for v, w in pairs if w > 0)
+    tot = sum(w for _, w in pairs)
+    if not pairs or tot <= 0:
+        return None
+    acc = 0.0
+    for v, w in pairs:
+        acc += w
+        if acc >= tot / 2.0:
+            return v
+    return pairs[-1][0]
+
+
+def _ct_days(store: "Store", now: int, days: int = CT_DAYS, hidden=()) -> tuple:
+    """Per local day (today left out): mean outdoor temperature, space-heating
+    heat (mean W over the day), the share of the day the compressor ran for the
+    heating, flow/return/heat/pump flow while it ran – and per room the mean
+    temperature, setpoint and valve opening. → (days, rooms seen)."""
+    since = now - days * 86400
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    rows = sorted((s for s in store.hp_samples_since(since) if s.get("ts")), key=lambda s: s["ts"])
+    gap = _hp_gap_s(rows) if rows else HP_GAP_MIN_S
+    acc: dict = {}
+    keys = ("cov", "o", "ot", "qk", "qkt", "qw", "qwt", "on", "tf", "tft", "pf", "pr", "pt", "qon", "qont",
+            "fl", "flt", "dhw")
+    for p, c in zip(rows, rows[1:]):
+        dt = c["ts"] - p["ts"]
+        if dt <= 0 or dt > gap:
+            continue
+        day = time.strftime("%Y-%m-%d", time.localtime(p["ts"]))
+        if day == today:
+            continue
+        a = acc.setdefault(day, dict.fromkeys(keys, 0.0))
+        a["cov"] += dt
+        outs = [x for x in (p.get("outdoor_c"), c.get("outdoor_c")) if x is not None]
+        if outs:
+            a["o"] += sum(outs) / len(outs) * dt
+            a["ot"] += dt
+        m = (p.get("mode") or "").lower()
+        heating = m in ("ch", "heating", "heat")
+        if _is_dhw_mode(m):
+            a["dhw"] += dt
+        if p.get("heat_kwh") is not None and c.get("heat_kwh") is not None:
+            dh = c["heat_kwh"] - p["heat_kwh"]
+            if 0.0 <= dh <= 80.0 * dt / 3600.0:
+                a["qkt"] += dt
+                mm = m if m not in ("", "off", "standby", "idle") else (c.get("mode") or "").lower()
+                if mm in ("ch", "heating", "heat"):
+                    a["qk"] += dh
+        hw = p.get("heat_w")
+        if hw is not None:
+            a["qwt"] += dt
+            if heating:
+                a["qw"] += max(0.0, hw) * dt
+        if not (heating and (p.get("modulation") or 0) > 0):
+            continue
+        a["on"] += dt
+        sup, ret = p.get("supply_c"), p.get("return_c")
+        if sup is not None and 15.0 <= sup <= 70.0:
+            a["tf"] += sup * dt
+            a["tft"] += dt
+            if ret is not None and 15.0 <= ret <= sup:
+                a["pf"] += sup * dt
+                a["pr"] += ret * dt
+                a["pt"] += dt
+        if hw is not None and hw > 0:
+            a["qon"] += hw * dt
+            a["qont"] += dt
+        fl = p.get("flow_lmin")
+        if fl is not None and fl > 0:
+            a["fl"] += fl * dt
+            a["flt"] += dt
+    out = {}
+    for day, a in acc.items():
+        if a["cov"] < CT_MIN_COVER * 86400 or a["ot"] < 0.5 * a["cov"]:
+            continue
+        if a["qkt"] >= 0.5 * a["cov"]:
+            q, src = a["qk"] * 1000.0 * 3600.0 / a["qkt"], "Zähler"
+        elif a["qwt"] >= 0.5 * a["cov"]:
+            q, src = a["qw"] / a["qwt"], "Leistung"
+        else:
+            continue
+        out[day] = {"day": day, "t_out": a["o"] / a["ot"], "q": q, "src": src, "duty": a["on"] / a["cov"],
+                    "tf": a["tf"] / a["tft"] if a["tft"] else None,
+                    "tm": (a["pf"] + a["pr"]) / 2.0 / a["pt"] if a["pt"] >= 0.3 * a["on"] and a["pt"] else None,
+                    "spread": (a["pf"] - a["pr"]) / a["pt"] if a["pt"] >= 0.3 * a["on"] and a["pt"] else None,
+                    "q_on": a["qon"] / a["qont"] if a["qont"] else None,
+                    "flow": a["fl"] / a["flt"] if a["flt"] >= 0.3 * a["on"] and a["flt"] else None,
+                    "dhw_h": a["dhw"] / a["cov"] * 24.0, "rooms": {}}
+    seen = set()
+    racc: dict = {}
+    for r in store.room_log_since(since):
+        rm, t = r.get("room"), r.get("temp")
+        if not rm or rm in hidden or t is None:
+            continue
+        day = time.strftime("%Y-%m-%d", time.localtime(r["ts"]))
+        if day not in out:
+            continue
+        x = racc.setdefault(day, {}).setdefault(rm, [0.0, 0, 0.0, 0, 0.0, 0])
+        x[0] += t
+        x[1] += 1
+        if r.get("setpoint") is not None:
+            x[2] += r["setpoint"]
+            x[3] += 1
+        if r.get("valve") is not None:
+            x[4] += r["valve"]
+            x[5] += 1
+    for day, rms in racc.items():
+        for rm, x in rms.items():
+            if x[1] >= 12:
+                out[day]["rooms"][rm] = {"t": x[0] / x[1], "sp": x[2] / x[3] if x[3] else None,
+                                         "valve": x[4] / x[5] if x[5] else None}
+                seen.add(rm)
+    return [out[d] for d in sorted(out)], sorted(seen)
+
+
+def ct_need(t_out: float, t_in: float, m: dict):
+    """(heat W, mean water °C, flow °C) the house needs at an outdoor temperature
+    for the indoor temperature t_in – None above the heating limit."""
+    q = m["H"] * (t_in - t_out) - m["G"]
+    if q <= 0:
+        return None
+    tm = t_in + (q / m["K"]) ** (1.0 / m["n"])
+    return q, tm, tm + q / (2.0 * m["mc"])
+
+
+def compute_curve_target(store: "Store", st: dict | None = None, now: int | None = None,
+                         target: float | None = None, design_c: float | None = None,
+                         days: int = CT_DAYS, emitter: str = "floor") -> dict:
+    """The heating curve the house needs for its room targets (see the block
+    comment above), next to the curve the heat pump actually ran, the heat load
+    and the cold days as evidence. ``target`` overrides the rooms' mean target."""
+    now = int(now or time.time())
+    lay = _settings_layout(st)
+    design_c = lay["design_c"] if design_c is None else max(-25.0, min(-5.0, float(design_c)))
+    n_exp = CT_N.get(emitter, CT_N["floor"])
+    dd, rooms = _ct_days(store, now, days, set(lay.get("hidden") or []))
+    base = {"ok": True, "enough": False, "design_c": design_c, "n_days": len(dd), "emitter": emitter,
+            "days_window": days}
+    if not rooms:
+        return {**base, "note": "Für diese Auswertung braucht es die Raumtemperaturen der Thermostate "
+                                "(Smart Home Controller) und die Wärmepumpe – noch keine Raumdaten."}
+    # weights: the heated area per room when most rooms have one, else equal
+    areas = {rm: (lay["rooms"].get(rm) or {}).get("area") for rm in rooms}
+    known = [a for a in areas.values() if a]
+    wavg = sum(known) / len(known) if known else 1.0
+    weight = {rm: (areas[rm] or wavg) if len(known) >= 0.5 * len(rooms) else 1.0 for rm in rooms}
+    tmap = _room_targets(store, rooms, _settings_targets(st), now)
+    tsum = sum(weight[rm] for rm in rooms)
+    t_target_rooms = sum(tmap[rm][0] * weight[rm] for rm in rooms) / tsum
+    t_star = float(target) if target is not None else t_target_rooms
+    t_star = max(16.0, min(26.0, t_star))
+    for d in dd:
+        rs = d["rooms"]
+        w = sum(weight[rm] for rm in rs)
+        d["t_in"] = sum(v["t"] * weight[rm] for rm, v in rs.items()) / w if w else None
+        d["tgt"] = sum(tmap[rm][0] * weight[rm] for rm in rs) / w if w else None
+        d["below"] = sorted(rm for rm, v in rs.items() if v["t"] < tmap[rm][0] - 0.5)
+
+    # ---- house: heat delivered vs. indoor − outdoor (per day) ----------------- #
+    hd = [d for d in dd if d["t_in"] is not None and d["q"] >= CT_MIN_Q_W and d["t_out"] < CT_MAX_OUT]
+    xs = [d["t_in"] - d["t_out"] for d in hd]
+    if len(hd) < CT_MIN_DAYS or (max(xs) - min(xs) if xs else 0) < 4.0:
+        return {**base, "n_days": len(hd), "rooms": rooms,
+                "note": f"Noch zu wenig Heiztage mit vollständigen Daten ({len(hd)} von mindestens {CT_MIN_DAYS}, "
+                        "mit genug Unterschied zwischen milden und kalten Tagen). Die Auswertung wird mit "
+                        "jedem kalten Tag genauer."}
+    fit = _linfit([(x, d["q"]) for x, d in zip(xs, hd)])
+    if not fit or fit[0] <= 20.0:
+        return {**base, "n_days": len(hd), "rooms": rooms,
+                "note": "Aus den Tagen ergibt sich noch kein sinnvoller Zusammenhang zwischen Kälte und "
+                        "Wärmebedarf – meist zu wenig Spanne bei der Außentemperatur."}
+    H, G = fit[0], -fit[1]
+    ys = [d["q"] for d in hd]
+    my = sum(ys) / len(ys)
+    ss_tot = sum((y - my) ** 2 for y in ys)
+    ss_res = sum((y - (H * x - G)) ** 2 for x, y in zip(xs, ys))
+    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0
+
+    # ---- floor: heat while running vs. mean water − room temperature --------- #
+    kd = []
+    spread_src = "gemessen"
+    for d in hd:
+        tm = d["tm"]
+        if tm is None and d["tf"] is not None:
+            tm, spread_src = d["tf"] - CT_SPREAD_ASSUMED / 2.0, "angenommen"
+        if tm is None or d["q_on"] is None or d["duty"] < 0.25:
+            continue
+        ex = tm - d["t_in"]
+        if ex < 2.5:
+            continue
+        kd.append((d["q_on"] / ex ** n_exp, d["duty"] ** 2))
+    K = _ct_wmedian(kd)
+    if K is None or len(kd) < 3:
+        return {**base, "n_days": len(hd), "rooms": rooms,
+                "note": "Es fehlen Tage, an denen die Wärmepumpe länger am Stück geheizt hat (mit Vorlauf, "
+                        "Rücklauf und Wärmeleistung) – genau die liefern die kalten Tage."}
+    # pump flow: W per K of spread
+    mcs = [(d["flow"] * CT_WK_PER_LMIN, d["duty"]) for d in hd if d["flow"]]
+    flow_src = "gemessen"
+    if len(mcs) < 3:
+        mcs = [(d["q_on"] / d["spread"], d["duty"]) for d in hd if d["q_on"] and d["spread"] and d["spread"] >= 1.0]
+        flow_src = "Wärme ÷ Spreizung"
+    mc = _ct_wmedian(mcs) if len(mcs) >= 3 else None
+    if mc is None:
+        mc, flow_src = K * 6.0 ** n_exp / CT_SPREAD_ASSUMED, "angenommen"
+    model = {"H": H, "G": G, "K": K, "n": n_exp, "mc": mc}
+
+    # ---- the curve the house needs, and the one it got ----------------------- #
+    t_hl = t_star - G / H
+    grid = []
+    t = round(design_c) - 3
+    while t <= min(18.0, t_hl):
+        r = ct_need(float(t), t_star, model)
+        if r:
+            grid.append([float(t), round(r[2], 1), round(r[0] / 1000.0, 2)])
+        t += 1
+    act_pts = [(d["t_out"], d["tf"]) for d in hd if d["tf"] is not None and d["duty"] >= 0.15]
+    act = _linfit(act_pts) if len(act_pts) >= 5 and max(p[0] for p in act_pts) - min(p[0] for p in act_pts) >= 4 else None
+    if act and act[0] >= 0:
+        act = None
+    actual_at = (lambda x: act[0] * x + act[1]) if act else (lambda x: None)
+
+    def need_tf(x):
+        r = ct_need(x, t_star, model)
+        return r[2] if r else None
+    # the cold end decides (that is where a curve that is too low shows)
+    cmp_t = [x for x in (design_c, -5.0, 0.0, 5.0) if need_tf(x) is not None]
+    diffs = [actual_at(x) - need_tf(x) for x in cmp_t if actual_at(x) is not None]
+    delta = round(sum(diffs) / len(diffs), 1) if diffs else None
+    # a straight line through the need between the norm temperature and 10 °C
+    lin = _linfit([(g[0], g[1]) for g in grid if design_c <= g[0] <= min(10.0, t_hl)])
+    q_design = ct_need(design_c, t_star, model)
+    tf_design = round(q_design[2], 1) if q_design else None
+    cap_design = round(hp_capacity(design_c, tf_design or 35.0), 2)
+    t_biv = None
+    tt = 15.0
+    while tt >= -25.0:
+        r = ct_need(tt, t_star, model)
+        if r and r[0] / 1000.0 > hp_capacity(tt, r[2]):
+            t_biv = tt
+            break
+        tt -= 0.5
+
+    # ---- the cold days as evidence -------------------------------------------- #
+    srt = sorted(hd, key=lambda d: d["t_out"])
+    cold = [d for d in srt[:5] if d["t_out"] <= min(4.0, srt[len(srt) // 4]["t_out"])] or srt[:3]
+
+    def day_row(d):
+        return {"day": d["day"], "t_out": round(d["t_out"], 1), "q_kw": round(d["q"] / 1000.0, 2),
+                "duty": round(d["duty"], 2), "tf": round(d["tf"], 1) if d["tf"] is not None else None,
+                "t_in": round(d["t_in"], 1), "tgt": round(d["tgt"], 1), "below": d["below"],
+                "need_tf": round(need_tf(d["t_out"]), 1) if need_tf(d["t_out"]) is not None else None}
+    cold_rows = [day_row(d) for d in cold]
+    cold_gap = sum(r["t_in"] - r["tgt"] for r in cold_rows) / len(cold_rows)
+    cold_duty = sum(r["duty"] for r in cold_rows) / len(cold_rows)
+    lag = {}
+    for d in cold:
+        for rm in d["below"]:
+            lag[rm] = lag.get(rm, 0) + 1
+    lagging = sorted((rm for rm, k in lag.items() if k >= max(1, len(cold) // 2)), key=lambda rm: -lag[rm])
+    house_ok = cold_gap >= -0.5
+
+    # ---- verdict --------------------------------------------------------------- #
+    advice = []
+    if delta is None:
+        verdict = "Die nötige Kurve steht fest; die gefahrene Kurve lässt sich noch nicht vergleichen."
+        kind = "unknown"
+    elif delta >= 1.5 and house_ok:
+        kind = "lower"
+        verdict = (f"Deine Heizkurve liegt rund {_de(delta)} K über dem, was das Haus braucht – "
+                   f"die Räume waren an den kalten Tagen warm genug.")
+        advice.append(f"Kurve um etwa {_de(delta)} K absenken, in Schritten von 1–2 K "
+                      f"(je K weniger rund 2–3 % weniger Strom).")
+    elif delta >= 1.5:
+        kind = "throttled"
+        verdict = (f"Die Kurve liegt sogar {_de(delta)} K über dem Bedarf, trotzdem blieben die Räume an den "
+                   f"kalten Tagen Ø {_de(abs(cold_gap))} K unter dem Ziel – die Wärme kommt nicht in den Räumen an.")
+        advice.append(f"Nicht die Kurve anheben: die Wärmepumpe lief an den kalten Tagen nur "
+                      f"{round(cold_duty * 100)} % der Zeit. Thermostate/Stellantriebe und den hydraulischen "
+                      f"Abgleich prüfen (Durchfluss je Kreis).")
+    elif delta <= -1.5 and not house_ok:
+        kind = "raise"
+        verdict = (f"Deine Heizkurve liegt rund {_de(abs(delta))} K unter dem Bedarf – an den kalten Tagen "
+                   f"blieben die Räume Ø {_de(abs(cold_gap))} K unter dem Ziel.")
+        advice.append(f"Kurve am kalten Ende um etwa {_de(abs(delta))} K anheben (Vorlauf bei der "
+                      f"Normaußentemperatur), dann ein paar kalte Tage beobachten.")
+    elif delta <= -1.5:
+        kind = "low_ok"
+        verdict = (f"Die Kurve liegt {_de(abs(delta))} K unter dem gerechneten Bedarf, die Räume wurden "
+                   f"trotzdem warm – sehr effizient. So lassen.")
+    else:
+        kind = "ok"
+        verdict = "Deine Heizkurve passt zum Bedarf des Hauses (±1,5 K)."
+    if lagging:
+        advice.append("Unter dem Ziel an den kalten Tagen: " + ", ".join(lagging) +
+                      " – wenn das Haus im Mittel warm ist, ist das ein Fall für den Abgleich (mehr Durchfluss "
+                      "in diesen Kreisen), nicht für eine höhere Kurve.")
+    if t_biv is not None and t_biv >= design_c:
+        advice.append(f"Unter etwa {_de(t_biv)} °C außen reicht die Leistung der Wärmepumpe allein vermutlich "
+                      "nicht mehr – dann hilft der Heizstab.")
+
+    span = max(d["t_out"] for d in hd) - min(d["t_out"] for d in hd)
+    cold_seen = srt[0]["t_out"] <= 2.0
+    quality = ("hoch" if len(hd) >= 14 and span >= 8 and r2 >= 0.8 and cold_seen
+               else "mittel" if len(hd) >= 8 and span >= 5 and r2 >= 0.6 else "vorläufig")
+    table = []
+    for x in sorted({design_c, -10.0, -5.0, 0.0, 5.0, 10.0, 15.0}):
+        r = ct_need(x, t_star, model)
+        table.append({"t": x, "q_kw": round(r[0] / 1000.0, 2) if r else 0.0,
+                      "tf": round(r[2], 1) if r else None,
+                      "actual": round(actual_at(x), 1) if actual_at(x) is not None else None})
+    return {**base, "enough": True, "quality": quality, "n_days": len(hd), "span": round(span, 1),
+            "r2": round(r2, 2), "rooms": rooms, "t_target": round(t_star, 1),
+            "t_target_rooms": round(t_target_rooms, 1),
+            "targets": {rm: {"t": tmap[rm][0], "src": tmap[rm][1]} for rm in rooms},
+            "model": {"H": round(H, 1), "G": round(G), "K": round(K, 2), "n": n_exp, "mc": round(mc, 1),
+                      "spread_src": spread_src, "flow_src": flow_src,
+                      "flow_lmin": round(mc / CT_WK_PER_LMIN, 1)},
+            "t_heat_limit": round(t_hl, 1),
+            "heatload": {"q_design_kw": round(q_design[0] / 1000.0, 2) if q_design else None,
+                         "cap_design_kw": cap_design, "t_biv": t_biv,
+                         "q_cold_kw": round(sum(r["q_kw"] for r in cold_rows) / len(cold_rows), 2)},
+            "need": grid, "table": table,
+            "actual": {"a": round(act[0], 3), "b": round(act[1], 2)} if act else None,
+            "delta_k": delta, "kind": kind, "verdict": verdict, "advice": advice,
+            "bosch": {"t_design": design_c, "tf_design": tf_design,
+                      "tf_20": round(lin[0] * 20.0 + lin[1], 1) if lin else None,
+                      "tf_0": round(need_tf(0.0), 1) if need_tf(0.0) is not None else None,
+                      "max_flow": int(math.ceil((tf_design or 35.0) + 3.0))},
+            "cold_days": cold_rows, "lagging": lagging,
+            "points": [day_row(d) for d in hd]}
+
+
+_CT_DEMO_LOCK = threading.Lock()
+_CT_DEMO_STORE: list = []
+
+
+def _ct_demo(target=None, design_c=None) -> dict:
+    """The demo answer: the same analysis on a simulated house (floor heating,
+    a curve that runs a little too high, a cold spell at the end of November)."""
+    import tempfile
+    with _CT_DEMO_LOCK:
+        if not _CT_DEMO_STORE:
+            st = Store(os.path.join(tempfile.mkdtemp(prefix="bhe-ct-"), "ct.sqlite"))
+            _ct_simulate(st, int(time.time()))
+            _CT_DEMO_STORE.append(st)
+        st = _CT_DEMO_STORE[0]
+    return compute_curve_target(st, {}, target=target, design_c=design_c if design_c is not None else -10.0)
+
+
+def _ct_simulate(store: "Store", now: int, days: int = 45, H: float = 190.0, G: float = 450.0,
+                 K: float = 330.0, n: float = 1.1, flow_lmin: float = 16.0, curve=(-0.55, 36.0),
+                 rooms=(("Wohnzimmer", 0.2, 21.5, 30.0), ("Bad", -0.3, 22.5, 9.0), ("Kinderzimmer", -0.6, 21.0, 14.0)),
+                 cold=(28, 35, -4.0), seed: int = 7) -> None:
+    """A small house for the demo and the tests: floor heating with a known
+    heat loss, gains and floor output, a weather-compensated flow curve
+    (flow = curve[1] + curve[0]·outdoor), room thermostats that stop the heating
+    above their setpoint, an hour of hot water a day and a cold spell. Writes
+    heat-pump samples and the room log every 5/15 minutes into ``store``."""
+    rnd = random.Random(seed)
+    mc = flow_lmin * CT_WK_PER_LMIN
+    tau_h = 60.0
+    C = H * tau_h * 3600.0                      # J/K
+    t0 = (now - days * 86400) // 300 * 300
+    t_in = 21.0
+    heat_kwh = elec_kwh = 0.0
+    on = True
+    hp_rows, room_rows = [], []
+    sp_mean = sum(r[2] for r in rooms) / len(rooms)
+    for k in range(days * 288):
+        ts = t0 + k * 300
+        lt = time.localtime(ts)
+        dayn = k // 288
+        h = lt.tm_hour + lt.tm_min / 60.0
+        base = 7.0 - 3.0 * math.sin(dayn / 9.0)
+        if cold and cold[0] <= dayn <= cold[1]:
+            base = cold[2] + 1.5 * math.sin(dayn)
+        t_out = base + 3.0 * math.cos((h - 15.0) / 24.0 * 2.0 * math.pi) + rnd.uniform(-0.4, 0.4)
+        dhw = 13 <= lt.tm_hour < 14
+        tf_set = max(25.0, min(55.0, curve[1] + curve[0] * t_out))
+        # thermostats: off above the setpoint, on again below it (hysteresis)
+        if t_in > sp_mean + 0.25:
+            on = False
+        elif t_in < sp_mean - 0.15:
+            on = True
+        q = 0.0
+        tm = None
+        if on and not dhw and t_out < 16.0:
+            lo, hi = t_in, tf_set                # mean water: tf − K·(tm − tin)^n / 2mc
+            for _ in range(40):
+                mid = (lo + hi) / 2.0
+                if tf_set - K * max(0.0, mid - t_in) ** n / (2.0 * mc) > mid:
+                    lo = mid
+                else:
+                    hi = mid
+            tm = (lo + hi) / 2.0
+            q = K * max(0.0, tm - t_in) ** n
+        gains = G * (1.0 + 0.5 * math.sin((h - 9.0) / 24.0 * 2.0 * math.pi))
+        t_in += (q + gains - H * (t_in - t_out)) * 300.0 / C
+        heat_kwh += q * 300.0 / 3.6e6
+        cop = max(1.8, 2.8 + 0.1 * t_out)
+        elec_kwh += (q / cop if q else 15.0) * 300.0 / 3.6e6
+        mode = "dhw" if dhw else ("ch" if q > 0 else "off")
+        sup = round(tm + q / (2.0 * mc), 1) if q else round(t_in + 2.0, 1)
+        ret = round(tm - q / (2.0 * mc), 1) if q else round(t_in + 1.5, 1)
+        hp_rows.append(("demo", ts, round(elec_kwh, 3), round(q / cop if q else 15.0, 1), round(q / 1000.0, 3),
+                        round(min(100.0, q / 70.0)) if q else 0, round(t_out, 1), round(heat_kwh, 3),
+                        round(q, 1), mode, sup, ret))
+        if k % 3 == 0:
+            for rm, off, sp, _area in rooms:
+                room_rows.append((ts, rm, round(t_in + off + rnd.uniform(-0.1, 0.1), 2), sp, None))
+    store.add_hp_samples_bulk(hp_rows)
+    store.room_log_add_bulk(room_rows)
+
+
 def _linfit(xy):
     """Least-squares slope+intercept for [(x,y)], or None."""
     n = len(xy)
@@ -14235,6 +14673,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json({"demo": self.ctx.mode == "demo",
                     **compute_heating_curve(self.store, cd, self._hp_live(),
                                             since=since, until=until, range_label=label)})
+            if path == "/api/heating/curve-target":
+                # the curve the house NEEDS for its room targets (learned from the
+                # days, the cold ones above all), the heat load and the evidence
+                def fqt(k):
+                    try:
+                        return float(qs.get(k, [""])[0].replace(",", "."))
+                    except ValueError:
+                        return None
+                tgt, dsg = fqt("target"), fqt("design")
+                if self.ctx.mode == "demo":
+                    return self._send_json({"demo": True, **self.ctx.calc_get(
+                        ("ct_demo", tgt, dsg), 3600, lambda: _ct_demo(tgt, dsg))})
+                st_ct = self._settings_load()
+                return self._send_json({"demo": False, **self.ctx.calc_get(
+                    ("curvetarget", tgt, dsg, json.dumps(_settings_layout(st_ct), sort_keys=True),
+                     json.dumps(_settings_targets(st_ct), sort_keys=True)), 600,
+                    lambda: compute_curve_target(self.store, st_ct, target=tgt, design_c=dsg))})
             if path == "/api/heating/timeseries":
                 td = int(qs.get("days", ["4"])[0])
                 if self.ctx.mode == "demo":
