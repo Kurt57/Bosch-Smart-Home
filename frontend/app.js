@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v246';   // short tag shown always-on in the header
-const APP_VERSION = 'v246 · 2026-12-03 · Neu: 📈 Heizkurve – was dein Haus braucht (Wärme → Unter-Tab „Heizkurve“): aus deinen Heiztagen gelernt, welcher Vorlauf die Räume auf die Zieltemperatur bringt – die kalten Tage zählen am meisten; Vorlauf bei −10 bis +10 °C, Urteil (absenken / anheben / passt / Wärme kommt nicht an), Einstellwerte für die Wärmepumpe, Heizlast bei der Normaußentemperatur und die kalten Tage einzeln, Zieltemperatur in 0,5-K-Schritten verstellbar. Die App ist aufgeräumt: 6 statt 9 Tabs (Übersicht, Verbrauch, Wärme, PV, Tarif, Setup) – „Heute“ ist Teil der Übersicht, „Profil“ von Verbrauch, „Konzept“ von Tarif und PV; Unter-Tabs für Verbrauch, PV und Setup; Karten zum selben Thema als eine Karte mit Umschalter. Doppeltes entfernt: 14-Tage-Grafik und WP-Kurzstatus auf der Übersicht, COP nach Außentemperatur, COP pro Monat, Strom-Kalender, PV-Wetterprognose, der zweite Energiefluss im PV-Tab. Ein Tarifvergleich statt drei (vorher widersprachen sich „Lohnt sich Börsenstrom?“, „Dynamisch vs. Festpreis“ und Konzept): alle Zeilen aus einem Stunden-Jahresmodell, Grundgebühren eingerechnet. Eine Jahreszahl für den Verbrauch (Hochrechnung), „Anteil je Quelle“ zeigt kWh & € im Zeitraum. Setup: frühere Versionen eingeklappt. Alte Links (#today, #profile, #konzept) führen an die neue Stelle. ' +
+const APP_BUILD = 'v247';   // short tag shown always-on in the header
+const APP_VERSION = 'v247 · 2026-12-05 · Wärmepumpe: Die Setup-Karte zeigt, seit wann die Bridge bei Bosch angemeldet ist, und – wenn Bosch die Anmeldung beendet – wann, wie lange sie hielt (auch die früheren) und den wahrscheinlichen Grund: meist eine neue Anmeldung mit demselben Konto in der HomeCom-Easy-App (SingleKey ID erlaubt je Konto nur eine aktive Anmeldung) – Abhilfe: ein eigenes Bosch-Konto für die Bridge, Anleitung in der Karte; seltener eine Erneuerung, deren Antwort verloren ging. Neu verbinden am Mac ohne Code-Kopieren: install-homecom-login-macos.command richtet einmal den Helfer „HomeCom-Login“ ein, danach Login-Link öffnen, anmelden, Zulassen – fertig. Am iPhone geht es nicht (Bosch leitet auf eine App-Adresse um, Passwort-Login nur mit Captcha) – die Karte sagt das. Nach einer Abmeldung fragt die Bridge Bosch nicht mehr alle 5 Minuten mit dem ungültigen Schlüssel an; Erneuerungen warten länger auf Antwort. Eine Jahreszahl für die Wärmepumpe: Hochrechnung, Prognose, Tarif und PV-Planer rechnen mit demselben Monatsmodell. ' +
+  'v246 · 2026-12-03 · Neu: 📈 Heizkurve – was dein Haus braucht (Wärme → Unter-Tab „Heizkurve“): aus deinen Heiztagen gelernt, welcher Vorlauf die Räume auf die Zieltemperatur bringt – die kalten Tage zählen am meisten; Vorlauf bei −10 bis +10 °C, Urteil (absenken / anheben / passt / Wärme kommt nicht an), Einstellwerte für die Wärmepumpe, Heizlast bei der Normaußentemperatur und die kalten Tage einzeln, Zieltemperatur in 0,5-K-Schritten verstellbar. Die App ist aufgeräumt: 6 statt 9 Tabs (Übersicht, Verbrauch, Wärme, PV, Tarif, Setup) – „Heute“ ist Teil der Übersicht, „Profil“ von Verbrauch, „Konzept“ von Tarif und PV; Unter-Tabs für Verbrauch, PV und Setup; Karten zum selben Thema als eine Karte mit Umschalter. Doppeltes entfernt: 14-Tage-Grafik und WP-Kurzstatus auf der Übersicht, COP nach Außentemperatur, COP pro Monat, Strom-Kalender, PV-Wetterprognose, der zweite Energiefluss im PV-Tab. Ein Tarifvergleich statt drei (vorher widersprachen sich „Lohnt sich Börsenstrom?“, „Dynamisch vs. Festpreis“ und Konzept): alle Zeilen aus einem Stunden-Jahresmodell, Grundgebühren eingerechnet. Eine Jahreszahl für den Verbrauch (Hochrechnung), „Anteil je Quelle“ zeigt kWh & € im Zeitraum. Setup: frühere Versionen eingeklappt. Alte Links (#today, #profile, #konzept) führen an die neue Stelle. ' +
   'v245 · 2026-11-29 · Neu: 📋 Familien-Board (Kanban) – Zu tun, In Arbeit, Erledigt; Aufgaben mit Titel, ▲▼ für die Wichtigkeit, ▶/✓/◀ zum Weiterschieben, antippen zum Umbenennen, Zuordnen (eine oder mehrere Personen) und Löschen, Filter je Person. Öffnen über 📋 im Wohn-Dashboard (dort auch eine Kurzübersicht), Setup oder …/#board; die Familie unter Setup → 📋 Familien-Board. Alle Geräte sehen dasselbe Board, das Apple TV zeigt, was in Arbeit ist. Setup: ungespeicherte Eingaben bei Routine und Familie bleiben stehen, bis gespeichert wird. ' +
   'v244 · 2026-11-29 · Kinder-Routine: neu die Morgenroutine (Mo–Fr 06:30–07:45, mit Beispielaufgaben), jede Routine mit Wochentagen und Countdown – „▶︎ Los!“ im Wohn-Dashboard oder auf dem Apple TV (oder von selbst zur eingestellten Uhrzeit), dann läuft die Zeit rückwärts mit schrumpfendem Balken bis „⏰ Zeit um!“. Wer zuerst fertig ist, bekommt einen Extra-Stern (🏆). Sterne sind jetzt ein Konto je Kind: Setup → ⭐ Sterne der Kinder mit +1/−1, auf 0, Buchung mit Notiz (z. B. eingelöst) und Verlauf zum Rückgängigmachen. ' +
   'v243 · 2026-11-29 · PV: Tagesverlauf jetzt in 5-Minuten-Werten wie Solar.web (vorher 15), Antippen zeigt die Zeitspanne (z. B. 13:15–13:20) und die Summen bis dahin; auch die String-Kurven. Tageswerte: was in kurzen Datenlücken (Bridge-Neustart, Rechner im Ruhezustand) durch den Smart Meter lief, wird jetzt zum Verbrauch gezählt (bisher fehlte es – Verbrauch, Autarkie und „gespart“ lagen dadurch etwas zu niedrig, z. B. 75,4 statt 75,8 kWh), Sonne in solchen Lücken aus den Werten davor und danach. Netzbezug und Einspeisung mit einer Nachkommastelle. ' +
@@ -1164,6 +1165,16 @@ function hpYearFromMonthly() {
   let s = 0; for (let m = 0; m < 12; m++) s += hpMonthEst(m);
   return s;
 }
+// The heat pump's electricity for a whole year: the sum of the monthly model
+// (hpMonthEst – measured months, else the real-anchored model with the building
+// theory for the cold months). ONE number for the Hochrechnung, the Prognose,
+// the PV planner and the Tarif card – before v247 the first two used a flat
+// "Ø day × 365" while the others summed the months (e.g. 5.585 vs 6.510 kWh).
+function hpYearEst() {
+  let s = 0;
+  for (let m = 0; m < 12; m++) { const v = hpMonthEst(m); if (isFinite(v) && v > 0) s += v; }
+  return s;
+}
 
 // Bauphasen-Ende: everything the WP "measured" BEFORE this date belongs to the
 // construction/move-in phase (Estrich-/Bautrocknung, undichte Haustür, offene
@@ -1396,7 +1407,7 @@ function annualForecast() {
   //  'geschätzt'  – seasonal average fallback (no imported data)
   const hpBasis = damp ? 'gedämpft' : (imported ? 'importiert' : 'geschätzt');
   const hpMonth = damp ? hpMonthCorrected(m) : hpMonthEst(m);
-  const hpYear = damp ? hpYearCorrected() : (hpYearFromMonthly() || hpAvgDaily() * 365);
+  const hpYear = damp ? hpYearCorrected() : hpYearEst();
   return {
     shYear: sh * 365, hpYear, year: sh * 365 + hpYear, yearCost: (sh * 365 + hpYear) * p,
     monthNow: shMonth + hpMonth, monthNowCost: (shMonth + hpMonth) * p,
@@ -2490,7 +2501,7 @@ function carbonAnalysis() {
   const hpProf = (STATE.hpA && STATE.hpA.hourly_profile) || [];
   const wpShape = hpProf.length && hpProf.some(x => x.avg_w > 0) ? normFrac(hpProf.map(x => x.avg_w)) : normFrac(TYPICAL_WP_HOUR);
   const p = pvInputs();
-  const homeKwh = shAvgDaily() * 365, wpKwh = hpYearFromMonthly() || hpAvgDaily() * 365;
+  const homeKwh = shAvgDaily() * 365, wpKwh = hpYearEst();
   const evK = p.evAnnual, acK = p.acAnnual, acShare = normFrac(AC_MONTH);
   let homeG = 0, wpG = 0, evG = 0, acG = 0;
   for (let m = 0; m < 12; m++) {
@@ -9081,7 +9092,7 @@ function renderSavings() {
   if (hl.energy_kwh > 0 && hl.eheater_kwh > 0) {
     const share = hl.eheater_kwh / hl.energy_kwh;
     if (share > 0.06) {
-      const hpYear = hpYearFromMonthly() || hpAvgDaily() * 365;
+      const hpYear = hpYearEst();
       const eur = hpYear * share * 0.6 * price;          // shifting most heat to the compressor (COP≈2.5)
       if (eur > 10) L.push({ label: 'Elektro-Zuheizer zurückdrängen (Heizkurve/WW-Temp)', hint: 'Wärmepumpe', eur, color: COL.hp });
     }
@@ -10857,12 +10868,12 @@ function renderHeatpump() {
   // seasonal forecast for the heat pump
   const hpA = hpAvgDaily(), mo = new Date().getMonth();
   const im = A.imported;
-  const yearE = hpYearFromMonthly() || hpA * 365;
+  const yearE = hpYearEst();
   const scop = (im && im.seasonal_cop) || A.stats.seasonal_cop;
   if (yearE > 0) {
     const basis = im && im.year_elec_kwh
-      ? `aus importierter Historie (${im.months} Monate)`
-      : 'saisonal geschätzt';
+      ? `Monatsmodell mit importierter Historie (${im.months} Monate)`
+      : 'Monatsmodell: gemessene Monate, sonst dein Messniveau – im Winter das Gebäudemodell';
     $('hp-forecast').innerHTML = [
       ['Voraussichtl. Strom / Jahr', `${kwh(yearE, 0)} · ${money(yearE * STATE.price)}`],
       [`Prognose ${MON[mo]}`, `${kwh(hpMonthEst(mo), 0)} · ${money(hpMonthEst(mo) * STATE.price)}`],
@@ -13504,15 +13515,17 @@ function renderSettings() {
   }
   renderRenameList();
 
-  const hs = $('hp-status');
+  const hs = $('hp-status'), lg = h.homecom_login || null, ended = !!(lg && lg.end_ts);
   if (hs) {
     hs.innerHTML = !h.homecom_available
       ? 'HomeCom-Modul nicht installiert (Datei <code>bridge/homecom.py</code> fehlt).'
       : h.homecom_connected
-        ? 'Verbunden ✓' + (h.homecom_gateway ? ' · Gateway ' + esc(h.homecom_gateway) : '') +
-          (h.homecom_last_error ? ' · <span style="color:#ff6b8a">Fehler: ' + esc(h.homecom_last_error) + '</span>' : '')
+        ? (ended ? '<b style="color:#ff6b8a">Abgemeldet</b>' : 'Verbunden ✓') +
+          (h.homecom_gateway ? ' · Gateway ' + esc(h.homecom_gateway) : '') +
+          (h.homecom_last_error && !ended ? ' · <span style="color:#ff6b8a">Fehler: ' + esc(h.homecom_last_error) + '</span>' : '')
         : 'Noch nicht verbunden.';
   }
+  renderHomecomLogin(h);
 
   const as = $('aeg-status');
   if (as) {
@@ -13601,6 +13614,67 @@ function devLabel(d) {
   if (generic && d.room) return { title: d.room, sub: name };
   if (generic) return { title: 'Licht/Rollladen · ' + shortId(d.id), sub: name };
   return { title: name || d.room || 'Gerät', sub: d.room || d.model || '' };
+}
+
+/* Setup → Wärmepumpe: since when logged in, when and why Bosch ended it. */
+function hcDur(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return `${d} ${d === 1 ? 'Tag' : 'Tage'}` + (h ? ` ${h} Std.` : '');
+  if (h) return `${h} Std.` + (m && h < 3 ? ` ${m} Min.` : '');
+  return `${Math.max(1, m)} Min.`;
+}
+function renderHomecomLogin(h) {
+  const box = $('hp-login-info'), lg = h && h.homecom_login;
+  const when = t => new Date(t * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  let html = '';
+  if (lg && lg.end_ts) {
+    const held = lg.login_ts ? hcDur(lg.end_ts - lg.login_ts) : '';
+    html = `<span style="color:#ff6b8a">❌ Bosch hat die Anmeldung am <b>${when(lg.end_ts)}</b> beendet` +
+      (held ? ` – sie hielt <b>${held}</b>` : '') + (held.endsWith('.') ? '' : '.') + '</span> ' +
+      (lg.cause === 'abgerissen'
+        ? 'Grund: Eine der stündlichen Erneuerungen riss mitten in der Antwort ab (Netz kurz weg oder Mac eingeschlafen) – ' +
+          'Bosch hatte den Schlüssel da schon getauscht. Das ist selten.'
+        : lg.fixed_s
+          ? `Deine Anmeldungen hielten jeweils etwa ${hcDur(lg.fixed_s)} – das spricht eher für eine feste Frist bei Bosch.`
+          : 'Häufigster Grund: Mit demselben Bosch-Konto wurde sich neu angemeldet – meist in der HomeCom-Easy-App ' +
+            '(SingleKey ID erlaubt je Konto nur eine aktive Anmeldung). Dauerhafte Abhilfe: ein eigenes Konto für die Bridge (unten).');
+  } else if (lg && lg.login_ts) {
+    html = `✅ Angemeldet seit <b>${when(lg.login_ts)}</b> (${hcDur(Date.now() / 1000 - lg.login_ts)})` +
+      (lg.refresh_ok_ts ? ` · Schlüssel zuletzt erneuert ${when(lg.refresh_ok_ts)}` : '');
+  }
+  const hist = (lg && lg.history) || [];
+  if (hist.length) html += `<br><small style="color:var(--muted)">Bisherige Anmeldungen hielten: ` +
+    hist.map(x => hcDur(x.lasted_s) + (x.cause === 'abgerissen' ? ' (Erneuerung abgerissen)' : '')).join(' · ') + '</small>';
+  if (box) { box.hidden = !html; box.innerHTML = html; }
+  const hsSt = $('hp-helper-state');
+  if (hsSt) hsSt.innerHTML = h && h.homecom_helper_ts
+    ? `<b style="color:#4be0b0">✓ Eingerichtet</b> <small style="color:var(--muted)">(zuletzt aktiv ${when(h.homecom_helper_ts)})</small>` : '';
+  const ios = $('hp-ios-note');
+  if (ios) ios.hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  // ended → show the "own account" help right away
+  const own = $('hp-own-acc'); if (own && lg && lg.end_ts && lg.cause !== 'abgerissen' && !own.dataset.auto) { own.open = true; own.dataset.auto = '1'; }
+}
+// after "Login-Link öffnen": with the Mac helper the login arrives by itself – watch for it
+let _hcWaitT = null;
+function hcWaitForLogin() {
+  const w = $('hp-login-wait'), t0 = Date.now() / 1000;
+  clearInterval(_hcWaitT);
+  if (w) { w.hidden = false; w.textContent = 'Warte auf die Anmeldung … mit dem Login-Helfer am Mac geht es danach von allein weiter.'; }
+  let n = 0;
+  _hcWaitT = setInterval(async () => {
+    if (++n > 100) { clearInterval(_hcWaitT); if (w) w.hidden = true; return; }     // ~5 min
+    try {
+      const h = await api('/api/health');
+      const lg = h && h.homecom_login;
+      if (lg && lg.login_ts && lg.login_ts >= t0 - 5 && !lg.end_ts) {
+        clearInterval(_hcWaitT);
+        if (w) w.innerHTML = '✅ <b>Verbunden</b> – die Anmeldung ist bei der Bridge angekommen.';
+        STATE.health = h;
+        setTimeout(loadAll, 800);
+      }
+    } catch (e) {}
+  }, 3000);
 }
 
 /* ------------------------------------------------------------ interactions */
@@ -13845,7 +13919,7 @@ function doPvSuggest() {
   const note = $('pv-suggest-note');
   const evAnnual = (Math.max(0, parseFloat($('pv-ev-km').value) || 0) * Math.max(0, parseFloat($('pv-ev-kwh').value) || 18)) / 100;
   const acAnnual = Math.max(0, parseFloat($('pv-ac').value) || 0);
-  const annualLoad = shAvgDaily() * 365 + hpAvgDaily() * 365 + evAnnual + acAnnual;
+  const annualLoad = shAvgDaily() * 365 + hpYearEst() + evAnnual + acAnnual;
   if (annualLoad <= 0) { note.textContent = 'Noch zu wenig Verbrauchsdaten für einen Vorschlag.'; return; }
   const spec = parseFloat($('pv-orient').value) || 1000;
   const dailyLoad = annualLoad / 365;
@@ -14586,7 +14660,7 @@ function init() {
   }
   const hpl = $('hp-login');
   if (hpl) hpl.addEventListener('click', async () => {
-    try { const r = await api('/api/homecom/authurl'); if (r.url) window.open(r.url, '_blank'); }
+    try { const r = await api('/api/homecom/authurl'); if (r.url) { window.open(r.url, '_blank'); hcWaitForLogin(); } }
     catch (e) { $('hp-connect-note').textContent = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.'; }
   });
   const hpc = $('hp-connect'); if (hpc) hpc.addEventListener('click', doHomecomConnect);

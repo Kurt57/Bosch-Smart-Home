@@ -2200,28 +2200,58 @@
     </div>
     <div class="card" id="homecom-card" data-sub="verb">
       <h2>🔥 Wärmepumpe (HomeCom)</h2>
-      <div class="note" id="hp-status" style="margin-bottom:10px"></div>
+      <div class="note" id="hp-status" style="margin-bottom:6px"></div>
+      <div class="note" id="hp-login-info" style="margin-bottom:10px;line-height:1.55" hidden></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px">
         <button class="btn sec" id="hp-diag" style="width:auto; margin-top:0">🩺 Verbindung zur Bosch-Cloud testen</button>
         <button class="btn sec" id="hp-diag-copy" style="width:auto; margin-top:0" hidden>📋 Ergebnis kopieren</button>
       </div>
       <div id="hp-diag-out" style="margin-bottom:10px"></div>
+      <h3 class="subh">Verbinden · neu verbinden</h3>
       <div class="note" style="line-height:1.6">
-        <b>So verbindest du deine Bosch-Wärmepumpe:</b><br>
-        1. Auf „Login-Link öffnen" tippen und mit deiner <b>Bosch SingleKey ID</b> anmelden.<br>
-        2. Nach dem Login scheitert die Weiterleitung auf <code>com.bosch…</code> – das ist
-           normal. Du brauchst die <b>finale</b> Adresse mit <code>?code=…</code>.<br>
-        &nbsp;&nbsp;&nbsp;<b>Safari zeigt sie nicht</b> → am besten <b>Chrome am Mac</b>:
-           Entwicklertools (⌥⌘I) → <b>Network</b>, „Preserve log" an, anmelden, dann die
-           Zeile <code>…login?code=…</code> per Rechtsklick kopieren. Details: <code>docs/HEATPUMP.md</code>.<br>
-        3. Adresse hier einfügen und „Verbinden" tippen.
+        <b>Am Mac – ohne Code-Kopieren:</b><br>
+        1. Einmal im Bridge-Ordner <code>install-homecom-login-macos.command</code> doppelklicken – das richtet
+           den kleinen Helfer „HomeCom-Login“ ein. <span id="hp-helper-state"></span><br>
+        2. Diese Seite <b>am Mac</b> öffnen, „Login-Link öffnen“ klicken und bei Bosch anmelden.<br>
+        3. Fragt der Browser, ob er „HomeCom-Login“ öffnen darf: <b>Zulassen</b>. Fertig – hier erscheint „verbunden“.
       </div>
+      <div class="note" id="hp-ios-note" hidden style="margin-top:8px;border-left:3px solid #ffb64d;padding-left:10px;line-height:1.55">
+        📱 <b>Am iPhone geht das leider nicht:</b> Nach dem Login leitet Bosch auf eine App-Adresse um, die Safari
+        nie anzeigt. Eine andere Rücksprung-Adresse lässt Bosch nicht zu, und eine Anmeldung nur mit Passwort
+        blockiert SingleKey ID mit einem Captcha. Bitte am Mac verbinden.</div>
       <button class="btn sec" id="hp-login" style="margin-top:10px">🔗 Login-Link öffnen</button>
-      <label style="margin-top:10px; display:block">Code oder Redirect-Adresse einfügen</label>
-      <input id="hp-code" placeholder="com.bosch.tt…?code=…  oder nur der Code"
-             autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn" id="hp-connect">✅ Verbinden</button>
+      <div class="note" id="hp-login-wait" style="margin-top:8px" hidden></div>
+      <details style="margin-top:10px" id="hp-manual">
+        <summary class="subsum">Ohne Helfer: Code von Hand (Chrome am Mac)</summary>
+        <div class="note" style="line-height:1.6;margin-top:6px">
+          Nach dem Login scheitert die Weiterleitung auf <code>com.bosch…</code> – das ist normal. Du brauchst die
+          finale Adresse mit <code>?code=…</code>: in Chrome die Entwicklertools (⌥⌘I) → <b>Network</b>,
+          „Preserve log“ an, anmelden, dann die Zeile <code>…login?code=…</code> per Rechtsklick kopieren und hier
+          einfügen. Details: <code>docs/HEATPUMP.md</code>.</div>
+        <label style="margin-top:10px; display:block">Code oder Redirect-Adresse einfügen</label>
+        <input id="hp-code" placeholder="com.bosch.tt…?code=…  oder nur der Code"
+               autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn" id="hp-connect">✅ Verbinden</button>
+      </details>
       <div class="note" id="hp-connect-note" style="margin-top:10px"></div>
+      <details style="margin-top:6px" id="hp-own-acc">
+        <summary class="subsum">Damit es nicht wieder passiert: eigenes Bosch-Konto für die Bridge</summary>
+        <div class="note" style="line-height:1.6;margin-top:6px">
+          SingleKey ID erlaubt je Konto nur <b>eine</b> aktive Anmeldung (so beschreibt es die
+          Home-Assistant-Integration für HomeCom). Meldest du dich in der
+          <b>HomeCom-Easy-App</b> neu an, wirft das die Bridge raus – und das Verbinden der Bridge meldet umgekehrt
+          die App ab. Mit einem eigenen Konto für die Bridge stören sich beide nicht:<br>
+          1. Ein zweites Bosch-Konto (SingleKey ID) mit einer <b>anderen E-Mail-Adresse</b> anlegen – z. B. beim
+             Anmelden in der HomeCom-Easy-App über „Registrieren“.<br>
+          2. Die Wärmepumpe darin hinzufügen: in der HomeCom-Easy-App mit dem neuen Konto anmelden und das Gerät
+             hinzufügen wie bei der Ersteinrichtung (mit den Zugangsdaten des Internet-Moduls), danach wieder mit
+             deinem Konto anmelden.<br>
+          3. Die Bridge mit dem <b>neuen</b> Konto verbinden (Login-Link oben).<br>
+          <span style="color:var(--muted)">Bosch erlaubt mehrere Konten an einer Anlage – jede Person mit eigenem
+          Konto. Ob es bei dir genau daran lag, zeigt die Zeile oben nach der nächsten Abmeldung: hält die Anmeldung
+          mit eigenem Konto, war es die App.</span>
+        </div>
+      </details>
     </div>
     <div class="card" id="fr-card" data-sub="verb">
       <h2><span class="info" data-info="fronius" role="button" aria-label="Info">i</span>☀️ PV-Anlage (Fronius) verbinden</h2>

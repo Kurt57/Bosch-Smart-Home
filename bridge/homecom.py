@@ -11,8 +11,15 @@ Controller. It is reached through Bosch' HomeCom Easy cloud:
          gateways/{id}/resource/...
 
 Because the redirect target is a custom app scheme, the one-time login code is
-copied out of the browser by hand (see docs/HEATPUMP.md). After that the bridge
-keeps a refresh token and renews the access token on its own.
+copied out of the browser by hand – or caught on the Mac by the small helper
+app (install-homecom-login-macos.command, see docs/HEATPUMP.md). After that the
+bridge keeps a refresh token and renews the access token on its own.
+
+SingleKey ID rotates the refresh token on every renewal. It also allows only one
+active session per account (as the Home Assistant HomeCom integration documents
+it – not confirmed by Bosch): a new login with the same account, e.g. in the
+HomeCom Easy app, ends the bridge's login – hence the hint to give the bridge
+an account of its own.
 
 Confirmed resource paths (values usually as {"value": <num>, "unitOfMeasure": ...}):
   /resource/heatSources/hs1/actualPower                 -> thermal output (kW)
@@ -50,6 +57,8 @@ SCOPE = (
     "bacon hcc.tariff.read"
 )
 API_BASE = "/pointt-api/api/v1/gateways/"
+TOKEN_TIMEOUT = 45.0      # s – a renewal whose answer gets lost costs the login, so wait longer
+DEAD_RETRY_S = 2 * 3600   # after Bosch ended the login: try the token again only every 2 h
 
 # candidate resource paths per metric (first that returns a number wins –
 # different heat pumps expose slightly different trees)
@@ -135,7 +144,27 @@ class HomeComError(RuntimeError):
 
 
 class AuthExpiredError(HomeComError):
-    """The refresh token is no longer valid – a fresh login is required."""
+    """The refresh token is no longer valid – a fresh login is required.
+    ``detail``: what SingleKey ID answered (error / error_description)."""
+    detail = None
+
+
+EXPIRED_MSG = "HomeCom-Anmeldung beendet (von Bosch) – bitte im Setup neu verbinden."
+_LONG_TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{24,}")
+
+
+def _oauth_detail(data: bytes) -> str:
+    """error / error_description of a token-endpoint answer – without anything
+    that looks like a token (never echo secrets into logs or the app)."""
+    try:
+        j = json.loads(data)
+    except ValueError:
+        return ""
+    if not isinstance(j, dict):
+        return ""
+    e = str(j.get("error") or "")[:60]
+    d = str(j.get("error_description") or "")[:160]
+    return _LONG_TOKEN.sub("…", (e + (": " + d if d else "")).strip())
 
 
 class HomeComNetworkError(HomeComError):
@@ -198,26 +227,36 @@ class HomeComClient:
         self._access_exp = 0
         self._lock = threading.Lock()   # serialise token refreshes
         self._retired = False           # replaced by a newer client – must not refresh any more
+        self._dead_until = 0.0          # Bosch ended the login: no new attempt before this
+        # what happened to the login – read by the bridge to tell WHY it ended
+        self.stats = {"login_ts": None, "refresh_ok_ts": None, "n_refresh": 0,
+                      "uncertain_ts": None, "uncertain_err": None,
+                      "expired_ts": None, "expired_detail": None}
         self._ctx = ssl.create_default_context()  # public hosts -> verify on
 
     # -- low level -------------------------------------------------------- #
-    def _post_form(self, host: str, path: str, form: dict) -> dict:
+    def _post_form(self, host: str, path: str, form: dict, timeout: float | None = None) -> dict:
         body = urlencode(form).encode("ascii")
-        conn = http.client.HTTPSConnection(host, 443, timeout=self.timeout, context=self._ctx)
+        conn = http.client.HTTPSConnection(host, 443, timeout=timeout or self.timeout, context=self._ctx)
+        sent = False
         try:
             try:
                 conn.request("POST", path, body=body, headers={
                     "Content-Type": "application/x-www-form-urlencoded",
                     "Accept": "application/json",
                 })
+                sent = True     # from here on Bosch may already have acted on it
                 resp = conn.getresponse()
                 data = resp.read()
             except (OSError, http.client.HTTPException) as exc:
-                raise _net_error(host, exc) from exc
+                err = _net_error(host, exc)
+                err.sent = sent
+                raise err from exc
             if resp.status != 200:
                 if b"invalid_grant" in data:
-                    raise AuthExpiredError(
-                        "HomeCom-Anmeldung abgelaufen – bitte im Setup neu verbinden.")
+                    err = AuthExpiredError(EXPIRED_MSG)
+                    err.detail = _oauth_detail(data) or "invalid_grant"
+                    raise err
                 if resp.status == 429 or resp.status >= 500:
                     raise _http_error(host, resp.status)
                 raise HomeComError(f"token endpoint HTTP {resp.status}: {data[:200]!r}")
@@ -273,8 +312,11 @@ class HomeComClient:
             "client_id": CLIENT_ID,
             "code": code,
             "code_verifier": CODE_VERIFIER,
-        })
+        }, timeout=TOKEN_TIMEOUT)
         self.refresh_token = tok.get("refresh_token") or self.refresh_token
+        self.stats.update(login_ts=time.time(), refresh_ok_ts=None, n_refresh=0, uncertain_ts=None,
+                          uncertain_err=None, expired_ts=None, expired_detail=None)
+        self._dead_until = 0.0
         self._access = tok.get("access_token")
         self._access_exp = time.time() + int(tok.get("expires_in", 3600)) - 60
         if not self.refresh_token:
@@ -292,11 +334,31 @@ class HomeComClient:
     def _refresh(self):
         if not self.refresh_token:
             raise AuthExpiredError("nicht angemeldet (kein Refresh-Token)")
-        tok = self._post_form(OAUTH_HOST, "/auth/connect/token", {
-            "grant_type": "refresh_token",
-            "client_id": CLIENT_ID,
-            "refresh_token": self.refresh_token,
-        })
+        try:
+            tok = self._post_form(OAUTH_HOST, "/auth/connect/token", {
+                "grant_type": "refresh_token",
+                "client_id": CLIENT_ID,
+                "refresh_token": self.refresh_token,
+            }, timeout=TOKEN_TIMEOUT)
+        except AuthExpiredError as exc:
+            now = time.time()
+            if not self.stats["expired_ts"]:
+                self.stats["expired_ts"], self.stats["expired_detail"] = now, exc.detail
+            self._dead_until = now + DEAD_RETRY_S
+            raise
+        except HomeComNetworkError as exc:
+            # the request went out but no answer came back: Bosch may have
+            # swapped the (single-use) refresh token already – then this login
+            # is lost and the next renewal is refused. Remember it as a cause.
+            if getattr(exc, "sent", False):
+                self.stats["uncertain_ts"], self.stats["uncertain_err"] = time.time(), str(exc)[:200]
+            raise
+        self.stats["refresh_ok_ts"] = time.time()
+        self.stats["n_refresh"] += 1
+        self.stats["expired_ts"] = self.stats["expired_detail"] = None
+        # a renewal that lost its answer and is followed by a good one was harmless
+        self.stats["uncertain_ts"] = self.stats["uncertain_err"] = None
+        self._dead_until = 0.0
         self._access = tok.get("access_token")
         self._access_exp = time.time() + int(tok.get("expires_in", 3600)) - 60
         if tok.get("refresh_token"):
@@ -312,6 +374,12 @@ class HomeComClient:
                 # here with the old one would make Bosch revoke the whole login
                 raise HomeComError("HomeCom-Verbindung wurde neu aufgebaut.")
             if not self._access or time.time() >= self._access_exp:
+                if time.time() < self._dead_until:
+                    # Bosch ended this login – don't knock with the dead token every
+                    # few minutes; one new attempt every DEAD_RETRY_S (glitch?)
+                    err = AuthExpiredError(EXPIRED_MSG)
+                    err.detail = self.stats.get("expired_detail")
+                    raise err
                 self._refresh()
             return self._access
 

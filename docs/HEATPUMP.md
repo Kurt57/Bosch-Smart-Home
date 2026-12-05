@@ -32,7 +32,31 @@ und kombiniert in **Übersicht** und **Verbrauch**:
 
 ## Verbinden – Schritt für Schritt
 
-Alles passiert im **Setup**-Tab der App, Karte **„🔥 Wärmepumpe (HomeCom)"**:
+Alles passiert im **Setup**-Tab der App (Unter-Tab **🔌 Verbindungen**), Karte **„🔥 Wärmepumpe (HomeCom)"**.
+
+### Weg 1 – am Mac mit dem Login-Helfer, ohne Code-Kopieren (ab v247, empfohlen)
+
+1. **Einmal** im Bridge-Ordner **`install-homecom-login-macos.command`** doppelklicken. Das legt die
+   kleine App **„HomeCom-Login“** in `~/Applications` an und meldet sie für die Bosch-Adresse
+   `com.bosch.tt.dashtt.pointt://…` an. Am Ende testet das Skript, ob der Helfer die Bridge erreicht
+   („Fertig – der Helfer funktioniert …“); in der App steht danach „✓ Eingerichtet“.
+2. Die Energie-App **am Mac** im Browser öffnen (z. B. `http://localhost:8090`) → Setup → Wärmepumpe →
+   **„Login-Link öffnen“** → bei Bosch anmelden.
+3. Fragt der Browser „… „HomeCom-Login“ öffnen?“ → **Zulassen**. Der Helfer gibt die Adresse an die
+   Bridge weiter; die Seite zeigt „✅ Verbunden“, macOS eine Mitteilung.
+
+Der Helfer läuft nur, wenn Bosch nach dem Login auf die App-Adresse umleitet; er schickt sie an die Bridge
+auf **demselben** Mac (`127.0.0.1`, Port wie die Bridge, sonst 8090 – anderer Port:
+`./install-homecom-login-macos.command 8091`). Entfernen: `~/Applications/HomeCom-Login.app` in den
+Papierkorb. Ist auf dem Mac die HomeCom-App (iPad-Version) installiert, trägt das Skript den Helfer als
+Standard für die Adresse ein.
+
+> **Am iPhone geht es leider nicht.** Nach dem Login leitet Bosch auf eine App-Adresse um, die Safari nie
+> anzeigt (und die keine Web-Seite abfangen kann); eine andere Rücksprung-Adresse lässt Bosch nicht zu, und
+> eine Anmeldung nur mit E-Mail und Passwort (ohne Browser) blockiert SingleKey ID mit einem Captcha. Deshalb
+> der Helfer am Mac – und ein eigenes Konto für die Bridge (unten), damit man selten neu verbinden muss.
+
+### Weg 2 – Code von Hand
 
 1. **„Login-Link öffnen"** tippen. Es öffnet sich die Bosch-Anmeldung
    (SingleKey ID). Melde dich mit deiner E-Mail + Passwort an.
@@ -54,7 +78,7 @@ weiter. Safari (besonders am iPhone) kann diese nicht öffnen und zeigt nur
 „Adresse ungültig" – **ohne** dir den `code` zu zeigen. Die Zwischenseite
 „Weiterleitung…" enthält den Code **noch nicht**. So bekommst du ihn trotzdem:
 
-**Weg A – Google Chrome am Mac (empfohlen):**
+**Ohne Helfer – Google Chrome am Mac:**
 1. Öffne den **Login-Link in Chrome** (Desktop).
 2. **Vor** dem Anmelden: Entwicklertools öffnen (⌥⌘I) → Tab **Network/Netzwerk**,
    Häkchen **„Preserve log"** setzen.
@@ -64,7 +88,7 @@ weiter. Safari (besonders am iPhone) kann diese nicht öffnen und zeigt nur
    Rechtsklick → **„Copy → Copy link address"**.
 5. Diese Adresse in der App ins Code-Feld einfügen → **Verbinden**.
 
-**Weg B – Firefox mit Add-on:** Die Community-Erweiterung
+**Oder Firefox mit Add-on:** Die Community-Erweiterung
 **„SingleKey Code Catcher"** (Firefox) zeigt den Code nach dem Login automatisch an.
 
 > Wichtig: Du brauchst die **finale** Adresse mit `…?code=…` (App-Schema
@@ -98,7 +122,7 @@ importierten Monaten statt auf einer Hochrechnung.
 | „Login fehlgeschlagen … Code korrekt/kopiert?" | Der Code ist nur wenige Minuten gültig. Login-Link neu öffnen, neu anmelden, Adresse frisch kopieren. |
 | „Keine Wärmepumpe gefunden" | Anmeldung ok, aber HomeCom liefert kein Gateway. Ist die WP in der HomeCom-App online? |
 | „Fehler" im Setup-Status | Letzter Abruf schlug fehl (z. B. Token abgelaufen/Netz). Die Bridge erneuert den Token automatisch; bei dauerhaftem Fehler neu verbinden. |
-| „HomeCom-Anmeldung abgelaufen" / `invalid_grant` | Der Refresh-Token ist verbraucht/ungültig – im Setup einfach **neu verbinden** (neuer Login-Code). Wird ab Werk automatisch rotiert und gespeichert. Häufigste Ursache war eine **zweite laufende Bridge** (siehe unten). |
+| „HomeCom-Anmeldung beendet (von Bosch)" (früher „abgelaufen") / `invalid_grant` | Bosch nimmt den Refresh-Token nicht mehr an – im Setup **neu verbinden** (am Mac mit dem Login-Helfer). Die Setup-Karte nennt den wahrscheinlichen Grund, meist eine neue Anmeldung mit demselben Konto in der HomeCom-Easy-App (siehe „Warum die Anmeldung verloren gehen kann“). |
 | „HomeCom-Modul nicht installiert" | Datei `bridge/homecom.py` fehlt – aus dem Repo nachziehen. |
 | „Zeitüberschreitung beim Verschlüsseln (TLS-Handshake) mit …" | Die Bridge erreicht den Bosch-Server, die verschlüsselte Verbindung kommt aber nicht zustande. Erst den **Verbindungstest** (unten) machen. Zeigt er „kein TLS 1.3" und klappt `curl` im Terminal, liegt es am Python der Bridge → siehe „Python der Bridge". |
 | „Name … nicht auflösbar (DNS)" / „antwortet nicht" | Internet, Router/DNS, VPN oder Filter am Rechner der Bridge prüfen. |
@@ -108,8 +132,36 @@ importierten Monaten statt auf einer Hochrechnung.
 
 ### Warum die Anmeldung verloren gehen kann
 
-Bosch (SingleKey ID) gibt bei **jeder** Token-Erneuerung (etwa stündlich) einen neuen Refresh-Token
-aus; der alte gilt danach nicht mehr. Benutzt eine zweite Stelle den alten noch einmal, sperrt Bosch
+Seit v247 zeigt die Setup-Karte, **seit wann** die Bridge angemeldet ist, **wann** Bosch die Anmeldung
+beendet hat, **wie lange** sie hielt (auch die bisherigen Anmeldungen) und den **wahrscheinlichen Grund**;
+der Verbindungstest nennt zusätzlich Bosch' Antwort. Drei Gründe sind möglich:
+
+1. **Neue Anmeldung mit demselben Konto** (am häufigsten): SingleKey ID erlaubt je Konto nur **eine**
+   aktive Anmeldung – so dokumentiert es auch die Home-Assistant-Integration für HomeCom. Meldest du dich in
+   der **HomeCom-Easy-App** neu an, beendet das die Anmeldung der Bridge; umgekehrt meldet das Verbinden der
+   Bridge die App ab. **Abhilfe: ein eigenes Bosch-Konto für die Bridge.** Bosch erlaubt mehrere Konten an
+   einer Anlage (jede Person legt ein eigenes Konto an und fügt die Geräte hinzu):
+   * ein zweites Konto (SingleKey ID) mit einer **anderen E-Mail-Adresse** anlegen,
+   * in der HomeCom-Easy-App mit diesem Konto anmelden und die Wärmepumpe hinzufügen wie bei der
+     Ersteinrichtung (Zugangsdaten des Internet-Moduls), danach wieder mit dem eigenen Konto anmelden,
+   * die Bridge mit dem **neuen** Konto verbinden.
+2. **Eine Erneuerung riss ab:** Bosch tauscht den Refresh-Token bei jeder Erneuerung (etwa stündlich) aus.
+   Geht die Antwort unterwegs verloren (Netz kurz weg, Mac schläft ein), hat die Bridge nur noch den alten –
+   den lehnt Bosch beim nächsten Mal ab. Die Bridge merkt sich solche Abbrüche (auch über einen Neustart)
+   und nennt sie dann als Grund. Selten; hilft: Mac wach halten (`start-macos.command` macht das am
+   Netzteil), stabiles Netz. Damit langsame Antworten nicht abreißen, wartet die Bridge bei der Erneuerung
+   bis zu 45 s.
+3. **Eine feste Frist bei Bosch:** Halten mehrere Anmeldungen jeweils ungefähr gleich lang (über einen Tag),
+   sagt die App das dazu – dann hilft auch ein eigenes Konto nicht, nur der Helfer macht das Neu-Verbinden
+   bequem.
+
+**Seltener abfragen hilft nicht:** Die Abfragen (alle 5 Minuten) verbrauchen die Anmeldung nicht – sie
+benutzen den Zugangsschlüssel, der eine Stunde gilt. Erneuert wird stündlich, egal wie oft abgefragt wird.
+Nach einer Abmeldung fragt die Bridge Bosch nicht mehr alle paar Minuten mit dem toten Schlüssel an,
+sondern nur noch alle 2 Stunden (falls es eine Störung bei Bosch war).
+
+**Zwei Bridges gleichzeitig** (früher eine Ursache): Bosch (SingleKey ID) gibt bei **jeder**
+Token-Erneuerung einen neuen Refresh-Token aus; der alte gilt danach nicht mehr. Benutzt eine zweite Stelle den alten noch einmal, sperrt Bosch
 die ganze Anmeldung. Genau das passierte, wenn die Bridge **zweimal lief** – z. B. weil
 `update-macos.command` gestartet wurde, während die alte Bridge noch lief: die neue erneuerte sofort
 den Token und beendete sich erst danach wegen des belegten Ports; die alte arbeitete mit dem
@@ -492,6 +544,9 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   1-kWh-Schritte) werden viele Läufe zusammengerechnet. Der Wert gilt für das
   Wasser durch die Wärmepumpe – mit Pufferspeicher oder hydraulischer Weiche
   fließt in den Heizkreisen eine andere Menge. Ergebnis: `/api/heatpump/flow`.
+* **Login-Helfer (Mac):** `POST /api/homecom/catch` mit `{"code": "<Rücksprung-Adresse>"}` → Text `OK|…` oder
+  `FEHLER|…`; `GET /api/homecom/helper` → wann der Helfer zuletzt die Bridge erreicht hat. Anmelde-Infos
+  (seit wann, Erneuerungen, Ende und Grund, frühere Dauern) stehen in `/api/health` unter `homecom_login`.
 * **Heizkurve für die Zieltemperatur:** `/api/heating/curve-target?target=21.5&design=-12` (beide optional; ohne
   `target` die Raumziele aus dem Abgleich, ohne `design` die Normaußentemperatur aus dem Verteiler-Plan).
 * **Arbeitszahl Datenblatt vs. Praxis:** `/api/heatpump/coptheory?days=30&pts=-7:35:2.36,2:35:4.06,7:35:4.8`

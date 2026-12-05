@@ -10329,6 +10329,101 @@ class DemoPoller(threading.Thread):
 # --------------------------------------------------------------------------- #
 # Heat pump (Bosch HomeCom Easy) poller
 # --------------------------------------------------------------------------- #
+# ---- HomeCom login: since when, how long logins lasted, why the last ended -- #
+HC_LOGIN_KV = "homecom_login"
+HC_HELPER_KV = "homecom_helper"     # when the Mac login helper last reached the bridge
+HC_UNCERTAIN_S = 7200      # a renewal that lost its answer this shortly before → that was it
+
+
+def _hc_login_started(store: "Store") -> None:
+    """A new login (code exchanged) – the old one, if still running, was replaced by hand."""
+    d = _kv_json(store, HC_LOGIN_KV)
+    hist = list(d.get("history") or [])
+    now = int(time.time())
+    if d.get("login_ts") and not d.get("end_ts"):
+        hist.append({"login_ts": d["login_ts"], "end_ts": now, "cause": "neu verbunden"})
+    store.kv_set(HC_LOGIN_KV, json.dumps({"login_ts": now, "end_ts": None, "history": hist[-8:]}))   # clears uncertain_*
+
+
+def _hc_login_note_uncertain(store: "Store", client) -> bool:
+    """Keep a renewal that lost its answer on disk – it may be why the next one is refused,
+    also when the bridge restarts in between. True if one is noted."""
+    st = getattr(client, "stats", None) or {}
+    ts = st.get("uncertain_ts")
+    if not ts:
+        return False
+    d = _kv_json(store, HC_LOGIN_KV)
+    if (d.get("uncertain_ts") or 0) >= ts:
+        return True
+    d.update(uncertain_ts=ts, uncertain_err=st.get("uncertain_err"))
+    store.kv_set(HC_LOGIN_KV, json.dumps(d))
+    return True
+
+
+def _hc_login_clear_uncertain(store: "Store") -> None:
+    """A renewal went through after the lost answer – it was harmless."""
+    d = _kv_json(store, HC_LOGIN_KV)
+    if d.pop("uncertain_ts", None) is not None or d.pop("uncertain_err", None) is not None:
+        store.kv_set(HC_LOGIN_KV, json.dumps(d))
+
+
+def _hc_login_ended(store: "Store", client) -> None:
+    """Bosch refused the refresh token: note when, what SingleKey ID said and the
+    likely reason – once per login (a restarted bridge sees the refusal again)."""
+    d = _kv_json(store, HC_LOGIN_KV)
+    if d.get("end_ts"):
+        return
+    st = getattr(client, "stats", None) or {}
+    end_f = float(st.get("expired_ts") or time.time())
+    end = int(end_f)
+    unc, unc_err = st.get("uncertain_ts"), st.get("uncertain_err")
+    if (d.get("uncertain_ts") or 0) > (unc or 0):          # noted before a restart
+        unc, unc_err = d["uncertain_ts"], d.get("uncertain_err")
+    cause = "abgerissen" if unc and -5 <= end_f - unc <= HC_UNCERTAIN_S else "beendet"
+    entry = {"login_ts": d.get("login_ts"), "end_ts": end, "cause": cause,
+             "detail": st.get("expired_detail"), "n_refresh": st.get("n_refresh")}
+    d.update(end_ts=end, cause=cause, detail=st.get("expired_detail"),
+             uncertain_err=unc_err if cause == "abgerissen" else None,
+             history=(list(d.get("history") or []) + [entry])[-8:])
+    store.kv_set(HC_LOGIN_KV, json.dumps(d))
+
+
+def _hc_login_info(ctx: "Runtime") -> dict:
+    """For the app and the connection test: login since, renewals, how long
+    the earlier logins lasted and – if it ended – when and why."""
+    d = _kv_json(ctx.store, HC_LOGIN_KV)
+    cl = getattr(ctx.hp, "client", None) if ctx.hp else None
+    st = dict(getattr(cl, "stats", None) or {})
+    now = int(time.time())
+    out = {"login_ts": d.get("login_ts"), "end_ts": d.get("end_ts"), "cause": d.get("cause"),
+           "detail": d.get("detail"), "refresh_ok_ts": st.get("refresh_ok_ts"),
+           "n_refresh": st.get("n_refresh"),
+           "uncertain_ts": st.get("uncertain_ts") or d.get("uncertain_ts"),
+           "uncertain_err": d.get("uncertain_err") or st.get("uncertain_err")}
+    if out["login_ts"]:
+        out["lasted_s"] = int((out["end_ts"] or now) - out["login_ts"])
+    ended = [h for h in (d.get("history") or [])
+             if h.get("login_ts") and h.get("end_ts") and h.get("cause") in ("beendet", "abgerissen")]
+    out["history"] = [{"lasted_s": int(h["end_ts"] - h["login_ts"]), "end_ts": h["end_ts"], "cause": h["cause"]}
+                      for h in ended][-6:]
+    # the same lifetime each time → rather a fixed limit at Bosch than another login
+    ls = [h["lasted_s"] for h in out["history"] if h["cause"] == "beendet"]
+    if len(ls) >= 2 and min(ls) > 86400 and max(ls) - min(ls) <= 0.15 * max(ls):
+        out["fixed_s"] = int(sum(ls) / len(ls))
+    return out
+
+
+def _dur_de(sec) -> str:
+    """3 Tage 4 Std. · 5 Std. · 40 Min."""
+    sec = int(sec or 0)
+    d, h, m = sec // 86400, sec % 86400 // 3600, sec % 3600 // 60
+    if d:
+        return f"{d} {'Tag' if d == 1 else 'Tage'}" + (f" {h} Std." if h else "")
+    if h:
+        return f"{h} Std." + (f" {m} Min." if m and h < 3 else "")
+    return f"{max(1, m)} Min."
+
+
 class HeatPumpPoller(threading.Thread):
     def __init__(self, client, gateway, store: Store, state: dict, interval: int = 300):
         super().__init__(daemon=True)
@@ -10344,6 +10439,8 @@ class HeatPumpPoller(threading.Thread):
         self.discovering = False
         self.fails = 0          # failed polls in a row
         self.ok_streak = 0      # successful polls in a row
+        # a renewal whose answer got lost is noted on disk until a good one follows
+        self._hc_unc = bool(_kv_json(store, HC_LOGIN_KV).get("uncertain_ts"))
 
     def run(self):
         while not self._stop.is_set():
@@ -10353,12 +10450,23 @@ class HeatPumpPoller(threading.Thread):
                 self.state["last_error"] = None
                 self.fails = 0
                 self.ok_streak += 1
+                cst = getattr(self.client, "stats", None) or {}
+                if self._hc_unc and cst.get("refresh_ok_ts") and not cst.get("uncertain_ts"):
+                    _hc_login_clear_uncertain(self.store)       # renewed fine since → harmless
+                    self._hc_unc = False
             except Exception as exc:
                 self.last_error = str(exc)
                 self.fails += 1
                 self.ok_streak = 0
                 self.state.update({"last_error": str(exc), "last_error_ts": int(time.time()),
                                    "fails": self.fails})
+                try:
+                    if homecom and isinstance(exc, homecom.AuthExpiredError):
+                        _hc_login_ended(self.store, self.client)
+                    elif _hc_login_note_uncertain(self.store, self.client):
+                        self._hc_unc = True
+                except Exception:
+                    pass
                 print(f"[heatpump] error: {exc}", file=sys.stderr)
             # look for a volume-flow value once the cloud answers reliably (two
             # good polls in a row), then weekly; after a failed search next day.
@@ -13141,6 +13249,8 @@ class Handler(BaseHTTPRequestHandler):
             "homecom_gateway": self.cfg.get("homecom_gateway", ""),
             "homecom_last_error": self.ctx.hp_state.get("last_error"),
             "homecom_last_poll": self.ctx.hp_state.get("last_poll"),
+            "homecom_login": _hc_login_info(self.ctx) if self.cfg.get("homecom_refresh_token") else None,
+            "homecom_helper_ts": _kv_json(self.store, HC_HELPER_KV).get("seen_ts"),
             "hp_import": self.store.hp_history_count(),
             "auto_update_interval": int(self.cfg.get("auto_update_interval", 0) or 0),
             "is_git_repo": _is_git_repo(),
@@ -13581,6 +13691,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_contacts_map(body)
             if parsed.path == "/api/homecom/connect":
                 return self._post_homecom_connect(body)
+            if parsed.path == "/api/homecom/catch":
+                return self._post_homecom_catch(body)
             if parsed.path == "/api/homecom/import":
                 return self._post_hp_import(body)
             if parsed.path == "/api/homecom/import/clear":
@@ -13792,21 +13904,25 @@ class Handler(BaseHTTPRequestHandler):
         save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
         return self._send_json({"ok": True, "map": cmap})
 
-    def _post_homecom_connect(self, body):
+    def _homecom_connect(self, body) -> tuple:
+        """Exchange the login code (or the whole redirect address) → (answer, HTTP status)."""
         if not homecom:
-            return self._send_json({"ok": False, "error": "HomeCom-Modul fehlt (homecom.py)."}, 500)
+            return {"ok": False, "error": "HomeCom-Modul fehlt (homecom.py)."}, 500
         code = str(body.get("code") or "").strip()
         if not code:
-            return self._send_json({"ok": False, "error": "Login-Code fehlt."}, 400)
+            return {"ok": False, "error": "Login-Code fehlt."}, 400
         cfg = self.cfg
         client = homecom.HomeComClient(on_token=self.ctx.save_homecom_token)
         try:
             refresh = client.exchange_code(code)
         except Exception as exc:
-            return self._send_json(
-                {"ok": False, "error": f"Login fehlgeschlagen: {exc}. "
-                 "Code korrekt/kopiert? Er ist nur wenige Minuten gültig."}, 200)
+            return {"ok": False, "error": f"Login fehlgeschlagen: {exc}. "
+                    "Code korrekt/kopiert? Er ist nur wenige Minuten gültig."}, 200
         cfg["homecom_refresh_token"] = refresh
+        try:
+            _hc_login_started(self.store)
+        except Exception:
+            pass
         # auto-detect the heat-pump gateway
         gateway = str(body.get("gateway") or "").strip()
         if not gateway:
@@ -13814,17 +13930,30 @@ class Handler(BaseHTTPRequestHandler):
                 gws = client.list_gateways()
                 gateway = gws[0] if gws else ""
             except Exception as exc:
-                return self._send_json(
-                    {"ok": True, "connected": True, "gateway": "",
-                     "message": f"Angemeldet, aber Gateway-Liste fehlgeschlagen: {exc}"})
+                return {"ok": True, "connected": True, "gateway": "",
+                        "message": f"Angemeldet, aber Gateway-Liste fehlgeschlagen: {exc}"}, 200
         cfg["homecom_gateway"] = gateway
         save_config(cfg, cfg.get("_config_path", DEFAULT_CONFIG))
         started = self.ctx.start_heatpump()
-        return self._send_json({"ok": True, "connected": True, "gateway": gateway,
-                                "started": started,
-                                "message": "HomeCom verbunden." + (
-                                    f" Wärmepumpe: {gateway}" if gateway else
-                                    " Keine Wärmepumpe gefunden.")})
+        return {"ok": True, "connected": True, "gateway": gateway, "started": started,
+                "message": "HomeCom verbunden." + (f" Wärmepumpe: {gateway}" if gateway else
+                                                   " Keine Wärmepumpe gefunden.")}, 200
+
+    def _post_homecom_connect(self, body):
+        r, status = self._homecom_connect(body)
+        return self._send_json(r, status)
+
+    def _post_homecom_catch(self, body):
+        """The Mac login helper (install-homecom-login-macos.command) hands over the
+        redirect address it caught – a plain answer the AppleScript can show."""
+        self.store.kv_set(HC_HELPER_KV, json.dumps({"seen_ts": int(time.time())}))   # the helper works
+        if "code=helper-selftest" in str(body.get("code") or ""):
+            return self._send_bytes(200, "OK|Selbsttest erfolgreich – der Login-Helfer erreicht die Bridge.".encode("utf-8"),
+                                    "text/plain; charset=utf-8")
+        r, _ = self._homecom_connect(body)
+        txt = ("OK|" + str(r.get("message") or "HomeCom verbunden.")) if r.get("ok") and r.get("connected") \
+            else ("FEHLER|" + str(r.get("error") or r.get("message") or "unbekannter Fehler"))
+        return self._send_bytes(200, txt.encode("utf-8"), "text/plain; charset=utf-8")
 
     def _post_hp_import(self, body):
         """Store parsed HomeCom-CSV history (day/month rows with heating/water split)."""
@@ -15002,6 +15131,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json({"url": homecom.authorize_url()})
             if path == "/api/homecom/diag":
                 return self._send_json(homecom_diag(self.ctx))
+            if path == "/api/homecom/helper":
+                return self._send_json({"seen_ts": _kv_json(self.store, HC_HELPER_KV).get("seen_ts")})
             if path == "/api/homecom/probe":
                 client = self.ctx.homecom_client()
                 if not client:
@@ -15320,6 +15451,32 @@ def _homecom_hosts() -> list:
             ("pointt-api.bosch-thermotechnology.com", "Daten (HomeCom)")]
 
 
+def _homecom_expired_verdict(lg: dict) -> tuple:
+    """Why did Bosch end the login – and what helps (German, for the test result)."""
+    again = ("Jetzt: im Setup unter „Wärmepumpe (HomeCom)“ neu verbinden – am Mac mit dem Login-Helfer "
+             "ohne Code-Kopieren (install-homecom-login-macos.command).")
+    lasted = f" (sie hielt {_dur_de(lg['lasted_s'])})" if lg.get("login_ts") and lg.get("lasted_s") else ""
+    if lg.get("cause") == "abgerissen":
+        return ("error", "Die HomeCom-Anmeldung ist verloren: eine Erneuerung riss mitten in der Antwort ab" + lasted + ".",
+                ["Bosch tauscht den Anmelde-Schlüssel bei jeder Erneuerung (stündlich) aus. Kam die Antwort nicht "
+                 "mehr an – Netz kurz weg, Mac eingeschlafen –, hat die Bridge nur noch den alten, und den lehnt "
+                 "Bosch ab. Das ist selten." + (f" ({lg['uncertain_err']})" if lg.get("uncertain_err") else ""),
+                 "Hilft dagegen: den Mac nicht schlafen lassen (start-macos.command hält ihn wach) und ein stabiles "
+                 "Netz (LAN-Kabel statt WLAN).", again])
+    tips = []
+    if lg.get("fixed_s"):
+        tips.append(f"Deine letzten Anmeldungen hielten jeweils etwa {_dur_de(lg['fixed_s'])} – das spricht eher für "
+                    "eine feste Frist bei Bosch als für eine andere Anmeldung.")
+    tips += ["Häufigster Grund: Mit demselben Bosch-Konto wurde sich woanders neu angemeldet – meist in der "
+             "HomeCom-Easy-App. SingleKey ID erlaubt je Konto nur eine aktive Anmeldung; die neue beendet die alte. "
+             "Umgekehrt meldet das Verbinden der Bridge die App ab.",
+             "Dauerhaft vermeiden: der Bridge ein eigenes Bosch-Konto geben (zweite E-Mail-Adresse, die Wärmepumpe "
+             "darin hinzufügen) – Anleitung im Setup unter dem Login-Link.", again]
+    if lg.get("detail"):
+        tips.append(f"Antwort von Bosch: {lg['detail']}")
+    return ("error", "Bosch hat die HomeCom-Anmeldung beendet" + lasted + ".", tips)
+
+
 def _homecom_verdict(d: dict) -> tuple:
     """(level ok/warn/error, one German sentence, tips) for the test result."""
     tls13 = d.get("tls13")
@@ -15350,11 +15507,7 @@ def _homecom_verdict(d: dict) -> tuple:
     tok = d.get("token") or {}
     if tok and not tok.get("ok"):
         if tok.get("expired"):
-            return ("error", "Die HomeCom-Anmeldung ist abgelaufen.",
-                    ["Im Setup unter „Wärmepumpe (HomeCom)“ neu verbinden (Login-Link → Code einfügen).",
-                     "Passiert das öfter: Lief die Bridge zweimal (z. B. update-macos.command gestartet, während "
-                     "die alte noch lief)? Dann verbraucht eine die Anmeldung der anderen. Ab v202 verhindert die "
-                     "Bridge das und die Startskripte beenden die alte vorher."])
+            return _homecom_expired_verdict(d.get("login") or {})
         return ("error", f"Die Anmeldung bei Bosch klappt gerade nicht: {tok.get('error')}",
                 ["Später erneut testen; bleibt es, im Setup neu verbinden."])
     api = d.get("api") or {}
@@ -15393,6 +15546,10 @@ def homecom_diag(ctx: "Runtime", live: bool = True) -> dict:
            "module": homecom is not None, "configured": bool(cfg.get("homecom_refresh_token")),
            "gateway": cfg.get("homecom_gateway") or None}
     hp = ctx.hp
+    try:
+        out["login"] = _hc_login_info(ctx)
+    except Exception:
+        out["login"] = {}
     out["poller"] = {"running": bool(hp and hp.is_alive()), "interval": getattr(hp, "interval", None),
                      "last_poll": getattr(hp, "last_poll", None), "last_error": getattr(hp, "last_error", None),
                      "fails": getattr(hp, "fails", 0)}
