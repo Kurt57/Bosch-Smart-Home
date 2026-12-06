@@ -12531,6 +12531,7 @@ class LedRunner(threading.Thread):
         self.signals: dict = {}
         self.sig_ts = 0.0
         self.prev_lit: dict = {}
+        self.scene = None              # {"rule", "since"} – a scene that plays instead of the fields
         self._reset_req = False
         self.reset()
 
@@ -12602,7 +12603,8 @@ class LedRunner(threading.Thread):
             if st.get("active"):                  # just switched off in the Setup: strips off, too
                 st["active"] = False
                 self._off(lc, now)
-            st.update(pending=0, frame=[])
+            self.scene = None
+            st.update(pending=0, frame=[], scene=None, moving=False)
             return 10.0
         st["active"] = True
         if now - self.sig_ts >= lc["interval"]:
@@ -12615,9 +12617,16 @@ class LedRunner(threading.Thread):
         R = ledstrip.render(lc["fields"], self.signals, lc["units"], phase=(now % 1.0) < 0.6, now=now,
                             blink_ok=live, anim_ok=live and lc["anim"], reverse=lc["reverse"],
                             prev_lit=self.prev_lit, test=test)
+        # a scene instead of the fields (see _pick_scene); night and the test go first
+        rule = self._pick_scene(lc, now) if lc["driver"] != "preview" and not night and not test else None
+        if rule is None and (night or test or lc["driver"] == "preview"):
+            self.scene = None
+        if rule is not None and not any(self._scene_fits(rule["scene"], d) for d in lc["devices"]):
+            rule = None
         # blinking or animating: frames many times a second (WLED over UDP, Govee
         # real-time stream; Govee LAN with one colour a few times a second)
-        fast = bool(R["moving"]) and lc["driver"] != "preview"
+        moving = bool(R["moving"]) and lc["driver"] != "preview"
+        fast = played = False
         self.prev_lit = R["lit"]
         frame = [0] * lc["units"] if night else R["frame"]
         st.update(frame=frame, night=night, units=lc["units"], driver=lc["driver"], ts=int(now))
@@ -12631,21 +12640,34 @@ class LedRunner(threading.Thread):
             rows = []
             for d, (f, p) in zip(lc["devices"], parts):
                 ds = self._ds(lc, d)
+                se = ds.get("scene_err")
                 if now >= ds["err_until"]:
-                    self._send_dev(lc, ds, f, p, night, now, fast)
-                rows.append({"name": self.dev_name(d), "error": ds["error"], "last_send": ds["last_send"],
-                             "pending": ds["pending"]})
+                    try_scene = bool(rule and self._scene_fits(rule["scene"], d)
+                                     and not (se and se[0] == rule["key"] and now < se[1]))
+                    plays = try_scene and self._send_scene(lc, ds, rule, now)
+                    played = played or plays
+                    # no scene (or not yet, or it failed): the fields – over the cloud only once the
+                    # scene has given up, its requests come first
+                    if not plays and not (try_scene and lc["driver"] == "govee"):
+                        self._send_dev(lc, ds, f, p, night, now, moving)
+                        fast = fast or moving
+                se = ds.get("scene_err")
+                rows.append({"name": self.dev_name(d), "last_send": ds["last_send"], "pending": ds["pending"],
+                             "error": ds["error"] or (se[2] if se and now < se[1] else None)})
             errs = [r for r in rows if r["error"]]
             st.update(devices=rows, pending=sum(r["pending"] for r in rows),
                       error=(None if not errs else errs[0]["error"] if len(rows) == 1
                              else "; ".join(f"{r['name']}: {r['error']}" for r in errs)))
         st["today"] = self.day.today(now) if lc["driver"] == "govee" else None
         st["moving"] = fast
+        st["scene"] = {"name": rule["scene"].get("name") or "Szene", "sig": rule["sig"]} if rule and played else None
         if fast:
             kind = "govee_razer" if lc["driver"] == "govee_lan" and lc["lan_razer"] else lc["driver"]
             return 1.0 / ledstrip.FPS.get(kind, 5)
         if test and local:
             return 1.0
+        if played:                                  # the scene runs on the strip itself
+            return 8.0 if st.get("pending") else float(min(lc["interval"], max(10, lc["scene_hold"] or 10)))
         # several colours on fewer segments than colours (e.g. two bins on a one-colour
         # strip): they take turns every 4 s – locally only, the cloud shows the first
         if local and not night and any(len((self.signals.get(f["sig"]) or {}).get("parts") or []) > f["b"] - f["a"] + 1
@@ -12679,7 +12701,7 @@ class LedRunner(threading.Thread):
                     self._mark(now, ds)
             except Exception as exc:
                 errs.append(f"{self.dev_name(d)}: {exc}")
-            ds.update(power=False, sent=None)
+            ds.update(power=False, sent=None, scene_key=None)
         self.state.update(error=("Ausschalten nicht möglich – " + "; ".join(errs)) if errs else None,
                           error_ts=int(now) if errs else None)
 
@@ -12689,8 +12711,117 @@ class LedRunner(threading.Thread):
         if ds is not None:
             ds["last_send"] = int(now)
 
+    def _pick_scene(self, lc, now):
+        """The first rule whose signal applies (the list is ordered by importance). A scene
+        plays at least `scene_hold` seconds – a more important rule takes over at once,
+        a less important one (or the fields) only after that."""
+        rules = lc["scene_rules"]
+        want = None
+        for i, r in enumerate(rules):
+            s = self.signals.get(r["sig"]) or {}
+            if not s.get("rgb") or not self._scene_can_run(lc, r["scene"]):
+                continue
+            if r["when"] != "on" and (s.get("fill") is None or (s["fill"] * 100 < r["pct"] if r["when"] == "ge"
+                                                                 else s["fill"] * 100 > r["pct"])):
+                continue
+            want = (i, r)
+            break
+        cur = self.scene
+        ci = None
+        if cur is not None:                      # still a rule? (the Setup may have changed them)
+            ci = next((i for i, r in enumerate(rules) if r["key"] == cur["rule"]["key"]), None)
+            if ci is None:
+                cur = self.scene = None
+        held = cur is not None and now - cur["since"] < lc["scene_hold"]
+        if want is None:
+            if held:
+                return cur["rule"]
+            self.scene = None
+            return None
+        wi, wr = want
+        if cur is not None and cur["rule"]["key"] == wr["key"]:
+            cur["rule"] = wr                     # the same scene (perhaps for another rule): it plays on
+            return wr
+        if held and ci < wi:
+            return cur["rule"]
+        self.scene = {"rule": wr, "since": now}
+        return wr
+
+    def _scene_can_run(self, lc, sc) -> bool:
+        """WLED presets on WLED, Govee scenes on Govee strips – and those need the API
+        key (also strips driven over the LAN). Otherwise the rule waits, the fields go on."""
+        if sc["kind"] == "preset":
+            return lc["driver"] == "wled"
+        return lc["driver"] in ("govee", "govee_lan") and bool(self.ctx.cfg.get("govee_api_key"))
+
+    @staticmethod
+    def _scene_fits(sc, d) -> bool:
+        """Govee scenes belong to a model: a strip of another model keeps its fields."""
+        return sc["kind"] == "preset" or not sc.get("sku") or not d.get("sku") or sc["sku"] == d["sku"]
+
+    def _send_scene(self, lc, ds, rule, now) -> bool:
+        """Play the scene on this strip – once; it then runs on the strip itself. Streaming
+        pauses meanwhile (Govee real-time mode off), afterwards the fields are sent anew.
+        True = the scene plays; False = not (yet): waiting for a Govee request, or it failed
+        (then the fields go on and the scene is tried again later)."""
+        if ds.get("scene_key") == rule["key"]:
+            return True
+        d, sc = ds["cfg"], rule["scene"]
+        name = sc.get("name") or "Szene"
+        try:
+            if ds["dev"] is None:
+                ds["dev"] = self._make_dev(lc, d)
+            if sc["kind"] == "preset":
+                if lc["driver"] != "wled":
+                    raise ledstrip.LedError("WLED-Presets gehen nur mit WLED-Leisten.")
+                ds["dev"].apply_preset(sc["value"])
+            else:
+                key = str(self.ctx.cfg.get("govee_api_key") or "")
+                if not key:
+                    raise ledstrip.LedAuthError("Für Govee-Szenen braucht die Bridge den Govee-API-Key "
+                                                "(unter „Govee über die Cloud“ eintragen).")
+                if lc["driver"] == "wled" or not (d.get("sku") and d.get("device")):
+                    raise ledstrip.LedError("Für Govee-Szenen braucht die Bridge Modell und Geräte-ID der Leiste – "
+                                            "sie über „Im WLAN suchen“ bzw. „Geräte laden“ hinzufügen.")
+                b = self.budget(d["key"])
+                need = 1 if lc["driver"] != "govee" or ds["power"] is True else 2
+                if b.free(now) < need or self.day.free(now) < need:
+                    ds["pending"] = 1
+                    return False
+                cloud = ds["dev"] if lc["driver"] == "govee" else ledstrip.GoveeCloud(key)
+                if lc["driver"] == "govee_lan":
+                    if ds.get("razer"):
+                        ds["dev"].razer(False)               # the strip's own scene, not our stream
+                        ds["razer"] = False
+                    ds["dev"].set_power(True)
+                elif ds["power"] is not True:
+                    b.take(now)
+                    self.day.take(now)
+                    cloud.set_power(d["sku"], d["device"], True)
+                b.take(now)
+                self.day.take(now)
+                cloud.set_scene(d["sku"], d["device"], sc)
+            # afterwards everything is sent anew (fields, brightness, power)
+            ds.update(scene_key=rule["key"], sent=None, bri=None, power=True if lc["driver"] == "govee" else None,
+                      error=None, pending=0, scene_err=None)
+            self._mark(now, ds)
+            return True
+        except ledstrip.LedRateLimit as exc:
+            self.budget(ds["key"]).block(exc.retry_s, now)
+            if exc.retry_s > 120:                    # the day's limit of the account
+                self.day.block(exc.retry_s, now)
+            ds["scene_err"] = (rule["key"], now + max(60, exc.retry_s), f"Szene „{name}“: {exc}")
+        except ledstrip.LedAuthError as exc:
+            ds["scene_err"] = (rule["key"], now + 600, f"Szene „{name}“: {exc}")
+        except ledstrip.LedError as exc:                # e.g. a scene this model does not take
+            ds["scene_err"] = (rule["key"], now + 300, f"Szene „{name}“: {exc}")
+        ds["pending"] = 0
+        return False
+
     def _send_dev(self, lc, ds, frame, prio, night, now, fast):
         d = ds["cfg"]
+        if ds.get("scene_key"):                      # a scene just ended: the fields again
+            ds["scene_key"] = None
         try:
             if ds["dev"] is None:
                 ds["dev"] = self._make_dev(lc, d)
@@ -14118,6 +14249,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_led_discover(body)
             if parsed.path == "/api/led/test":
                 return self._post_led_test(body)
+            if parsed.path == "/api/led/scenes":
+                return self._post_led_scenes(body)
             if parsed.path == "/api/meter":
                 return self._post_meter(body)
             if parsed.path == "/api/meter/delete":
@@ -14704,7 +14837,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- LED strip (Setup → Wohn-Dashboard → 💡 LED-Leiste) -------------- #
     LED_CFG_STR = ("night_from", "night_to")
-    LED_CFG_INT = ("bri", "interval", "units", "lan_zones")
+    LED_CFG_INT = ("bri", "interval", "units", "lan_zones", "scene_hold")
     LED_CFG_BOOL = ("on", "reverse", "night_on", "anim", "lan_razer")
     LED_CFG_LISTS = {"govee_devices": "govee", "lan_devices": "lan", "wled_devices": "wled"}
 
@@ -14732,7 +14865,8 @@ class Handler(BaseHTTPRequestHandler):
                          "fill": v.get("fill"), "blink": bool(v.get("blink")),
                          "parts": [css(c) for c in v.get("parts") or []]})
         return {"ok": True, "available": True,
-                "config": {k: ([{x: y for x, y in d.items() if x != "key"} for d in v] if k.endswith("devices") else v)
+                "config": {k: ([{x: y for x, y in d.items() if x != "key"} for d in v]
+                               if k.endswith("devices") or k == "scene_rules" else v)
                            for k, v in lc.items() if k != "fields"},
                 "fields": [{"sig": f["sig"], "a": f["a"], "b": f["b"],
                             **({"color": css(f["color"])} if f.get("color") is not None else {})} for f in lc["fields"]],
@@ -14743,7 +14877,7 @@ class Handler(BaseHTTPRequestHandler):
                            "pending": st.get("pending") or 0, "night": bool(st.get("night")),
                            "today": st.get("today"), "test_until": st.get("test_until") or 0,
                            "sent_n": st.get("sent_n") or 0, "devices": st.get("devices") or [],
-                           "moving": bool(st.get("moving"))},
+                           "moving": bool(st.get("moving")), "scene": st.get("scene")},
                 "limits": {"per_min": ledstrip.LIMIT_PER_MIN, "per_day": ledstrip.LIMIT_PER_DAY}}
 
     def _post_led_config(self, body):
@@ -14769,6 +14903,10 @@ class Handler(BaseHTTPRequestHandler):
                 c[k] = str(body.get(k) or "").strip()[:120]
         if "layout" in body:
             c["layout"] = "chain" if body.get("layout") == "chain" else "same"
+        if "scene_rules" in body:
+            if not isinstance(body["scene_rules"], list):
+                return self._send_json({"ok": False, "error": "Die Szenen-Regeln fehlen."}, 400)
+            c["scene_rules"] = [x for x in (_led_clean_rule(r) for r in body["scene_rules"][:LED_MAX_RULES]) if x]
         for k, kind in self.LED_CFG_LISTS.items():
             if k not in body:
                 continue
@@ -14900,6 +15038,76 @@ class Handler(BaseHTTPRequestHandler):
                                  f"{w['count']} LEDs) – sie gehört zu „WLED“.",
                            suggest={"driver": "wled", "host": ledstrip.normalize_host(host), "info": w})
         return out
+
+    def _post_led_scenes(self, body):
+        """The scenes the strip can play: Govee's own and your DIY scenes from the Govee
+        Home app (cloud, needs the API key – also for strips driven over the LAN), or
+        the presets saved in WLED."""
+        if not ledstrip:
+            return self._send_json({"ok": False, "error": "Das LED-Modul fehlt (bridge/ledstrip.py)."}, 500)
+        lc = led_config(self.cfg)
+        if lc["driver"] == "preview" or not lc["devices"]:
+            return self._send_json({"ok": False, "error": "Erst eine Leiste wählen und speichern."})
+        d = lc["devices"][0]
+        try:
+            if lc["driver"] == "wled":
+                return self._send_json({"ok": True, "source": "wled", "scenes": ledstrip.wled_presets(d["host"])})
+            key = str(self.cfg.get("govee_api_key") or "")
+            if not key:
+                return self._send_json({"ok": False, "error": "Für Govee-Szenen braucht die Bridge den Govee-API-Key – unter "
+                                                              "„Govee über die Cloud“ eintragen. Die Leiste kann trotzdem lokal laufen."})
+            if lc["driver"] == "govee_lan" and any(not (x.get("sku") and x.get("device")) for x in lc["devices"]):
+                d = self._led_lan_ids(lc) or d          # added by its address: model and id from a WLAN search
+            if not (d.get("sku") and d.get("device")):
+                return self._send_json({"ok": False, "error": "Modell und Geräte-ID der Leiste fehlen – sie über „Im WLAN "
+                                                              "suchen“ (oder „Geräte laden“) neu hinzufügen."})
+            r = self.ctx.led
+            if r and r.day.free() < 2:
+                return self._send_json({"ok": False, "error": "Die Govee-Anfragen sind gerade verbraucht – bitte später."})
+            cloud = ledstrip.GoveeCloud(key)
+            if r:
+                r.day.take()
+                r.day.take()
+            scenes, errs = [], []
+            for fn in (cloud.diy_scenes, cloud.scenes):
+                try:
+                    scenes += fn(d["sku"], d["device"])
+                except (ledstrip.LedAuthError, ledstrip.LedRateLimit):
+                    raise
+                except ledstrip.LedError as exc:
+                    errs.append(str(exc))
+            if not scenes and errs:
+                return self._send_json({"ok": False, "error": errs[0]})
+            for x in scenes:
+                x["sku"] = d["sku"]
+            return self._send_json({"ok": True, "source": "govee", "sku": d["sku"], "scenes": scenes,
+                                    "other_models": sorted({x["sku"] for x in lc["devices"] if x.get("sku") != d["sku"]})})
+        except ledstrip.LedError as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+
+    def _led_lan_ids(self, lc) -> dict | None:
+        """Govee strips added by their address know no model and device id – the cloud
+        (scenes) needs both. A WLAN search finds them by address; they are saved."""
+        try:
+            found = {f.get("ip"): f for f in ledstrip.lan_discover(timeout=2.5, local_ip=local_ip())}
+        except ledstrip.LedError:
+            return None
+        c = dict(self.cfg.get("ledstrip") or {})
+        lst = [dict(x) for x in (c.get("lan_devices") or []) if isinstance(x, dict)]
+        hit = False
+        for x in lst:
+            f = found.get(str(x.get("ip") or "").strip())
+            if f and f.get("sku") and f.get("device") and not (x.get("sku") and x.get("device")):
+                x.update(sku=str(f["sku"])[:40], device=str(f["device"])[:120])
+                hit = True
+        if not hit:
+            return None
+        c["lan_devices"] = lst
+        self.cfg["ledstrip"] = c
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        if self.ctx.led:
+            self.ctx.led.poke()
+        return led_config(self.cfg)["devices"][0]
 
     def _post_led_test(self, body):
         """Show every field in its own colour for a while – to see which part of
@@ -18316,6 +18524,56 @@ def led_signals(tv: dict | None, hp: dict | None, prices: dict | None, hc: dict 
 
 
 LED_MAX_DEVICES = 8
+LED_MAX_RULES = 8
+
+
+def _led_clean_rule(r) -> dict | None:
+    """One „Szene bei Ereignis“: {"sig", "when": "on" | "ge" | "le", "pct", "scene"} –
+    the scene plays while the signal is on (or its bar is at least / at most pct %)."""
+    if not isinstance(r, dict) or r.get("sig") not in LED_SIG_IDS or r.get("sig") in ("off", "fixed"):
+        return None
+    sc = _led_clean_scene(r.get("scene"))
+    if not sc:
+        return None
+    when = r.get("when") if r.get("when") in ("ge", "le") else "on"
+    pct = None
+    if when != "on":
+        try:
+            pct = max(0, min(100, int(float(r.get("pct")))))
+        except (TypeError, ValueError):
+            when = "on"
+    return {"sig": r["sig"], "when": when, "pct": pct, "scene": sc}
+
+
+def _led_clean_scene(sc) -> dict | None:
+    """A scene chosen in the app, checked: a Govee scene (capability type and
+    instance exactly as Govee listed them) or a WLED preset."""
+    if not isinstance(sc, dict):
+        return None
+    kind, name, v = sc.get("kind"), str(sc.get("name") or "")[:60], sc.get("value")
+    if kind == "preset":
+        try:
+            return {"kind": "preset", "value": max(1, min(250, int(v))), "name": name}
+        except (TypeError, ValueError):
+            return None
+    if kind not in ("light", "diy"):
+        return None
+    t, inst = str(sc.get("type") or ""), str(sc.get("instance") or "")
+    if not re.fullmatch(r"devices\.capabilities\.[a-z_]{1,40}", t) or not re.fullmatch(r"[A-Za-z0-9_]{1,40}", inst):
+        return None
+    if isinstance(v, dict):
+        v = {k: int(x) for k, x in v.items() if k in ("id", "paramId") and isinstance(x, (int, float)) and not isinstance(x, bool)}
+        if "id" not in v:
+            return None
+    elif isinstance(v, (int, float)) and not isinstance(v, bool):
+        v = int(v)
+    else:
+        return None
+    sku = str(sc.get("sku") or "")
+    return {"kind": kind, "type": t, "instance": inst, "value": v, "name": name,
+            "sku": sku if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", sku) else ""}
+
+
 LED_LEGACY_KEYS = ("govee_device", "govee_sku", "govee_name", "govee_segments", "lan_ip", "lan_sku",
                    "lan_device", "wled_host", "wled_leds", "wled_name")
 
@@ -18404,6 +18662,13 @@ def led_config(cfg: dict) -> dict:
     for f in fields:
         if f["sig"] not in LED_SIG_IDS:
             f["sig"] = "off"
+    rules = []
+    for r in (c.get("scene_rules") if isinstance(c.get("scene_rules"), list) else [])[:LED_MAX_RULES]:
+        r = _led_clean_rule(r)
+        if r:
+            sc = r["scene"]
+            r["key"] = f"{sc['kind']}:{json.dumps(sc['value'], sort_keys=True)}"
+            rules.append(r)
     if not fields and ledstrip:
         fields = ledstrip.even_fields(["alert"] if units == 1 else LED_DEFAULT_SIGS, units)
     return {"on": bool(c.get("on")), "driver": drv, "units": units, "fields": fields,
@@ -18412,6 +18677,7 @@ def led_config(cfg: dict) -> dict:
             "night_from": hhmm("night_from", "22:30"), "night_to": hhmm("night_to", "06:30"),
             "interval": num("interval", 30, 10, 300), "layout": layout, "devices": devs,
             "anim": c.get("anim", True) is not False, "lan_razer": lan_razer, "lan_zones": lan_zones,
+            "scene_rules": rules, "scene_hold": num("scene_hold", 120, 0, 3600),
             "govee_devices": lists["govee"], "lan_devices": lists["lan"], "wled_devices": lists["wled"],
             "preview_units": num("units", 15, 1, 300)}
 

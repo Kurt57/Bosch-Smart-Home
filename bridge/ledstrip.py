@@ -565,6 +565,29 @@ class GoveeCloud:
     def set_power(self, sku, device, on: bool):
         return self.control(sku, device, "devices.capabilities.on_off", "powerSwitch", 1 if on else 0)
 
+    def _scene_list(self, path: str, sku: str, device: str) -> list:
+        js = self._req("POST", path, {"requestId": str(uuid.uuid4()), "payload": {"sku": sku, "device": device}})
+        out = []
+        for cap in ((js.get("payload") or {}).get("capabilities") or []):
+            t, inst = str(cap.get("type") or ""), str(cap.get("instance") or "")
+            for o in ((cap.get("parameters") or {}).get("options") or []):
+                if isinstance(o, dict) and o.get("value") is not None:
+                    out.append({"kind": "diy" if "diy" in inst.lower() else "light", "type": t, "instance": inst,
+                                "value": o["value"], "name": str(o.get("name") or "")[:60]})
+        return out
+
+    def scenes(self, sku: str, device: str) -> list:
+        """The strip's own scenes (Govee's library) – each with the capability type and
+        instance Govee names, so activating one uses exactly what Govee said."""
+        return self._scene_list("/device/scenes", sku, device)
+
+    def diy_scenes(self, sku: str, device: str) -> list:
+        """Your DIY scenes from the Govee Home app."""
+        return self._scene_list("/device/diy-scenes", sku, device)
+
+    def set_scene(self, sku: str, device: str, scene: dict):
+        return self.control(sku, device, scene["type"], scene["instance"], scene["value"])
+
 
 # --------------------------------------------------------------------------- #
 # Govee LAN
@@ -796,6 +819,9 @@ class Wled:
     def set_power(self, on: bool):
         self._req("POST", "/json/state", {"on": bool(on)})
 
+    def apply_preset(self, pid: int):
+        self._req("POST", "/json/state", {"on": True, "ps": int(pid)})
+
     def send_realtime(self, frame: list, timeout_s: int = 2):
         """Frames for animations without HTTP: WLED's UDP realtime protocol DNRGB
         (byte 0 = 4, byte 1 = seconds until WLED goes back to its own state, bytes
@@ -816,6 +842,16 @@ class Wled:
             raise _net_error("WLED", self.host, exc) from exc
         finally:
             s.close()
+
+
+def wled_presets(host: str, timeout: float = 5.0) -> list:
+    """The presets saved in WLED (GET /presets.json): [{"kind": "preset", "value": id, "name"}]."""
+    js = Wled(host, timeout=timeout)._req("GET", "/presets.json")
+    out = []
+    for k, v in (js or {}).items():
+        if str(k).isdigit() and int(k) > 0 and isinstance(v, dict) and v:
+            out.append({"kind": "preset", "value": int(k), "name": str(v.get("n") or f"Preset {k}")[:60]})
+    return sorted(out, key=lambda x: x["value"])
 
 
 def probe_wled(host: str, timeout: float = 2.5) -> dict | None:

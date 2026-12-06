@@ -101,6 +101,61 @@ In der Karte: „Govee lokal im WLAN“ → **Segmente über das Razer-Protokoll
 (Standard 20). Wie die Leiste die Zonen über ihre Länge verteilt, ist nicht dokumentiert –
 **🧪 Felder zeigen** zeigt es. Von Govee nicht unterstützt; mit einer echten Leiste noch nicht getestet.
 
+## Szenen bei Ereignissen
+
+Statt der Felder kann die Leiste bei einem Ereignis eine **fertige Szene** abspielen – eine Govee-Szene
+(auch eure eigenen **DIY-Szenen** aus der Govee-Home-App) oder ein **WLED-Preset**. Die Szene läuft
+**auf der Leiste selbst**: flüssig, ohne dass die Bridge Bilder schickt, und sie läuft weiter, wenn der
+Mac schläft. Endet das Ereignis, zeigt die Leiste wieder die Felder (die Bridge schickt sie dann
+komplett neu, mit Helligkeit).
+
+Einrichten: Karte → **🎬 Szenen bei Ereignissen** → **🎬 Szenen laden** → **+ Regel**:
+
+* **Ereignis**: eines der Signale (z. B. „Fenster/Tür offen“, „Sonnen-Überschuss“, „Tonne raus“).
+* **Wann**: „sobald aktiv“ – bei Signalen mit Balken auch „Balken ab … %“ oder „Balken bis … %“
+  (z. B. Überschuss ab 50 %, oder Strompreis bis 20 % = die günstigsten Stunden des Tages).
+* **Szene**: aus der geladenen Liste (eigene DIY-Szenen stehen oben).
+* Die **oberste** zutreffende Regel gewinnt (↑ verschiebt eine Regel nach oben). Eine Szene läuft
+  **mindestens** die eingestellte Zeit (Standard 2 Minuten), damit sie nicht bei jedem Wackeln eines
+  Werts umschaltet; eine wichtigere Regel übernimmt sofort. Nachtpause und „🧪 Felder zeigen“ gehen vor.
+
+| Beispiel: Ereignis | Szene |
+|---|---|
+| 🪟 Fenster zu lange offen | eigene DIY-Szene „Achtung“, z. B. rotes Pulsieren |
+| 🌞 Überschuss ab 50 % | „Feuerwerk“ oder eine DIY-Szene in Gold |
+| 🗑️ Tonne raus | eine ruhige Szene in Braun/Blau |
+
+| | Woher die Szenen kommen | Was es kostet |
+|---|---|---|
+| Govee über die Cloud | DIY-Szenen und Govees Szenen für das Modell (Govee-API `device/diy-scenes`, `device/scenes`) | Laden 2 Anfragen, jeder Wechsel 1 (+1, wenn die Leiste aus war) |
+| Govee lokal | dasselbe – Szenen schaltet Govee nur über die **Cloud**: die Bridge braucht dafür den **API-Key**, die Felder laufen weiter lokal. Während einer Szene schaltet sie den Echtzeit-Modus (Razer) aus. | wie oben |
+| WLED | die in WLED gespeicherten **Presets** (`/presets.json`), Wechsel mit `{"ps": Nummer}` | nichts, alles lokal |
+
+Grenzen:
+
+* Eine Szene färbt die **ganze Leiste** – die Felder sind währenddessen weg, und eine Szene zeigt keine
+  Live-Werte (dafür mehrere Regeln mit Schwellen anlegen).
+* Govee-Szenen gehören zu einem **Modell**: Leisten eines anderen Modells zeigen während der Szene
+  weiter ihre Felder.
+* Laut Govee-Entwicklerforum spielen manche Modelle einzelne Szenen nicht, obwohl Govee „erfolgreich“
+  meldet – dann eine andere Szene wählen.
+* Govee lokal, per Adresse hinzugefügt: Für die Cloud braucht die Bridge Modell und Geräte-ID;
+  „Szenen laden“ sucht die Leiste dafür einmal im WLAN (oder sie über „Im WLAN suchen“ hinzufügen).
+* WLED: Ein Preset sollte nur Effekt und Farben ändern, nicht die Segmente – sonst sitzen die Felder
+  danach woanders.
+
+## Was die Bridge wann schickt
+
+* Die **Signale** rechnet sie alle **30 Sekunden** neu.
+* **Ruhige Anzeige:** nur, was sich geändert hat – über die Govee-Cloud je Farbe ein Befehl (höchstens 8
+  pro Minute und Leiste) und alle 30 Minuten einmal alles; Govee lokal und WLED bekommen höchstens
+  einmal pro Minute ein Lebenszeichen.
+* **Nur solange sich etwas bewegt** (Blinken, Lauflicht, Funkeln): Bild für Bild – WLED 20 pro Sekunde
+  (bei 60 LEDs rund 190 Byte je Bild, UDP), Govee lokal mit Segmenten (Razer) 15 pro Sekunde, Govee
+  lokal mit einer Farbe 5 pro Sekunde. Das sind ein paar Kilobyte pro Sekunde im Heimnetz – für Mac und
+  WLAN unerheblich, aber dafür muss die Bridge laufen.
+* **Szene:** ein Befehl beim Wechsel, danach nichts, bis die Szene endet.
+
 ## Mehrere Leisten
 
 Govee-Leisten (Cloud oder lokal) und WLED-Leisten lassen sich zu mehreren ansteuern (bis zu 8 einer Art):
@@ -173,7 +228,8 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
 * **WLED:** Während die Bridge einzelne LEDs setzt, pausiert der Effekt des WLED-Segments; wer in der
   WLED-App etwas ändert, sieht nach spätestens einer Minute wieder die Signale. Hat die WLED-Leiste
   mehrere Segmente, nutzt die Bridge das erste.
-* **Die Bridge muss laufen** (der Mac). Ist sie aus, bleibt die Leiste auf der letzten Farbe.
+* **Die Bridge muss laufen** (der Mac). Ist sie aus, bleibt die Leiste auf der letzten Farbe; eine
+  laufende **Szene** spielt weiter.
 * Die Signale werden alle **30 Sekunden** neu berechnet (Fenster, Preise, PV …).
 
 ## Wenn „Prüfen“ nicht klappt
@@ -194,7 +250,8 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
 ## Datenschutz
 
 * Der **Govee-API-Key** bleibt nur in `bridge/config.json` (nicht im Git, nie in der App angezeigt).
-* An Govee gehen nur **Geräte-ID, Modell, Segmentnummern und Farben** – keine Hinweistexte.
+* An Govee gehen nur **Geräte-ID, Modell, Segmentnummern, Farben** und bei Szenen die
+  **Szenen-Nummer** – keine Hinweistexte.
 * Govee lokal und WLED bleiben im **Heimnetz**; die Bridge steuert nur Adressen im eigenen Netz
   (bzw. im VPN), keine Adressen im Internet.
 
@@ -213,13 +270,21 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
 * Mehrere Leisten: `ledstrip.device_frames()` – „chain“ teilt das Bild auf, „same“ gibt jeder Leiste
   das ganze (auf ihre Länge gestreckt), je Leiste „umgekehrt“. Jede Leiste hat ihren eigenen Stand und
   Fehler; Govee-Minutengrenze je Leiste, Tagesgrenze gemeinsam.
-* Endpunkte: `GET /api/led` (Einstellungen, Vorschau, Signale jetzt, Status je Leiste),
-  `POST /api/led/config`, `POST /api/led/govee` (Key prüfen/speichern, Geräte),
-  `POST /api/led/discover` (WLED prüfen, Govee im WLAN suchen/prüfen), `POST /api/led/test`.
+* Endpunkte: `GET /api/led` (Einstellungen, Vorschau, Signale jetzt, Status je Leiste, laufende
+  Szene), `POST /api/led/config`, `POST /api/led/govee` (Key prüfen/speichern, Geräte),
+  `POST /api/led/discover` (WLED prüfen, Govee im WLAN suchen/prüfen), `POST /api/led/test`,
+  `POST /api/led/scenes` (Govee-Szenen und DIY-Szenen über die Cloud bzw. WLED-Presets der ersten
+  gespeicherten Leiste).
+* Szenen: Govee `device/scenes` und `device/diy-scenes` (Antwort: `capabilities[].parameters.options`
+  mit Name und Wert), aktiviert über `device/control` mit genau dem gemeldeten `type`/`instance`/Wert;
+  WLED `GET /presets.json`, `POST /json/state` mit `{"on": true, "ps": n}`.
 * Einstellungen in `bridge/config.json` unter `"ledstrip"` (`govee_devices`, `lan_devices`,
   `wled_devices`, `layout` = `same`/`chain`, `interval` in Sekunden, Standard 30 – eine einzelne
-  Leiste aus v248 wird übernommen) und `"govee_api_key"`.
+  Leiste aus v248 wird übernommen; `scene_rules` = Liste aus `sig`, `when` = `on`/`ge`/`le`, `pct`,
+  `scene`, höchstens 8; `scene_hold` in Sekunden, Standard 120) und `"govee_api_key"`.
 
-Quellen: Govee Developer Platform (API-Key, Rate-Limits, Geräte-Steuerung, Entwicklerforum zu
-Segmenten), WLED-Dokumentation „JSON API“ (einzelne LEDs mit `i`), Govee „LAN API“ (Suche und Befehle
-im WLAN), Govee-Produktseite Strip Light 2 Pro, HACS-Govee-Integration (App-Gruppen nicht steuerbar).
+Quellen: Govee Developer Platform (API-Key, Rate-Limits, Geräte-Steuerung, Szenen und DIY-Szenen,
+Entwicklerforum zu Segmenten und Szenen), WLED-Dokumentation „JSON API“ (einzelne LEDs mit `i`,
+Presets mit `ps`) und „Presets“, Govee „LAN API“ (Suche und Befehle im WLAN), Govee-Produktseite
+Strip Light 2 Pro, HACS-Govee-Integration (App-Gruppen nicht steuerbar), homebridge-govee
+(„Scene, Music, DIY Modes“).

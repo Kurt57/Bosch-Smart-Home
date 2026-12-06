@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v252';   // short tag shown always-on in the header
-const APP_VERSION = 'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
+const APP_BUILD = 'v253';   // short tag shown always-on in the header
+const APP_VERSION = 'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
+  'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
   'v251 · 2026-12-06 · LED-Leiste / Govee lokal nach Govees LAN-API-Anleitung abgeglichen: Die Suche tritt jetzt der Multicast-Gruppe bei (wie dort verlangt). Hinweis in der Karte: Fehlt der Schalter „LAN Steuerung“ oder ist er ausgegraut, Leiste kurz vom Strom trennen, wieder einschalten und etwa 30 Minuten warten (Govee). Lokal gibt es nur Ein/Aus, Helligkeit und eine Farbe je Leiste. ' +
   'v250 · 2026-12-06 · LED-Leiste: Eine Govee-Leiste, die als WLED eingetragen wird, erkennt die Bridge jetzt (an der Adresse antwortet kein WLED, aber eine Govee-Leiste mit LAN-Steuerung) und bietet „➜ Als Govee-Leiste (lokal) hinzufügen“ an – umgekehrt ebenso. Verständliche Meldungen statt „[Errno 61] Connection refused“ (abgelehnt, keine Antwort, unbekannter Name). Die WLED-Auswahl heißt jetzt „WLED-Controller (eigene Firmware)“ und sagt, dass Govee-Leisten nicht mit WLED laufen. Behoben: Beim Wechsel auf eine Leistenart ohne gewähltes Gerät schrumpften die Felder (z. B. auf „LEDs 1–2“). ' +
   'v249 · 2026-12-06 · LED-Leiste: mehrere Leisten – bei Govee (Cloud oder lokal) und WLED einfach mehrere antippen; „Alle zeigen dasselbe“ (z. B. links und rechts vom Fernseher, eine Leiste andersherum: „umgekehrt“) oder „Hintereinander wie eine lange Leiste“ (die Felder zählen über alle; mit Govee lokal zeigt so jede Leiste ihr eigenes Signal). Vorschau eine Zeile je Leiste, Status und Fehler je Leiste – eine Leiste, die nicht antwortet, hält die anderen nicht auf. Govee-Gruppen aus der App (über die API nicht steuerbar) erscheinen nicht mehr in der Geräteliste. Eine einzelne Leiste aus v248 wird übernommen. ' +
@@ -17857,7 +17858,8 @@ async function awbClear() {
  * the bridge's ledstrip.render / device_frames, so the preview matches the strips. */
 // the colours of „Felder zeigen“ – the same as ledstrip.TEST_COLORS in the bridge
 const LED_TEST = ['#ff0000', '#00d000', '#0040ff', '#ffd000', '#ff00c8', '#00e0e0', '#ff7000', '#ffffff', '#8000ff', '#90ff00', '#ff6090', '#008080'];
-const LED = { data: null, draft: null, dirty: false, timer: null, rows: '', found: { govee: [], lan: [] }, seq: 0 };
+const LED = { data: null, draft: null, dirty: false, timer: null, rows: '', found: { govee: [], lan: [] }, seq: 0,
+  scenes: null, scenesFor: '', ruleRows: '' };
 const LED_LIST = { govee: 'govee_devices', govee_lan: 'lan_devices', wled: 'wled_devices' };
 
 function ledDevs(d) { const k = d && LED_LIST[d.driver]; return k ? (d[k] || []) : []; }
@@ -17945,7 +17947,9 @@ function ledDraftFrom(r) {
     night_on: c.night_on !== false, night_from: c.night_from || '22:30', night_to: c.night_to || '06:30',
     layout: c.layout === 'chain' ? 'chain' : 'same', anim: c.anim !== false, lan_razer: !!c.lan_razer, lan_zones: c.lan_zones || 20,
     govee_devices: devs('govee_devices'), lan_devices: devs('lan_devices'), wled_devices: devs('wled_devices'),
-    fields: (r.fields || []).map(f => ({ sig: f.sig, a: f.a, b: f.b, color: f.color || null })) };
+    fields: (r.fields || []).map(f => ({ sig: f.sig, a: f.a, b: f.b, color: f.color || null })),
+    scene_rules: (c.scene_rules || []).map(x => ({ sig: x.sig, when: x.when || 'on', pct: x.pct, scene: x.scene ? { ...x.scene } : null })),
+    scene_hold: c.scene_hold != null ? c.scene_hold : 120 };
 }
 // another strip, another length, more strips: keep the signals (and own colours),
 // spread them over the new length. A one-colour layout remembers the fields for the way back.
@@ -18092,7 +18096,11 @@ function ledStateHtml(r) {
         (st.pending ? ` · <b>${st.pending}</b> Farbwechsel warten noch (höchstens ${r.limits.per_min} pro Minute und Leiste)` : ''));
     }
   }
-  if (st.moving && c.on) out.push('🎞️ Die Leiste bewegt sich gerade (Lauflicht, Funkeln oder Blinken).');
+  if (st.moving && c.on && !st.scene) out.push('🎞️ Die Leiste bewegt sich gerade (Lauflicht, Funkeln oder Blinken).');
+  if (st.scene && c.on) {
+    const s = ledSigMap(r)[st.scene.sig];
+    out.push(`🎬 Szene <b>„${esc(st.scene.name)}“</b> läuft${s ? ` (${esc(s.label)})` : ''} – die Leiste spielt sie selbst ab, danach wieder die Felder.`);
+  }
   if (st.night) out.push(`🌙 Nachtpause bis ${esc(c.night_to)} Uhr – die Leiste ist aus.`);
   const left = ledTestLeft(r);
   if (left > 0) out.push(`🧪 Test läuft noch ${left} s – jedes Feld leuchtet in der Farbe seines Kästchens.`);
@@ -18158,7 +18166,8 @@ function renderLed() {
   if (pv) {
     const rows = ledRows(d, ledFrame(d, sm, test));
     pv.innerHTML = rows.map(x => (rows.length > 1 ? `<div class="ledname">${esc(x.name)}</div>` : '') + ledBarHtml(x.F)).join('') +
-      ((r.status || {}).night && !LED.dirty ? `<div class="ledmsg">🌙 Nachtpause – die Leiste ist bis ${esc(d.night_to)} Uhr aus</div>` : '');
+      ((r.status || {}).night && !LED.dirty ? `<div class="ledmsg">🌙 Nachtpause – die Leiste ist bis ${esc(d.night_to)} Uhr aus</div>`
+        : (r.status || {}).scene && d.on && !LED.dirty ? `<div class="ledmsg">🎬 Auf der Leiste läuft gerade die Szene „${esc(r.status.scene.name)}“</div>` : '');
   }
   const stn = $('led-state'); if (stn) stn.innerHTML = ledStateHtml(r);
   const set = (id, v, prop = 'value') => { const e = $(id); if (e && document.activeElement !== e && e[prop] !== v) e[prop] = v; };
@@ -18207,10 +18216,137 @@ function renderLed() {
       });
     });
   }
+  ledRenderScenes(d, r, set);
   const lg = $('led-legend');
   if (lg) lg.innerHTML = (r.signals || []).filter(s => s.id !== 'off').map(s => `<div><span class="ldot" style="background:${s.rgb || '#2a2f38'}"></span>` +
     `<b>${esc(s.label)}</b> – ${esc(s.hint)}<br><small style="color:var(--muted)">jetzt: ${esc(s.text || '–')}</small></div>`).join('');
   const sv = $('led-save'); if (sv) sv.textContent = LED.dirty ? 'Speichern •' : 'Speichern';
+}
+
+// ---- scenes on events: a ready-made scene (Govee app incl. DIY, WLED preset) instead of the fields
+const LED_SCN_SIGS = ['alert', 'surplus', 'windows', 'bins', 'cal', 'price', 'battery', 'pv', 'grid', 'load', 'hp', 'hc', 'routine', 'cold', 'air'];
+function ledSceneKey(sc) { return sc ? sc.kind + ':' + JSON.stringify(sc.value) : ''; }
+function ledDevId(drv, x) { return (drv === 'govee' ? x.device : drv === 'govee_lan' ? x.ip : x.host) || ''; }
+function ledScenesFor(d) { const x = ledDevs(d)[0]; return d.driver + '|' + (x ? ledDevId(d.driver, x) : ''); }
+function ledSceneList(d) { return LED.scenes && LED.scenesFor === ledScenesFor(d) ? LED.scenes : null; }
+function ledSceneFits(d, sc) { return !!sc && (sc.kind === 'preset' ? d.driver === 'wled' : d.driver === 'govee' || d.driver === 'govee_lan'); }
+function ledRuleActive(ru, s) {
+  if (!s || !s.rgb) return false;
+  if (!ru.when || ru.when === 'on') return true;
+  if (s.fill == null) return false;
+  return ru.when === 'ge' ? s.fill * 100 >= ru.pct : s.fill * 100 <= ru.pct;
+}
+function ledRuleRunning(r, ru) {
+  const sc = ((r && r.status) || {}).scene;
+  return !!(sc && ru.scene && sc.sig === ru.sig && sc.name === (ru.scene.name || 'Szene'));
+}
+function ledSceneOpts(d, ru) {
+  const list = ledSceneList(d) || [], ck = ledSceneKey(ru.scene);
+  let html = ru.scene ? '' : '<option value="" selected disabled>– Szene wählen –</option>';
+  if (ru.scene && !list.some(x => ledSceneKey(x) === ck)) html += `<option value="${esc(ck)}" selected>${esc(ru.scene.name || 'gespeicherte Szene')}</option>`;
+  [['diy', 'Eigene DIY-Szenen'], ['light', 'Govee-Szenen'], ['preset', 'WLED-Presets']].forEach(([k, label]) => {
+    const xs = list.filter(x => x.kind === k);
+    if (xs.length) html += `<optgroup label="${label}">` + xs.map(x => { const key = ledSceneKey(x);
+      return `<option value="${esc(key)}"${key === ck ? ' selected' : ''}>${esc(x.name || '?')}</option>`; }).join('') + '</optgroup>';
+  });
+  return html;
+}
+function ledRuleRowsHtml(d, r) {
+  const sigs = ((r && r.signals) || []).filter(x => x.id !== 'off' && x.id !== 'fixed');
+  return (d.scene_rules || []).map((ru, i) => {
+    const s = sigs.find(x => x.id === ru.sig) || {};
+    const opts = sigs.map(x => `<option value="${esc(x.id)}"${x.id === ru.sig ? ' selected' : ''}>${esc(x.label)}</option>`).join('');
+    const when = s.bar ? `<select data-rk="when" data-r="${i}" style="flex:0 1 150px" aria-label="Wann – Regel ${i + 1}">` +
+      [['on', 'sobald aktiv'], ['ge', 'Balken ab'], ['le', 'Balken bis']].map(([v, t]) =>
+        `<option value="${v}"${(ru.when || 'on') === v ? ' selected' : ''}>${t}</option>`).join('') + '</select>' +
+      (ru.when && ru.when !== 'on' ? `<input type="number" data-rk="pct" data-r="${i}" min="0" max="100" step="5" value="${ru.pct != null ? ru.pct : 50}"` +
+        ` inputmode="numeric" aria-label="Prozent – Regel ${i + 1}"><span>%</span>` : '')
+      : '<span class="note" style="margin:0">sobald aktiv</span>';
+    return `<div class="ledf" data-rr="${i}"><div class="lfr"><span class="lchip" style="background:var(--line); color:var(--ink)">${i + 1}</span>` +
+      `<select data-rk="sig" data-r="${i}" aria-label="Ereignis für Regel ${i + 1}">${opts}</select><span class="lrb">` +
+      (i ? `<button class="lx" data-rk="up" data-r="${i}" title="wichtiger – nach oben" aria-label="Regel ${i + 1} nach oben">↑</button>` : '') +
+      `<button class="lx" data-rk="del" data-r="${i}" title="Regel entfernen" aria-label="Regel ${i + 1} entfernen">✕</button></span></div>` +
+      `<div class="lfr" style="margin-top:6px">${when}</div>` +
+      `<div class="lfr" style="margin-top:6px"><span aria-hidden="true">🎬</span><select data-rk="scene" data-r="${i}" aria-label="Szene für Regel ${i + 1}">` +
+      `${ledSceneOpts(d, ru)}</select></div><div class="lnow" data-rnow="${i}"></div></div>`;
+  }).join('');
+}
+function ledRuleNowHtml(d, r, ru) {
+  if (!ru.scene) return '⚠︎ Noch keine Szene gewählt – ohne Szene wird die Regel nicht gespeichert.';
+  if (!ledSceneFits(d, ru.scene)) return '⚠︎ Diese Szene passt nicht zur gewählten Leiste (WLED-Presets nur mit WLED, Govee-Szenen nur mit Govee) – die Leiste zeigt dann die Felder.';
+  if (d.driver === 'govee_lan' && !(r && r.key_set)) return '⚠︎ Braucht den Govee-API-Key (oben eintragen) – bis dahin zeigt die Leiste die Felder.';
+  const s = ledSigMap(r)[ru.sig];
+  const head = ledRuleRunning(r, ru) && !LED.dirty ? '▶︎ <b>läuft gerade</b>' : ledRuleActive(ru, s) ? '✓ trifft gerade zu' : '– trifft gerade nicht zu';
+  return `${head} · ${ledNowHtml(s)}`;
+}
+function ledSceneHint(d, r) {
+  if (d.driver === 'preview') return 'Szenen gibt es nur mit einer echten Leiste – oben Govee oder WLED wählen.';
+  if (d.driver === 'wled') return '„🎬 Szenen laden“ liest die <b>Presets</b> aus WLED (in der WLED-Oberfläche unter „Presets“ anlegen). ' +
+    'Ein Preset sollte nur Effekt und Farben ändern, nicht die Segmente.';
+  const cost = 'Laden kostet 2 Govee-Anfragen, jeder Szenenwechsel 1. Manche Szenen spielen nicht alle Modelle – dann eine andere wählen.';
+  if (d.driver === 'govee') return '„🎬 Szenen laden“ holt eure <b>DIY-Szenen</b> und Govees Szenen für dieses Modell über die Cloud. ' + cost;
+  return 'Govee lokal kann offiziell keine Szenen umschalten – das geht nur über Govees <b>Cloud</b>. Dafür braucht die Bridge ' +
+    'den Govee-API-Key; die Felder laufen weiter lokal. ' + cost + (r.key_set ? '' : '<br>Den Key gibt es kostenlos in der Govee-Home-App: ' +
+    'Profil → Einstellungen (⚙︎) → „Apply for API Key“.');
+}
+function ledRenderScenes(d, r, set) {
+  const h = $('led-scn-hint'); if (h) h.innerHTML = ledSceneHint(d, r);
+  const k = $('led-scn-key'); if (k) k.hidden = !(d.driver === 'govee_lan' && !r.key_set);
+  const box = $('led-scn-box'); if (box) box.hidden = d.driver === 'preview';
+  set('led-hold', String(Math.round((d.scene_hold != null ? d.scene_hold : 120) / 60)));
+  const add = $('led-rule-add'); if (add) add.disabled = (d.scene_rules || []).length >= 8;
+  const rb = $('led-rules'); if (!rb) return;
+  const list = ledSceneList(d);
+  const key = JSON.stringify([(d.scene_rules || []).map(x => [x.sig, x.when, ledSceneKey(x.scene)]), d.driver,
+    list ? list.length : -1, (r.signals || []).map(s => s.id + (s.bar ? 1 : 0))]);
+  if (key !== LED.ruleRows) { rb.innerHTML = ledRuleRowsHtml(d, r); LED.ruleRows = key; }
+  (d.scene_rules || []).forEach((ru, i) => {
+    const e = rb.querySelector(`[data-rnow="${i}"]`); if (e) e.innerHTML = ledRuleNowHtml(d, r, ru);
+    const row = rb.querySelector(`[data-rr="${i}"]`); if (row) row.classList.toggle('lrun', ledRuleRunning(r, ru) && !LED.dirty);
+    const inp = rb.querySelector(`input[data-rk="pct"][data-r="${i}"]`);
+    if (inp && document.activeElement !== inp && ru.pct != null && +inp.value !== ru.pct) inp.value = ru.pct;
+  });
+}
+function ledScnNote(html) { const n = $('led-scn-note'); if (n) n.innerHTML = html; }
+// the scenes come from the SAVED strip (the bridge asks it, or Govee for its model)
+async function ledScenesLoad() {
+  if (LED.saving) { ledScnNote('Speichere …'); await LED.saving; }
+  const d = LED.draft, c = (LED.data && LED.data.config) || {};
+  if (!d) return false;
+  const ids = xs => JSON.stringify((xs || []).map(x => ledDevId(d.driver, x)));
+  if (d.driver !== c.driver || ids(ledDevs(d)) !== ids(c.devices)) {
+    ledScnNote('Bitte zuerst die Leiste speichern – die Szenen kommen von der gespeicherten Leiste.');
+    return false;
+  }
+  ledScnNote(d.driver === 'wled' ? 'Lese die Presets aus WLED …' : d.driver === 'govee_lan' ? 'Suche die Leiste und frage Govee nach ihren Szenen …'
+    : 'Frage Govee nach den Szenen …');
+  try {
+    const r = await postJSON('/api/led/scenes', {});
+    if (!r || !r.ok) { ledScnNote('⚠︎ ' + escIp((r && r.error) || 'Keine Antwort.')); return false; }
+    LED.scenes = r.scenes || [];
+    LED.scenesFor = ledScenesFor(d);
+    const diy = LED.scenes.filter(x => x.kind === 'diy').length, n = LED.scenes.length;
+    ledScnNote(r.source === 'wled'
+      ? (n ? `✅ ${n} Preset${n === 1 ? '' : 's'} aus WLED geladen.` : 'In WLED ist noch kein Preset gespeichert – in der WLED-Oberfläche unter „Presets“ anlegen.')
+      : (n ? `✅ ${n} Szenen für ${esc(r.sku || 'die Leiste')} geladen` + (diy ? `, davon ${diy} eigene DIY-Szene${diy === 1 ? '' : 'n'}.`
+        : ' – eigene DIY-Szenen legt ihr in der Govee-Home-App an.') : 'Govee meldet für diese Leiste keine Szenen.') +
+        ((r.other_models || []).length ? ` Leisten anderer Modelle (${esc(r.other_models.join(', '))}) zeigen während einer Szene weiter ihre Felder.` : ''));
+    renderLed();
+    return n > 0;
+  } catch (e) { ledScnNote('Nur möglich, wenn die Seite von der Bridge geöffnet ist.'); return false; }
+}
+async function ledSceneKeySave() {
+  const inp = $('led-scn-keyin'), k = ((inp || {}).value || '').trim();
+  if (!k) { ledScnNote('Bitte den Govee-API-Key eintragen.'); return; }
+  ledScnNote('Prüfe den Key bei Govee …');
+  try {
+    const r = await postJSON('/api/led/govee', { key: k });
+    if (!r || !r.ok) { ledScnNote('⚠︎ ' + esc((r && r.error) || 'Govee antwortet nicht.')); return; }
+    if (LED.data) LED.data.key_set = true;
+    if (inp) inp.value = '';
+    ledScnNote('🔑 Key gespeichert – jetzt „🎬 Szenen laden“.');
+    renderLed();
+  } catch (e) { ledScnNote('Nur möglich, wenn die Seite von der Bridge geöffnet ist.'); }
 }
 
 function ledVisible() {
@@ -18257,9 +18393,17 @@ function ledBody(d) {
     night_from: d.night_from, night_to: d.night_to, layout: d.layout, anim: d.anim !== false,
     lan_razer: !!d.lan_razer, lan_zones: d.lan_zones || 20,
     govee_devices: d.govee_devices, lan_devices: d.lan_devices, wled_devices: d.wled_devices,
-    fields: d.fields.map(f => ({ sig: f.sig, a: f.a, b: f.b, ...(f.color ? { color: f.color } : {}) })) };
+    fields: d.fields.map(f => ({ sig: f.sig, a: f.a, b: f.b, ...(f.color ? { color: f.color } : {}) })),
+    scene_rules: (d.scene_rules || []).filter(x => x.scene).map(x => ({ sig: x.sig, when: x.when, pct: x.when === 'on' ? null : x.pct, scene: x.scene })),
+    scene_hold: d.scene_hold != null ? d.scene_hold : 120 };
 }
 async function ledSave(body, okText) {
+  // „Szenen laden“ right after „Speichern“ waits for this (the scenes come from the saved strip)
+  const run = ledSaveRun(body, okText);
+  LED.saving = run;
+  try { await run; } finally { if (LED.saving === run) LED.saving = null; }
+}
+async function ledSaveRun(body, okText) {
   LED.seq++;
   try {
     const r = await postJSON('/api/led/config', body || ledBody(LED.draft));
@@ -18341,6 +18485,43 @@ function initLedSetup() {
     } catch (e) { ledNote('Nur möglich, wenn die Seite von der Bridge geöffnet ist.'); }
     clearTimeout(LED.timer); LED.timer = setTimeout(ledLoad, 600);
   });
+  on('led-hold', 'change', e => ledEdit(d => { d.scene_hold = Math.max(0, Math.min(60, parseInt(e.target.value, 10) || 0)) * 60; }));
+  on('led-scn-load', 'click', () => ledScenesLoad());
+  on('led-scn-keysave', 'click', () => ledSceneKeySave());
+  on('led-rule-add', 'click', async () => {
+    const d = LED.draft; if (!d) return;
+    if ((d.scene_rules || []).length >= 8) { ledScnNote('Höchstens 8 Regeln.'); return; }
+    if (!ledSceneList(d) && !(await ledScenesLoad())) return;
+    const list = ledSceneList(d) || []; if (!list.length) return;
+    const used = new Set((d.scene_rules || []).map(x => x.sig));
+    const sig = LED_SCN_SIGS.find(x => !used.has(x)) || 'alert';
+    ledEdit(dd => { dd.scene_rules = (dd.scene_rules || []).concat([{ sig, when: 'on', pct: null, scene: { ...list[0] } }]); });
+    ledScnNote('Regel hinzugefügt – Ereignis und Szene wählen, dann „Speichern“.');
+  });
+  const rules = $('led-rules');
+  if (rules) {
+    rules.addEventListener('change', e => {
+      const t = e.target, i = +t.dataset.r, k = t.dataset.rk;
+      if (!k || !LED.draft || !(LED.draft.scene_rules || [])[i]) return;
+      ledEdit(d => {
+        const ru = d.scene_rules[i];
+        if (k === 'sig') { ru.sig = t.value; const s = ledSigMap(LED.data)[t.value]; if (!s || !s.bar) { ru.when = 'on'; ru.pct = null; } }
+        if (k === 'when') { ru.when = t.value; if (t.value !== 'on' && ru.pct == null) ru.pct = t.value === 'ge' ? 50 : 20; }
+        if (k === 'pct') ru.pct = Math.max(0, Math.min(100, parseInt(t.value, 10) || 0));
+        if (k === 'scene') { const sc = (ledSceneList(d) || []).find(x => ledSceneKey(x) === t.value); if (sc) ru.scene = { ...sc }; }
+      });
+    });
+    rules.addEventListener('click', e => {
+      const t = e.target.closest('[data-rk="up"], [data-rk="del"]'); if (!t || !LED.draft) return;
+      const i = +t.dataset.r;
+      ledEdit(d => {
+        const xs = (d.scene_rules || []).slice();
+        if (t.dataset.rk === 'del') xs.splice(i, 1);
+        else if (i > 0) [xs[i - 1], xs[i]] = [xs[i], xs[i - 1]];
+        d.scene_rules = xs;
+      });
+    });
+  }
   on('led-key-save', 'click', () => { const k = (($('led-key') || {}).value || '').trim(); if (!k && !(LED.data && LED.data.key_set)) { ledNote('Bitte den Govee-API-Key eintragen.'); return; } ledGovee(k); });
   card.addEventListener('click', e => {
     const a = e.target.closest('a#led-key-load, a#led-key-clear');

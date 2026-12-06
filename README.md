@@ -30,7 +30,8 @@ Das **Wohn-Dashboard** (Hinweis-Kacheln, Kalender, Müllabfuhr AWB Köln, Musik-
 Eine **LED-Leiste** zeigt dieselben Hinweise in Farbe – Govee über die Cloud (Segmente einzeln) oder lokal im
 WLAN (eine Farbe), oder **WLED** (jede LED einzeln); die Leiste wird in Felder geteilt, jedes Feld zeigt ein Signal
 (Fenster, Tonnen, Sonnen-Überschuss, Akku, Strompreis, Wärmepumpe …), auch **mehrere Leisten** (alle dasselbe oder
-hintereinander): **[docs/LEDSTRIP.md](docs/LEDSTRIP.md)**.
+hintereinander), mit **Animationen** (lokal) und **Szenen bei Ereignissen** (Govee-/DIY-Szene oder WLED-Preset statt
+der Felder): **[docs/LEDSTRIP.md](docs/LEDSTRIP.md)**.
 Auf der **Übersicht** erscheinen zusätzlich verbundene **AEG/Electrolux-Haushaltsgeräte**
 (Waschmaschine, Trockner) mit **Zustand, Strom pro Waschgang und Gesamtzähler** – siehe
 **[docs/AEG.md](docs/AEG.md)**. Mit einem **Tibber**-Konto nutzt der Tarif-Tab deine
