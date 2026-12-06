@@ -50,6 +50,8 @@ und ein Signal aus der Liste unten; Signale mit ✎ dürfen eine eigene Farbe ha
      übernehmen**.
    * **WLED:** Adresse eintragen (z. B. `192.168.1.60` oder `wled-flur.local`) → **Prüfen &
      übernehmen** – die Karte liest Name und LED-Zahl.
+   Mehrere Leisten (z. B. links und rechts vom Fernseher): einfach **mehrere antippen** – siehe
+   „Mehrere Leisten“ unten.
 3. **Felder** einteilen: Bereich und Signal je Feld, **+ Feld**, **Gleichmäßig verteilen**. Wird ein
    Feld bis in das nächste verlängert, rückt das nächste beiseite.
 4. **Speichern**, dann **LED-Leiste ein**.
@@ -59,6 +61,34 @@ und ein Signal aus der Liste unten; Signale mit ✎ dürfen eine eigene Farbe ha
 
 Dazu: **Helligkeit**, **Nachts aus** (Standard 22:30–06:30; die Leiste geht aus und morgens wieder
 an). Ausschalten in der Karte schaltet auch die Leiste aus.
+
+## Mehrere Leisten
+
+Govee-Leisten (Cloud oder lokal) und WLED-Leisten lassen sich zu mehreren ansteuern (bis zu 8 einer Art):
+
+* **Alle zeigen dasselbe** – jede Leiste bekommt alle Felder; z. B. links und rechts vom Fernseher im
+  gleichen Bild. Hängt eine Leiste andersherum, bei ihr **umgekehrt** anhaken.
+* **Hintereinander – wie eine lange Leiste** – die Felder zählen über alle Leisten (Reihenfolge wie
+  unter „Gewählte Leisten“); z. B. links die Energie (Überschuss, Akku, Preis), rechts die Hinweise
+  (Fenster, Tonnen, Termin). Mit **Govee lokal** (eine Farbe je Leiste) zeigt so jede Leiste ihr
+  eigenes Signal.
+
+Die Vorschau in der Karte zeigt jede Leiste als eigene Zeile. Über die Govee-Cloud gilt die Grenze von
+10 Befehlen pro Minute **je Leiste**; die 10.000 am Tag gelten fürs ganze Konto – bei „dasselbe“
+kostet ein Farbwechsel je Leiste einen Befehl.
+
+**Gruppen aus der Govee-Home-App** (z. B. „Wohnzimmer LED Gruppe“) lassen sich über die API nicht
+steuern; die Bridge zeigt sie deshalb nicht an – stattdessen die Leisten der Gruppe einzeln antippen.
+
+### Beispiel: Govee Strip Light 2 Pro (H61F5 5 m / H61F6 10 m)
+
+* Govee gibt **10 Segmente pro Meter** mit je 6 LEDs an (in der App: Farbe → „Sektion“). Über die
+  **API** meldet Govee je Modell eine **eigene Segmentzahl** – sie kann kleiner sein, und laut
+  Entwicklerforum sind die Angaben nicht bei jedem Modell verlässlich. Die Karte zeigt nach „Geräte
+  laden“, was Govee meldet; **🧪 Felder zeigen** zeigt, was wirklich ankommt.
+* Die Leisten können **LAN-Steuerung** (Geräteeinstellungen → „LAN Steuerung“) – dann geht auch
+  „Govee lokal“ (eine Farbe je Leiste, ohne Cloud, mit Blinken). Ist der Schalter ausgegraut, ist die
+  Leiste gerade nicht im WLAN oder braucht ein Firmware-Update (beides in der Govee-Home-App).
 
 ## Die Signale
 
@@ -123,11 +153,16 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
   Bereiche `start, stop, "RRGGBB"`).
 * Signale: `led_signals()` in `bridge/shc_bridge.py` aus den Daten von `compute_tv` (die Hinweise
   tragen dafür eine maschinenlesbare Art: `signals` in `/api/tv`).
-* Endpunkte: `GET /api/led` (Einstellungen, Vorschau, Signale jetzt, Status),
+* Mehrere Leisten: `ledstrip.device_frames()` – „chain“ teilt das Bild auf, „same“ gibt jeder Leiste
+  das ganze (auf ihre Länge gestreckt), je Leiste „umgekehrt“. Jede Leiste hat ihren eigenen Stand und
+  Fehler; Govee-Minutengrenze je Leiste, Tagesgrenze gemeinsam.
+* Endpunkte: `GET /api/led` (Einstellungen, Vorschau, Signale jetzt, Status je Leiste),
   `POST /api/led/config`, `POST /api/led/govee` (Key prüfen/speichern, Geräte),
   `POST /api/led/discover` (WLED prüfen, Govee im WLAN suchen/prüfen), `POST /api/led/test`.
-* Einstellungen in `bridge/config.json` unter `"ledstrip"` (u. a. `interval` in Sekunden,
-  Standard 30) und `"govee_api_key"`.
+* Einstellungen in `bridge/config.json` unter `"ledstrip"` (`govee_devices`, `lan_devices`,
+  `wled_devices`, `layout` = `same`/`chain`, `interval` in Sekunden, Standard 30 – eine einzelne
+  Leiste aus v248 wird übernommen) und `"govee_api_key"`.
 
-Quellen: Govee Developer Platform (API-Key, Rate-Limits, Geräte-Steuerung), WLED-Dokumentation
-„JSON API“ (einzelne LEDs mit `i`), Govee „LAN API“ (Suche und Befehle im WLAN).
+Quellen: Govee Developer Platform (API-Key, Rate-Limits, Geräte-Steuerung, Entwicklerforum zu
+Segmenten), WLED-Dokumentation „JSON API“ (einzelne LEDs mit `i`), Govee „LAN API“ (Suche und Befehle
+im WLAN), Govee-Produktseite Strip Light 2 Pro, HACS-Govee-Integration (App-Gruppen nicht steuerbar).

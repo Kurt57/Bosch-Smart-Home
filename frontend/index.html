@@ -211,6 +211,8 @@
   table.pvt td, table.pvt th{padding:5px 4px; text-align:right; border-bottom:1px solid var(--line)}
   table.pvt th{color:var(--muted); font-weight:600} table.pvt td:first-child, table.pvt th:first-child{text-align:left}
   /* LED strip (Setup → Wohn-Dashboard → 💡 LED-Leiste) */
+  .ledprev{display:flex; flex-direction:column; gap:5px; position:relative}
+  .ledprev .ledname{font-size:11.5px; color:var(--muted); margin:2px 2px -2px}
   .ledbar{display:flex; gap:3px; padding:9px 9px 6px; border-radius:12px; background:#05070a; border:1px solid var(--line);
     overflow:hidden; min-height:44px; position:relative}
   .ledbar .lf{display:flex; gap:2px; flex:1 1 0; min-width:0; flex-direction:column}
@@ -220,8 +222,18 @@
   .ledbar .lu.on{box-shadow:0 0 9px 1px var(--c)}
   .ledbar .ln{font-size:10px; line-height:13px; color:#8a93a3; text-align:center; white-space:nowrap; overflow:hidden}
   .ledbar .lf.blink .lu.on{animation:ledblink 2s steps(1) infinite}
-  .ledbar .ledmsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12.5px;
-    color:#dfe6f2; background:rgba(5,7,10,.72); text-align:center; padding:0 10px}
+  .ledprev .ledmsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12.5px;
+    color:#dfe6f2; background:rgba(5,7,10,.72); text-align:center; padding:0 10px; border-radius:12px}
+  .leddev{display:flex; align-items:center; gap:8px; flex-wrap:wrap; border:1px solid var(--line); border-radius:12px;
+    padding:7px 10px; margin-top:6px; background:var(--card2); font-size:13px}
+  .leddev .ldn{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center;
+    justify-content:center; background:var(--line); font-size:11.5px; font-weight:800}
+  .leddev .ldt{flex:1 1 110px; min-width:0; line-height:1.4}
+  .leddev .ldr{display:flex; align-items:center; gap:5px; margin:0; font-size:12.5px; color:var(--muted); cursor:pointer}
+  .leddev .ldr input{width:auto; margin:0}
+  .leddev .lx{margin-left:0; background:none; border:0; color:var(--muted); font-size:18px; cursor:pointer; padding:2px 6px}
+  .btn.ledpick{text-align:left; margin-top:6px}
+  .btn.ledpick.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
   @keyframes ledblink{50%{background:#171a20; box-shadow:none}}
   @media (prefers-reduced-motion:reduce){.ledbar .lf.blink .lu.on{animation:none}}
   .ledf{border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px; background:var(--card2)}
@@ -2557,7 +2569,7 @@
         Feld zeigt ein Signal. <b>Govee</b>-Leisten haben dafür <b>Segmente</b> (meist 10–15) – einzelne LEDs lassen sich
         bei Govee nicht ansteuern; das kann <b>WLED</b>.
       </div>
-      <div class="ledbar" id="led-preview" aria-label="Vorschau der LED-Leiste"></div>
+      <div class="ledprev" id="led-preview" aria-label="Vorschau der LED-Leiste"></div>
       <div class="note" id="led-state" style="margin-top:8px; line-height:1.6"></div>
       <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer"><input type="checkbox" id="led-on"
         style="width:auto; margin:0"> <b>LED-Leiste ein</b> <span class="note" style="margin:0">(die Bridge schickt die Farben)</span></label>
@@ -2594,7 +2606,7 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap">
           <input id="led-lan-ip" class="ipsec hid" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false"
             placeholder="z. B. 192.168.1.70" style="flex:1; min-width:160px">
-          <button class="btn sec" id="led-lan-check" style="width:auto; margin-top:0">Prüfen &amp; übernehmen</button>
+          <button class="btn sec" id="led-lan-check" style="width:auto; margin-top:0">Prüfen &amp; hinzufügen</button>
         </div>
         <div class="note" id="led-lan-note" style="margin-top:6px; line-height:1.6"></div>
       </div>
@@ -2603,9 +2615,20 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap">
           <input id="led-wled-host" class="ipsec hid" autocomplete="off" autocapitalize="off" spellcheck="false"
             placeholder="z. B. 192.168.1.60 oder wled-flur.local" style="flex:1; min-width:180px">
-          <button class="btn sec" id="led-wled-check" style="width:auto; margin-top:0">Prüfen &amp; übernehmen</button>
+          <button class="btn sec" id="led-wled-check" style="width:auto; margin-top:0">Prüfen &amp; hinzufügen</button>
         </div>
         <div class="note" id="led-wled-note" style="margin-top:6px; line-height:1.6"></div>
+      </div>
+      <div id="led-devs"></div>
+      <div id="led-layout-row" hidden>
+        <label for="led-layout">Mehrere Leisten</label>
+        <select id="led-layout">
+          <option value="same">Alle zeigen dasselbe</option>
+          <option value="chain">Hintereinander – wie eine lange Leiste</option>
+        </select>
+        <div class="note" style="margin-top:6px; line-height:1.6">„Dasselbe“: z. B. links und rechts vom Fernseher im
+          gleichen Bild – hängt eine Leiste andersherum, bei ihr „umgekehrt“ anhaken. „Hintereinander“: die Felder zählen
+          über alle Leisten, z. B. links die Energie, rechts die Hinweise.</div>
       </div>
       <h3>Felder</h3>
       <div class="note" id="led-fields-hint" style="line-height:1.6"></div>
@@ -2642,7 +2665,7 @@
           einmal, ist die Leiste erst nach bis zu einer Minute ganz aktuell. Kein Blinken. Manche Modelle melden
           „erfolgreich“, ignorieren Segment-Befehle aber – dann „Govee lokal“ mit einem Feld nehmen.<br>
           <b>Govee lokal</b>: ohne Konto und Internet, schnell, blinkt – aber offiziell nur <b>eine Farbe</b> für die
-          ganze Leiste. Am besten mit „Wichtigster Hinweis“.<br>
+          ganze Leiste. Am besten mit „Wichtigster Hinweis“; mit zwei Leisten „hintereinander“ zeigt jede ihr eigenes Signal.<br>
           <b>WLED</b>: freie Firmware für einen kleinen Controller (ESP32) an einer WS2812B-/SK6812-Leiste – <b>jede LED
           einzeln</b>, lokal, schnell, blinkt. Dann z. B. 60 LEDs: 20 für den Akku-Balken, 10 für den Strompreis …<br>
           Die Farben kommen von der Bridge: läuft sie nicht, bleibt die Leiste auf der letzten Farbe stehen.

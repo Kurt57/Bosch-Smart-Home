@@ -12510,36 +12510,37 @@ class ElectroluxPoller(threading.Thread):
 # poller can be (re)started from the web UI (pair / switch demo↔live).
 # --------------------------------------------------------------------------- #
 class LedRunner(threading.Thread):
-    """Paints the signals onto the LED strip (bridge/ledstrip.py). Sends only
+    """Paints the signals onto the LED strip(s) (bridge/ledstrip.py). Sends only
     what changed; Govee's cloud within its request limits (segments grouped by
-    colour, the most urgent first, the rest a few seconds later); WLED and
-    Govee LAN locally, with blinking and a refresh every minute (a strip that
-    was off or changed in its own app shows the signals again)."""
+    colour, the most urgent first, the rest a few seconds later – 8 a minute per
+    strip, 6 000 a day for the account); WLED and Govee LAN locally, with blinking
+    and a refresh every minute (a strip that was off or changed in its own app
+    shows the signals again). Several strips: each has its own state, one that
+    does not answer does not hold up the others."""
 
     def __init__(self, ctx: "Runtime"):
         super().__init__(daemon=True, name="led")
         self.ctx = ctx
         self._stop = threading.Event()
         self.wake = threading.Event()
-        self.budget = ledstrip.RateBudget()
+        self.day = ledstrip.RateBudget(per_min=10 ** 9, per_day=ledstrip.LIMIT_PER_DAY)   # Govee: per account
+        self.budgets: dict = {}        # strip key -> RateBudget (Govee: per strip and minute)
+        self.devs: dict = {}           # strip key -> what that strip shows (sent frame, power, errors …)
         self.state = {"active": False, "frame": [], "last_send": None, "error": None, "error_ts": None,
-                      "pending": 0, "night": False, "test_until": 0, "sent_n": 0, "ts": None}
+                      "pending": 0, "night": False, "test_until": 0, "sent_n": 0, "ts": None, "devices": []}
         self.signals: dict = {}
         self.sig_ts = 0.0
         self.prev_lit: dict = {}
         self.phase = True
-        self._dev, self._dev_key = None, None
         self._reset_req = False
         self.reset()
 
     def reset(self):
-        """Forget what the strip shows – the next step sends everything anew
+        """Forget what the strips show – the next step sends everything anew
         (after a settings change an old error message is moot as well)."""
-        self.sent, self.sent_ts, self.full_ts = None, 0.0, 0.0
-        self.power, self.bri = None, None
-        self.err_until = 0.0
+        self.devs = {}
         self.sig_ts = 0.0
-        self.state.update(error=None, error_ts=None, pending=0)
+        self.state.update(error=None, error_ts=None, pending=0, devices=[])
 
     def poke(self, reset: bool = False):
         if reset:
@@ -12561,6 +12562,36 @@ class LedRunner(threading.Thread):
             self.wake.wait(delay)
             self.wake.clear()
 
+    def budget(self, key: str) -> "ledstrip.RateBudget":
+        b = self.budgets.get(key)
+        if b is None:
+            b = self.budgets[key] = ledstrip.RateBudget(per_min=ledstrip.LIMIT_PER_MIN, per_day=10 ** 9)
+        return b
+
+    def _ds(self, lc, d) -> dict:
+        """The state of one strip (created on first use)."""
+        k = d["key"]
+        if lc["driver"] == "govee":          # another key → a new client
+            k += "|" + hashlib.sha1((self.ctx.cfg.get("govee_api_key") or "").encode()).hexdigest()[:10]
+        ds = self.devs.get(k)
+        if ds is None:
+            ds = self.devs[k] = {"key": d["key"], "dev": None, "sent": None, "sent_ts": 0.0, "full_ts": 0.0,
+                                 "power": None, "bri": None, "err_until": 0.0, "error": None, "error_ts": None,
+                                 "pending": 0, "last_send": None}
+        ds["cfg"] = d
+        return ds
+
+    def _make_dev(self, lc, d):
+        if lc["driver"] == "wled":
+            return ledstrip.Wled(d["host"])
+        if lc["driver"] == "govee_lan":
+            return ledstrip.GoveeLan(d["ip"])
+        return ledstrip.GoveeCloud(self.ctx.cfg.get("govee_api_key") or "")
+
+    @staticmethod
+    def dev_name(d: dict) -> str:
+        return d.get("name") or d.get("sku") or d.get("host") or d.get("ip") or "Leiste"
+
     def step(self, now: float | None = None) -> float:
         if self._reset_req:
             self._reset_req = False
@@ -12569,7 +12600,7 @@ class LedRunner(threading.Thread):
         now = time.time() if now is None else now
         st = self.state
         if not lc["on"]:
-            if st.get("active"):                  # just switched off in the Setup: strip off, too
+            if st.get("active"):                  # just switched off in the Setup: strips off, too
                 st["active"] = False
                 self._off(lc, now)
             st.update(pending=0, frame=[])
@@ -12591,10 +12622,24 @@ class LedRunner(threading.Thread):
         frame = [0] * lc["units"] if night else R["frame"]
         st.update(frame=frame, night=night, units=lc["units"], driver=lc["driver"], ts=int(now))
         if lc["driver"] == "preview":
-            st.update(error=None, pending=0)
-        elif now >= self.err_until:
-            self._send(lc, frame, R["prio"], night, now, blinking)
-        st["today"] = self.budget.today(now) if lc["driver"] == "govee" else None
+            st.update(error=None, pending=0, devices=[])
+        elif not lc["devices"]:
+            st.update(error="Noch keine Leiste ausgewählt – im Setup wählen und speichern.", pending=0, devices=[])
+        else:
+            parts = ledstrip.device_frames(frame, R["prio"], [d["units"] for d in lc["devices"]], lc["layout"],
+                                           [d["reverse"] for d in lc["devices"]])
+            rows = []
+            for d, (f, p) in zip(lc["devices"], parts):
+                ds = self._ds(lc, d)
+                if now >= ds["err_until"]:
+                    self._send_dev(lc, ds, f, p, night, now, blinking)
+                rows.append({"name": self.dev_name(d), "error": ds["error"], "last_send": ds["last_send"],
+                             "pending": ds["pending"]})
+            errs = [r for r in rows if r["error"]]
+            st.update(devices=rows, pending=sum(r["pending"] for r in rows),
+                      error=(None if not errs else errs[0]["error"] if len(rows) == 1
+                             else "; ".join(f"{r['name']}: {r['error']}" for r in errs)))
+        st["today"] = self.day.today(now) if lc["driver"] == "govee" else None
         if (blinking or test) and local:
             return 1.0
         # several colours on fewer segments than colours (e.g. two bins on a one-colour
@@ -12607,137 +12652,136 @@ class LedRunner(threading.Thread):
         return 5.0 if test else float(lc["interval"])
 
     def _off(self, lc, now):
-        if lc["driver"] == "preview" or (lc["driver"] == "govee" and not (
-                self.ctx.cfg.get("govee_api_key") and lc["govee_sku"] and lc["govee_device"])):
+        if lc["driver"] == "preview" or (lc["driver"] == "govee" and not self.ctx.cfg.get("govee_api_key")):
             return                                   # nothing set up that could be switched off
-        try:
-            dev = self._device(lc)
-            if lc["driver"] == "govee":
-                if lc["govee_sku"] and lc["govee_device"] and self.budget.free(now) > 0:
-                    self.budget.take(now)
-                    dev.set_power(lc["govee_sku"], lc["govee_device"], False)
-                    self._mark(now)
-            else:
-                dev.set_power(False)
-                self._mark(now)
-            self.state["error"] = None
-        except Exception as exc:
-            self.state.update(error=f"Ausschalten nicht möglich: {exc}", error_ts=int(now))
-        self.power, self.sent = False, None
+        errs = []
+        for d in lc["devices"]:
+            ds = self._ds(lc, d)
+            try:
+                if ds["dev"] is None:
+                    ds["dev"] = self._make_dev(lc, d)
+                if lc["driver"] == "govee":
+                    b = self.budget(d["key"])
+                    if b.free(now) > 0 and self.day.free(now) > 0:
+                        b.take(now)
+                        self.day.take(now)
+                        ds["dev"].set_power(d["sku"], d["device"], False)
+                        self._mark(now, ds)
+                else:
+                    ds["dev"].set_power(False)
+                    self._mark(now, ds)
+            except Exception as exc:
+                errs.append(f"{self.dev_name(d)}: {exc}")
+            ds.update(power=False, sent=None)
+        self.state.update(error=("Ausschalten nicht möglich – " + "; ".join(errs)) if errs else None,
+                          error_ts=int(now) if errs else None)
 
-    def _mark(self, now):
+    def _mark(self, now, ds=None):
         self.state["last_send"] = int(now)
         self.state["sent_n"] = (self.state.get("sent_n") or 0) + 1
+        if ds is not None:
+            ds["last_send"] = int(now)
 
-    def _device(self, lc):
-        key_hash = hashlib.sha1((self.ctx.cfg.get("govee_api_key") or "").encode()).hexdigest()[:10]
-        k = (lc["driver"], lc["wled_host"], lc["lan_ip"], lc["govee_device"], key_hash)
-        if self._dev is None or self._dev_key != k:
-            if lc["driver"] == "wled":
-                self._dev = ledstrip.Wled(lc["wled_host"])
-            elif lc["driver"] == "govee_lan":
-                self._dev = ledstrip.GoveeLan(lc["lan_ip"])
-            else:
-                self._dev = ledstrip.GoveeCloud(self.ctx.cfg.get("govee_api_key") or "")
-            self._dev_key = k
-            self.sent, self.power, self.bri, self.full_ts = None, None, None, 0.0
-        return self._dev
-
-    def _send(self, lc, frame, prio, night, now, blinking):
-        st = self.state
+    def _send_dev(self, lc, ds, frame, prio, night, now, blinking):
+        d = ds["cfg"]
         try:
-            dev = self._device(lc)
+            if ds["dev"] is None:
+                ds["dev"] = self._make_dev(lc, d)
+            dev = ds["dev"]
             if lc["driver"] == "govee":
-                self._send_govee(dev, lc, frame, prio, night, now)
-                if not st.get("pending"):
-                    st["error"] = None
+                self._send_govee(dev, lc, ds, frame, prio, night, now)
+                if not ds["pending"]:
+                    ds["error"] = None
                 return
-            keep = now - self.sent_ts >= 60
+            keep = now - ds["sent_ts"] >= 60
             if night:
-                if self.power is not False or keep:
+                if ds["power"] is not False or keep:
                     dev.set_power(False)
-                    self.power, self.sent, self.sent_ts = False, None, now
-                    self._mark(now)
+                    ds.update(power=False, sent=None, sent_ts=now)
+                    self._mark(now, ds)
             elif lc["driver"] == "wled":
-                if frame != self.sent or self.bri != lc["bri"] or self.power is not True or keep:
+                if frame != ds["sent"] or ds["bri"] != lc["bri"] or ds["power"] is not True or keep:
                     dev.set_frame(frame, lc["bri"], transition=0 if blinking else 4)
-                    self.sent, self.sent_ts, self.power, self.bri = list(frame), now, True, lc["bri"]
-                    self._mark(now)
+                    ds.update(sent=list(frame), sent_ts=now, power=True, bri=lc["bri"])
+                    self._mark(now, ds)
             else:                                    # Govee LAN: one colour for the whole strip
                 c = frame[0] if frame else 0
                 if c == 0:
-                    if self.power is not False or keep:
+                    if ds["power"] is not False or keep:
                         dev.set_power(False)
-                        self.power, self.sent, self.sent_ts = False, [0], now
-                        self._mark(now)
-                elif self.sent != [c] or self.power is not True or self.bri != lc["bri"] or keep:
-                    if self.power is not True or keep:
+                        ds.update(power=False, sent=[0], sent_ts=now)
+                        self._mark(now, ds)
+                elif ds["sent"] != [c] or ds["power"] is not True or ds["bri"] != lc["bri"] or keep:
+                    if ds["power"] is not True or keep:
                         dev.set_power(True)
-                    if self.bri != lc["bri"] or keep:
+                    if ds["bri"] != lc["bri"] or keep:
                         dev.set_brightness(lc["bri"])
                     dev.set_color(c)
-                    self.power, self.bri, self.sent, self.sent_ts = True, lc["bri"], [c], now
-                    self._mark(now)
-            st.update(error=None, pending=0)
+                    ds.update(power=True, bri=lc["bri"], sent=[c], sent_ts=now)
+                    self._mark(now, ds)
+            ds.update(error=None, pending=0)
         except ledstrip.LedRateLimit as exc:
-            self.budget.block(exc.retry_s, now)
-            st.update(error=str(exc), error_ts=int(now))
+            self.budget(ds["key"]).block(exc.retry_s, now)
+            if exc.retry_s > 120:                    # the day's limit of the account
+                self.day.block(exc.retry_s, now)
+            ds.update(error=str(exc), error_ts=int(now))
         except ledstrip.LedAuthError as exc:
-            self.err_until = now + 600               # a refused key: try again in 10 min (or after saving a new one)
-            st.update(error=str(exc), error_ts=int(now))
+            ds["err_until"] = now + 600              # a refused key: try again in 10 min (or after saving a new one)
+            ds.update(error=str(exc), error_ts=int(now))
         except ledstrip.LedError as exc:
-            self.err_until = now + 30
-            st.update(error=str(exc), error_ts=int(now))
+            ds["err_until"] = now + 30
+            ds.update(error=str(exc), error_ts=int(now))
 
-    def _send_govee(self, dev, lc, frame, prio, night, now):
-        st, b = self.state, self.budget
-        sku, did = lc["govee_sku"], lc["govee_device"]
+    def _send_govee(self, dev, lc, ds, frame, prio, night, now):
+        d = ds["cfg"]
+        sku, did = d["sku"], d["device"]
+        b = self.budget(d["key"])
         if not (sku and did):
             raise ledstrip.LedError("Keine Govee-Leiste ausgewählt – im Setup „Geräte laden“ und eine wählen.")
 
         def call(fn, *a):
-            if b.free(now) <= 0:
+            if b.free(now) <= 0 or self.day.free(now) <= 0:
                 return False
             b.take(now)                              # Govee counts a request that fails, too
+            self.day.take(now)
             fn(sku, did, *a)
-            self._mark(now)
+            self._mark(now, ds)
             return True
         if night:
-            if self.power is not False and call(dev.set_power, False):
-                self.power, self.sent = False, None
-            st["pending"] = 0 if self.power is False else 1
+            if ds["power"] is not False and call(dev.set_power, False):
+                ds.update(power=False, sent=None)
+            ds["pending"] = 0 if ds["power"] is False else 1
             return
-        segs = lc["govee_segments"]
+        segs = d["segments"]
         c0 = frame[0] if frame else 0
         if segs <= 0 and c0 == 0:                    # no segments, nothing to show: switch it off
-            if self.power is not False and not call(dev.set_power, False):
-                st["pending"] = 1
+            if ds["power"] is not False and not call(dev.set_power, False):
+                ds["pending"] = 1
                 return
-            self.power, self.sent = False, [0]
-            st["pending"] = 0
+            ds.update(power=False, sent=[0], pending=0)
             return
-        if self.power is not True:
+        if ds["power"] is not True:
             if not call(dev.set_power, True):
-                st["pending"] = 1
+                ds["pending"] = 1
                 return
-            self.power = True
-        if self.bri != lc["bri"]:
+            ds["power"] = True
+        if ds["bri"] != lc["bri"]:
             if not call(dev.set_brightness, lc["bri"]):
-                st["pending"] = 1
+                ds["pending"] = 1
                 return
-            self.bri = lc["bri"]
+            ds["bri"] = lc["bri"]
         if segs <= 0:                                # one colour for the whole strip
-            if self.sent != [c0] or now - self.full_ts >= 1800:
+            if ds["sent"] != [c0] or now - ds["full_ts"] >= 1800:
                 if not call(dev.set_color, c0):
-                    st["pending"] = 1
+                    ds["pending"] = 1
                     return
-                self.sent, self.full_ts = [c0], now
-            st["pending"] = 0
+                ds.update(sent=[c0], full_ts=now)
+            ds["pending"] = 0
             return
         # every 30 min everything again: the Govee app may have changed the strip
-        if self.sent is None or len(self.sent) != len(frame) or now - self.full_ts >= 1800:
-            self.sent, self.full_ts = [None] * len(frame), now
-        cur = list(self.sent)
+        if ds["sent"] is None or len(ds["sent"]) != len(frame) or now - ds["full_ts"] >= 1800:
+            ds.update(sent=[None] * len(frame), full_ts=now)
+        cur = list(ds["sent"])
         groups = ledstrip.plan_groups(cur, frame, prio)
         left = len(groups)
         try:
@@ -12748,8 +12792,8 @@ class LedRunner(threading.Thread):
                     cur[i] = rgb
                 left -= 1
         finally:
-            self.sent = cur
-            st["pending"] = left
+            ds["sent"] = cur
+            ds["pending"] = left
 
 
 class Runtime:
@@ -14612,10 +14656,10 @@ class Handler(BaseHTTPRequestHandler):
         return self._send_json({"ok": True, "identity": ident, "demo": self.ctx.mode == "demo"})
 
     # -- LED strip (Setup → Wohn-Dashboard → 💡 LED-Leiste) -------------- #
-    LED_CFG_STR = ("govee_device", "govee_sku", "govee_name", "lan_ip", "lan_sku", "lan_device",
-                   "wled_host", "wled_name", "night_from", "night_to")
-    LED_CFG_INT = ("bri", "interval", "units", "govee_segments", "wled_leds")
+    LED_CFG_STR = ("night_from", "night_to")
+    LED_CFG_INT = ("bri", "interval", "units")
     LED_CFG_BOOL = ("on", "reverse", "night_on")
+    LED_CFG_LISTS = {"govee_devices": "govee", "lan_devices": "lan", "wled_devices": "wled"}
 
     def _led_payload(self) -> dict:
         if not ledstrip:
@@ -14640,7 +14684,9 @@ class Handler(BaseHTTPRequestHandler):
                          "base": css(LED_BASE[i]) if i in LED_BASE else None,
                          "fill": v.get("fill"), "blink": bool(v.get("blink")),
                          "parts": [css(c) for c in v.get("parts") or []]})
-        return {"ok": True, "available": True, "config": {k: v for k, v in lc.items() if k != "fields"},
+        return {"ok": True, "available": True,
+                "config": {k: ([{x: y for x, y in d.items() if x != "key"} for d in v] if k.endswith("devices") else v)
+                           for k, v in lc.items() if k != "fields"},
                 "fields": [{"sig": f["sig"], "a": f["a"], "b": f["b"],
                             **({"color": css(f["color"])} if f.get("color") is not None else {})} for f in lc["fields"]],
                 "units": lc["units"], "key_set": bool(self.cfg.get("govee_api_key")),
@@ -14649,7 +14695,7 @@ class Handler(BaseHTTPRequestHandler):
                            "error": st.get("error"), "error_ts": st.get("error_ts"),
                            "pending": st.get("pending") or 0, "night": bool(st.get("night")),
                            "today": st.get("today"), "test_until": st.get("test_until") or 0,
-                           "sent_n": st.get("sent_n") or 0},
+                           "sent_n": st.get("sent_n") or 0, "devices": st.get("devices") or []},
                 "limits": {"per_min": ledstrip.LIMIT_PER_MIN, "per_day": ledstrip.LIMIT_PER_DAY}}
 
     def _post_led_config(self, body):
@@ -14673,10 +14719,24 @@ class Handler(BaseHTTPRequestHandler):
         for k in self.LED_CFG_STR:
             if k in body:
                 c[k] = str(body.get(k) or "").strip()[:120]
-        for k in ("wled_host", "lan_ip"):
-            if k in body and c.get(k) and not _led_host_ok(c[k]):
-                return self._send_json({"ok": False, "error": "Diese Adresse liegt nicht im Heimnetz – die Bridge "
-                                                              "steuert nur Leisten im eigenen Netz."}, 400)
+        if "layout" in body:
+            c["layout"] = "chain" if body.get("layout") == "chain" else "same"
+        for k, kind in self.LED_CFG_LISTS.items():
+            if k not in body:
+                continue
+            if not isinstance(body[k], list):
+                return self._send_json({"ok": False, "error": "Die Liste der Leisten fehlt."}, 400)
+            devs = _led_devices({k: body[k]}, kind)
+            for d in devs:
+                addr = d.get("ip") or d.get("host")
+                if kind != "govee" and not _led_host_ok(addr):
+                    return self._send_json({"ok": False, "error": "Diese Adresse liegt nicht im Heimnetz – die Bridge "
+                                                                  "steuert nur Leisten im eigenen Netz."}, 400)
+            c[k] = [{x: v for x, v in d.items() if x not in ("key", "units")} for d in devs]
+            # the single strip of v248 is now in the list
+            for x in LED_LEGACY_KEYS:
+                if x.startswith({"govee": "govee_", "lan": "lan_", "wled": "wled_"}[kind]):
+                    c.pop(x, None)
         if "fields" in body:
             if not isinstance(body["fields"], list):
                 return self._send_json({"ok": False, "error": "Felder fehlen."}, 400)
@@ -14715,12 +14775,12 @@ class Handler(BaseHTTPRequestHandler):
         if len(use) > 200 or not re.fullmatch(r"[A-Za-z0-9._-]+", use):
             return self._send_json({"ok": False, "error": "Das sieht nicht wie ein Govee-API-Key aus "
                                                           "(nur Buchstaben, Ziffern und Bindestriche)."})
-        if r and r.budget.free() <= 0:
-            return self._send_json({"ok": False, "error": "Die Govee-Anfragen dieser Minute sind verbraucht – bitte "
-                                                          "kurz warten."})
+        if r and r.day.free() <= 0:
+            return self._send_json({"ok": False, "error": "Die Govee-Anfragen sind gerade verbraucht – bitte "
+                                                          "später noch einmal."})
         try:
             if r:
-                r.budget.take()
+                r.day.take()
             devs = ledstrip.GoveeCloud(use).devices()
         except ledstrip.LedError as exc:
             return self._send_json({"ok": False, "error": str(exc)})
@@ -18166,8 +18226,65 @@ def led_signals(tv: dict | None, hp: dict | None, prices: dict | None, hc: dict 
     return out
 
 
+LED_MAX_DEVICES = 8
+LED_LEGACY_KEYS = ("govee_device", "govee_sku", "govee_name", "govee_segments", "lan_ip", "lan_sku",
+                   "lan_device", "wled_host", "wled_leds", "wled_name")
+
+
+def _led_devices(c: dict, kind: str) -> list:
+    """The strips of one kind ("govee", "lan", "wled"), checked; a v248 config with
+    a single strip (govee_device …) becomes a list of one."""
+    raw = c.get(f"{kind}_devices")
+    if not isinstance(raw, list):
+        raw = []
+        if kind == "govee" and c.get("govee_device"):
+            raw = [{"device": c.get("govee_device"), "sku": c.get("govee_sku"), "name": c.get("govee_name"),
+                    "segments": c.get("govee_segments")}]
+        elif kind == "lan" and c.get("lan_ip"):
+            raw = [{"ip": c.get("lan_ip"), "sku": c.get("lan_sku"), "device": c.get("lan_device")}]
+        elif kind == "wled" and c.get("wled_host"):
+            raw = [{"host": c.get("wled_host"), "leds": c.get("wled_leds"), "name": c.get("wled_name")}]
+
+    def txt(v, n=120):
+        return str(v or "").strip()[:n]
+
+    def num(v, d, lo, hi):
+        try:
+            return max(lo, min(hi, int(float(v))))
+        except (TypeError, ValueError):
+            return d
+    out, seen = [], set()
+    for d in raw:
+        if not isinstance(d, dict):
+            continue
+        if kind == "govee":
+            k = txt(d.get("device"))
+            e = {"device": k, "sku": txt(d.get("sku"), 40), "name": txt(d.get("name"), 60),
+                 "segments": num(d.get("segments"), 0, 0, 255)}
+            e["units"] = max(1, e["segments"])
+        elif kind == "lan":
+            k = txt(d.get("ip"), 60)
+            e = {"ip": k, "sku": txt(d.get("sku"), 40), "device": txt(d.get("device")), "name": txt(d.get("name"), 60),
+                 "units": 1}
+        else:
+            k = txt(d.get("host"))
+            e = {"host": k, "leds": num(d.get("leds"), 30, 1, 1500), "name": txt(d.get("name"), 60)}
+            e["units"] = e["leds"]
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        e["reverse"] = bool(d.get("reverse"))
+        e["key"] = f"{kind[0]}:{k}"
+        out.append(e)
+        if len(out) >= LED_MAX_DEVICES:
+            break
+    return out
+
+
 def led_config(cfg: dict) -> dict:
-    """The strip's settings (config.json → "ledstrip"), checked and completed."""
+    """The strip's settings (config.json → "ledstrip"), checked and completed.
+    Several strips of one kind: "same" (all show the same) or "chain" (one after
+    the other, like one long strip – the fields count over all of them)."""
     c = cfg.get("ledstrip") if isinstance(cfg.get("ledstrip"), dict) else {}
 
     def num(k, d, lo, hi):
@@ -18180,13 +18297,14 @@ def led_config(cfg: dict) -> dict:
         v = str(c.get(k) or d).strip()
         return v if re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", v) else d
     drv = c.get("driver") if c.get("driver") in LED_DRIVERS else "preview"
-    if drv == "govee":
-        units = max(1, num("govee_segments", 0, 0, 255))
+    lists = {k: _led_devices(c, k) for k in ("govee", "lan", "wled")}
+    devs = [] if drv == "preview" else lists["lan" if drv == "govee_lan" else drv]
+    layout = "chain" if c.get("layout") == "chain" else "same"
+    if devs:
+        units = sum(d["units"] for d in devs) if layout == "chain" else devs[0]["units"]
     elif drv == "govee_lan":
         units = 1
-    elif drv == "wled":
-        units = num("wled_leds", 30, 1, 1500)
-    else:
+    else:                                    # the preview – or no strip chosen yet
         units = num("units", 15, 1, 300)
     fields = ledstrip.clean_fields(c.get("fields"), units) if ledstrip else []
     for f in fields:
@@ -18198,13 +18316,9 @@ def led_config(cfg: dict) -> dict:
             "bri": num("bri", 60, 1, 100), "reverse": bool(c.get("reverse")),
             "night_on": c.get("night_on", True) is not False,
             "night_from": hhmm("night_from", "22:30"), "night_to": hhmm("night_to", "06:30"),
-            "interval": num("interval", 30, 10, 300),
-            "govee_device": str(c.get("govee_device") or ""), "govee_sku": str(c.get("govee_sku") or ""),
-            "govee_name": str(c.get("govee_name") or ""), "govee_segments": num("govee_segments", 0, 0, 255),
-            "lan_ip": str(c.get("lan_ip") or ""), "lan_sku": str(c.get("lan_sku") or ""),
-            "lan_device": str(c.get("lan_device") or ""),
-            "wled_host": str(c.get("wled_host") or ""), "wled_leds": num("wled_leds", 30, 1, 1500),
-            "wled_name": str(c.get("wled_name") or ""), "preview_units": num("units", 15, 1, 300)}
+            "interval": num("interval", 30, 10, 300), "layout": layout, "devices": devs,
+            "govee_devices": lists["govee"], "lan_devices": lists["lan"], "wled_devices": lists["wled"],
+            "preview_units": num("units", 15, 1, 300)}
 
 
 def compute_bridge_uptime(store: "Store", started: int, port: int, days: float = 14) -> dict:

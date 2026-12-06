@@ -64,6 +64,10 @@ _LAN_LOCK = threading.Lock()   # one listener on port 4002 at a time
 
 _CTX = ssl.create_default_context()
 
+# groups from the Govee Home app show up in the device list but cannot be
+# controlled through the API
+GOVEE_GROUP_SKUS = {"SameModeGroup", "BaseGroup", "DreamViewScenic"}
+
 # twelve colours that are easy to tell apart on a strip (identify the fields)
 TEST_COLORS = [0xFF0000, 0x00D000, 0x0040FF, 0xFFD000, 0xFF00C8, 0x00E0E0,
                0xFF7000, 0xFFFFFF, 0x8000FF, 0x90FF00, 0xFF6090, 0x008080]
@@ -227,6 +231,37 @@ def plan_groups(prev: list | None, frame: list, prio: list | None = None) -> lis
     return sorted(groups.items(), key=lambda g: (min(pr[i] for i in g[1]), -len(g[1]), g[0]))
 
 
+def resample(seq: list, n: int) -> list:
+    """seq stretched or squeezed to n entries (nearest neighbour)."""
+    m = len(seq)
+    if n <= 0 or m == 0:
+        return [0] * max(0, n)
+    if m == n:
+        return list(seq)
+    return [seq[min(m - 1, int((i + 0.5) * m / n))] for i in range(n)]
+
+
+def device_frames(frame: list, prio: list, units: list, layout: str = "same", reverse: list | None = None) -> list:
+    """Several strips: "chain" = one after the other, like one long strip (each
+    gets its part of the frame); "same" = every strip shows the whole frame
+    (stretched to its own length). reverse: per strip, mounted the other way round.
+    Returns [(frame, prio), …] – one per strip."""
+    out, off = [], 0
+    for k, n in enumerate(units):
+        n = max(1, int(n))
+        if layout == "chain":
+            f, p = list(frame[off:off + n]), list(prio[off:off + n])
+            f += [0] * (n - len(f))
+            p += [9] * (n - len(p))
+            off += n
+        else:
+            f, p = resample(frame, n), resample(prio, n)
+        if reverse and k < len(reverse) and reverse[k]:
+            f, p = f[::-1], p[::-1]
+        out.append((f, p))
+    return out
+
+
 def wled_ranges(frame: list) -> list:
     """WLED "i": [start, stop, "RRGGBB", …] – runs of one colour as ranges."""
     out, i, n = [], 0, len(frame)
@@ -316,7 +351,7 @@ def parse_govee_devices(data: dict) -> list:
     """The device list → what a strip can do (segments, colour, brightness, power)."""
     out = []
     for d in (data or {}).get("data") or []:
-        if not isinstance(d, dict) or not d.get("device"):
+        if not isinstance(d, dict) or not d.get("device") or d.get("sku") in GOVEE_GROUP_SKUS:
             continue
         dev = {"device": d.get("device"), "sku": d.get("sku") or "", "name": d.get("deviceName") or d.get("sku") or "",
                "type": d.get("type") or "", "segments": 0, "color": False, "brightness": False, "power": False}
