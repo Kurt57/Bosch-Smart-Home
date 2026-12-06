@@ -517,10 +517,18 @@ def _listener(port: int, timeout: float):
 
 def lan_discover(timeout: float = 3.0, local_ip: str | None = None, mcast=LAN_MCAST,
                  listen_port: int = LAN_LISTEN_PORT) -> list:
-    """Ask every Govee device with „LAN Control“ to report itself."""
+    """Ask every Govee device with „LAN Steuerung“ (LAN Control) to report itself."""
     found: dict = {}
     with _LAN_LOCK:
         rx = _listener(listen_port, 0.4)
+        # Govee's guide: the client joins the multicast group (answers usually come
+        # straight to port 4002 – joining as well catches devices that send to the group)
+        if 224 <= int(str(mcast[0]).split(".")[0] or 0) <= 239:
+            try:
+                iface = socket.inet_aton(local_ip if local_ip and local_ip != "127.0.0.1" else "0.0.0.0")
+                rx.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton(mcast[0]) + iface)
+            except OSError:
+                pass
         tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
         try:
             tx.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)

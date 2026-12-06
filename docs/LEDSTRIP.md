@@ -20,7 +20,7 @@ Einrichten: **Setup → 📺 Wohn-Dashboard → 💡 LED-Leiste**.
 
 | | Govee über die Cloud | Govee lokal (WLAN) | WLED |
 |---|---|---|---|
-| Anbindung | Govee-Developer-API mit **API-Key** (Internet nötig) | „LAN Control“, im Heimnetz, ohne Konto | im Heimnetz, ohne Konto |
+| Anbindung | Govee-Developer-API mit **API-Key** (Internet nötig) | „LAN Steuerung“, im Heimnetz, ohne Konto | im Heimnetz, ohne Konto |
 | Was einzeln steuerbar ist | **Segmente** (je nach Modell meist 10–15) | **die ganze Leiste** (eine Farbe) | **jede LED** |
 | Tempo | höchstens **10 Befehle pro Minute** und Leiste, 10.000 am Tag (Govee) | sofort | sofort |
 | Blinken, Farbwechsel | nein (wären zu viele Befehle) | ja | ja |
@@ -44,7 +44,7 @@ und ein Signal aus der Liste unten; Signale mit ✎ dürfen eine eigene Farbe ha
      **„Apply for API Key“** – der Key kommt per E-Mail. Ihn in der Karte eintragen →
      **Speichern & Geräte laden** → deine Leiste antippen (die Karte zeigt die Zahl der Segmente).
      Ein neu beantragter Key macht den alten ungültig.
-   * **Govee lokal:** in der Govee-Home-App bei der Leiste **„LAN Control“** einschalten
+   * **Govee lokal:** in der Govee-Home-App bei der Leiste **„LAN Steuerung“** einschalten
      (Geräteeinstellungen; nicht jedes Modell hat es) → **🔎 Im WLAN suchen** → antippen. Findet die
      Suche nichts (manche Router lassen sie nicht durch), die IP der Leiste eintragen → **Prüfen &
      übernehmen**.
@@ -86,9 +86,10 @@ steuern; die Bridge zeigt sie deshalb nicht an – stattdessen die Leisten der G
   **API** meldet Govee je Modell eine **eigene Segmentzahl** – sie kann kleiner sein, und laut
   Entwicklerforum sind die Angaben nicht bei jedem Modell verlässlich. Die Karte zeigt nach „Geräte
   laden“, was Govee meldet; **🧪 Felder zeigen** zeigt, was wirklich ankommt.
-* Die Leisten können **LAN-Steuerung** (Geräteeinstellungen → „LAN Steuerung“) – dann geht auch
-  „Govee lokal“ (eine Farbe je Leiste, ohne Cloud, mit Blinken). Ist der Schalter ausgegraut, ist die
-  Leiste gerade nicht im WLAN oder braucht ein Firmware-Update (beides in der Govee-Home-App).
+* Die H61F6 steht in Govees Liste der Geräte mit **LAN-API** (Geräteeinstellungen → „LAN Steuerung“) –
+  dann geht auch „Govee lokal“ (eine Farbe je Leiste, ohne Cloud, mit Blinken). Fehlt der Schalter oder
+  ist er ausgegraut, empfiehlt Govee: Leiste vom Strom trennen, wieder einschalten, etwa 30 Minuten
+  warten; erscheint er dann nicht, den Govee-Kundendienst fragen. Die Leiste muss im WLAN sein.
 
 ## Die Signale
 
@@ -144,8 +145,9 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
   oder **„Govee über die Cloud“** wählen. Hat die Leiste „LAN Steuerung“ an, erkennt die Bridge sie
   und bietet **„➜ Als Govee-Leiste (lokal) hinzufügen“** an – ein Tipp genügt.
 * **„Keine Antwort von … – ist „LAN Steuerung“ … eingeschaltet?“** – in der Govee-Home-App bei der
-  Leiste „LAN Steuerung“ einschalten (ausgegraut: Leiste nicht im WLAN oder Firmware-Update nötig),
-  IP prüfen. Antwortet unter der Adresse stattdessen WLED, bietet die Bridge das an.
+  Leiste „LAN Steuerung“ einschalten (fehlt oder ausgegraut: laut Govee Leiste kurz vom Strom,
+  wieder einschalten, ~30 Minuten warten), IP prüfen. Antwortet unter der Adresse stattdessen WLED,
+  bietet die Bridge das an.
 * **„UDP-Port 4002 ist belegt“** – auf dem Rechner der Bridge läuft schon ein anderes Govee-Programm
   (z. B. Home Assistant mit Govee-LAN); beide zugleich gehen nicht.
 * **„Den Namen … kennt das Netz nicht“** – statt `name.local` die IP-Adresse eintragen.
@@ -161,9 +163,11 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
 
 * Treiber: `bridge/ledstrip.py` (nur Standardbibliothek) – Govee-Cloud
   (`openapi.api.govee.com/router/api/v1`, `user/devices`, `device/control` mit
-  `segmentedColorRgb`, `colorRgb`, `brightness`, `powerSwitch`), Govee LAN (UDP-Multicast
-  `239.255.255.250:4001` zum Suchen, Antworten auf Port 4002, Befehle an Port 4003: `turn`,
-  `brightness`, `colorwc`, `devStatus`), WLED (`/json/info`, `/json/state` mit `seg[0].i` als
+  `segmentedColorRgb`, `colorRgb`, `brightness`, `powerSwitch`), Govee LAN nach Govees LAN-API-Anleitung
+  (Suche: `scan` an die Multicast-Gruppe `239.255.255.250:4001`, die Bridge tritt der Gruppe bei und
+  lauscht auf Port 4002; Befehle an Port 4003: `turn` 0/1, `brightness` 1–100, `colorwc` mit
+  `colorTemInKelvin` 0 = nur RGB, `devStatus` – mehr kennt die LAN-API nicht, also keine Segmente),
+  WLED (`/json/info`, `/json/state` mit `seg[0].i` als
   Bereiche `start, stop, "RRGGBB"`).
 * Signale: `led_signals()` in `bridge/shc_bridge.py` aus den Daten von `compute_tv` (die Hinweise
   tragen dafür eine maschinenlesbare Art: `signals` in `/api/tv`).
