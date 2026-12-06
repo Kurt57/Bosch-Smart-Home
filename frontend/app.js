@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v249';   // short tag shown always-on in the header
-const APP_VERSION = 'v249 · 2026-12-06 · LED-Leiste: mehrere Leisten – bei Govee (Cloud oder lokal) und WLED einfach mehrere antippen; „Alle zeigen dasselbe“ (z. B. links und rechts vom Fernseher, eine Leiste andersherum: „umgekehrt“) oder „Hintereinander wie eine lange Leiste“ (die Felder zählen über alle; mit Govee lokal zeigt so jede Leiste ihr eigenes Signal). Vorschau eine Zeile je Leiste, Status und Fehler je Leiste – eine Leiste, die nicht antwortet, hält die anderen nicht auf. Govee-Gruppen aus der App (über die API nicht steuerbar) erscheinen nicht mehr in der Geräteliste. Eine einzelne Leiste aus v248 wird übernommen. ' +
+const APP_BUILD = 'v250';   // short tag shown always-on in the header
+const APP_VERSION = 'v250 · 2026-12-06 · LED-Leiste: Eine Govee-Leiste, die als WLED eingetragen wird, erkennt die Bridge jetzt (an der Adresse antwortet kein WLED, aber eine Govee-Leiste mit LAN-Steuerung) und bietet „➜ Als Govee-Leiste (lokal) hinzufügen“ an – umgekehrt ebenso. Verständliche Meldungen statt „[Errno 61] Connection refused“ (abgelehnt, keine Antwort, unbekannter Name). Die WLED-Auswahl heißt jetzt „WLED-Controller (eigene Firmware)“ und sagt, dass Govee-Leisten nicht mit WLED laufen. Behoben: Beim Wechsel auf eine Leistenart ohne gewähltes Gerät schrumpften die Felder (z. B. auf „LEDs 1–2“). ' +
+  'v249 · 2026-12-06 · LED-Leiste: mehrere Leisten – bei Govee (Cloud oder lokal) und WLED einfach mehrere antippen; „Alle zeigen dasselbe“ (z. B. links und rechts vom Fernseher, eine Leiste andersherum: „umgekehrt“) oder „Hintereinander wie eine lange Leiste“ (die Felder zählen über alle; mit Govee lokal zeigt so jede Leiste ihr eigenes Signal). Vorschau eine Zeile je Leiste, Status und Fehler je Leiste – eine Leiste, die nicht antwortet, hält die anderen nicht auf. Govee-Gruppen aus der App (über die API nicht steuerbar) erscheinen nicht mehr in der Geräteliste. Eine einzelne Leiste aus v248 wird übernommen. ' +
   'v248 · 2026-12-06 · Neu: 💡 LED-Leiste als Signalanzeige (Setup → Wohn-Dashboard): die Hinweise des Wohn-Dashboards in Farbe – die Leiste in Felder geteilt, jedes Feld ein Signal: wichtigster Hinweis, Fenster offen (rot, wenn zu lange), Tonnen raus (in Tonnenfarbe), Termin bald, Raum zu kalt, Lüften, Sonnen-Überschuss, Sonnenstrom, Netz, Akku-Balken, Hausverbrauch, Strompreis jetzt, Wärmepumpe, Wärmepumpe abgemeldet, Kinder-Routine, feste Farbe. Govee über die Cloud (API-Key, Segmente einzeln, innerhalb von Govees 10 Befehlen pro Minute), Govee lokal im WLAN (eine Farbe) oder WLED (jede LED einzeln, mit Blinken). Live-Vorschau in der Karte, Test „Felder zeigen“, Helligkeit, Nachtpause, Richtung. Mit nachgebauten Geräten getestet, noch nicht mit einer echten Leiste. ' +
   'v247 · 2026-12-05 · Wärmepumpe: Die Setup-Karte zeigt, seit wann die Bridge bei Bosch angemeldet ist, und – wenn Bosch die Anmeldung beendet – wann, wie lange sie hielt (auch die früheren) und den wahrscheinlichen Grund: meist eine neue Anmeldung mit demselben Konto in der HomeCom-Easy-App (SingleKey ID erlaubt je Konto nur eine aktive Anmeldung) – Abhilfe: ein eigenes Bosch-Konto für die Bridge, Anleitung in der Karte; seltener eine Erneuerung, deren Antwort verloren ging. Neu verbinden am Mac ohne Code-Kopieren: install-homecom-login-macos.command richtet einmal den Helfer „HomeCom-Login“ ein, danach Login-Link öffnen, anmelden, Zulassen – fertig. Am iPhone geht es nicht (Bosch leitet auf eine App-Adresse um, Passwort-Login nur mit Captcha) – die Karte sagt das. Nach einer Abmeldung fragt die Bridge Bosch nicht mehr alle 5 Minuten mit dem ungültigen Schlüssel an; Erneuerungen warten länger auf Antwort. Eine Jahreszahl für die Wärmepumpe: Hochrechnung, Prognose, Tarif und PV-Planer rechnen mit demselben Monatsmodell. ' +
   'v246 · 2026-12-03 · Neu: 📈 Heizkurve – was dein Haus braucht (Wärme → Unter-Tab „Heizkurve“): aus deinen Heiztagen gelernt, welcher Vorlauf die Räume auf die Zieltemperatur bringt – die kalten Tage zählen am meisten; Vorlauf bei −10 bis +10 °C, Urteil (absenken / anheben / passt / Wärme kommt nicht an), Einstellwerte für die Wärmepumpe, Heizlast bei der Normaußentemperatur und die kalten Tage einzeln, Zieltemperatur in 0,5-K-Schritten verstellbar. Die App ist aufgeräumt: 6 statt 9 Tabs (Übersicht, Verbrauch, Wärme, PV, Tarif, Setup) – „Heute“ ist Teil der Übersicht, „Profil“ von Verbrauch, „Konzept“ von Tarif und PV; Unter-Tabs für Verbrauch, PV und Setup; Karten zum selben Thema als eine Karte mit Umschalter. Doppeltes entfernt: 14-Tage-Grafik und WP-Kurzstatus auf der Übersicht, COP nach Außentemperatur, COP pro Monat, Strom-Kalender, PV-Wetterprognose, der zweite Energiefluss im PV-Tab. Ein Tarifvergleich statt drei (vorher widersprachen sich „Lohnt sich Börsenstrom?“, „Dynamisch vs. Festpreis“ und Konzept): alle Zeilen aus einem Stunden-Jahresmodell, Grundgebühren eingerechnet. Eine Jahreszahl für den Verbrauch (Hochrechnung), „Anteil je Quelle“ zeigt kWh & € im Zeitraum. Setup: frühere Versionen eingeklappt. Alte Links (#today, #profile, #konzept) führen an die neue Stelle. ' +
@@ -17868,8 +17869,9 @@ function ledUnits(d) {
   if (!d) return 15;
   if (d.driver === 'preview') return Math.max(1, Math.min(60, +d.units || 15));
   const devs = ledDevs(d);
-  if (!devs.length) {                  // no strip chosen yet: keep the current fields' length
-    return d.driver === 'govee_lan' ? 1 : Math.max(1, Math.min(1500, ...(d.fields || []).map(f => f.b + 1)));
+  if (!devs.length) {                  // no strip chosen yet: keep the current fields' length (their furthest end)
+    const ext = (d.fields || []).reduce((m, f) => Math.max(m, f.b + 1), 0);
+    return d.driver === 'govee_lan' ? 1 : Math.max(1, Math.min(1500, ext || 15));
   }
   const u = devs.map(x => ledDevUnits(x, d.driver));
   return d.layout === 'chain' ? u.reduce((a, b) => a + b, 0) : u[0];
@@ -18149,6 +18151,10 @@ function ledEdit(fn) {
   LED.dirty = true;
   renderLed();
 }
+// another kind of strip: the fields follow the new length (as with the select)
+function ledSwitch(drv) {
+  if (LED.draft && LED.draft.driver !== drv) ledEdit(d => { const before = ledUnits(d); d.driver = drv; ledRespread(d, before); });
+}
 // add, update or remove a strip of the current kind; the fields follow the new length
 function ledDevEdit(fn) {
   ledEdit(d => { const before = ledUnits(d), k = LED_LIST[d.driver]; if (!k) return; d[k] = fn((d[k] || []).slice()); ledRespread(d, before); });
@@ -18185,12 +18191,18 @@ async function ledGovee(key, clear) {
     renderLed();
   } catch (e) { ledNote('Nur möglich, wenn die Seite von der Bridge geöffnet ist.'); }
 }
+// the bridge recognised the other kind of strip at that address: one tap adds it as that
+function ledSuggestHtml(sg) {
+  if (!sg) return '';
+  const label = sg.driver === 'govee_lan' ? '➜ Als Govee-Leiste (lokal) hinzufügen' : '➜ Als WLED-Leiste hinzufügen';
+  return `<br><button class="btn" data-suggest="${esc(JSON.stringify(sg))}" style="width:auto; margin-top:8px">${label}</button>`;
+}
 async function ledDiscover(body, noteId) {
   const note = $(noteId);
   if (note) note.textContent = body.driver === 'govee_lan' && !body.ip ? 'Suche im WLAN (3 s) …' : 'Prüfe …';
   try {
     const r = await postJSON('/api/led/discover', body);
-    if (!r || !r.ok) { if (note) note.innerHTML = '⚠︎ ' + escIp((r && r.error) || 'Keine Antwort.'); return null; }
+    if (!r || !r.ok) { if (note) note.innerHTML = '⚠︎ ' + escIp((r && r.error) || 'Keine Antwort.') + ledSuggestHtml(r && r.suggest); return null; }
     return r;
   } catch (e) { if (note) note.textContent = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.'; return null; }
 }
@@ -18240,15 +18252,31 @@ function initLedSetup() {
     if (p) {                            // tap = choose / un-choose (several strips possible)
       const x = JSON.parse(p.dataset.x), kind = p.dataset.pick;
       if (kind === 'govee') {
-        if (LED.draft.driver !== 'govee') ledEdit(d => { d.driver = 'govee'; });
+        ledSwitch('govee');
         ledDevEdit(list => list.some(y => y.device === x.device) ? list.filter(y => y.device !== x.device)
           : list.concat([{ device: x.device, sku: x.sku, name: x.name || x.sku, segments: x.segments || 0, reverse: false }]));
       } else {
-        if (LED.draft.driver !== 'govee_lan') ledEdit(d => { d.driver = 'govee_lan'; });
+        ledSwitch('govee_lan');
         ledDevEdit(list => list.some(y => y.ip === x.ip) ? list.filter(y => y.ip !== x.ip)
           : list.concat([{ ip: x.ip, sku: x.sku || '', device: x.device || '', name: '', reverse: false }]));
       }
       ledNote('Auswahl geändert – zum Übernehmen „Speichern“ drücken.');
+      return;
+    }
+    const sgb = e.target.closest('[data-suggest]');
+    if (sgb) {
+      const sg = JSON.parse(sgb.dataset.suggest);
+      if (sg.driver === 'govee_lan') {
+        ledSwitch('govee_lan');
+        ledDevEdit(list => list.some(y => y.ip === sg.ip) ? list : list.concat([{ ip: sg.ip, sku: '', device: '', name: '', reverse: false }]));
+        const n = $('led-lan-note'); if (n) n.innerHTML = `✅ Als Govee-Leiste (lokal) hinzugefügt ${ipTag(sg.ip)} – „Speichern“ drücken.`;
+      } else {
+        const i = sg.info || {};
+        ledSwitch('wled');
+        ledDevEdit(list => list.filter(y => y.host !== sg.host).concat([{ host: sg.host, leds: i.seg_len || i.count || 30, name: i.name || 'WLED', reverse: false }]));
+        const n = $('led-wled-note'); if (n) n.innerHTML = `✅ Als WLED-Leiste hinzugefügt – „Speichern“ drücken.`;
+      }
+      ledNote('Hinzugefügt – zum Übernehmen „Speichern“ drücken.');
       return;
     }
     const dv = e.target.closest('[data-dk="del"]');
@@ -18271,7 +18299,7 @@ function initLedSetup() {
     const ip = (($('led-lan-ip') || {}).value || '').trim();
     if (!ip) { const n = $('led-lan-note'); if (n) n.textContent = 'Bitte die IP-Adresse eintragen.'; return; }
     const r = await ledDiscover({ driver: 'govee_lan', ip }, 'led-lan-note'); if (!r) return;
-    if (LED.draft.driver !== 'govee_lan') ledEdit(d => { d.driver = 'govee_lan'; });
+    ledSwitch('govee_lan');
     ledDevEdit(list => list.some(y => y.ip === r.ip) ? list : list.concat([{ ip: r.ip, sku: '', device: '', name: '', reverse: false }]));
     const n = $('led-lan-note'); if (n) n.innerHTML = `✅ Die Leiste antwortet (${r.status && r.status.onOff ? 'an' : 'aus'}${r.status && r.status.brightness != null ? ', Helligkeit ' + r.status.brightness + ' %' : ''}) – hinzugefügt, „Speichern“ drücken.`;
   });
@@ -18280,7 +18308,7 @@ function initLedSetup() {
     if (!host) { const n = $('led-wled-note'); if (n) n.textContent = 'Bitte die Adresse eintragen.'; return; }
     const r = await ledDiscover({ driver: 'wled', host }, 'led-wled-note'); if (!r) return;
     const i = r.info || {};
-    if (LED.draft.driver !== 'wled') ledEdit(d => { d.driver = 'wled'; });
+    ledSwitch('wled');
     ledDevEdit(list => list.filter(y => y.host !== r.host).concat([{ host: r.host, leds: i.seg_len || i.count || 30, name: i.name || 'WLED', reverse: false }]));
     const n = $('led-wled-note');
     if (n) n.innerHTML = `✅ <b>${esc(i.name || 'WLED')}</b> antwortet: ${i.count} LEDs${i.ver ? ', WLED ' + esc(i.ver) : ''}` +

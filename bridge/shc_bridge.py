@@ -14807,17 +14807,51 @@ class Handler(BaseHTTPRequestHandler):
                 if not _led_host_ok(host):
                     return self._send_json({"ok": False, "error": f"{host} ist kein Gerät im Heimnetz (oder der Name "
                                                                   "lässt sich nicht auflösen)."})
-                return self._send_json({"ok": True, "host": host, "info": ledstrip.Wled(host).info()})
+                try:
+                    return self._send_json({"ok": True, "host": host, "info": ledstrip.Wled(host).info()})
+                except ledstrip.LedError as exc:
+                    return self._send_json(self._led_wrong_kind(exc, "wled", host))
             if drv == "govee_lan":
                 ip = str(body.get("ip") or "").strip()
                 if ip:
                     if not _led_host_ok(ip):
                         return self._send_json({"ok": False, "error": f"{ip} ist keine Adresse im Heimnetz."})
-                    return self._send_json({"ok": True, "ip": ip, "status": ledstrip.GoveeLan(ip).status()})
+                    try:
+                        return self._send_json({"ok": True, "ip": ip, "status": ledstrip.GoveeLan(ip).status()})
+                    except ledstrip.LedError as exc:
+                        return self._send_json(self._led_wrong_kind(exc, "govee_lan", ip))
                 return self._send_json({"ok": True, "found": ledstrip.lan_discover(timeout=3.0, local_ip=local_ip())})
         except ledstrip.LedError as exc:
             return self._send_json({"ok": False, "error": str(exc)})
         return self._send_json({"ok": False, "error": "Unbekannte Art der Leiste."}, 400)
+
+    def _led_wrong_kind(self, exc, tried: str, host: str) -> dict:
+        """A check failed – is it perhaps a strip of the other kind? The usual mix-up:
+        a Govee strip entered as WLED (Govee strips do not run WLED; port 80 is
+        closed, they answer on UDP). The answer then names the right kind and
+        offers to add the strip as that ("suggest")."""
+        out = {"ok": False, "error": str(exc)}
+        kind = getattr(exc, "kind", "")
+        if tried == "wled":
+            if kind in ("refused", "notwled", "timeout"):
+                ip = host[1:].split("]")[0] if host.startswith("[") else (host.rsplit(":", 1)[0] if host.count(":") == 1 else host)
+                st = ledstrip.probe_govee_lan(ip)
+                if st is not None:
+                    out.update(error=f"{exc} Unter dieser Adresse antwortet aber eine Govee-Leiste mit LAN-Steuerung – "
+                                     "sie gehört zu „Govee lokal im WLAN“.",
+                               suggest={"driver": "govee_lan", "ip": ip, "status": st})
+                    return out
+            if kind in ("refused", "notwled"):
+                out["error"] = (f"{exc} Ist das eine Govee-Leiste? Govee-Leisten laufen nicht mit WLED – für sie "
+                                "„Govee lokal im WLAN“ (vorher in der Govee-Home-App „LAN Steuerung“ einschalten) "
+                                "oder „Govee über die Cloud“ wählen.")
+        elif tried == "govee_lan" and kind == "noanswer":
+            w = ledstrip.probe_wled(host)
+            if w:
+                out.update(error=f"{host} antwortet nicht als Govee-Leiste, aber als WLED („{w['name']}“, "
+                                 f"{w['count']} LEDs) – sie gehört zu „WLED“.",
+                           suggest={"driver": "wled", "host": ledstrip.normalize_host(host), "info": w})
+        return out
 
     def _post_led_test(self, body):
         """Show every field in its own colour for a while – to see which part of

@@ -2578,7 +2578,7 @@
         <option value="preview">Nur Vorschau (ohne Gerät)</option>
         <option value="govee">Govee über die Cloud – Segmente einzeln (API-Key)</option>
         <option value="govee_lan">Govee lokal im WLAN – eine Farbe für die ganze Leiste</option>
-        <option value="wled">WLED – jede LED einzeln, lokal</option>
+        <option value="wled">WLED-Controller (eigene Firmware) – jede LED einzeln</option>
       </select>
       <div id="led-dev-preview" class="led-dev">
         <label for="led-units">Felder in der Vorschau</label>
@@ -2611,6 +2611,9 @@
         <div class="note" id="led-lan-note" style="margin-top:6px; line-height:1.6"></div>
       </div>
       <div id="led-dev-wled" class="led-dev" hidden>
+        <div class="note" style="line-height:1.6">WLED ist eine freie Firmware für einen eigenen Controller (z. B. ESP32 an
+          einer WS2812B-Leiste). <b>Govee-Leisten laufen nicht mit WLED</b> – für sie „Govee lokal im WLAN“ oder „Govee über
+          die Cloud“ wählen.</div>
         <label for="led-wled-host">Adresse der WLED-Leiste <a href="#" class="iptog-in" data-for="led-wled-host">anzeigen</a></label>
         <div style="display:flex; gap:8px; flex-wrap:wrap">
           <input id="led-wled-host" class="ipsec hid" autocomplete="off" autocapitalize="off" spellcheck="false"

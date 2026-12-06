@@ -42,6 +42,7 @@ into a frame (one colour per segment/LED), the drivers send frames.
 
 from __future__ import annotations
 
+import errno
 import http.client
 import json
 import socket
@@ -74,7 +75,29 @@ TEST_COLORS = [0xFF0000, 0x00D000, 0x0040FF, 0xFFD000, 0xFF00C8, 0x00E0E0,
 
 
 class LedError(RuntimeError):
-    """A strip did not take a command (network, device or API refused)."""
+    """A strip did not take a command (network, device or API refused).
+    kind: "refused" (device there, port closed), "timeout", "unreachable", "dns",
+    "notwled" (a web server, but no WLED), "noanswer" (Govee LAN silent), "" (other)."""
+
+    def __init__(self, msg: str = "", kind: str = ""):
+        super().__init__(msg)
+        self.kind = kind
+
+
+def _net_error(what: str, host: str, exc: BaseException, port: int | None = None) -> LedError:
+    """A network error in plain German instead of "[Errno 61] Connection refused"."""
+    if isinstance(exc, socket.timeout):
+        return LedError(f"{what} {host} antwortet nicht (Zeitüberschreitung) – Adresse richtig und das Gerät "
+                        "im selben WLAN?", "timeout")
+    if isinstance(exc, ConnectionRefusedError):
+        return LedError(f"An {host} läuft kein {what}: das Gerät ist erreichbar, lehnt die Verbindung aber ab"
+                        + (f" (Port {port})." if port else "."), "refused")
+    if isinstance(exc, socket.gaierror):
+        return LedError(f"Den Namen {host} kennt das Netz nicht – besser die IP-Adresse eintragen.", "dns")
+    if getattr(exc, "errno", None) in (errno.EHOSTUNREACH, errno.ENETUNREACH, getattr(errno, "EHOSTDOWN", -1)):
+        return LedError(f"{host} ist nicht erreichbar – Adresse prüfen; ist das Gerät an und im selben WLAN?",
+                        "unreachable")
+    return LedError(f"{what} {host} nicht erreichbar ({getattr(exc, 'strerror', None) or exc}).")
 
 
 class LedAuthError(LedError):
@@ -413,9 +436,10 @@ class GoveeCloud:
             data = resp.read()
             hdr = {k: v for k, v in resp.getheaders()}
         except socket.timeout as exc:
-            raise LedError("Govee antwortet nicht (Zeitüberschreitung).") from exc
+            raise LedError("Govee antwortet nicht (Zeitüberschreitung).", "timeout") from exc
         except OSError as exc:
-            raise LedError(f"Govee nicht erreichbar: {exc}") from exc
+            raise LedError("Govee-Server nicht erreichbar – Internet am Rechner der Bridge in Ordnung? "
+                           f"({getattr(exc, 'strerror', None) or exc})") from exc
         finally:
             conn.close()
         for k in ("X-RateLimit-Remaining", "API-RateLimit-Remaining"):
@@ -549,7 +573,7 @@ class GoveeLan:
         try:
             s.sendto(_lan_msg(cmd, data), (self.ip, self.ctrl_port))
         except OSError as exc:
-            raise LedError(f"Govee {self.ip} nicht erreichbar: {exc}") from exc
+            raise _net_error("Govee", self.ip, exc) from exc
         finally:
             s.close()
 
@@ -564,6 +588,10 @@ class GoveeLan:
         self.send("colorwc", {"color": {"r": r, "g": g, "b": b}, "colorTemInKelvin": 0})
 
     def status(self, timeout: float = 2.0) -> dict:
+        try:
+            want = socket.gethostbyname(self.ip)        # answers come from the numeric address
+        except OSError:
+            want = self.ip
         with _LAN_LOCK:
             rx = _listener(self.listen_port, 0.4)
             try:
@@ -578,12 +606,21 @@ class GoveeLan:
                         d = json.loads(raw).get("msg") or {}
                     except ValueError:
                         continue
-                    if d.get("cmd") == "devStatus":
+                    if d.get("cmd") == "devStatus" and addr[0] == want:     # not another strip's answer
                         return d.get("data") or {}
             finally:
                 rx.close()
-        raise LedError(f"Keine Antwort von {self.ip} – ist „LAN Control“ in der Govee-Home-App für "
-                       "diese Leiste eingeschaltet und die IP richtig?")
+        raise LedError(f"Keine Antwort von {self.ip} – ist „LAN Steuerung“ in der Govee-Home-App für "
+                       "diese Leiste eingeschaltet und die IP richtig?", "noanswer")
+
+
+def probe_govee_lan(ip: str, timeout: float = 1.5, ctrl_port: int = LAN_CTRL_PORT,
+                    listen_port: int = LAN_LISTEN_PORT) -> dict | None:
+    """Does a Govee strip with „LAN Steuerung“ answer at ip? Its status, else None."""
+    try:
+        return GoveeLan(ip, ctrl_port, listen_port).status(timeout=timeout)
+    except LedError:
+        return None
 
 
 # --------------------------------------------------------------------------- #
@@ -617,23 +654,21 @@ class Wled:
                          headers={"Content-Type": "application/json"} if raw is not None else {})
             resp = conn.getresponse()
             data = resp.read()
-        except socket.timeout as exc:
-            raise LedError(f"WLED {self.host} antwortet nicht (Zeitüberschreitung).") from exc
-        except OSError as exc:
-            raise LedError(f"WLED {self.host} nicht erreichbar: {exc}") from exc
+        except (socket.timeout, OSError) as exc:
+            raise _net_error("WLED", self.host, exc, self._p) from exc
         finally:
             conn.close()
         if resp.status != 200:
-            raise LedError(f"WLED {self.host}: HTTP {resp.status}")
+            raise LedError(f"An {self.host} antwortet ein Webserver, aber kein WLED (HTTP {resp.status}).", "notwled")
         try:
             return json.loads(data or b"{}")
         except ValueError as exc:
-            raise LedError(f"{self.host} antwortet nicht wie WLED.") from exc
+            raise LedError(f"An {self.host} antwortet ein Webserver, aber kein WLED.", "notwled") from exc
 
     def info(self) -> dict:
         inf = self._req("GET", "/json/info")
         if not isinstance(inf, dict) or "leds" not in inf:
-            raise LedError(f"{self.host} antwortet nicht wie WLED.")
+            raise LedError(f"An {self.host} antwortet ein Webserver, aber kein WLED.", "notwled")
         st = self._req("GET", "/json/state")
         segs = [s for s in (st.get("seg") or []) if isinstance(s, dict)]
         count = int((inf.get("leds") or {}).get("count") or 0)
@@ -653,3 +688,11 @@ class Wled:
 
     def set_power(self, on: bool):
         self._req("POST", "/json/state", {"on": bool(on)})
+
+
+def probe_wled(host: str, timeout: float = 2.5) -> dict | None:
+    """Does WLED answer at host? Its info, else None."""
+    try:
+        return Wled(host, timeout=timeout).info()
+    except LedError:
+        return None

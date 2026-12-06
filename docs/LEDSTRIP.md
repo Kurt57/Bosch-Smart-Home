@@ -136,6 +136,20 @@ Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Un
 * **Die Bridge muss laufen** (der Mac). Ist sie aus, bleibt die Leiste auf der letzten Farbe.
 * Die Signale werden alle **30 Sekunden** neu berechnet (Fenster, Preise, PV …).
 
+## Wenn „Prüfen“ nicht klappt
+
+* **„An … läuft kein WLED: das Gerät ist erreichbar, lehnt die Verbindung aber ab“** – unter der
+  Adresse ist ein Gerät, aber kein WLED. Meist ist es eine **Govee-Leiste**: Govee-Leisten laufen nicht
+  mit WLED (WLED ist eine eigene Firmware für eigene Controller). Für sie **„Govee lokal im WLAN“**
+  oder **„Govee über die Cloud“** wählen. Hat die Leiste „LAN Steuerung“ an, erkennt die Bridge sie
+  und bietet **„➜ Als Govee-Leiste (lokal) hinzufügen“** an – ein Tipp genügt.
+* **„Keine Antwort von … – ist „LAN Steuerung“ … eingeschaltet?“** – in der Govee-Home-App bei der
+  Leiste „LAN Steuerung“ einschalten (ausgegraut: Leiste nicht im WLAN oder Firmware-Update nötig),
+  IP prüfen. Antwortet unter der Adresse stattdessen WLED, bietet die Bridge das an.
+* **„UDP-Port 4002 ist belegt“** – auf dem Rechner der Bridge läuft schon ein anderes Govee-Programm
+  (z. B. Home Assistant mit Govee-LAN); beide zugleich gehen nicht.
+* **„Den Namen … kennt das Netz nicht“** – statt `name.local` die IP-Adresse eintragen.
+
 ## Datenschutz
 
 * Der **Govee-API-Key** bleibt nur in `bridge/config.json` (nicht im Git, nie in der App angezeigt).
