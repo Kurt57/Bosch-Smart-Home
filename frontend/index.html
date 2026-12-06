@@ -210,6 +210,33 @@
   table.pvt{width:100%; border-collapse:collapse; font-size:12.5px}
   table.pvt td, table.pvt th{padding:5px 4px; text-align:right; border-bottom:1px solid var(--line)}
   table.pvt th{color:var(--muted); font-weight:600} table.pvt td:first-child, table.pvt th:first-child{text-align:left}
+  /* LED strip (Setup → Wohn-Dashboard → 💡 LED-Leiste) */
+  .ledbar{display:flex; gap:3px; padding:9px 9px 6px; border-radius:12px; background:#05070a; border:1px solid var(--line);
+    overflow:hidden; min-height:44px; position:relative}
+  .ledbar .lf{display:flex; gap:2px; flex:1 1 0; min-width:0; flex-direction:column}
+  .ledbar .lus{display:flex; gap:2px; min-width:0}
+  .ledbar.dense .lf, .ledbar.dense .lus{gap:1px}
+  .ledbar .lu{flex:1 1 0; min-width:1px; height:20px; border-radius:3px; background:#171a20; transition:background .5s, box-shadow .5s}
+  .ledbar .lu.on{box-shadow:0 0 9px 1px var(--c)}
+  .ledbar .ln{font-size:10px; line-height:13px; color:#8a93a3; text-align:center; white-space:nowrap; overflow:hidden}
+  .ledbar .lf.blink .lu.on{animation:ledblink 2s steps(1) infinite}
+  .ledbar .ledmsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12.5px;
+    color:#dfe6f2; background:rgba(5,7,10,.72); text-align:center; padding:0 10px}
+  @keyframes ledblink{50%{background:#171a20; box-shadow:none}}
+  @media (prefers-reduced-motion:reduce){.ledbar .lf.blink .lu.on{animation:none}}
+  .ledf{border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px; background:var(--card2)}
+  .ledf .lfr{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+  .ledf .lfr select{flex:1 1 180px; margin:0; min-width:0}
+  .ledf .lfr input[type=number]{width:64px; margin:0; padding:8px 6px}
+  .ledf .lfr input[type=color]{width:38px; height:34px; margin:0; padding:2px; border-radius:8px}
+  .ledf .lchip{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px;
+    border-radius:8px; font-size:12px; font-weight:800; color:#000}
+  .ledf .lnow{font-size:12px; color:var(--muted); margin-top:5px; line-height:1.45}
+  .ledf .ldot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:0; background:#2a2f38}
+  .ledf .lx{margin-left:auto; background:none; border:0; color:var(--muted); font-size:18px; cursor:pointer; padding:2px 6px}
+  .led-legend{display:flex; flex-direction:column; gap:7px; margin-top:8px}
+  .led-legend > div{font-size:12.5px; line-height:1.45}
+  .led-legend .ldot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:#2a2f38}
   /* addresses in the home network: hidden until "anzeigen" (see ipTag) */
   .ipm .ipdots{letter-spacing:.5px; color:var(--muted)}
   .ipm a, a.iptog-in{color:var(--accent); font-size:.86em; font-weight:500; text-decoration:none; white-space:nowrap}
@@ -2521,6 +2548,106 @@
           style="width:auto; margin:0"> Geburtstage aus dem Kalender automatisch feiern</label>
         <div class="note" id="party-note" style="margin-top:8px"></div>
       </div>
+    </div>
+    <div class="card" id="led-card" data-sub="dash">
+      <h2>💡 LED-Leiste</h2>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Eine LED-Leiste zeigt die Hinweise des Wohn-Dashboards in Farbe – z. B. <b>rot</b> = Fenster zu lange offen,
+        <b>braun/blau</b> = Tonne raus, <b>grün</b> = Sonnen-Überschuss. Die Leiste wird in <b>Felder</b> geteilt, jedes
+        Feld zeigt ein Signal. <b>Govee</b>-Leisten haben dafür <b>Segmente</b> (meist 10–15) – einzelne LEDs lassen sich
+        bei Govee nicht ansteuern; das kann <b>WLED</b>.
+      </div>
+      <div class="ledbar" id="led-preview" aria-label="Vorschau der LED-Leiste"></div>
+      <div class="note" id="led-state" style="margin-top:8px; line-height:1.6"></div>
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer"><input type="checkbox" id="led-on"
+        style="width:auto; margin:0"> <b>LED-Leiste ein</b> <span class="note" style="margin:0">(die Bridge schickt die Farben)</span></label>
+      <label for="led-driver" style="margin-top:12px">Leiste</label>
+      <select id="led-driver">
+        <option value="preview">Nur Vorschau (ohne Gerät)</option>
+        <option value="govee">Govee über die Cloud – Segmente einzeln (API-Key)</option>
+        <option value="govee_lan">Govee lokal im WLAN – eine Farbe für die ganze Leiste</option>
+        <option value="wled">WLED – jede LED einzeln, lokal</option>
+      </select>
+      <div id="led-dev-preview" class="led-dev">
+        <label for="led-units">Felder in der Vorschau</label>
+        <input id="led-units" type="number" min="1" max="60" step="1" inputmode="numeric" style="max-width:120px">
+      </div>
+      <div id="led-dev-govee" class="led-dev" hidden>
+        <label for="led-key">Govee-API-Key</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <input id="led-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="Key aus der E-Mail von Govee" style="flex:1; min-width:180px">
+          <button class="btn" id="led-key-save" style="width:auto; margin-top:0">Speichern &amp; Geräte laden</button>
+        </div>
+        <div class="note" id="led-key-state" style="margin-top:6px; line-height:1.6"></div>
+        <div id="led-govee-list" style="margin-top:6px"></div>
+        <div class="note" style="margin-top:6px; line-height:1.6">Den Key gibt es kostenlos in der <b>Govee-Home-App</b>:
+          Profil → Einstellungen (⚙︎) → <b>„Apply for API Key“</b> – er kommt per E-Mail. Er bleibt nur in der Bridge
+          (config.json). Ein neu beantragter Key macht den alten ungültig.</div>
+      </div>
+      <div id="led-dev-lan" class="led-dev" hidden>
+        <div class="note" style="line-height:1.6">In der Govee-Home-App bei der Leiste <b>„LAN Control“</b> einschalten
+          (Geräteeinstellungen; nicht jedes Modell hat es). Dann hier suchen.</div>
+        <button class="btn sec" id="led-lan-scan">🔎 Im WLAN suchen</button>
+        <div id="led-lan-found" style="margin-top:6px"></div>
+        <label for="led-lan-ip">… oder IP-Adresse der Leiste <a href="#" class="iptog-in" data-for="led-lan-ip">anzeigen</a></label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <input id="led-lan-ip" class="ipsec hid" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="z. B. 192.168.1.70" style="flex:1; min-width:160px">
+          <button class="btn sec" id="led-lan-check" style="width:auto; margin-top:0">Prüfen &amp; übernehmen</button>
+        </div>
+        <div class="note" id="led-lan-note" style="margin-top:6px; line-height:1.6"></div>
+      </div>
+      <div id="led-dev-wled" class="led-dev" hidden>
+        <label for="led-wled-host">Adresse der WLED-Leiste <a href="#" class="iptog-in" data-for="led-wled-host">anzeigen</a></label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <input id="led-wled-host" class="ipsec hid" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="z. B. 192.168.1.60 oder wled-flur.local" style="flex:1; min-width:180px">
+          <button class="btn sec" id="led-wled-check" style="width:auto; margin-top:0">Prüfen &amp; übernehmen</button>
+        </div>
+        <div class="note" id="led-wled-note" style="margin-top:6px; line-height:1.6"></div>
+      </div>
+      <h3>Felder</h3>
+      <div class="note" id="led-fields-hint" style="line-height:1.6"></div>
+      <div id="led-fields"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px" id="led-field-btns">
+        <button class="btn sec" id="led-add" style="width:auto; margin-top:0">+ Feld</button>
+        <button class="btn sec" id="led-even" style="width:auto; margin-top:0">Gleichmäßig verteilen</button>
+      </div>
+      <h3>Anzeige</h3>
+      <label for="led-bri">Helligkeit <span id="led-bri-v"></span></label>
+      <input id="led-bri" type="range" min="1" max="100" step="1">
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer; flex-wrap:wrap"><input type="checkbox"
+        id="led-night" style="width:auto; margin:0"> Nachts aus von <input id="led-nfrom" type="time" style="width:auto; margin:0">
+        bis <input id="led-nto" type="time" style="width:auto; margin:0"></label>
+      <label style="display:flex; align-items:center; gap:8px; margin-top:8px; cursor:pointer"><input type="checkbox" id="led-rev"
+        style="width:auto; margin:0"> Richtung umkehren (Feld 1 am anderen Ende der Leiste)</label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">
+        <button class="btn" id="led-save" style="width:auto; margin-top:0">Speichern</button>
+        <button class="btn sec" id="led-test" style="width:auto; margin-top:0">🧪 Felder zeigen</button>
+      </div>
+      <div class="note" id="led-note" style="margin-top:8px; line-height:1.6"></div>
+      <details style="margin-top:10px">
+        <summary>Was zeigen die Signale – und was gerade?</summary>
+        <div id="led-legend" class="led-legend"></div>
+        <div class="note" style="margin-top:6px">* Blinken und Farbwechsel nur bei lokaler Steuerung (WLED, Govee lokal) –
+          über die Govee-Cloud wären das zu viele Befehle; dort leuchtet die Farbe ruhig.</div>
+      </details>
+      <details style="margin-top:6px">
+        <summary>Welche Leiste passt?</summary>
+        <div class="note" style="line-height:1.6; margin-top:6px">
+          <b>Govee über die Cloud</b>: jedes <b>Segment</b> eine eigene Farbe. Die Befehle gehen über Govees Server
+          (Internet nötig). Govee erlaubt <b>10 Befehle pro Minute</b> und Leiste und 10.000 am Tag; die Bridge schickt
+          deshalb nur Änderungen, je Farbe einen Befehl, und bleibt unter 8 pro Minute – wechseln viele Felder auf
+          einmal, ist die Leiste erst nach bis zu einer Minute ganz aktuell. Kein Blinken. Manche Modelle melden
+          „erfolgreich“, ignorieren Segment-Befehle aber – dann „Govee lokal“ mit einem Feld nehmen.<br>
+          <b>Govee lokal</b>: ohne Konto und Internet, schnell, blinkt – aber offiziell nur <b>eine Farbe</b> für die
+          ganze Leiste. Am besten mit „Wichtigster Hinweis“.<br>
+          <b>WLED</b>: freie Firmware für einen kleinen Controller (ESP32) an einer WS2812B-/SK6812-Leiste – <b>jede LED
+          einzeln</b>, lokal, schnell, blinkt. Dann z. B. 60 LEDs: 20 für den Akku-Balken, 10 für den Strompreis …<br>
+          Die Farben kommen von der Bridge: läuft sie nicht, bleibt die Leiste auf der letzten Farbe stehen.
+        </div>
+      </details>
     </div>
     <div class="card" id="routine-card" data-sub="dash">
       <h2>🧒 Kinder-Routine</h2>

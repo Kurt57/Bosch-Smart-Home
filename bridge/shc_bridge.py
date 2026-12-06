@@ -111,6 +111,10 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     awb_koeln = None
 try:
+    import ledstrip  # optional LED strip as a signal display (Govee cloud/LAN, WLED)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    ledstrip = None
+try:
     import ytmusic  # optional YouTube Music playlist links for the dashboard (metadata only)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ytmusic = None
@@ -12505,6 +12509,249 @@ class ElectroluxPoller(threading.Thread):
 # Runtime – holds the store/config and the currently running poller so the
 # poller can be (re)started from the web UI (pair / switch demo↔live).
 # --------------------------------------------------------------------------- #
+class LedRunner(threading.Thread):
+    """Paints the signals onto the LED strip (bridge/ledstrip.py). Sends only
+    what changed; Govee's cloud within its request limits (segments grouped by
+    colour, the most urgent first, the rest a few seconds later); WLED and
+    Govee LAN locally, with blinking and a refresh every minute (a strip that
+    was off or changed in its own app shows the signals again)."""
+
+    def __init__(self, ctx: "Runtime"):
+        super().__init__(daemon=True, name="led")
+        self.ctx = ctx
+        self._stop = threading.Event()
+        self.wake = threading.Event()
+        self.budget = ledstrip.RateBudget()
+        self.state = {"active": False, "frame": [], "last_send": None, "error": None, "error_ts": None,
+                      "pending": 0, "night": False, "test_until": 0, "sent_n": 0, "ts": None}
+        self.signals: dict = {}
+        self.sig_ts = 0.0
+        self.prev_lit: dict = {}
+        self.phase = True
+        self._dev, self._dev_key = None, None
+        self._reset_req = False
+        self.reset()
+
+    def reset(self):
+        """Forget what the strip shows – the next step sends everything anew
+        (after a settings change an old error message is moot as well)."""
+        self.sent, self.sent_ts, self.full_ts = None, 0.0, 0.0
+        self.power, self.bri = None, None
+        self.err_until = 0.0
+        self.sig_ts = 0.0
+        self.state.update(error=None, error_ts=None, pending=0)
+
+    def poke(self, reset: bool = False):
+        if reset:
+            self._reset_req = True
+        self.wake.set()
+
+    def stop(self):
+        self._stop.set()
+        self.wake.set()
+
+    def run(self):
+        while not self._stop.is_set():
+            try:
+                delay = self.step()
+            except Exception as exc:          # never let one bad step end the strip
+                self.state.update(error=str(exc), error_ts=int(time.time()))
+                print(f"[led] {exc}", file=sys.stderr)
+                delay = 30.0
+            self.wake.wait(delay)
+            self.wake.clear()
+
+    def step(self, now: float | None = None) -> float:
+        if self._reset_req:
+            self._reset_req = False
+            self.reset()
+        lc = led_config(self.ctx.cfg)
+        now = time.time() if now is None else now
+        st = self.state
+        if not lc["on"]:
+            if st.get("active"):                  # just switched off in the Setup: strip off, too
+                st["active"] = False
+                self._off(lc, now)
+            st.update(pending=0, frame=[])
+            return 10.0
+        st["active"] = True
+        if now - self.sig_ts >= lc["interval"]:
+            self.signals = self.ctx.led_signal_values(now)
+            self.sig_ts = now
+        local = lc["driver"] != "govee"
+        test = now < (st.get("test_until") or 0)
+        night = bool(lc["night_on"] and ledstrip.in_window(lc["night_from"], lc["night_to"], now)) and not test
+        blinking = local and not night and not test and any(
+            (self.signals.get(f["sig"]) or {}).get("blink") for f in lc["fields"])
+        phase = self.phase if blinking else True    # a blink starts with the colour
+        R = ledstrip.render(lc["fields"], self.signals, lc["units"], phase=phase, now=now, blink_ok=local,
+                            reverse=lc["reverse"], prev_lit=self.prev_lit, test=test)
+        self.phase = (not phase) if blinking else True
+        self.prev_lit = R["lit"]
+        frame = [0] * lc["units"] if night else R["frame"]
+        st.update(frame=frame, night=night, units=lc["units"], driver=lc["driver"], ts=int(now))
+        if lc["driver"] == "preview":
+            st.update(error=None, pending=0)
+        elif now >= self.err_until:
+            self._send(lc, frame, R["prio"], night, now, blinking)
+        st["today"] = self.budget.today(now) if lc["driver"] == "govee" else None
+        if (blinking or test) and local:
+            return 1.0
+        # several colours on fewer segments than colours (e.g. two bins on a one-colour
+        # strip): they take turns every 4 s – locally only, the cloud shows the first
+        if local and not night and any(len((self.signals.get(f["sig"]) or {}).get("parts") or []) > f["b"] - f["a"] + 1
+                                       and (self.signals.get(f["sig"]) or {}).get("rgb") for f in lc["fields"]):
+            return 4.0
+        if st.get("pending"):
+            return 8.0
+        return 5.0 if test else float(lc["interval"])
+
+    def _off(self, lc, now):
+        if lc["driver"] == "preview" or (lc["driver"] == "govee" and not (
+                self.ctx.cfg.get("govee_api_key") and lc["govee_sku"] and lc["govee_device"])):
+            return                                   # nothing set up that could be switched off
+        try:
+            dev = self._device(lc)
+            if lc["driver"] == "govee":
+                if lc["govee_sku"] and lc["govee_device"] and self.budget.free(now) > 0:
+                    self.budget.take(now)
+                    dev.set_power(lc["govee_sku"], lc["govee_device"], False)
+                    self._mark(now)
+            else:
+                dev.set_power(False)
+                self._mark(now)
+            self.state["error"] = None
+        except Exception as exc:
+            self.state.update(error=f"Ausschalten nicht möglich: {exc}", error_ts=int(now))
+        self.power, self.sent = False, None
+
+    def _mark(self, now):
+        self.state["last_send"] = int(now)
+        self.state["sent_n"] = (self.state.get("sent_n") or 0) + 1
+
+    def _device(self, lc):
+        key_hash = hashlib.sha1((self.ctx.cfg.get("govee_api_key") or "").encode()).hexdigest()[:10]
+        k = (lc["driver"], lc["wled_host"], lc["lan_ip"], lc["govee_device"], key_hash)
+        if self._dev is None or self._dev_key != k:
+            if lc["driver"] == "wled":
+                self._dev = ledstrip.Wled(lc["wled_host"])
+            elif lc["driver"] == "govee_lan":
+                self._dev = ledstrip.GoveeLan(lc["lan_ip"])
+            else:
+                self._dev = ledstrip.GoveeCloud(self.ctx.cfg.get("govee_api_key") or "")
+            self._dev_key = k
+            self.sent, self.power, self.bri, self.full_ts = None, None, None, 0.0
+        return self._dev
+
+    def _send(self, lc, frame, prio, night, now, blinking):
+        st = self.state
+        try:
+            dev = self._device(lc)
+            if lc["driver"] == "govee":
+                self._send_govee(dev, lc, frame, prio, night, now)
+                if not st.get("pending"):
+                    st["error"] = None
+                return
+            keep = now - self.sent_ts >= 60
+            if night:
+                if self.power is not False or keep:
+                    dev.set_power(False)
+                    self.power, self.sent, self.sent_ts = False, None, now
+                    self._mark(now)
+            elif lc["driver"] == "wled":
+                if frame != self.sent or self.bri != lc["bri"] or self.power is not True or keep:
+                    dev.set_frame(frame, lc["bri"], transition=0 if blinking else 4)
+                    self.sent, self.sent_ts, self.power, self.bri = list(frame), now, True, lc["bri"]
+                    self._mark(now)
+            else:                                    # Govee LAN: one colour for the whole strip
+                c = frame[0] if frame else 0
+                if c == 0:
+                    if self.power is not False or keep:
+                        dev.set_power(False)
+                        self.power, self.sent, self.sent_ts = False, [0], now
+                        self._mark(now)
+                elif self.sent != [c] or self.power is not True or self.bri != lc["bri"] or keep:
+                    if self.power is not True or keep:
+                        dev.set_power(True)
+                    if self.bri != lc["bri"] or keep:
+                        dev.set_brightness(lc["bri"])
+                    dev.set_color(c)
+                    self.power, self.bri, self.sent, self.sent_ts = True, lc["bri"], [c], now
+                    self._mark(now)
+            st.update(error=None, pending=0)
+        except ledstrip.LedRateLimit as exc:
+            self.budget.block(exc.retry_s, now)
+            st.update(error=str(exc), error_ts=int(now))
+        except ledstrip.LedAuthError as exc:
+            self.err_until = now + 600               # a refused key: try again in 10 min (or after saving a new one)
+            st.update(error=str(exc), error_ts=int(now))
+        except ledstrip.LedError as exc:
+            self.err_until = now + 30
+            st.update(error=str(exc), error_ts=int(now))
+
+    def _send_govee(self, dev, lc, frame, prio, night, now):
+        st, b = self.state, self.budget
+        sku, did = lc["govee_sku"], lc["govee_device"]
+        if not (sku and did):
+            raise ledstrip.LedError("Keine Govee-Leiste ausgewählt – im Setup „Geräte laden“ und eine wählen.")
+
+        def call(fn, *a):
+            if b.free(now) <= 0:
+                return False
+            b.take(now)                              # Govee counts a request that fails, too
+            fn(sku, did, *a)
+            self._mark(now)
+            return True
+        if night:
+            if self.power is not False and call(dev.set_power, False):
+                self.power, self.sent = False, None
+            st["pending"] = 0 if self.power is False else 1
+            return
+        segs = lc["govee_segments"]
+        c0 = frame[0] if frame else 0
+        if segs <= 0 and c0 == 0:                    # no segments, nothing to show: switch it off
+            if self.power is not False and not call(dev.set_power, False):
+                st["pending"] = 1
+                return
+            self.power, self.sent = False, [0]
+            st["pending"] = 0
+            return
+        if self.power is not True:
+            if not call(dev.set_power, True):
+                st["pending"] = 1
+                return
+            self.power = True
+        if self.bri != lc["bri"]:
+            if not call(dev.set_brightness, lc["bri"]):
+                st["pending"] = 1
+                return
+            self.bri = lc["bri"]
+        if segs <= 0:                                # one colour for the whole strip
+            if self.sent != [c0] or now - self.full_ts >= 1800:
+                if not call(dev.set_color, c0):
+                    st["pending"] = 1
+                    return
+                self.sent, self.full_ts = [c0], now
+            st["pending"] = 0
+            return
+        # every 30 min everything again: the Govee app may have changed the strip
+        if self.sent is None or len(self.sent) != len(frame) or now - self.full_ts >= 1800:
+            self.sent, self.full_ts = [None] * len(frame), now
+        cur = list(self.sent)
+        groups = ledstrip.plan_groups(cur, frame, prio)
+        left = len(groups)
+        try:
+            for rgb, idx in groups:
+                if not call(dev.set_segments, idx, rgb):
+                    break
+                for i in idx:
+                    cur[i] = rgb
+                left -= 1
+        finally:
+            self.sent = cur
+            st["pending"] = left
+
+
 class Runtime:
     def __init__(self, store: Store, cfg: dict):
         self.store = store
@@ -12526,6 +12773,8 @@ class Runtime:
         self.ha_last_error = None
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
+        self.led = None                 # LedRunner (LED strip as a signal display)
+        self._headless_cls = None
         self.cal_cache = {}             # calendar url -> {"ts", "cal", "error"}
         self.awb_cache = {}             # AWB Köln: {"key", "ts", "dates", "error"}
         self.wx_cache = {}              # weather for the PV views: {"key", "ts", "hourly", "error"}
@@ -12907,6 +13156,50 @@ class Runtime:
             self.events.start()
         self.start_fronius()
 
+    # -- LED strip ------------------------------------------------------- #
+    def headless(self):
+        """A request handler without a request – background jobs (the LED strip)
+        build the same payloads as the app with it."""
+        if self._headless_cls is None:
+            self._headless_cls = type("HeadlessHandler", (Handler,), {"ctx": self})
+        return self._headless_cls.__new__(self._headless_cls)
+
+    def led_signal_values(self, now: float | None = None) -> dict:
+        """What every LED signal shows now – from the Wohn-Dashboard's data (the
+        TV's own result when a TV asked within the last 30 s, else a lighter build
+        without news, weather and the like)."""
+        h = self.headless()
+        tv = self.calc_peek(("tv",), 30)
+        if tv is None:
+            try:
+                tv = h._tv_payload(lite=True)
+            except Exception as exc:
+                print(f"[led] dashboard data: {exc}", file=sys.stderr)
+                tv = {}
+        try:
+            prices = self.calc_get(("ledprice",), 300, h._spot_payload)
+        except Exception:
+            prices = None
+        try:
+            hc = _hc_login_info(self) if self.cfg.get("homecom_refresh_token") else None
+        except Exception:
+            hc = None
+        peak = (self.fr_state.get("identity") or {}).get("pv_power_w")
+        return led_signals(tv, self.hp_snapshot(), prices, hc, peak, now)
+
+    def start_led(self) -> bool:
+        """Start the strip's thread (once); after a settings change: send anew."""
+        if not ledstrip:
+            return False
+        if self.led and self.led.is_alive():
+            self.led.poke(reset=True)
+            return True
+        if not led_config(self.cfg)["on"]:
+            return False
+        self.led = LedRunner(self)
+        self.led.start()
+        return True
+
     # -- PV system (Fronius) --------------------------------------------- #
     def fronius_connected(self) -> bool:
         return self.mode == "demo" or bool((self.cfg.get("fronius_host") or "").strip())
@@ -13044,7 +13337,8 @@ def save_config(cfg: dict, path: str):
             # whenever the bridge restarted
             "tibber_token", "ha_url", "ha_token", "ha_entities", "contact_room_map",
             "fronius_host", "fronius_interval", "calendar_urls",
-            "awb_street_code", "awb_building_number", "awb_label")
+            "awb_street_code", "awb_building_number", "awb_label",
+            "ledstrip", "govee_api_key")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -13099,9 +13393,11 @@ class Handler(BaseHTTPRequestHandler):
         """Live heat-pump snapshot + a 'connected' flag (real token or demo)."""
         return self.ctx.hp_snapshot()
 
-    def _tv_payload(self) -> dict:
+    def _tv_payload(self, lite: bool = False) -> dict:
         """The Wohn-Dashboard for the Apple TV app (see compute_tv). Cached 20 s:
-        several TVs polling must not hammer the Smart Home Controller."""
+        several TVs polling must not hammer the Smart Home Controller.
+        lite: only hints, energy and routines (the LED strip) – no board,
+        weather, news or consumers, so the strip alone fetches no news."""
         def build():
             now = int(time.time())
             hp = self._hp_live()
@@ -13130,6 +13426,8 @@ class Handler(BaseHTTPRequestHandler):
                 out["routines"] = compute_routines(self.store, st, now)["routines"]
             except Exception:
                 out["routines"] = []
+            if lite:
+                return out
             try:
                 out["board"] = kanban_tv(self.store, st, now)
             except Exception:
@@ -13154,7 +13452,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 out["consumers"] = []
             return out
-        return self.ctx.calc_get(("tv",), 20, build)
+        return self.ctx.calc_get(("tvlite",) if lite else ("tv",), 20, build)
 
     def _tv_consumers_preview(self) -> dict:
         """For Setup → Wohn-Dashboard: everything measured right now (devices and
@@ -13721,6 +14019,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_calendar_config(body)
             if parsed.path == "/api/awb/config":
                 return self._post_awb_config(body)
+            if parsed.path == "/api/led/config":
+                return self._post_led_config(body)
+            if parsed.path == "/api/led/govee":
+                return self._post_led_govee(body)
+            if parsed.path == "/api/led/discover":
+                return self._post_led_discover(body)
+            if parsed.path == "/api/led/test":
+                return self._post_led_test(body)
             if parsed.path == "/api/meter":
                 return self._post_meter(body)
             if parsed.path == "/api/meter/delete":
@@ -14305,6 +14611,169 @@ class Handler(BaseHTTPRequestHandler):
         self.ctx.calc_clear("house")
         return self._send_json({"ok": True, "identity": ident, "demo": self.ctx.mode == "demo"})
 
+    # -- LED strip (Setup → Wohn-Dashboard → 💡 LED-Leiste) -------------- #
+    LED_CFG_STR = ("govee_device", "govee_sku", "govee_name", "lan_ip", "lan_sku", "lan_device",
+                   "wled_host", "wled_name", "night_from", "night_to")
+    LED_CFG_INT = ("bri", "interval", "units", "govee_segments", "wled_leds")
+    LED_CFG_BOOL = ("on", "reverse", "night_on")
+
+    def _led_payload(self) -> dict:
+        if not ledstrip:
+            return {"ok": False, "available": False,
+                    "error": "Das LED-Modul fehlt (bridge/ledstrip.py) – bitte die Bridge aktualisieren."}
+        lc = led_config(self.cfg)
+        now = time.time()
+        css = ledstrip.rgb_css
+        r = self.ctx.led
+        st = dict(r.state) if r and r.is_alive() else {}
+        if st.get("active") and len(st.get("frame") or []) == lc["units"] and now - (st.get("ts") or 0) < 120:
+            frame, sigs = st["frame"], r.signals
+        else:                                  # not running: what the strip WOULD show
+            sigs = self.ctx.led_signal_values(now)
+            frame = ledstrip.render(lc["fields"], sigs, lc["units"], now=now, blink_ok=lc["driver"] != "govee",
+                                    reverse=lc["reverse"])["frame"]
+        rows = []
+        for i, label, hint, custom, bar in LED_SIGNALS:
+            v = sigs.get(i) or {}
+            rows.append({"id": i, "label": label, "hint": hint, "custom": custom, "bar": bar,
+                         "rgb": css(v["rgb"]) if v.get("rgb") else None, "text": v.get("text") or "",
+                         "base": css(LED_BASE[i]) if i in LED_BASE else None,
+                         "fill": v.get("fill"), "blink": bool(v.get("blink")),
+                         "parts": [css(c) for c in v.get("parts") or []]})
+        return {"ok": True, "available": True, "config": {k: v for k, v in lc.items() if k != "fields"},
+                "fields": [{"sig": f["sig"], "a": f["a"], "b": f["b"],
+                            **({"color": css(f["color"])} if f.get("color") is not None else {})} for f in lc["fields"]],
+                "units": lc["units"], "key_set": bool(self.cfg.get("govee_api_key")),
+                "frame": [css(c) for c in frame], "signals": rows, "server_time": int(now),
+                "status": {"active": bool(st.get("active")), "last_send": st.get("last_send"),
+                           "error": st.get("error"), "error_ts": st.get("error_ts"),
+                           "pending": st.get("pending") or 0, "night": bool(st.get("night")),
+                           "today": st.get("today"), "test_until": st.get("test_until") or 0,
+                           "sent_n": st.get("sent_n") or 0},
+                "limits": {"per_min": ledstrip.LIMIT_PER_MIN, "per_day": ledstrip.LIMIT_PER_DAY}}
+
+    def _post_led_config(self, body):
+        if not ledstrip:
+            return self._send_json({"ok": False, "error": "Das LED-Modul fehlt (bridge/ledstrip.py)."}, 500)
+        old = led_config(self.cfg)
+        c = dict(self.cfg.get("ledstrip")) if isinstance(self.cfg.get("ledstrip"), dict) else {}
+        if "driver" in body:
+            if body.get("driver") not in LED_DRIVERS:
+                return self._send_json({"ok": False, "error": "Unbekannte Art der Leiste."}, 400)
+            c["driver"] = body["driver"]
+        for k in self.LED_CFG_BOOL:
+            if k in body:
+                c[k] = bool(body[k])
+        for k in self.LED_CFG_INT:
+            if k in body:
+                try:
+                    c[k] = int(float(body[k]))
+                except (TypeError, ValueError):
+                    return self._send_json({"ok": False, "error": f"Ungültige Zahl ({k})."}, 400)
+        for k in self.LED_CFG_STR:
+            if k in body:
+                c[k] = str(body.get(k) or "").strip()[:120]
+        for k in ("wled_host", "lan_ip"):
+            if k in body and c.get(k) and not _led_host_ok(c[k]):
+                return self._send_json({"ok": False, "error": "Diese Adresse liegt nicht im Heimnetz – die Bridge "
+                                                              "steuert nur Leisten im eigenen Netz."}, 400)
+        if "fields" in body:
+            if not isinstance(body["fields"], list):
+                return self._send_json({"ok": False, "error": "Felder fehlen."}, 400)
+            c["fields"] = [{"sig": str(f.get("sig") or "off")[:24], "a": f.get("a"), "b": f.get("b"),
+                            **({"color": ledstrip.rgb_hex(ledstrip.rgb_int(f["color"], 0xFFFFFF))} if f.get("color") else {})}
+                           for f in body["fields"][:48] if isinstance(f, dict)]
+        self.cfg["ledstrip"] = c
+        new = led_config(self.cfg)
+        if new["units"] != old["units"] and "fields" not in body:
+            # another strip or another length: keep the signals, spread over the new strip
+            c["fields"] = ledstrip.even_fields([f["sig"] for f in old["fields"]] or LED_DEFAULT_SIGS, new["units"])
+            for f, o in zip(c["fields"], old["fields"]):
+                if o.get("color") is not None:
+                    f["color"] = ledstrip.rgb_hex(o["color"])
+            self.cfg["ledstrip"] = c
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        if new["on"] or self.ctx.led:
+            self.ctx.start_led()
+        return self._send_json(self._led_payload())
+
+    def _post_led_govee(self, body):
+        """Save (or check) the Govee API key and list the colour lights of the account."""
+        if not ledstrip:
+            return self._send_json({"ok": False, "error": "Das LED-Modul fehlt (bridge/ledstrip.py)."}, 500)
+        r = self.ctx.led
+        if body.get("clear"):
+            self.cfg["govee_api_key"] = ""
+            save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+            if r:
+                r.poke(reset=True)
+            return self._send_json({"ok": True, "key_set": False, "devices": [], "message": "Govee-API-Key entfernt."})
+        key = str(body.get("key") or "").strip()
+        use = key or str(self.cfg.get("govee_api_key") or "")
+        if not use:
+            return self._send_json({"ok": False, "error": "Bitte zuerst den Govee-API-Key eintragen."})
+        if len(use) > 200 or not re.fullmatch(r"[A-Za-z0-9._-]+", use):
+            return self._send_json({"ok": False, "error": "Das sieht nicht wie ein Govee-API-Key aus "
+                                                          "(nur Buchstaben, Ziffern und Bindestriche)."})
+        if r and r.budget.free() <= 0:
+            return self._send_json({"ok": False, "error": "Die Govee-Anfragen dieser Minute sind verbraucht – bitte "
+                                                          "kurz warten."})
+        try:
+            if r:
+                r.budget.take()
+            devs = ledstrip.GoveeCloud(use).devices()
+        except ledstrip.LedError as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+        if key and key != self.cfg.get("govee_api_key"):
+            self.cfg["govee_api_key"] = key
+            save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+            if r:
+                r.poke(reset=True)
+        return self._send_json({"ok": True, "key_set": True, "devices": devs,
+                                "message": (f"{len(devs)} farbige Leuchte(n) im Govee-Konto." if devs else
+                                            "Govee kennt unter diesem Konto keine farbige Leuchte.")})
+
+    def _post_led_discover(self, body):
+        """WLED: read LED count and name. Govee LAN: search the network, or ask one address."""
+        if not ledstrip:
+            return self._send_json({"ok": False, "error": "Das LED-Modul fehlt (bridge/ledstrip.py)."}, 500)
+        drv = body.get("driver")
+        try:
+            if drv == "wled":
+                host = ledstrip.normalize_host(str(body.get("host") or ""))
+                if not host:
+                    return self._send_json({"ok": False, "error": "Bitte die Adresse der WLED-Leiste eintragen "
+                                                                  "(z. B. 192.168.1.60 oder wled-flur.local)."})
+                if not _led_host_ok(host):
+                    return self._send_json({"ok": False, "error": f"{host} ist kein Gerät im Heimnetz (oder der Name "
+                                                                  "lässt sich nicht auflösen)."})
+                return self._send_json({"ok": True, "host": host, "info": ledstrip.Wled(host).info()})
+            if drv == "govee_lan":
+                ip = str(body.get("ip") or "").strip()
+                if ip:
+                    if not _led_host_ok(ip):
+                        return self._send_json({"ok": False, "error": f"{ip} ist keine Adresse im Heimnetz."})
+                    return self._send_json({"ok": True, "ip": ip, "status": ledstrip.GoveeLan(ip).status()})
+                return self._send_json({"ok": True, "found": ledstrip.lan_discover(timeout=3.0, local_ip=local_ip())})
+        except ledstrip.LedError as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+        return self._send_json({"ok": False, "error": "Unbekannte Art der Leiste."}, 400)
+
+    def _post_led_test(self, body):
+        """Show every field in its own colour for a while – to see which part of
+        the strip is which field."""
+        if not ledstrip:
+            return self._send_json({"ok": False, "error": "Das LED-Modul fehlt (bridge/ledstrip.py)."}, 500)
+        lc = led_config(self.cfg)
+        if not lc["on"]:
+            return self._send_json({"ok": False, "error": "Erst „LED-Leiste ein“ einschalten."})
+        self.ctx.start_led()
+        r = self.ctx.led
+        secs = 90 if lc["driver"] == "govee" else 20
+        r.state["test_until"] = 0 if body.get("stop") else time.time() + secs
+        r.poke()
+        return self._send_json({"ok": True, "until": r.state["test_until"], "seconds": 0 if body.get("stop") else secs})
+
     def _post_awb_config(self, body):
         """Save the address for the AWB Köln collection dates (local config only);
         it is checked by fetching the dates once."""
@@ -14694,6 +15163,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._health())
             if path == "/api/tv":
                 return self._send_json(self._tv_payload())
+            if path == "/api/led":
+                return self._send_json(self._led_payload())
             if path == "/api/tv/consumers":
                 return self._send_json(self._tv_consumers_preview())
             if path == "/api/plugs/live":
@@ -15622,6 +16093,29 @@ def cmd_diag(args, cfg):
     for t in d.get("tips") or []:
         print(f"   - {t}")
     print()
+
+
+def _led_host_ok(host: str) -> bool:
+    """WLED / Govee LAN addresses: only devices in the home network (or a VPN) –
+    the bridge must not become a way to reach arbitrary internet hosts."""
+    h = (host or "").strip()
+    if "://" in h:
+        h = urlparse(h).netloc or ""
+    h = h.strip("/")
+    if not h or len(h) > 120 or not re.fullmatch(r"[A-Za-z0-9.\-:\[\]]+", h):
+        return False
+    name = h[1:].split("]")[0] if h.startswith("[") else (h.split(":")[0] if h.count(":") == 1 else h)
+    try:
+        infos = socket.getaddrinfo(name, None)
+    except (OSError, UnicodeError):
+        return False
+    for info in infos:
+        try:
+            if ipaddress.ip_address(str(info[4][0]).split("%")[0]).is_global:
+                return False
+        except ValueError:
+            return False
+    return bool(infos)
 
 
 def local_ip() -> str:
@@ -17202,7 +17696,7 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
                   "Heizung läuft" if heating else (f"außen {_tv_num(outdoor_c)}°" if cold else ""),
                   ("bitte schließen" + (" – Stoßlüften reicht 5–10 min" if win_s >= 300 else "")) if long_ and not door else "",
                   ", ".join(w.get("name") or "" for w in ws) if len(ws) > 1 else ""]
-        A.append({"level": level, "blink": away or long_, "icon": "🚪" if door else "🪟",
+        A.append({"level": level, "blink": away or long_, "icon": "🚪" if door else "🪟", "kind": "window", "long": long_,
                   "title": f"{rm.get('room')}: {'Tür' if door else 'Fenster'} offen",
                   "detail": " · ".join(x for x in detail if x)})
     # 2) air / humidity, clearly too cold rooms
@@ -17215,11 +17709,11 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
         short = (f"{_tv_num(hum)}% feucht & Luft schlecht" if hum_bad and air == "warn" else
                  f"{_tv_num(hum)}% feucht" if hum_bad else "Luft schlecht" if air == "warn" else None)
         if short:
-            A.append({"level": "warn", "icon": "🌬️", "title": f"{rm.get('room')}: lüften", "detail": short})
+            A.append({"level": "warn", "icon": "🌬️", "kind": "air", "title": f"{rm.get('room')}: lüften", "detail": short})
         t, sp = rm.get("temp"), rm.get("setpoint")
         ref, kind = _tv_cold_ref(rm.get("room"), sp, targets)
         if t is not None and ref is not None and t <= ref - 1.5:
-            A.append({"level": "info", "icon": "🥶", "title": f"{rm.get('room')}: zu kalt",
+            A.append({"level": "info", "icon": "🥶", "kind": "cold", "title": f"{rm.get('room')}: zu kalt",
                       "detail": (f"{_tv_num(t, 1)}° statt {_tv_num(ref, 1 if ref % 1 else 0)}° (dein Ziel)" if kind == "target"
                                  else f"{_tv_num(t, 1)}° statt {_tv_num(sp, 1 if sp % 1 else 0)}°" if sp <= TV_COLD_CAP
                                  else f"{_tv_num(t, 1)}° (Thermostat auf {_tv_num(sp, 1 if sp % 1 else 0)}°)")})
@@ -17232,7 +17726,7 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
         if not e.get("all_day") and now < e.get("start", 0) <= now + 3600:
             mins = max(1, round((e["start"] - now) / 60))
             A.append({"level": "warn" if e["start"] - now <= 900 else "info", "blink": e["start"] - now <= 900,
-                      "key": f"cal:{int(e['start'])}:{e.get('title')}",
+                      "key": f"cal:{int(e['start'])}:{e.get('title')}", "kind": "cal", "mins": mins,
                       "icon": "📅", "title": f"In {mins} min: {e.get('title')}",
                       "detail": datetime.fromtimestamp(e["start"]).strftime("%H:%M") + " Uhr"
                       + (f" · {e['location']}" if e.get("location") else "")})
@@ -17250,7 +17744,8 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
         day = today + timedelta(days=k)
         when = {0: "Heute", 1: "Morgen", 2: "Übermorgen"}.get(k, "Am " + TV_WEEKDAYS[day.weekday()])
         many = "Tonnen" if n > 1 else "Tonne"
-        A.append({"level": "warn" if k <= 1 else "info", "icon": "🗑️", "title": f"{when}: {' + '.join(bins[k])}",
+        A.append({"level": "warn" if k <= 1 else "info", "icon": "🗑️", "kind": "bin", "bins": list(bins[k]), "days": k,
+                  "title": f"{when}: {' + '.join(bins[k])}",
                   "detail": (f"{many} rausstellen, falls noch nicht geschehen" if k == 0 else
                              f"{many} heute Abend rausstellen" if k == 1 else
                              f"Abholung in {k} Tagen – am Vorabend rausstellen")})
@@ -17261,14 +17756,14 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
     P = _pv_parts(live) if fresh else None
     if P:
         if P["grid_batt"] > 100:
-            A.append({"level": "info", "icon": "🔋", "title": "Batterie lädt aus dem Netz",
+            A.append({"level": "info", "icon": "🔋", "kind": "batt_grid", "title": "Batterie lädt aus dem Netz",
                       "detail": _kw(P["grid_batt"]) + (f" · Ladestand {_tv_num(live['soc'])} %" if live.get("soc") is not None else "")})
         if (live.get("load_w") or 0) >= 6000:
-            A.append({"level": "info", "icon": "⚡", "key": "load", "title": f"Hoher Verbrauch: {_kw(live['load_w'])}",
+            A.append({"level": "info", "icon": "⚡", "key": "load", "kind": "load", "title": f"Hoher Verbrauch: {_kw(live['load_w'])}",
                       "detail": ""})
     elif fr.get("connected") and not fr.get("demo"):
         age = round(((fr.get("server_time") or now) - fr["last_poll"]) / 60) if fr.get("last_poll") else None
-        A.append({"level": "warn", "icon": "☀️", "title": "PV-Anlage: keine aktuellen Werte",
+        A.append({"level": "warn", "icon": "☀️", "kind": "pv_stale", "title": "PV-Anlage: keine aktuellen Werte",
                   "detail": f"Wechselrichter seit {age} min ohne Antwort" if age is not None else "Wechselrichter antwortet nicht"})
     # 5) heat pump without fresh data
     hp = hp or {}
@@ -17276,16 +17771,19 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
     hp_live = bool(hp.get("connected") and not hp_stale and hp.get("power_w") is not None)
     if hp_stale:
         ago = round((now - hp["last_poll"]) / 60) if hp.get("last_poll") else None
-        A.append({"level": "warn", "icon": "♨️", "title": "Wärmepumpe: keine aktuellen Daten",
+        A.append({"level": "warn", "icon": "♨️", "kind": "hp_stale", "title": "Wärmepumpe: keine aktuellen Daten",
                   "detail": " · ".join(x for x in [f"letzte Werte vor {_ago(ago * 60)}" if ago is not None else "",
                                                     str(hp.get("last_error") or "")[:70]] if x)})
     rank = {"urgent": 0, "warn": 1, "info": 2, "good": 3}
     A.sort(key=lambda a: rank.get(a["level"], 9))
     # stable ids: the app keeps a tile (and its blinking) across refreshes; a
     # tile that starts blinking gets a new id so the animation starts afresh
-    seen = set()
+    seen, sig = set(), []
     for a in A:
         a["blink"] = bool(a.get("blink"))
+        # the same hints, machine-readable, for the LED strip (not drawn as tiles)
+        sig.append({"kind": a.pop("kind", ""), "level": a["level"], "blink": a["blink"], "title": a["title"],
+                    **{x: a.pop(x) for x in ("long", "mins", "bins", "days") if x in a}})
         k = str(a.pop("key", None) or a["title"]) + (":b" if a["blink"] else "")
         base, n = k, 2
         while k in seen:
@@ -17420,11 +17918,293 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
                        "status": "🚪 Abwesend" if away else "🏠 Zuhause",
                        "hp": (f"WP {HP_MODE_DE.get(str(hp.get('mode') or '').lower(), '')}".strip()
                               if hp_live and (hp.get("power_w") or 0) > 40 else "")},
-            "alerts": A[:8], "more": max(0, len(A) - 8), "flow": flow, "today": today_tiles,
+            "alerts": A[:8], "more": max(0, len(A) - 8), "signals": sig, "flow": flow, "today": today_tiles,
             "rooms": room_rows, "events": ev_rows,
             "party": _tv_party(st, events, today.strftime("%Y-%m-%d")),
             "radio": _tv_radio(st),
             "note": "" if P or not fr.get("connected") else "Wechselrichter ohne aktuelle Werte"}
+
+
+
+# --------------------------------------------------------------------------- #
+# LED strip as a signal display (bridge/ledstrip.py): the strip is split into
+# fields, each field shows one of these signals. Colours are plain RGB – on a
+# strip "grey" looks like a dim white and "brown" like a deep orange.
+# --------------------------------------------------------------------------- #
+LED_C = {"blue": 0x1E64FF, "red": 0xFF1E1E, "orange": 0xFF7A00, "yellow": 0xFFC800, "green": 0x00D24B,
+         "cyan": 0x50C8FF, "teal": 0x00C8A0, "violet": 0x9B3CFF, "pink": 0xFF3CA0, "white": 0xFFFFFF,
+         "grey": 0x9A9A9A, "brown": 0x964B00}
+LED_SIGNALS = [  # id, label, what it shows (* blinks only with local control), own colour?, bar?
+    ("alert", "⚠️ Wichtigster Hinweis", "die Farbe des dringendsten Hinweises vom Wohn-Dashboard – bei einem Feld "
+     "mit mehreren Segmenten die wichtigsten nebeneinander, bei einer Farbe im Wechsel*; ohne Hinweis dunkel", False, False),
+    ("windows", "🪟 Fenster/Tür offen", "blau; rot, wenn länger offen als die Blinkschwelle des Dashboards (blinkt*)", True, False),
+    ("bins", "🗑️ Tonnen rausstellen", "in der Farbe der Tonne (grau Rest, braun Bio, blau Papier, gelb Wertstoff, "
+     "mehrere nebeneinander oder im Wechsel*) – so lange wie der Hinweis im Dashboard", False, False),
+    ("cal", "📅 Termin bald", "violett ab 60 min vorher, der Balken schrumpft bis zum Termin, blinkt* in den letzten 15 min",
+     True, True),
+    ("cold", "🥶 Raum zu kalt", "hellblau, wenn ein Raum 1,5 °C unter dem Ziel liegt", True, False),
+    ("air", "🌬️ Lüften", "türkis bei hoher Feuchte oder schlechter Luft", True, False),
+    ("surplus", "🌞 Sonnen-Überschuss", "grün, solange die Sonne mehr liefert als das Haus braucht – Zeit für "
+     "Waschmaschine & Co.; Balken = wie viel", True, True),
+    ("pv", "☀️ Sonnenstrom", "gelb, Balken = Leistung im Verhältnis zur Anlagengröße", True, True),
+    ("grid", "🔌 Netz", "rot bei Bezug, grün bei Einspeisung; Balken bis 5 kW", False, True),
+    ("battery", "🔋 Akku", "Balken = Ladestand; rot unter 20 %, gelb unter 50 %, sonst grün", False, True),
+    ("load", "⚡ Hausverbrauch", "Balken bis 6 kW; grün bis 1 kW, gelb bis 3 kW, darüber rot", False, True),
+    ("price", "💶 Strompreis jetzt", "grün günstig, gelb mittel, rot teuer – verglichen mit den Preisen von heute "
+     "(Börse oder Tibber); Balken = Lage zwischen billigster und teuerster Stunde", False, True),
+    ("hp", "♨️ Wärmepumpe", "orange heizt, blau Warmwasser, dunkel = steht; Balken bis 3 kW", False, True),
+    ("hc", "🔑 Wärmepumpe abgemeldet", "rot, wenn die HomeCom-Anmeldung beendet ist (im Setup neu verbinden) "
+     "oder keine Daten mehr kommen", True, False),
+    ("routine", "⭐ Kinder-Routine", "pink, solange eine Routine läuft und noch nicht alles abgehakt ist; "
+     "Balken = erledigt", True, True),
+    ("fixed", "🎨 Feste Farbe", "immer an – Deko oder Trenner", True, False),
+    ("off", "– aus –", "dunkel – Lücke zwischen Feldern", False, False),
+]
+LED_SIG_IDS = {x[0] for x in LED_SIGNALS}
+# the colour a signal has when it is on (the colour picker of a field starts there)
+LED_BASE = {"windows": LED_C["blue"], "cal": LED_C["violet"], "cold": LED_C["cyan"], "air": LED_C["teal"],
+            "surplus": LED_C["green"], "pv": LED_C["yellow"], "hc": LED_C["red"], "routine": LED_C["pink"],
+            "fixed": LED_C["white"]}
+LED_DEFAULT_SIGS = ["alert", "surplus", "battery", "price", "hp"]
+LED_DRIVERS = ("preview", "govee", "govee_lan", "wled")
+LED_LEVEL_PRIO = {"urgent": 0, "warn": 1, "info": 2, "good": 3}
+
+
+def _led_bin_rgb(name: str) -> int:
+    n = (name or "").lower()
+    if "glas" in n:
+        return LED_C["green"]
+    if re.search(r"bio|braun|kompost|grünschnitt|garten", n):
+        return LED_C["brown"]
+    if re.search(r"papier|pappe|blau", n):
+        return LED_C["blue"]
+    if re.search(r"gelb|wertstoff|verpack|plastik", n):
+        return LED_C["yellow"]
+    if re.search(r"rest|grau|schwarz", n):
+        return LED_C["grey"]
+    return LED_C["white"]
+
+
+def _led_alert_rgb(s: dict) -> int:
+    k = s.get("kind")
+    if k == "window":
+        return LED_C["red"] if s.get("long") or s.get("level") == "urgent" else LED_C["blue"]
+    if k == "bin":
+        return _led_bin_rgb((s.get("bins") or [""])[0])
+    return {"cal": LED_C["violet"], "cold": LED_C["cyan"], "air": LED_C["teal"],
+            "hc": LED_C["red"]}.get(k, LED_C["orange"])     # battery from the grid, high load, no data
+
+
+def _led_price_now(sp: dict | None, now: float) -> dict | None:
+    """The price of the current hour (or quarter hour), compared with today's."""
+    rows = sorted((r for r in (sp or {}).get("prices") or []
+                   if isinstance(r, dict) and r.get("consumer_ct") is not None and r.get("ts") is not None),
+                  key=lambda r: r["ts"])
+    cur, nxt = None, None
+    for r in rows:
+        if r["ts"] <= now:
+            cur = r
+        elif nxt is None:
+            nxt = r
+    if cur is None or (nxt is None and now - cur["ts"] >= 3600):
+        return None
+    day = datetime.fromtimestamp(now).date()
+    today = [r["consumer_ct"] for r in rows if datetime.fromtimestamp(r["ts"]).date() == day] or [cur["consumer_ct"]]
+    lo, hi, ct = min(today), max(today), float(cur["consumer_ct"])
+    lvl = str(cur.get("level") or "").upper()
+    if lvl in ("VERY_CHEAP", "CHEAP"):
+        q = "low"
+    elif lvl in ("EXPENSIVE", "VERY_EXPENSIVE"):
+        q = "high"
+    elif lvl == "NORMAL":
+        q = "mid"
+    else:                                    # share of today's slots that are cheaper than now
+        rank = sum(1 for v in today if v < ct) / max(1, len(today))
+        q = "low" if rank < 1 / 3 else "high" if rank >= 2 / 3 else "mid"
+    return {"ct": ct, "q": q, "lo": lo, "hi": hi, "fill": (ct - lo) / (hi - lo) if hi > lo else 0.5}
+
+
+def led_signals(tv: dict | None, hp: dict | None, prices: dict | None, hc: dict | None,
+                pv_peak_w=None, now: float | None = None) -> dict:
+    """Signal id → what the strip shows for it right now:
+    {"rgb": int|None (None = dark), "fill": 0…1|None (bar), "blink": bool, "parts": [rgb…]
+    (several colours side by side), "prio": int (lower = more urgent; Govee sends those first),
+    "custom": bool (the field may choose the colour), "text": German}.
+    Built from the Wohn-Dashboard's data (compute_tv), so strip, TV and iPad agree."""
+    now = float(now or time.time())
+    tv, hp = tv or {}, hp or {}
+    meta = {x[0]: x for x in LED_SIGNALS}
+    out: dict = {}
+
+    def put(i, rgb=None, text="", fill=None, blink=False, prio=5, parts=None):
+        out[i] = {"rgb": int(rgb) if rgb else None, "text": text,
+                  "fill": None if fill is None else round(max(0.0, min(1.0, float(fill))), 3),
+                  "blink": bool(blink and rgb), "prio": int(prio), "custom": meta[i][3]}
+        if parts and len(parts) > 1:
+            out[i]["parts"] = list(parts)
+
+    sig = [dict(x) for x in tv.get("signals") or [] if isinstance(x, dict)]
+    hc_end = bool(hc and hc.get("end_ts"))
+    hp_stale = bool(hp.get("connected") and (hp.get("last_error") or (hp.get("last_poll") and now - hp["last_poll"] > 1500)))
+    if hc_end:                               # the TV calls it "keine aktuellen Daten" – here: red, log in again
+        for x in sig:
+            if x.get("kind") == "hp_stale":
+                x.update(kind="hc", title="HomeCom-Anmeldung beendet – im Setup neu verbinden")
+        if not any(x.get("kind") == "hc" for x in sig):
+            sig.append({"kind": "hc", "level": "warn", "blink": False,
+                        "title": "HomeCom-Anmeldung beendet – im Setup neu verbinden"})
+            sig.sort(key=lambda x: LED_LEVEL_PRIO.get(x.get("level"), 9))
+
+    # the hints of the Wohn-Dashboard
+    if sig:
+        top, cols = sig[0], []
+        for x in sig:
+            c = _led_alert_rgb(x)
+            if c not in cols:
+                cols.append(c)
+            if len(cols) >= 4:
+                break
+        put("alert", _led_alert_rgb(top), top.get("title") or "", blink=top.get("blink"),
+            prio=LED_LEVEL_PRIO.get(top.get("level"), 2), parts=cols)
+    else:
+        put("alert", None, "kein Hinweis")
+    w = [x for x in sig if x.get("kind") == "window"]
+    if w:
+        long_ = any(x.get("long") or x.get("level") == "urgent" for x in w)
+        put("windows", LED_C["red"] if long_ else LED_C["blue"],
+            (f"{len(w)} offen – " if len(w) > 1 else "") + (w[0].get("title") or ""),
+            blink=any(x.get("blink") for x in w), prio=0 if long_ else 2)
+    else:
+        put("windows", None, "alle zu")
+    b = [x for x in sig if x.get("kind") == "bin"]
+    if b:
+        cols = []
+        for n in (n for x in b for n in (x.get("bins") or [])):
+            if _led_bin_rgb(n) not in cols:
+                cols.append(_led_bin_rgb(n))
+        put("bins", cols[0] if cols else LED_C["white"], b[0].get("title") or "", prio=1, parts=cols)
+    else:
+        put("bins", None, "gerade keine Tonne dran")
+    c = next((x for x in sig if x.get("kind") == "cal"), None)
+    if c:
+        put("cal", LED_C["violet"], c.get("title") or "", fill=float(c.get("mins") or 60) / 60.0,
+            blink=c.get("blink"), prio=1 if c.get("blink") else 2)
+    else:
+        put("cal", None, "kein Termin in der nächsten Stunde")
+    for kind, col, none in (("cold", LED_C["cyan"], "kein Raum zu kalt"), ("air", LED_C["teal"], "Luft in Ordnung")):
+        xs = [x for x in sig if x.get("kind") == kind]
+        if xs:
+            put(kind, col, (f"{len(xs)} Räume – " if len(xs) > 1 else "") + (xs[0].get("title") or ""), prio=2)
+        else:
+            put(kind, None, none)
+
+    # energy now (only with fresh inverter values – compute_tv leaves "live" empty otherwise)
+    lv = tv.get("live") or {}
+    pv, load, grid, batt, soc = (lv.get(k) for k in ("pv_w", "load_w", "grid_w", "batt_w", "soc"))
+    try:
+        peak = float(pv_peak_w) if pv_peak_w else None
+    except (TypeError, ValueError):
+        peak = None
+    sur = (pv - load) if pv is not None and load is not None else (-grid if grid is not None else None)
+    if sur is not None and sur >= 200:
+        put("surplus", LED_C["green"], f"{_kw(sur)} Sonnenstrom übrig", fill=sur / max(1000.0, (peak or 6000.0) * 0.6), prio=3)
+    else:
+        put("surplus", None, "kein Überschuss" if sur is not None else "keine PV-Werte")
+    if pv is not None and pv >= 30:
+        put("pv", LED_C["yellow"], f"Sonne {_kw(pv)}", fill=pv / max(1000.0, peak or 10000.0), prio=4)
+    else:
+        put("pv", None, "keine Sonne" if pv is not None else "keine PV-Werte")
+    if grid is not None and grid > 100:
+        put("grid", LED_C["red"], f"Netzbezug {_kw(grid)}", fill=grid / 5000.0, prio=3)
+    elif grid is not None and grid < -100:
+        put("grid", LED_C["green"], f"Einspeisung {_kw(-grid)}", fill=-grid / 5000.0, prio=4)
+    else:
+        put("grid", None, "ausgeglichen" if grid is not None else "kein Zähler")
+    if soc is not None:
+        bw = batt or 0
+        put("battery", LED_C["red"] if soc < 20 else LED_C["yellow"] if soc < 50 else LED_C["green"],
+            f"Akku {_tv_num(soc)} %" + (f" · lädt {_kw(-bw)}" if bw < -30 else f" · entlädt {_kw(bw)}" if bw > 30 else ""),
+            fill=soc / 100.0, prio=4)
+    else:
+        put("battery", None, "kein Akku")
+    if load is not None:
+        put("load", LED_C["green"] if load < 1000 else LED_C["yellow"] if load < 3000 else LED_C["red"],
+            f"Haus {_kw(load)}", fill=load / 6000.0, prio=4)
+    else:
+        put("load", None, "kein Zähler")
+    pr = _led_price_now(prices, now)
+    if pr:
+        word = {"low": "günstig", "mid": "mittel", "high": "teuer"}[pr["q"]]
+        put("price", {"low": LED_C["green"], "mid": LED_C["yellow"], "high": LED_C["red"]}[pr["q"]],
+            f"{_tv_num(pr['ct'], 1)} ct/kWh – {word} (heute {_tv_num(pr['lo'], 1)}–{_tv_num(pr['hi'], 1)} ct)",
+            fill=pr["fill"], prio=4)
+    else:
+        put("price", None, "keine Preise (Börse oder Tibber im Setup)")
+    hp_ok = bool(hp.get("connected") and hp.get("power_w") is not None and not hp_stale and not hc_end)
+    if hp_ok and (hp.get("power_w") or 0) > 40:
+        m = str(hp.get("mode") or "").lower()
+        put("hp", LED_C["blue"] if m == "dhw" else LED_C["cyan"] if m == "cooling" else LED_C["orange"],
+            f"Wärmepumpe: {HP_MODE_DE.get(m, 'läuft')} · {_kw(hp['power_w'])}", fill=hp["power_w"] / 3000.0, prio=4)
+    else:
+        put("hp", None, "Wärmepumpe steht" if hp_ok else "keine Daten der Wärmepumpe")
+    if hc_end:
+        put("hc", LED_C["red"], "HomeCom-Anmeldung beendet – im Setup neu verbinden", prio=1)
+    elif hp_stale:
+        put("hc", LED_C["red"], "Wärmepumpe: keine aktuellen Daten", prio=2)
+    else:
+        put("hc", None, "verbunden" if hp.get("connected") else "nicht eingerichtet")
+    act = [r for r in tv.get("routines") or [] if r.get("active") and not r.get("all_done")]
+    if act:
+        kids = [k for r in act for k in r.get("kids") or []]
+        done, total = sum(k.get("done") or 0 for k in kids), sum(k.get("total") or 0 for k in kids)
+        put("routine", LED_C["pink"], f"{act[0].get('title') or 'Routine'}: {done} von {total} erledigt",
+            fill=done / total if total else None, prio=3)
+    else:
+        put("routine", None, "keine Routine offen")
+    put("fixed", LED_C["white"], "feste Farbe", prio=8)
+    put("off", None, "aus")
+    return out
+
+
+def led_config(cfg: dict) -> dict:
+    """The strip's settings (config.json → "ledstrip"), checked and completed."""
+    c = cfg.get("ledstrip") if isinstance(cfg.get("ledstrip"), dict) else {}
+
+    def num(k, d, lo, hi):
+        try:
+            return max(lo, min(hi, int(float(c.get(k)))))
+        except (TypeError, ValueError):
+            return d
+
+    def hhmm(k, d):
+        v = str(c.get(k) or d).strip()
+        return v if re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", v) else d
+    drv = c.get("driver") if c.get("driver") in LED_DRIVERS else "preview"
+    if drv == "govee":
+        units = max(1, num("govee_segments", 0, 0, 255))
+    elif drv == "govee_lan":
+        units = 1
+    elif drv == "wled":
+        units = num("wled_leds", 30, 1, 1500)
+    else:
+        units = num("units", 15, 1, 300)
+    fields = ledstrip.clean_fields(c.get("fields"), units) if ledstrip else []
+    for f in fields:
+        if f["sig"] not in LED_SIG_IDS:
+            f["sig"] = "off"
+    if not fields and ledstrip:
+        fields = ledstrip.even_fields(["alert"] if units == 1 else LED_DEFAULT_SIGS, units)
+    return {"on": bool(c.get("on")), "driver": drv, "units": units, "fields": fields,
+            "bri": num("bri", 60, 1, 100), "reverse": bool(c.get("reverse")),
+            "night_on": c.get("night_on", True) is not False,
+            "night_from": hhmm("night_from", "22:30"), "night_to": hhmm("night_to", "06:30"),
+            "interval": num("interval", 30, 10, 300),
+            "govee_device": str(c.get("govee_device") or ""), "govee_sku": str(c.get("govee_sku") or ""),
+            "govee_name": str(c.get("govee_name") or ""), "govee_segments": num("govee_segments", 0, 0, 255),
+            "lan_ip": str(c.get("lan_ip") or ""), "lan_sku": str(c.get("lan_sku") or ""),
+            "lan_device": str(c.get("lan_device") or ""),
+            "wled_host": str(c.get("wled_host") or ""), "wled_leds": num("wled_leds", 30, 1, 1500),
+            "wled_name": str(c.get("wled_name") or ""), "preview_units": num("units", 15, 1, 300)}
 
 
 def compute_bridge_uptime(store: "Store", started: int, port: int, days: float = 14) -> dict:
@@ -17634,6 +18414,10 @@ def cmd_serve(args, cfg):
         pass
     if ctx.fr:
         print(f"  PV:          Fronius {'(Demo)' if ctx.mode == 'demo' else cfg.get('fronius_host')}")
+
+    # optional: LED strip as a signal display
+    if ctx.start_led():
+        print(f"  LED-Leiste:  {led_config(cfg)['driver']}")
 
     # optional: automatic self-update (git pull + restart when new commits land)
     if _ensure_auto_update(cfg):

@@ -189,6 +189,13 @@ der Kinder-Routine). Das Board liegt in der Bridge (`GET /api/kanban`, Änderung
 offenes Board holt sich Änderungen anderer Geräte alle paar Sekunden. Namen stehen nur in den Einstellungen der Bridge
 (`bhe_family`), die Aufgaben in ihrer Datenbank – nichts davon im Repository.
 
+## LED-Leiste
+
+Die Hinweis-Kacheln gibt es auch als Licht: eine **LED-Leiste** (Govee oder WLED) zeigt sie in Farbe –
+die Leiste in Felder geteilt, jedes Feld ein Signal (z. B. „Wichtigster Hinweis“, Fenster, Tonnen,
+Sonnen-Überschuss, Akku-Balken, Strompreis, Wärmepumpe). Einrichten unter **Setup → 📺 Wohn-Dashboard →
+💡 LED-Leiste**; alles Weitere in **[LEDSTRIP.md](LEDSTRIP.md)**.
+
 ## Apple TV
 
 Das Wohn-Dashboard gibt es auch als eigene **Apple-TV-App** (Ordner `appletv/`, Daten über `GET /api/tv`) –

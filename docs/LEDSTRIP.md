@@ -1,0 +1,133 @@
+# LED-Leiste als Signalanzeige (Govee, WLED)
+
+Eine LED-Leiste zeigt die Hinweise des Wohn-Dashboards **in Farbe** – ohne dass jemand auf einen
+Bildschirm schaut: **rot** = Fenster zu lange offen, **braun/blau** = Bio- bzw. Papiertonne raus,
+**grün** = die Sonne liefert gerade mehr, als das Haus braucht, ein **Balken** für den Akku …
+
+Die Leiste wird in **Felder** geteilt; jedes Feld zeigt **ein Signal**. Die Bridge rechnet die
+Signale aus denselben Daten wie das Wohn-Dashboard und das Apple TV und schickt der Leiste nur,
+was sich geändert hat.
+
+Einrichten: **Setup → 📺 Wohn-Dashboard → 💡 LED-Leiste**.
+
+> **Ehrlich vorweg:** Gebaut und getestet wurde das gegen **nachgebaute Geräte** (eine simulierte
+> WLED-Leiste, ein simulierter Govee-Server und eine simulierte Govee-Leiste im Netz). Mit einer
+> echten Leiste lief es noch nicht. Die Befehle folgen der Govee-Entwickler-Dokumentation und der
+> WLED-JSON-API; ob ein bestimmtes Govee-Modell Segment-Befehle wirklich umsetzt, zeigt erst der
+> Test mit dem Gerät (Knopf **🧪 Felder zeigen**).
+
+## Geht das – und pro LED?
+
+| | Govee über die Cloud | Govee lokal (WLAN) | WLED |
+|---|---|---|---|
+| Anbindung | Govee-Developer-API mit **API-Key** (Internet nötig) | „LAN Control“, im Heimnetz, ohne Konto | im Heimnetz, ohne Konto |
+| Was einzeln steuerbar ist | **Segmente** (je nach Modell meist 10–15) | **die ganze Leiste** (eine Farbe) | **jede LED** |
+| Tempo | höchstens **10 Befehle pro Minute** und Leiste, 10.000 am Tag (Govee) | sofort | sofort |
+| Blinken, Farbwechsel | nein (wären zu viele Befehle) | ja | ja |
+| Am besten für | 3–5 Felder mit ruhigen Signalen | „Wichtigster Hinweis“ als Raumlicht | Balken, viele Felder, Blinken |
+
+**Einzelne LEDs gehen bei Govee nicht** – RGBIC-Leisten sind in Segmente gruppiert, und genau die
+lassen sich einzeln färben (Govee: `segmentedColorRgb`, je Befehl eine Farbe für eine Liste von
+Segmenten). Wer wirklich jede LED einzeln möchte (z. B. einen Akku-Balken aus 20 LEDs), nimmt
+**WLED**: eine freie Firmware für einen kleinen ESP32-Controller an einer WS2812B-/SK6812-Leiste
+(oder eine fertige WLED-Leiste).
+
+**Signale pro Feld hinterlegen: ja** – jedes Feld bekommt einen Bereich (Segmente bzw. LEDs von–bis)
+und ein Signal aus der Liste unten; Signale mit ✎ dürfen eine eigene Farbe haben.
+
+## Einrichten
+
+1. **Setup → 📺 Wohn-Dashboard → 💡 LED-Leiste** öffnen. Oben siehst du sofort eine **Vorschau**:
+   so würde die Leiste jetzt leuchten (auch ganz ohne Gerät – „Nur Vorschau“).
+2. **Leiste wählen:**
+   * **Govee über die Cloud:** in der **Govee-Home-App** Profil → Einstellungen (⚙︎) →
+     **„Apply for API Key“** – der Key kommt per E-Mail. Ihn in der Karte eintragen →
+     **Speichern & Geräte laden** → deine Leiste antippen (die Karte zeigt die Zahl der Segmente).
+     Ein neu beantragter Key macht den alten ungültig.
+   * **Govee lokal:** in der Govee-Home-App bei der Leiste **„LAN Control“** einschalten
+     (Geräteeinstellungen; nicht jedes Modell hat es) → **🔎 Im WLAN suchen** → antippen. Findet die
+     Suche nichts (manche Router lassen sie nicht durch), die IP der Leiste eintragen → **Prüfen &
+     übernehmen**.
+   * **WLED:** Adresse eintragen (z. B. `192.168.1.60` oder `wled-flur.local`) → **Prüfen &
+     übernehmen** – die Karte liest Name und LED-Zahl.
+3. **Felder** einteilen: Bereich und Signal je Feld, **+ Feld**, **Gleichmäßig verteilen**. Wird ein
+   Feld bis in das nächste verlängert, rückt das nächste beiseite.
+4. **Speichern**, dann **LED-Leiste ein**.
+5. **🧪 Felder zeigen:** jedes Feld leuchtet 20 s (Govee-Cloud: 90 s) in der Farbe seines
+   Kästchens in der Karte – so siehst du, welcher Teil der Leiste welches Feld ist. Liegt Feld 1 am
+   falschen Ende: **Richtung umkehren**.
+
+Dazu: **Helligkeit**, **Nachts aus** (Standard 22:30–06:30; die Leiste geht aus und morgens wieder
+an). Ausschalten in der Karte schaltet auch die Leiste aus.
+
+## Die Signale
+
+| Signal | Farbe | Balken | blinkt* |
+|---|---|---|---|
+| ⚠️ **Wichtigster Hinweis** | Farbe des dringendsten Hinweises vom Wohn-Dashboard; mehrere Segmente: die wichtigsten nebeneinander, eine Farbe: im Wechsel* | – | wie der Hinweis |
+| 🪟 **Fenster/Tür offen** ✎ | blau; **rot**, wenn länger offen als die Blinkschwelle des Dashboards | – | ja, wenn zu lange |
+| 🗑️ **Tonnen rausstellen** | grau Rest, braun Bio, blau Papier, gelb Wertstoff, grün Glas – mehrere nebeneinander | – | – |
+| 📅 **Termin bald** ✎ | violett ab 60 min vorher | schrumpft bis zum Termin | letzte 15 min |
+| 🥶 **Raum zu kalt** ✎ | hellblau (1,5 °C unter dem Ziel) | – | – |
+| 🌬️ **Lüften** ✎ | türkis (hohe Feuchte / schlechte Luft) | – | – |
+| 🌞 **Sonnen-Überschuss** ✎ | grün, solange die Sonne mehr liefert als das Haus braucht (ab 200 W) | wie viel | – |
+| ☀️ **Sonnenstrom** ✎ | gelb | Leistung im Verhältnis zur Anlage | – |
+| 🔌 **Netz** | rot Bezug, grün Einspeisung | bis 5 kW | – |
+| 🔋 **Akku** | rot < 20 %, gelb < 50 %, sonst grün | Ladestand | – |
+| ⚡ **Hausverbrauch** | grün bis 1 kW, gelb bis 3 kW, darüber rot | bis 6 kW | – |
+| 💶 **Strompreis jetzt** | grün günstig, gelb mittel, rot teuer – verglichen mit heute (Börse bzw. Tibber-Stufe) | Lage zwischen billigster und teuerster Stunde | – |
+| ♨️ **Wärmepumpe** | orange heizt, blau Warmwasser, dunkel = steht | bis 3 kW | – |
+| 🔑 **Wärmepumpe abgemeldet** ✎ | rot, wenn Bosch die HomeCom-Anmeldung beendet hat oder keine Daten kommen | – | – |
+| ⭐ **Kinder-Routine** ✎ | pink, solange eine Routine läuft und nicht alles abgehakt ist | erledigt | – |
+| 🎨 **Feste Farbe** ✎ | immer an (Deko, Trenner) | – | – |
+| – **aus –** | dunkel (Lücke) | – | – |
+
+\* Blinken und Farbwechsel nur bei **lokaler** Steuerung (WLED, Govee lokal). Über die Govee-Cloud
+leuchtet die Farbe ruhig. ✎ = eigene Farbe möglich.
+
+Ein **Balken** braucht ein Feld mit mehreren Segmenten/LEDs; bei einem Feld aus einem Segment sagt
+die Farbe alles. Damit eine Leistung knapp an einer Stufe die Leiste nicht flackern lässt (und bei
+Govee keine Befehle verbraucht), springt der Balken erst bei einem deutlichen Unterschied.
+
+## Grenzen – ehrlich
+
+* **Govee-Cloud:** Govee erlaubt **10 Befehle pro Minute** und Leiste und **10.000 am Tag** je Konto
+  (darüber antwortet Govee mit „429“). Die Bridge schickt nur **geänderte Segmente**, je Farbe
+  **einen** Befehl, das Dringendste zuerst, und bleibt unter **8 pro Minute** und **6.000 am Tag**
+  (Luft für andere Apps wie Home Assistant). Wechseln viele Felder auf einmal, ist die Leiste erst
+  nach bis zu einer Minute ganz aktuell. Alle 30 Minuten schickt sie alles noch einmal (falls die
+  Leiste in der Govee-App verstellt wurde). Die Karte zeigt die Befehle der letzten 24 Stunden.
+* **Manche Govee-Modelle** melden „erfolgreich“, setzen Segment-Befehle aber nicht um. Dann
+  „Govee lokal“ mit einem Feld nehmen – oder WLED.
+* **Govee lokal** kann offiziell nur **eine Farbe** für die ganze Leiste.
+* **WLED:** Während die Bridge einzelne LEDs setzt, pausiert der Effekt des WLED-Segments; wer in der
+  WLED-App etwas ändert, sieht nach spätestens einer Minute wieder die Signale. Hat die WLED-Leiste
+  mehrere Segmente, nutzt die Bridge das erste.
+* **Die Bridge muss laufen** (der Mac). Ist sie aus, bleibt die Leiste auf der letzten Farbe.
+* Die Signale werden alle **30 Sekunden** neu berechnet (Fenster, Preise, PV …).
+
+## Datenschutz
+
+* Der **Govee-API-Key** bleibt nur in `bridge/config.json` (nicht im Git, nie in der App angezeigt).
+* An Govee gehen nur **Geräte-ID, Modell, Segmentnummern und Farben** – keine Hinweistexte.
+* Govee lokal und WLED bleiben im **Heimnetz**; die Bridge steuert nur Adressen im eigenen Netz
+  (bzw. im VPN), keine Adressen im Internet.
+
+## Technik
+
+* Treiber: `bridge/ledstrip.py` (nur Standardbibliothek) – Govee-Cloud
+  (`openapi.api.govee.com/router/api/v1`, `user/devices`, `device/control` mit
+  `segmentedColorRgb`, `colorRgb`, `brightness`, `powerSwitch`), Govee LAN (UDP-Multicast
+  `239.255.255.250:4001` zum Suchen, Antworten auf Port 4002, Befehle an Port 4003: `turn`,
+  `brightness`, `colorwc`, `devStatus`), WLED (`/json/info`, `/json/state` mit `seg[0].i` als
+  Bereiche `start, stop, "RRGGBB"`).
+* Signale: `led_signals()` in `bridge/shc_bridge.py` aus den Daten von `compute_tv` (die Hinweise
+  tragen dafür eine maschinenlesbare Art: `signals` in `/api/tv`).
+* Endpunkte: `GET /api/led` (Einstellungen, Vorschau, Signale jetzt, Status),
+  `POST /api/led/config`, `POST /api/led/govee` (Key prüfen/speichern, Geräte),
+  `POST /api/led/discover` (WLED prüfen, Govee im WLAN suchen/prüfen), `POST /api/led/test`.
+* Einstellungen in `bridge/config.json` unter `"ledstrip"` (u. a. `interval` in Sekunden,
+  Standard 30) und `"govee_api_key"`.
+
+Quellen: Govee Developer Platform (API-Key, Rate-Limits, Geräte-Steuerung), WLED-Dokumentation
+„JSON API“ (einzelne LEDs mit `i`), Govee „LAN API“ (Suche und Befehle im WLAN).
