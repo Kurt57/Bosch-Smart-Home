@@ -218,7 +218,7 @@
   .ledbar .lf{display:flex; gap:2px; flex:1 1 0; min-width:0; flex-direction:column}
   .ledbar .lus{display:flex; gap:2px; min-width:0}
   .ledbar.dense .lf, .ledbar.dense .lus{gap:1px}
-  .ledbar .lu{flex:1 1 0; min-width:1px; height:20px; border-radius:3px; background:#171a20; transition:background .5s, box-shadow .5s}
+  .ledbar .lu{flex:1 1 0; min-width:1px; height:20px; border-radius:3px; background:#171a20; transition:background .12s, box-shadow .12s}
   .ledbar .lu.on{box-shadow:0 0 9px 1px var(--c)}
   .ledbar .ln{font-size:10px; line-height:13px; color:#8a93a3; text-align:center; white-space:nowrap; overflow:hidden}
   .ledbar .lf.blink .lu.on{animation:ledblink 2s steps(1) infinite}
@@ -2601,7 +2601,16 @@
         <div class="note" style="line-height:1.6">In der Govee-Home-App bei der Leiste <b>„LAN Steuerung“</b> einschalten
           (Geräteeinstellungen). Fehlt der Schalter oder ist er ausgegraut: laut Govee die Leiste kurz vom Strom trennen,
           wieder einschalten und etwa <b>30 Minuten</b> warten. Lokal gibt es nur Ein/Aus, Helligkeit und <b>eine Farbe je
-          Leiste</b> – Segmente gehen nur über die Cloud. Dann hier suchen.</div>
+          Leiste</b> – Segmente offiziell nur über die Cloud. Dann hier suchen.</div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer"><input type="checkbox" id="led-razer"
+          style="width:auto; margin:0"> <span><b>Segmente über das Razer-Protokoll</b> (experimentell)</span></label>
+        <div class="note" style="margin-top:4px; line-height:1.6">Leisten mit „Razer Chroma“/DreamView in den Govee-Einstellungen
+          nehmen über das WLAN auch eine <b>Farbliste</b> an – ohne Cloud, schnell genug für Lauflichter. Von Govee nicht
+          dokumentiert (so macht es z. B. OpenRGB): ob und wie die Leiste die Zonen verteilt, zeigt „🧪 Felder zeigen“.</div>
+        <div id="led-zones-row" hidden>
+          <label for="led-zones">Zonen je Leiste</label>
+          <input id="led-zones" type="number" min="1" max="255" step="1" inputmode="numeric" style="max-width:120px">
+        </div>
         <button class="btn sec" id="led-lan-scan">🔎 Im WLAN suchen</button>
         <div id="led-lan-found" style="margin-top:6px"></div>
         <label for="led-lan-ip">… oder IP-Adresse der Leiste <a href="#" class="iptog-in" data-for="led-lan-ip">anzeigen</a></label>
@@ -2648,6 +2657,10 @@
       <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer; flex-wrap:wrap"><input type="checkbox"
         id="led-night" style="width:auto; margin:0"> Nachts aus von <input id="led-nfrom" type="time" style="width:auto; margin:0">
         bis <input id="led-nto" type="time" style="width:auto; margin:0"></label>
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer"><input type="checkbox" id="led-anim"
+        style="width:auto; margin:0"> <span><b>Animationen</b>: Sonnenstrom als Lauflicht (je mehr Watt, desto schneller),
+        Überschuss funkelt, Akku fließt – nur lokal (WLED, Govee lokal), über die Govee-Cloud nicht. Warnungen blinken
+        unabhängig davon.</span></label>
       <label style="display:flex; align-items:center; gap:8px; margin-top:8px; cursor:pointer"><input type="checkbox" id="led-rev"
         style="width:auto; margin:0"> Richtung umkehren (Feld 1 am anderen Ende der Leiste)</label>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px">

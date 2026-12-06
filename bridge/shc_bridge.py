@@ -12531,7 +12531,6 @@ class LedRunner(threading.Thread):
         self.signals: dict = {}
         self.sig_ts = 0.0
         self.prev_lit: dict = {}
-        self.phase = True
         self._reset_req = False
         self.reset()
 
@@ -12612,12 +12611,13 @@ class LedRunner(threading.Thread):
         local = lc["driver"] != "govee"
         test = now < (st.get("test_until") or 0)
         night = bool(lc["night_on"] and ledstrip.in_window(lc["night_from"], lc["night_to"], now)) and not test
-        blinking = local and not night and not test and any(
-            (self.signals.get(f["sig"]) or {}).get("blink") for f in lc["fields"])
-        phase = self.phase if blinking else True    # a blink starts with the colour
-        R = ledstrip.render(lc["fields"], self.signals, lc["units"], phase=phase, now=now, blink_ok=local,
-                            reverse=lc["reverse"], prev_lit=self.prev_lit, test=test)
-        self.phase = (not phase) if blinking else True
+        live = local and not night and not test
+        R = ledstrip.render(lc["fields"], self.signals, lc["units"], phase=(now % 1.0) < 0.6, now=now,
+                            blink_ok=live, anim_ok=live and lc["anim"], reverse=lc["reverse"],
+                            prev_lit=self.prev_lit, test=test)
+        # blinking or animating: frames many times a second (WLED over UDP, Govee
+        # real-time stream; Govee LAN with one colour a few times a second)
+        fast = bool(R["moving"]) and lc["driver"] != "preview"
         self.prev_lit = R["lit"]
         frame = [0] * lc["units"] if night else R["frame"]
         st.update(frame=frame, night=night, units=lc["units"], driver=lc["driver"], ts=int(now))
@@ -12632,7 +12632,7 @@ class LedRunner(threading.Thread):
             for d, (f, p) in zip(lc["devices"], parts):
                 ds = self._ds(lc, d)
                 if now >= ds["err_until"]:
-                    self._send_dev(lc, ds, f, p, night, now, blinking)
+                    self._send_dev(lc, ds, f, p, night, now, fast)
                 rows.append({"name": self.dev_name(d), "error": ds["error"], "last_send": ds["last_send"],
                              "pending": ds["pending"]})
             errs = [r for r in rows if r["error"]]
@@ -12640,7 +12640,11 @@ class LedRunner(threading.Thread):
                       error=(None if not errs else errs[0]["error"] if len(rows) == 1
                              else "; ".join(f"{r['name']}: {r['error']}" for r in errs)))
         st["today"] = self.day.today(now) if lc["driver"] == "govee" else None
-        if (blinking or test) and local:
+        st["moving"] = fast
+        if fast:
+            kind = "govee_razer" if lc["driver"] == "govee_lan" and lc["lan_razer"] else lc["driver"]
+            return 1.0 / ledstrip.FPS.get(kind, 5)
+        if test and local:
             return 1.0
         # several colours on fewer segments than colours (e.g. two bins on a one-colour
         # strip): they take turns every 4 s – locally only, the cloud shows the first
@@ -12668,6 +12672,9 @@ class LedRunner(threading.Thread):
                         ds["dev"].set_power(d["sku"], d["device"], False)
                         self._mark(now, ds)
                 else:
+                    if ds.get("razer"):
+                        ds["dev"].razer(False)
+                        ds["razer"] = False
                     ds["dev"].set_power(False)
                     self._mark(now, ds)
             except Exception as exc:
@@ -12682,7 +12689,7 @@ class LedRunner(threading.Thread):
         if ds is not None:
             ds["last_send"] = int(now)
 
-    def _send_dev(self, lc, ds, frame, prio, night, now, blinking):
+    def _send_dev(self, lc, ds, frame, prio, night, now, fast):
         d = ds["cfg"]
         try:
             if ds["dev"] is None:
@@ -12694,15 +12701,28 @@ class LedRunner(threading.Thread):
                     ds["error"] = None
                 return
             keep = now - ds["sent_ts"] >= 60
-            if night:
+            if lc["driver"] == "govee_lan" and lc["lan_razer"]:
+                self._send_razer(dev, lc, ds, frame, night, now)
+            elif night:
                 if ds["power"] is not False or keep:
                     dev.set_power(False)
                     ds.update(power=False, sent=None, sent_ts=now)
                     self._mark(now, ds)
+            elif lc["driver"] == "wled" and fast:
+                # moving: frames over UDP realtime; now and then a JSON state (power, brightness, and a
+                # lasting frame that WLED shows again 2 s after the stream ends)
+                if ds["power"] is not True or ds["bri"] != lc["bri"] or now - (ds.get("json_ts") or 0) >= 60:
+                    dev.set_frame(frame, lc["bri"], transition=0)
+                    ds.update(power=True, bri=lc["bri"], sent=list(frame), sent_ts=now, json_ts=now)
+                    self._mark(now, ds)
+                dev.send_realtime(frame, 2)
+                ds.update(rt=True, last_send=int(now))
             elif lc["driver"] == "wled":
+                if ds.get("rt"):                         # the stream ended: a lasting frame again
+                    ds.update(rt=False, sent=None)
                 if frame != ds["sent"] or ds["bri"] != lc["bri"] or ds["power"] is not True or keep:
-                    dev.set_frame(frame, lc["bri"], transition=0 if blinking else 4)
-                    ds.update(sent=list(frame), sent_ts=now, power=True, bri=lc["bri"])
+                    dev.set_frame(frame, lc["bri"], transition=4)
+                    ds.update(sent=list(frame), sent_ts=now, power=True, bri=lc["bri"], json_ts=now)
                     self._mark(now, ds)
             else:                                    # Govee LAN: one colour for the whole strip
                 c = frame[0] if frame else 0
@@ -12731,6 +12751,33 @@ class LedRunner(threading.Thread):
         except ledstrip.LedError as exc:
             ds["err_until"] = now + 30
             ds.update(error=str(exc), error_ts=int(now))
+
+    def _send_razer(self, dev, lc, ds, frame, night, now):
+        """Govee LAN with segments (inofficial real-time protocol, see ledstrip.razer_packet):
+        mode on now and then, frames when they change – and at least every 10 s,
+        the strip falls back to its own scene after about a minute without data."""
+        if night:
+            if ds["power"] is not False or now - ds["sent_ts"] >= 60:
+                if ds.get("razer"):
+                    dev.razer(False)
+                dev.set_power(False)
+                ds.update(power=False, razer=False, sent=None, sent_ts=now)
+                self._mark(now, ds)
+            return
+        if ds["power"] is not True:
+            dev.set_power(True)
+            ds["power"] = True
+        if ds["bri"] != lc["bri"]:
+            dev.set_brightness(lc["bri"])
+            ds["bri"] = lc["bri"]
+        if not ds.get("razer") or now - (ds.get("razer_ts") or 0) >= 60:
+            dev.razer(True)
+            ds.update(razer=True, razer_ts=now)
+            ds["sent"] = None
+        if frame != ds["sent"] or now - ds["sent_ts"] >= 10:
+            dev.razer_frame(frame)
+            ds.update(sent=list(frame), sent_ts=now)
+            self._mark(now, ds)
 
     def _send_govee(self, dev, lc, ds, frame, prio, night, now):
         d = ds["cfg"]
@@ -14657,8 +14704,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- LED strip (Setup → Wohn-Dashboard → 💡 LED-Leiste) -------------- #
     LED_CFG_STR = ("night_from", "night_to")
-    LED_CFG_INT = ("bri", "interval", "units")
-    LED_CFG_BOOL = ("on", "reverse", "night_on")
+    LED_CFG_INT = ("bri", "interval", "units", "lan_zones")
+    LED_CFG_BOOL = ("on", "reverse", "night_on", "anim", "lan_razer")
     LED_CFG_LISTS = {"govee_devices": "govee", "lan_devices": "lan", "wled_devices": "wled"}
 
     def _led_payload(self) -> dict:
@@ -14695,7 +14742,8 @@ class Handler(BaseHTTPRequestHandler):
                            "error": st.get("error"), "error_ts": st.get("error_ts"),
                            "pending": st.get("pending") or 0, "night": bool(st.get("night")),
                            "today": st.get("today"), "test_until": st.get("test_until") or 0,
-                           "sent_n": st.get("sent_n") or 0, "devices": st.get("devices") or []},
+                           "sent_n": st.get("sent_n") or 0, "devices": st.get("devices") or [],
+                           "moving": bool(st.get("moving"))},
                 "limits": {"per_min": ledstrip.LIMIT_PER_MIN, "per_day": ledstrip.LIMIT_PER_DAY}}
 
     def _post_led_config(self, body):
@@ -18039,10 +18087,12 @@ LED_SIGNALS = [  # id, label, what it shows (* blinks only with local control), 
     ("cold", "🥶 Raum zu kalt", "hellblau, wenn ein Raum 1,5 °C unter dem Ziel liegt", True, False),
     ("air", "🌬️ Lüften", "türkis bei hoher Feuchte oder schlechter Luft", True, False),
     ("surplus", "🌞 Sonnen-Überschuss", "grün, solange die Sonne mehr liefert als das Haus braucht – Zeit für "
-     "Waschmaschine & Co.; Balken = wie viel", True, True),
-    ("pv", "☀️ Sonnenstrom", "gelb, Balken = Leistung im Verhältnis zur Anlagengröße", True, True),
+     "Waschmaschine & Co.; Balken = wie viel; funkelt feierlich in Gold und Weiß*", True, True),
+    ("pv", "☀️ Sonnenstrom", "gelb, Balken = Leistung im Verhältnis zur Anlagengröße; ein Lauflicht – je mehr Watt, "
+     "desto schneller*", True, True),
     ("grid", "🔌 Netz", "rot bei Bezug, grün bei Einspeisung; Balken bis 5 kW", False, True),
-    ("battery", "🔋 Akku", "Balken = Ladestand; rot unter 20 %, gelb unter 50 %, sonst grün", False, True),
+    ("battery", "🔋 Akku", "Balken = Ladestand; rot unter 20 %, gelb unter 50 %, sonst grün; beim Laden läuft das "
+     "Licht hinein, beim Entladen hinaus*", False, True),
     ("load", "⚡ Hausverbrauch", "Balken bis 6 kW; grün bis 1 kW, gelb bis 3 kW, darüber rot", False, True),
     ("price", "💶 Strompreis jetzt", "grün günstig, gelb mittel, rot teuer – verglichen mit den Preisen von heute "
      "(Börse oder Tibber); Balken = Lage zwischen billigster und teuerster Stunde", False, True),
@@ -18130,12 +18180,14 @@ def led_signals(tv: dict | None, hp: dict | None, prices: dict | None, hc: dict 
     meta = {x[0]: x for x in LED_SIGNALS}
     out: dict = {}
 
-    def put(i, rgb=None, text="", fill=None, blink=False, prio=5, parts=None):
+    def put(i, rgb=None, text="", fill=None, blink=False, prio=5, parts=None, anim=None, speed=None, direction=1):
         out[i] = {"rgb": int(rgb) if rgb else None, "text": text,
                   "fill": None if fill is None else round(max(0.0, min(1.0, float(fill))), 3),
                   "blink": bool(blink and rgb), "prio": int(prio), "custom": meta[i][3]}
         if parts and len(parts) > 1:
             out[i]["parts"] = list(parts)
+        if anim and rgb:                     # local strips move: see ledstrip.anim_colors
+            out[i].update(anim=anim, speed=round(max(0.0, min(1.0, float(speed or 0))), 3), dir=1 if direction >= 0 else -1)
 
     sig = [dict(x) for x in tv.get("signals") or [] if isinstance(x, dict)]
     hc_end = bool(hc and hc.get("end_ts"))
@@ -18201,11 +18253,13 @@ def led_signals(tv: dict | None, hp: dict | None, prices: dict | None, hc: dict 
         peak = None
     sur = (pv - load) if pv is not None and load is not None else (-grid if grid is not None else None)
     if sur is not None and sur >= 200:
-        put("surplus", LED_C["green"], f"{_kw(sur)} Sonnenstrom übrig", fill=sur / max(1000.0, (peak or 6000.0) * 0.6), prio=3)
+        put("surplus", LED_C["green"], f"{_kw(sur)} Sonnenstrom übrig", fill=sur / max(1000.0, (peak or 6000.0) * 0.6), prio=3,
+            anim="festive", speed=sur / max(1000.0, (peak or 6000.0) * 0.6))
     else:
         put("surplus", None, "kein Überschuss" if sur is not None else "keine PV-Werte")
     if pv is not None and pv >= 30:
-        put("pv", LED_C["yellow"], f"Sonne {_kw(pv)}", fill=pv / max(1000.0, peak or 10000.0), prio=4)
+        put("pv", LED_C["yellow"], f"Sonne {_kw(pv)}", fill=pv / max(1000.0, peak or 10000.0), prio=4,
+            anim="flow", speed=pv / max(1000.0, peak or 10000.0))
     else:
         put("pv", None, "keine Sonne" if pv is not None else "keine PV-Werte")
     if grid is not None and grid > 100:
@@ -18218,7 +18272,8 @@ def led_signals(tv: dict | None, hp: dict | None, prices: dict | None, hc: dict 
         bw = batt or 0
         put("battery", LED_C["red"] if soc < 20 else LED_C["yellow"] if soc < 50 else LED_C["green"],
             f"Akku {_tv_num(soc)} %" + (f" · lädt {_kw(-bw)}" if bw < -30 else f" · entlädt {_kw(bw)}" if bw > 30 else ""),
-            fill=soc / 100.0, prio=4)
+            fill=soc / 100.0, prio=4, anim="flow" if abs(bw) > 80 else None, speed=abs(bw) / 3000.0,
+            direction=1 if bw < 0 else -1)
     else:
         put("battery", None, "kein Akku")
     if load is not None:
@@ -18332,6 +18387,11 @@ def led_config(cfg: dict) -> dict:
         return v if re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", v) else d
     drv = c.get("driver") if c.get("driver") in LED_DRIVERS else "preview"
     lists = {k: _led_devices(c, k) for k in ("govee", "lan", "wled")}
+    lan_razer = bool(c.get("lan_razer"))
+    lan_zones = num("lan_zones", 20, 1, 255)
+    if lan_razer:                            # segments over Govee's real-time protocol: zones per strip
+        for d in lists["lan"]:
+            d["units"] = lan_zones
     devs = [] if drv == "preview" else lists["lan" if drv == "govee_lan" else drv]
     layout = "chain" if c.get("layout") == "chain" else "same"
     if devs:
@@ -18351,6 +18411,7 @@ def led_config(cfg: dict) -> dict:
             "night_on": c.get("night_on", True) is not False,
             "night_from": hhmm("night_from", "22:30"), "night_to": hhmm("night_to", "06:30"),
             "interval": num("interval", 30, 10, 300), "layout": layout, "devices": devs,
+            "anim": c.get("anim", True) is not False, "lan_razer": lan_razer, "lan_zones": lan_zones,
             "govee_devices": lists["govee"], "lan_devices": lists["lan"], "wled_devices": lists["wled"],
             "preview_units": num("units", 15, 1, 300)}
 

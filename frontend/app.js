@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v251';   // short tag shown always-on in the header
-const APP_VERSION = 'v251 · 2026-12-06 · LED-Leiste / Govee lokal nach Govees LAN-API-Anleitung abgeglichen: Die Suche tritt jetzt der Multicast-Gruppe bei (wie dort verlangt). Hinweis in der Karte: Fehlt der Schalter „LAN Steuerung“ oder ist er ausgegraut, Leiste kurz vom Strom trennen, wieder einschalten und etwa 30 Minuten warten (Govee). Lokal gibt es nur Ein/Aus, Helligkeit und eine Farbe je Leiste. ' +
+const APP_BUILD = 'v252';   // short tag shown always-on in the header
+const APP_VERSION = 'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
+  'v251 · 2026-12-06 · LED-Leiste / Govee lokal nach Govees LAN-API-Anleitung abgeglichen: Die Suche tritt jetzt der Multicast-Gruppe bei (wie dort verlangt). Hinweis in der Karte: Fehlt der Schalter „LAN Steuerung“ oder ist er ausgegraut, Leiste kurz vom Strom trennen, wieder einschalten und etwa 30 Minuten warten (Govee). Lokal gibt es nur Ein/Aus, Helligkeit und eine Farbe je Leiste. ' +
   'v250 · 2026-12-06 · LED-Leiste: Eine Govee-Leiste, die als WLED eingetragen wird, erkennt die Bridge jetzt (an der Adresse antwortet kein WLED, aber eine Govee-Leiste mit LAN-Steuerung) und bietet „➜ Als Govee-Leiste (lokal) hinzufügen“ an – umgekehrt ebenso. Verständliche Meldungen statt „[Errno 61] Connection refused“ (abgelehnt, keine Antwort, unbekannter Name). Die WLED-Auswahl heißt jetzt „WLED-Controller (eigene Firmware)“ und sagt, dass Govee-Leisten nicht mit WLED laufen. Behoben: Beim Wechsel auf eine Leistenart ohne gewähltes Gerät schrumpften die Felder (z. B. auf „LEDs 1–2“). ' +
   'v249 · 2026-12-06 · LED-Leiste: mehrere Leisten – bei Govee (Cloud oder lokal) und WLED einfach mehrere antippen; „Alle zeigen dasselbe“ (z. B. links und rechts vom Fernseher, eine Leiste andersherum: „umgekehrt“) oder „Hintereinander wie eine lange Leiste“ (die Felder zählen über alle; mit Govee lokal zeigt so jede Leiste ihr eigenes Signal). Vorschau eine Zeile je Leiste, Status und Fehler je Leiste – eine Leiste, die nicht antwortet, hält die anderen nicht auf. Govee-Gruppen aus der App (über die API nicht steuerbar) erscheinen nicht mehr in der Geräteliste. Eine einzelne Leiste aus v248 wird übernommen. ' +
   'v248 · 2026-12-06 · Neu: 💡 LED-Leiste als Signalanzeige (Setup → Wohn-Dashboard): die Hinweise des Wohn-Dashboards in Farbe – die Leiste in Felder geteilt, jedes Feld ein Signal: wichtigster Hinweis, Fenster offen (rot, wenn zu lange), Tonnen raus (in Tonnenfarbe), Termin bald, Raum zu kalt, Lüften, Sonnen-Überschuss, Sonnenstrom, Netz, Akku-Balken, Hausverbrauch, Strompreis jetzt, Wärmepumpe, Wärmepumpe abgemeldet, Kinder-Routine, feste Farbe. Govee über die Cloud (API-Key, Segmente einzeln, innerhalb von Govees 10 Befehlen pro Minute), Govee lokal im WLAN (eine Farbe) oder WLED (jede LED einzeln, mit Blinken). Live-Vorschau in der Karte, Test „Felder zeigen“, Helligkeit, Nachtpause, Richtung. Mit nachgebauten Geräten getestet, noch nicht mit einer echten Leiste. ' +
@@ -17856,14 +17857,59 @@ async function awbClear() {
  * the bridge's ledstrip.render / device_frames, so the preview matches the strips. */
 // the colours of „Felder zeigen“ – the same as ledstrip.TEST_COLORS in the bridge
 const LED_TEST = ['#ff0000', '#00d000', '#0040ff', '#ffd000', '#ff00c8', '#00e0e0', '#ff7000', '#ffffff', '#8000ff', '#90ff00', '#ff6090', '#008080'];
-const LED = { data: null, draft: null, dirty: false, timer: null, rows: '', found: { govee: [], lan: [] } };
+const LED = { data: null, draft: null, dirty: false, timer: null, rows: '', found: { govee: [], lan: [] }, seq: 0 };
 const LED_LIST = { govee: 'govee_devices', govee_lan: 'lan_devices', wled: 'wled_devices' };
 
 function ledDevs(d) { const k = d && LED_LIST[d.driver]; return k ? (d[k] || []) : []; }
-function ledDevUnits(x, driver) {
-  if (driver === 'govee') return Math.max(1, Math.min(255, +x.segments || 0));
-  if (driver === 'govee_lan') return 1;
+function ledDevUnits(x, d) {
+  if (d.driver === 'govee') return Math.max(1, Math.min(255, +x.segments || 0));
+  if (d.driver === 'govee_lan') return d.lan_razer ? Math.max(1, Math.min(255, +d.lan_zones || 20)) : 1;
   return Math.max(1, Math.min(1500, +x.leds || 30));
+}
+// animations – the same rules as ledstrip.anim_colors in the bridge (colours as 0xRRGGBB)
+const LED_GOLD = 0xFFA000, LED_WHITE = 0xFFF2D0;
+function ledHex2i(c) { return parseInt(String(c || '#000000').slice(1), 16) || 0; }
+function ledI2hex(i) { return '#' + ((i >>> 0) & 0xFFFFFF).toString(16).padStart(6, '0'); }
+function ledScale(rgb, f) {
+  f = Math.max(0, Math.min(1, f));
+  return (Math.floor(((rgb >> 16) & 255) * f + 0.5) << 16) | (Math.floor(((rgb >> 8) & 255) * f + 0.5) << 8) | Math.floor((rgb & 255) * f + 0.5);
+}
+function ledMix(a, b, w) {
+  w = Math.max(0, Math.min(1, w));
+  const m = sh => { const x = (a >> sh) & 255, y = (b >> sh) & 255; return Math.floor(x + (y - x) * w + 0.5); };
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+}
+function ledHash01(i, salt) {
+  let x = (Math.imul(i, 374761393) + Math.imul(salt, 668265263)) >>> 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
+  return ((x ^ (x >>> 16)) & 0xFFFF) / 65535;
+}
+function ledAnimColors(kind, rgb, n, t, speed, dir) {
+  speed = Math.max(0, Math.min(1, +speed || 0));
+  if (n <= 0) return [];
+  if (kind === 'festive') {
+    if (n <= 2) {
+      const pal = [rgb, LED_GOLD, LED_WHITE], x = (t * (0.5 + speed) / 4) % 3, i = Math.floor(x), w = x - i;
+      const c = ledMix(pal[i % 3], pal[(i + 1) % 3], w * w * (3 - 2 * w));
+      return new Array(n).fill(ledScale(c, 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(2 * Math.PI * t * (0.3 + 0.7 * speed)))));
+    }
+    const rate = 0.5 + 1.8 * speed;
+    return Array.from({ length: n }, (_, j) => {
+      const ph = ledHash01(j, 1), rr = 0.6 + 0.8 * ledHash01(j, 2);
+      const w = Math.pow(Math.max(0, Math.sin(2 * Math.PI * (t * rate * rr + ph))), 6);
+      const spark = [LED_GOLD, LED_WHITE, rgb][Math.min(2, Math.floor(ledHash01(j, 3) * 3))];
+      return ledMix(ledScale(rgb, 0.45), spark, w);
+    });
+  }
+  if (kind === 'flow' && n >= 3) {
+    const v = 0.6 + 7 * speed, sgn = (dir == null || dir >= 0) ? 1 : -1, pos = (((t * v * sgn) % n) + n) % n, tail = Math.max(1.5, 0.45 * n);
+    return Array.from({ length: n }, (_, j) => {
+      const dd = sgn > 0 ? (((pos - j) % n) + n) % n : (((j - pos) % n) + n) % n;
+      return ledScale(rgb, 0.22 + 0.78 * Math.max(0, 1 - dd / tail));
+    });
+  }
+  const hz = 0.25 + 1.25 * speed;
+  return new Array(n).fill(ledScale(rgb, 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(2 * Math.PI * t * hz))));
 }
 function ledDevName(x) { return x.name || x.sku || x.host || x.ip || 'Leiste'; }
 function ledUnits(d) {
@@ -17874,11 +17920,12 @@ function ledUnits(d) {
     const ext = (d.fields || []).reduce((m, f) => Math.max(m, f.b + 1), 0);
     return d.driver === 'govee_lan' ? 1 : Math.max(1, Math.min(1500, ext || 15));
   }
-  const u = devs.map(x => ledDevUnits(x, d.driver));
+  const u = devs.map(x => ledDevUnits(x, d));
   return d.layout === 'chain' ? u.reduce((a, b) => a + b, 0) : u[0];
 }
 function ledWord(d, n) {
   if (d && d.driver === 'wled') return n === 1 ? 'LED' : 'LEDs';
+  if (d && d.driver === 'govee_lan' && d.lan_razer) return n === 1 ? 'Zone' : 'Zonen';
   if (d && d.driver === 'govee_lan') return n === 1 ? 'Leiste' : 'Leisten';
   return n === 1 ? 'Segment' : 'Segmente';
 }
@@ -17896,7 +17943,7 @@ function ledDraftFrom(r) {
   const c = r.config || {}, devs = k => (c[k] || []).map(x => ({ ...x }));
   return { on: !!c.on, driver: c.driver || 'preview', units: c.preview_units || 15, bri: c.bri || 60, reverse: !!c.reverse,
     night_on: c.night_on !== false, night_from: c.night_from || '22:30', night_to: c.night_to || '06:30',
-    layout: c.layout === 'chain' ? 'chain' : 'same',
+    layout: c.layout === 'chain' ? 'chain' : 'same', anim: c.anim !== false, lan_razer: !!c.lan_razer, lan_zones: c.lan_zones || 20,
     govee_devices: devs('govee_devices'), lan_devices: devs('lan_devices'), wled_devices: devs('wled_devices'),
     fields: (r.fields || []).map(f => ({ sig: f.sig, a: f.a, b: f.b, color: f.color || null })) };
 }
@@ -17922,9 +17969,12 @@ function ledResample(seq, n) {         // = ledstrip.resample
   if (m === n) return seq.slice();
   return Array.from({ length: n }, (_, i) => seq[Math.min(m - 1, Math.floor((i + 0.5) * m / n))]);
 }
-function ledFrame(d, sigs, test) {
+function ledFrame(d, sigs, test, t) {
   const U = ledUnits(d), frame = new Array(U).fill(null), owner = new Array(U).fill(-1), blink = new Set();
-  const local = d.driver !== 'govee';
+  const local = d.driver !== 'govee', animOn = local && d.anim !== false;
+  t = t == null ? Date.now() / 1000 : t;
+  const phase = (t % 1) < 0.6;
+  let moving = false;
   (d.fields || []).forEach((f, fi) => {
     const a = Math.max(0, Math.min(U - 1, f.a)), b = Math.max(0, Math.min(U - 1, f.b));
     if (b < a) return;
@@ -17934,7 +17984,7 @@ function ledFrame(d, sigs, test) {
     let rgb = s.rgb;
     if (!rgb) return;
     if (f.color && s.custom) rgb = f.color;
-    if (s.blink && local) blink.add(fi);
+    if (s.blink && local) { blink.add(fi); moving = true; if (!phase) return; }
     const k = b - a + 1, parts = s.parts || [];
     if (parts.length > 1) {
       if (k >= parts.length) {
@@ -17948,10 +17998,41 @@ function ledFrame(d, sigs, test) {
     }
     let n = k;
     if (s.fill != null && k > 1) { const x = Math.max(0, Math.min(1, s.fill)) * k; n = Math.max(x > 0.01 ? 1 : 0, Math.min(k, ledRound(x))); }
+    if (animOn && s.anim && n) {
+      moving = true;
+      ledAnimColors(s.anim, ledHex2i(rgb), n, t, s.speed, s.dir).forEach((c, j) => { frame[a + j] = ledI2hex(c); });
+      return;
+    }
     for (let u = a; u < a + n; u++) frame[u] = rgb;
   });
   if (d.reverse) { frame.reverse(); owner.reverse(); }
-  return { frame, owner, blink };
+  return { frame, owner, blink, moving };
+}
+function ledCellColors(F) {            // the ≤ 60 cells a preview bar shows
+  const U = F.frame.length, cells = Math.min(U, 60);
+  return Array.from({ length: cells }, (_, i) => F.frame[Math.min(U - 1, Math.floor((i + 0.5) * U / cells))]);
+}
+// the preview moves like the strip: colours updated in place ~15 times a second
+function ledTick() {
+  clearTimeout(LED.anim);
+  LED.anim = null;
+  if (!ledVisible() || !LED.data || !LED.draft) return;
+  const r = LED.data, d = LED.draft, F = ledFrame(d, ledSigMap(r), ledTestLeft(r) > 0 && !LED.dirty);
+  if (F.moving) {
+    const bars = document.querySelectorAll('#led-preview .ledbar');
+    ledRows(d, F).forEach((row, k) => {
+      const cells = bars[k] ? bars[k].querySelectorAll('.lu') : [];
+      ledCellColors(row.F).forEach((c, i) => {
+        const el = cells[i]; if (!el || el._c === c) return;
+        el._c = c;
+        const on = !!c && c !== '#000000';
+        el.classList.toggle('on', on);
+        el.style.background = on ? c : '';
+        if (on) el.style.setProperty('--c', c);
+      });
+    });
+  }
+  LED.anim = setTimeout(ledTick, F.moving ? 66 : 1000);
 }
 // one preview row per strip – split ("chain") or copied ("same"), like ledstrip.device_frames
 function ledRows(d, F) {
@@ -17959,7 +18040,7 @@ function ledRows(d, F) {
   if (!devs.length) return [{ name: '', F }];
   let off = 0;
   return devs.map(x => {
-    const n = ledDevUnits(x, d.driver);
+    const n = ledDevUnits(x, d);
     let fr, ow;
     if (d.layout === 'chain') {
       fr = F.frame.slice(off, off + n); ow = F.owner.slice(off, off + n); off += n;
@@ -17974,7 +18055,7 @@ function ledBarHtml(F) {
   let html = '', cur = null, buf = '', n = 0;
   const flush = () => {
     if (cur === null) return;
-    html += `<div class="lf${F.blink.has(cur) ? ' blink' : ''}" style="flex:${n} 1 0"><div class="lus">${buf}</div>` +
+    html += `<div class="lf" style="flex:${n} 1 0"><div class="lus">${buf}</div>` +
       `<div class="ln">${cur >= 0 ? cur + 1 : ''}</div></div>`;
     buf = ''; n = 0;
   };
@@ -18011,6 +18092,7 @@ function ledStateHtml(r) {
         (st.pending ? ` · <b>${st.pending}</b> Farbwechsel warten noch (höchstens ${r.limits.per_min} pro Minute und Leiste)` : ''));
     }
   }
+  if (st.moving && c.on) out.push('🎞️ Die Leiste bewegt sich gerade (Lauflicht, Funkeln oder Blinken).');
   if (st.night) out.push(`🌙 Nachtpause bis ${esc(c.night_to)} Uhr – die Leiste ist aus.`);
   const left = ledTestLeft(r);
   if (left > 0) out.push(`🧪 Test läuft noch ${left} s – jedes Feld leuchtet in der Farbe seines Kästchens.`);
@@ -18040,14 +18122,15 @@ function ledNowHtml(s) {
   if (!s) return '';
   const dot = s.parts && s.parts.length > 1 ? s.parts.map(c => `<span class="ldot" style="background:${c}"></span>`).join('')
     : `<span class="ldot" style="background:${s.rgb || '#2a2f38'}"></span>`;
-  return `${dot}jetzt: ${esc(s.text || (s.rgb ? '' : 'dunkel'))}${s.blink ? ' · blinkt*' : ''}` +
+  const mv = s.anim === 'flow' ? ' · Lauflicht*' : s.anim === 'festive' ? ' · funkelt*' : s.anim ? ' · atmet*' : '';
+  return `${dot}jetzt: ${esc(s.text || (s.rgb ? '' : 'dunkel'))}${s.blink ? ' · blinkt*' : ''}${mv}` +
     (s.fill != null && s.rgb ? ` · Balken ${fmt(s.fill * 100)} %` : '');
 }
 function ledDevsHtml(d) {
   const devs = ledDevs(d);
   if (!devs.length) return '';
   const unit = x => d.driver === 'govee' ? (x.segments ? `${x.segments} Segmente` : 'eine Farbe')
-    : d.driver === 'wled' ? `${x.leds} LEDs` : 'eine Farbe';
+    : d.driver === 'wled' ? `${x.leds} LEDs` : d.lan_razer ? `${d.lan_zones || 20} Zonen (Razer)` : 'eine Farbe';
   return `<h3 style="margin-top:14px">Gewählte ${devs.length === 1 ? 'Leiste' : 'Leisten'}</h3>` + devs.map((x, i) =>
     `<div class="leddev"><span class="ldn">${i + 1}</span><span class="ldt"><b>${esc(ledDevName(x))}</b>` +
     `${x.sku && x.sku !== ledDevName(x) ? ' · ' + esc(x.sku) : ''} · ${unit(x)}${x.ip ? ' ' + ipTag(x.ip) : ''}${x.host ? ' ' + ipTag(x.host) : ''}</span>` +
@@ -18059,8 +18142,9 @@ function ledFoundHtml(kind) {
   const chosen = new Set(ledDevs(d).map(x => kind === 'govee' ? x.device : x.ip));
   return list.map(x => {
     const id = kind === 'govee' ? x.device : x.ip, on = chosen.has(id);
+    // no "anzeigen" link inside a button: on a phone the tap would hit the link instead of choosing
     const label = kind === 'govee' ? `${esc(x.name || x.sku)} · ${esc(x.sku)} · ${x.segments ? x.segments + ' Segmente' : 'keine Segmente (eine Farbe)'}`
-      : `${esc(x.sku || 'Govee')} ${ipTag(x.ip)}`;
+      : `${esc(x.sku || 'Govee')} · Adresse …${esc(String(x.ip || '').split('.').pop())}`;
     return `<button class="btn sec ledpick${on ? ' on' : ''}" data-pick="${kind}" data-x="${esc(JSON.stringify(x))}" aria-pressed="${on}">` +
       `${on ? '✓' : '＋'} 💡 ${label}</button>`;
   }).join('');
@@ -18083,6 +18167,9 @@ function renderLed() {
   set('led-rev', d.reverse, 'checked'); set('led-layout', d.layout);
   const bv = $('led-bri-v'); if (bv) bv.textContent = d.bri + ' %';
   ['preview', 'govee', 'lan', 'wled'].forEach(k => { const e = $('led-dev-' + k); if (e) e.hidden = (k === 'lan' ? 'govee_lan' : k) !== d.driver; });
+  set('led-anim', d.anim !== false, 'checked'); set('led-razer', !!d.lan_razer, 'checked'); set('led-zones', String(d.lan_zones || 20));
+  const zr = $('led-zones-row'); if (zr) zr.hidden = !d.lan_razer;
+  if (!LED.anim) ledTick();
   const devs = ledDevs(d), dl = $('led-devs');
   if (dl) dl.innerHTML = ledDevsHtml(d);
   const lr = $('led-layout-row'); if (lr) lr.hidden = devs.length < 2;
@@ -18097,9 +18184,9 @@ function renderLed() {
       ? 'Noch keine Govee-Leiste gewählt: Key eintragen, „Speichern &amp; Geräte laden“ und die Leiste(n) antippen – dann passen sich die Felder ihren Segmenten an.'
       : 'Noch keine Leiste gewählt (oben suchen bzw. Adresse prüfen).';
     else if (U === 1) hint.innerHTML = d.driver === 'govee_lan'
-      ? `Govee lokal kennt nur <b>eine Farbe</b> je Leiste${devs.length > 1 ? ' – alle Leisten zeigen dieselbe' : ''} – am besten „Wichtigster Hinweis“.`
+      ? `Govee lokal kennt offiziell nur <b>eine Farbe</b> je Leiste${devs.length > 1 ? ' – alle Leisten zeigen dieselbe' : ''} – am besten „Wichtigster Hinweis“ (oder oben „Segmente über das Razer-Protokoll“ probieren).`
       : 'Diese Leiste meldet keine Segmente – sie zeigt <b>eine Farbe</b>.';
-    else if (devs.length > 1 && d.layout === 'chain') hint.innerHTML = d.driver === 'govee_lan'
+    else if (devs.length > 1 && d.layout === 'chain') hint.innerHTML = d.driver === 'govee_lan' && !d.lan_razer
       ? `${devs.length} Leisten hintereinander, <b>jede eine Farbe</b> – jedes Feld ist eine Leiste.`
       : `${devs.length} Leisten hintereinander: zusammen <b>${U} ${word}</b>, die Nummern zählen über alle (Reihenfolge wie unter „Gewählte Leisten“). Die Zahl im Kästchen ist die Farbe beim Test „Felder zeigen“.`;
     else if (devs.length > 1) hint.innerHTML = `Alle ${devs.length} Leisten zeigen dasselbe; jede hat <b>${U} ${word}</b>. Die Zahl im Kästchen ist die Farbe beim Test „Felder zeigen“.`;
@@ -18134,11 +18221,15 @@ async function ledLoad() {
   clearTimeout(LED.timer);
   if (!$('led-card')) return;
   try {
+    const seq = LED.seq;
     const r = await api('/api/led');
-    if (!r || !r.ok) { const s = $('led-state'); if (s) s.textContent = (r && r.error) || 'Die LED-Leiste ist in dieser Bridge nicht verfügbar.'; return; }
-    LED.data = r;
-    if (!LED.dirty || !LED.draft) LED.draft = ledDraftFrom(r);
-    renderLed();
+    // saved (or switched) while this answer was on its way: it is older than what we know – skip it
+    if (seq === LED.seq) {
+      if (!r || !r.ok) { const s = $('led-state'); if (s) s.textContent = (r && r.error) || 'Die LED-Leiste ist in dieser Bridge nicht verfügbar.'; return; }
+      LED.data = r;
+      if (!LED.dirty || !LED.draft) LED.draft = ledDraftFrom(r);
+      renderLed();
+    }
   } catch (e) {
     const s = $('led-state'); if (s) s.textContent = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.';
   }
@@ -18163,11 +18254,13 @@ function ledDevEdit(fn) {
 function ledNote(html) { const n = $('led-note'); if (n) n.innerHTML = html; }
 function ledBody(d) {
   return { on: d.on, driver: d.driver, units: d.units, bri: d.bri, reverse: d.reverse, night_on: d.night_on,
-    night_from: d.night_from, night_to: d.night_to, layout: d.layout,
+    night_from: d.night_from, night_to: d.night_to, layout: d.layout, anim: d.anim !== false,
+    lan_razer: !!d.lan_razer, lan_zones: d.lan_zones || 20,
     govee_devices: d.govee_devices, lan_devices: d.lan_devices, wled_devices: d.wled_devices,
     fields: d.fields.map(f => ({ sig: f.sig, a: f.a, b: f.b, ...(f.color ? { color: f.color } : {}) })) };
 }
 async function ledSave(body, okText) {
+  LED.seq++;
   try {
     const r = await postJSON('/api/led/config', body || ledBody(LED.draft));
     if (r && r.ok) {
@@ -18220,6 +18313,9 @@ function initLedSetup() {
   on('led-nfrom', 'change', e => ledEdit(d => { if (e.target.value) d.night_from = e.target.value; }));
   on('led-nto', 'change', e => ledEdit(d => { if (e.target.value) d.night_to = e.target.value; }));
   on('led-rev', 'change', e => ledEdit(d => { d.reverse = e.target.checked; }));
+  on('led-anim', 'change', e => ledEdit(d => { d.anim = e.target.checked; }));
+  on('led-razer', 'change', e => ledEdit(d => { const before = ledUnits(d); d.lan_razer = e.target.checked; ledRespread(d, before); }));
+  on('led-zones', 'change', e => ledEdit(d => { const before = ledUnits(d); d.lan_zones = Math.max(1, Math.min(255, parseInt(e.target.value, 10) || 20)); ledRespread(d, before); }));
   on('led-save', 'click', () => {
     const d = LED.draft; if (!d) return;
     if (d.driver !== 'preview' && !ledDevs(d).length) {

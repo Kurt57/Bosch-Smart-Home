@@ -62,6 +62,45 @@ und ein Signal aus der Liste unten; Signale mit ✎ dürfen eine eigene Farbe ha
 Dazu: **Helligkeit**, **Nachts aus** (Standard 22:30–06:30; die Leiste geht aus und morgens wieder
 an). Ausschalten in der Karte schaltet auch die Leiste aus.
 
+## Animationen
+
+Lokal gesteuerte Leisten (WLED, Govee lokal) bewegen sich (Schalter **Animationen** in der Karte):
+
+* **☀️ Sonnenstrom** – ein **Lauflicht**: je mehr Watt im Verhältnis zur Anlagengröße, desto schneller
+  (von gemächlich bis etwa 7 Segmente pro Sekunde).
+* **🌞 Sonnen-Überschuss** – **funkelt feierlich** in Gold und Weiß über dem Grün; je mehr übrig ist,
+  desto lebhafter.
+* **🔋 Akku** – beim **Laden** läuft das Licht in den Balken hinein, beim **Entladen** hinaus.
+* **Warnungen blinken** (Fenster zu lange offen, Termin in 15 min, wichtigster Hinweis) – unabhängig
+  vom Schalter.
+
+Wie es bei dir aussieht, zeigt die Vorschau in der Karte – sie rechnet mit denselben Regeln wie die
+Bridge. Hat ein Feld nur ein Segment (oder ist die Leiste einfarbig), wird aus dem Lauflicht ein
+**Atmen** (heller/dunkler, schneller mit mehr Watt) und aus dem Funkeln ein **Farbwechsel**
+Grün → Gold → Weiß.
+
+| | Bilder pro Sekunde | Wie |
+|---|---|---|
+| WLED | 20 | UDP-Echtzeit (DNRGB, Port 21324) – in WLED unter Sync Interfaces „Receive UDP realtime“ (ab Werk an) |
+| Govee lokal mit Segmenten (Razer, experimentell) | 15 | Farbliste übers WLAN |
+| Govee lokal, eine Farbe | 5 | Farbe je Bild (Atmen, Farbwechsel, Blinken) |
+| Govee über die Cloud | – | keine Animationen: Govee erlaubt 10 Befehle pro Minute |
+
+Die Bridge rechnet nur dann so oft, wenn sich gerade etwas bewegt; sonst wie bisher alle 30 Sekunden.
+
+### Govee lokal mit Segmenten (experimentell)
+
+Govee-Leisten mit „Razer Chroma“/DreamView in den Geräteeinstellungen (z. B. Strip Light 2 Pro)
+nehmen über das WLAN auch eine **Farbliste** an – das inoffizielle „razer“-Protokoll, das z. B.
+OpenRGB nutzt: JSON `{"msg":{"cmd":"razer","data":{"pt":"<Base64>"}}}` an Port 4003; `pt` enthält
+`BB`, Länge (2 Byte), Befehl (`B1` an/aus, `B0` Farben: Verlauf-Flag, Anzahl, R G B …) und eine
+XOR-Prüfsumme. Ohne Daten fällt die Leiste nach etwa einer Minute in ihre eigene Szene zurück; die
+Bridge schickt deshalb mindestens alle 10 Sekunden ein Bild.
+
+In der Karte: „Govee lokal im WLAN“ → **Segmente über das Razer-Protokoll** → **Zonen je Leiste**
+(Standard 20). Wie die Leiste die Zonen über ihre Länge verteilt, ist nicht dokumentiert –
+**🧪 Felder zeigen** zeigt es. Von Govee nicht unterstützt; mit einer echten Leiste noch nicht getestet.
+
 ## Mehrere Leisten
 
 Govee-Leisten (Cloud oder lokal) und WLED-Leisten lassen sich zu mehreren ansteuern (bis zu 8 einer Art):

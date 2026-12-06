@@ -42,7 +42,9 @@ into a frame (one colour per segment/LED), the drivers send frames.
 
 from __future__ import annotations
 
+import base64
 import errno
+import math
 import http.client
 import json
 import socket
@@ -57,6 +59,9 @@ GOVEE_BASE = "https://openapi.api.govee.com"
 GOVEE_PATH = "/router/api/v1"
 LIMIT_PER_MIN = 8          # Govee allows 10 control requests per minute and device
 LIMIT_PER_DAY = 6000       # Govee allows 10 000 a day per ACCOUNT – room for other apps
+
+WLED_UDP_PORT = 21324     # WLED "UDP realtime" (DNRGB): frames without HTTP, for animations
+FPS = {"wled": 20, "govee_razer": 15, "govee_lan": 5}   # frames per second while something moves
 
 LAN_MCAST = ("239.255.255.250", 4001)
 LAN_LISTEN_PORT = 4002
@@ -192,17 +197,80 @@ def _lit(fill, k: int, prev) -> int:
     return max(1 if x > 0.01 else 0, min(k, n))
 
 
+FESTIVE_GOLD, FESTIVE_WHITE = 0xFFA000, 0xFFF2D0
+
+
+def _scale(rgb: int, f: float) -> int:
+    f = max(0.0, min(1.0, f))
+    r, g, b = rgb_parts(rgb)
+    return (int(r * f + 0.5) << 16) | (int(g * f + 0.5) << 8) | int(b * f + 0.5)
+
+
+def _mix(a: int, b: int, w: float) -> int:
+    """a → b by w (0…1)."""
+    w = max(0.0, min(1.0, w))
+    pa, pb = rgb_parts(a), rgb_parts(b)
+    r, g, bl = (int(x + (y - x) * w + 0.5) for x, y in zip(pa, pb))
+    return (r << 16) | (g << 8) | bl
+
+
+def _hash01(i: int, salt: int = 0) -> float:
+    """A fixed pseudo-random 0…1 per unit (the app's preview uses the same)."""
+    x = (i * 374761393 + salt * 668265263) & 0xFFFFFFFF
+    x = ((x ^ (x >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((x ^ (x >> 16)) & 0xFFFF) / 65535.0
+
+
+def anim_colors(kind: str, rgb: int, n: int, t: float, speed: float = 0.5, direction: int = 1) -> list:
+    """The colours of n units of one field at time t (seconds):
+    flow    – a light running along the bar, faster the higher `speed` (0…1);
+              direction -1 runs the other way (a battery discharging)
+    festive – twinkling gold and white over the colour (surplus: time for the washing machine)
+    breathe – the whole field slowly brighter and darker (also flow on one or two units)."""
+    speed = max(0.0, min(1.0, float(speed or 0)))
+    if n <= 0:
+        return []
+    if kind == "festive":
+        if n <= 2:                                  # one colour: colour, gold, white in turn
+            pal = [rgb, FESTIVE_GOLD, FESTIVE_WHITE]
+            x = (t * (0.5 + speed) / 4.0) % 3.0
+            i = int(x)
+            w = x - i
+            c = _mix(pal[i % 3], pal[(i + 1) % 3], w * w * (3 - 2 * w))
+            return [_scale(c, 0.6 + 0.4 * (0.5 + 0.5 * math.sin(2 * math.pi * t * (0.3 + 0.7 * speed))))] * n
+        rate, out = 0.5 + 1.8 * speed, []
+        for j in range(n):
+            ph, rr = _hash01(j, 1), 0.6 + 0.8 * _hash01(j, 2)
+            w = max(0.0, math.sin(2 * math.pi * (t * rate * rr + ph))) ** 6
+            spark = (FESTIVE_GOLD, FESTIVE_WHITE, rgb)[min(2, int(_hash01(j, 3) * 3))]
+            out.append(_mix(_scale(rgb, 0.45), spark, w))
+        return out
+    if kind == "flow" and n >= 3:
+        v = 0.6 + 7.0 * speed                       # units per second
+        pos = (t * v * (1 if direction >= 0 else -1)) % n
+        tail, out = max(1.5, 0.45 * n), []
+        for j in range(n):
+            d = (pos - j) % n if direction >= 0 else (j - pos) % n     # how far behind the head
+            out.append(_scale(rgb, 0.22 + 0.78 * max(0.0, 1.0 - d / tail)))
+        return out
+    hz = 0.25 + 1.25 * speed                        # breathe
+    return [_scale(rgb, 0.3 + 0.7 * (0.5 + 0.5 * math.sin(2 * math.pi * t * hz)))] * n
+
+
 def render(fields: list, signals: dict, units: int, *, phase: bool = True, now: float | None = None,
            blink_ok: bool = True, reverse: bool = False, prev_lit: dict | None = None,
-           test: bool = False) -> dict:
+           test: bool = False, anim_ok: bool = False) -> dict:
     """The frame for one moment.
 
-    signals: id → {"rgb": int|None, "fill": 0…1|None, "blink": bool, "parts": [rgb…], "prio": int}
+    signals: id → {"rgb": int|None, "fill": 0…1|None, "blink": bool, "parts": [rgb…], "prio": int,
+                   "anim": "flow"|"festive"|"breathe"|None, "speed": 0…1, "dir": ±1}
     phase:   blink phase (False = the dark half of a blink)
-    Returns {"frame": [rgb per unit], "prio": [per unit, lower = more urgent], "lit": {field: n}}.
+    anim_ok: animations on (local strips); `now` is then the time they run on
+    Returns {"frame": [rgb per unit], "prio": [per unit, lower = more urgent], "lit": {field: n},
+             "moving": True if anything animates or blinks}.
     """
     now = time.time() if now is None else now
-    frame, prio, lit = [0] * units, [9] * units, {}
+    frame, prio, lit, moving = [0] * units, [9] * units, {}, False
     for fi, f in enumerate(fields):
         a, b = max(0, f["a"]), min(units - 1, f["b"])
         if b < a:
@@ -219,8 +287,10 @@ def render(fields: list, signals: dict, units: int, *, phase: bool = True, now: 
         p = int(s.get("prio", 5))
         if not rgb:
             continue
-        if s.get("blink") and blink_ok and not phase:
-            continue                                   # dark half of the blink
+        if s.get("blink") and blink_ok:
+            moving = True
+            if not phase:
+                continue                               # dark half of the blink
         parts = s.get("parts") or []
         if len(parts) > 1:
             if k >= len(parts):                        # several colours side by side
@@ -235,11 +305,17 @@ def render(fields: list, signals: dict, units: int, *, phase: bool = True, now: 
         if s.get("fill") is not None and k > 1:
             n = _lit(s["fill"], k, (prev_lit or {}).get(fi))
             lit[fi] = n
+        kind = s.get("anim") if anim_ok else None
+        if kind in ("flow", "festive", "breathe") and n:
+            moving = True
+            for j, c in enumerate(anim_colors(kind, rgb, n, now, s.get("speed", 0.5), s.get("dir", 1))):
+                frame[a + j], prio[a + j] = c, p
+            continue
         for u in range(a, a + n):
             frame[u], prio[u] = rgb, p
     if reverse:
         frame, prio = frame[::-1], prio[::-1]
-    return {"frame": frame, "prio": prio, "lit": lit}
+    return {"frame": frame, "prio": prio, "lit": lit, "moving": moving}
 
 
 def plan_groups(prev: list | None, frame: list, prio: list | None = None) -> list:
@@ -595,6 +671,18 @@ class GoveeLan:
         r, g, b = rgb_parts(rgb)
         self.send("colorwc", {"color": {"r": r, "g": g, "b": b}, "colorTemInKelvin": 0})
 
+    def razer(self, on: bool):
+        """Switch the strip's real-time mode (Govee DreamView / „Razer Chroma“) on or off."""
+        self.send("razer", {"pt": base64.b64encode(razer_packet(0xB1, bytes([1 if on else 0]))).decode()})
+
+    def razer_frame(self, colors: list, gradient: bool = False):
+        """One colour per zone (at most 255) – the strip spreads them over its length."""
+        n = min(255, len(colors))
+        if not n:
+            return                                   # an empty frame confuses the strip
+        payload = bytes([1 if gradient else 0, n]) + b"".join(bytes(rgb_parts(c)) for c in colors[:n])
+        self.send("razer", {"pt": base64.b64encode(razer_packet(0xB0, payload)).decode()})
+
     def status(self, timeout: float = 2.0) -> dict:
         try:
             want = socket.gethostbyname(self.ip)        # answers come from the numeric address
@@ -620,6 +708,17 @@ class GoveeLan:
                 rx.close()
         raise LedError(f"Keine Antwort von {self.ip} – ist „LAN Steuerung“ in der Govee-Home-App für "
                        "diese Leiste eingeschaltet und die IP richtig?", "noanswer")
+
+
+def razer_packet(cmd: int, payload: bytes) -> bytes:
+    """Govee's inofficial LAN real-time packet (as OpenRGB sends it):
+    0xBB, length of the payload (2 bytes, big-endian), command, payload, XOR of all bytes before.
+    0xB1 + [1|0] switches the mode on/off, 0xB0 + [gradient, n, r,g,b × n] are the colours."""
+    body = bytes([0xBB]) + len(payload).to_bytes(2, "big") + bytes([cmd & 0xFF]) + bytes(payload)
+    x = 0
+    for b in body:
+        x ^= b
+    return body + bytes([x])
 
 
 def probe_govee_lan(ip: str, timeout: float = 1.5, ctrl_port: int = LAN_CTRL_PORT,
@@ -696,6 +795,27 @@ class Wled:
 
     def set_power(self, on: bool):
         self._req("POST", "/json/state", {"on": bool(on)})
+
+    def send_realtime(self, frame: list, timeout_s: int = 2):
+        """Frames for animations without HTTP: WLED's UDP realtime protocol DNRGB
+        (byte 0 = 4, byte 1 = seconds until WLED goes back to its own state, bytes
+        2–3 = first LED, then R,G,B …; at most 489 LEDs a packet). Needs „Receive UDP
+        realtime“ in WLED (Sync Interfaces – on by default)."""
+        try:
+            ip = socket.gethostbyname(self._h)
+        except OSError as exc:
+            raise _net_error("WLED", self.host, exc) from exc
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            for start in range(0, max(1, len(frame)), 489):
+                part = frame[start:start + 489]
+                pkt = bytes([4, max(1, min(255, int(timeout_s))), (start >> 8) & 0xFF, start & 0xFF])
+                pkt += b"".join(bytes(rgb_parts(c)) for c in part)
+                s.sendto(pkt, (ip, WLED_UDP_PORT))
+        except OSError as exc:
+            raise _net_error("WLED", self.host, exc) from exc
+        finally:
+            s.close()
 
 
 def probe_wled(host: str, timeout: float = 2.5) -> dict | None:
