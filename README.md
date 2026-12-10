@@ -1,24 +1,51 @@
-# Bosch Smart Home – Strom-App 🔌📱
+# Bosch Smart Home – Energie-App 🔌🔥📱
 
-Eine schlanke iPhone-Web-App (PWA), die den **Stromverbrauch deiner Bosch
-„Licht-/Rollladensteuerung II"**-Module sichtbar macht – live, historisch und als
-Prognose. Läuft komplett in deinem Heimnetz, ohne Cloud.
+Eine schlanke iPhone-Web-App (PWA), die deinen **Stromverbrauch** sichtbar macht –
+die Bosch **„Licht-/Rollladensteuerung II"**-Module **und** deine Bosch-Wärmepumpe,
+**kombiniert** in einem kleinen Energiemanagement-System: live, historisch, als
+Prognose und aufgeschlüsselt nach **wann, wie viel, wofür**. Läuft komplett in
+deinem Heimnetz; die Wärmepumpe kommt über Bosch HomeCom Easy dazu.
 
-![Ansichten](https://img.shields.io/badge/Ansichten-Live·Verbrauch·Profil·Abwesenheit·Prognose-3ba9ff)
+![Ansichten](https://img.shields.io/badge/Ansichten-Übersicht·Verbrauch·Wärme·PV·Tarif·Setup-3ba9ff)
 
 ## Was du bekommst
 
+Sechs Tabs; lange Tabs sind in **Unter-Tabs** geteilt, und Karten, die dasselbe Thema aus mehreren Blickwinkeln
+zeigen, sind **eine Karte mit Umschalter** (z. B. „Ø Tag ↔ Ø Woche ↔ Wochentag × Stunde“). Jede Grafik gibt es nur
+einmal; Jahreszahlen kommen aus einem Modell (ab v246 – alte Links wie `#today`, `#profile`, `#konzept` führen an
+die neue Stelle).
+
 | Ansicht | Inhalt |
 |---|---|
-| **Live** | Aktuelle Leistung (W) aller Module **kumuliert** und je Gerät, Grundlast/Standby, heute geschätzt + Kosten, Gesamt gemessen (kWh) |
-| **Verbrauch** | kWh **pro Tag** (14/30/90 Tage), abwesende Tage rot markiert, Anteil je Gerät am Gesamtverbrauch |
-| **Profil** | Ø-Leistung je **Stunde** (Tagesprofil), Ø-kWh je **Wochentag**, **Wärmekarte** Wochentag × Stunde |
-| **Abwesenheit** | Heuristische Schätzung, **wie oft ihr nicht zuhause wart**, Anwesenheit pro Tag + Kalender |
-| **Prognose** | **Jahres-Hochrechnung** (kWh + €), Monat/Tag, Standby-Anteil, Einordnung, **Sofort-Schätzung aus dem Zählerstand** (ab Minute 1), konfigurierbarer Strompreis |
-| **Setup** | **Controller automatisch finden**, Kopplung per Formular (kurzer Knopfdruck → live), Live-Status, **Geräte lokal umbenennen** |
+| **Übersicht** | **Heute bisher** (kWh + Kosten), aktuelle Leistung inkl. Wärmepumpen-Anteil, Monats-Hochrechnung, **Energiefluss jetzt** (Sonne · Haus · Batterie · Netz · Wärmepumpe, mit Fronius-Wechselrichter), **🔌 Steckdosen live** (jedes Gerät mit Strommessung, so schnell es der Controller weiß – siehe unten), **Monatsbudget**, **📅 Heute – wofür und wann** (Aufteilung als Donut mit Kosten, Verbrauch nach Stunde gestapelt, Smart-Home-Geräte heute), AEG-Haushaltsgeräte, Home Assistant, **💶 Sparpotenzial & Tipps** (die größten Hebel mit €/Jahr), **Geräte schalten** |
+| **Verbrauch** | **📊 Verlauf** – kWh pro Tag/Monat (Tag, 7–90 Tage, Jahr, eigener Zeitraum), gestapelt nach Quelle; mit Smart Meter der **ganze Hausverbrauch** (grau „nicht einzeln gemessen“, siehe [docs/FRONIUS.md](docs/FRONIUS.md)), sonst der **Tibber**-Zähler; erwarteter Verbrauch übers Jahr, **Anteil je Quelle** (kWh & € im Zeitraum), **Abwesenheit**, **Hochrechnung & Einordnung** (die eine Jahreszahl der App). **🕒 Muster** – Tages-/Wochenprofil und Wochentag × Stunde, Muster & Empfehlungen, **Lastspitzen & Dimensionierung**. **🔌 Geräte** – was noch nicht einzeln gemessen ist, **Grundlast & Standby** je Gerät, **Verbrauch je Gerät** als Zeitstrahl |
+| **Wärme** | **🔥 Heizung** (Live-Karte mit COP jetzt, Temperaturen, **Volumenstrom**, Starts; Tagesverlauf ↔ Zwei-Tage-Vergleich, Heizungs-Check, Räume am Ziel?, Fenster), **📈 Heizkurve** (welche Heizkurve deine **Zieltemperatur** erreicht – gelernt aus deinen Heiztagen, die kalten Tage zählen am meisten –, Einstellwerte für die Wärmepumpe, **Heizlast**; die **📸 Momentaufnahme**: was die WP an einem Tag – zum Durchblättern – oder in 3/7/14 Tagen bzw. einem Jahr wirklich gefahren hat, mit Vergleich zum Zeitraum davor; dazu Strom & Wärme nach Außentemperatur und das Gebäude: Theorie vs. Praxis, Einordnung, Verbrauchsausweis, Sanierung), **🚿 Warmwasser**, **⚖️ Abgleich**, **📊 Effizienz** (Arbeitszahl Datenblatt vs. Praxis, wofür die WP läuft, Strom & Wärme ↔ COP pro Tag, Monatsbilanz, Takt-Trend, Verbesserungen ↔ Anlagen-Check, Wärmekarte, **Prognose** nächste Tage ↔ Jahr) – siehe **[docs/HEATPUMP.md](docs/HEATPUMP.md)** |
+| **PV** | **☀️ Meine Anlage** (Fronius, siehe **[docs/FRONIUS.md](docs/FRONIUS.md)**: Wetter heute/morgen, Tagesverlauf, Erzeugung & Verbrauch über 7/30/90 Tage bzw. ein Jahr, Wirtschaftlichkeit gemessen, Theorie vs. Praxis, **Strings**, Plausibilitätsprüfung, Wechselrichter/Speicher/Smart Meter – erscheint nur mit Wechselrichter), **🧮 Planen** (PV-Planer: Größe, Ausrichtung, Batterie, **E-Auto**, **V2H**, **60 %-Einspeisegrenze** → Ertrag, Eigenverbrauch & Autarkie aus deinem echten Tagesprofil, **PVGIS**-Standortertrag, Flächen belegen, Nutzung pro Monat, typischer Tag, wann kein Netz, Nachtverbrauch & Speichergröße, Knopf **„kWp & Speicher vorschlagen“**), **💶 Kosten & Kauf** (Wirtschaftlichkeit ↔ nach Anlagengröße ↔ mehr kWp?, **Investition & Finanzierung** mit E-Auto-Vorteilen, Selbstbau vs. Fachfirma, Komponenten ↔ Produktauswahl, Balkonkraftwerk) |
+| **Tarif** | **Welcher Tarif ist für dich am günstigsten?** – ein Zähler, zwei Zähler (Wärmepumpen-Sondertarif) und **Börse**, jeweils **ohne und mit PV**, alle Zeilen aus einem Stunden-Jahresmodell (dasselbe wie der PV-Planer), Grundgebühren eingerechnet; oben das Urteil, darunter warum Börse nicht automatisch günstiger ist, PV-Effekt, Speicher vs. Börse, Lastverschiebung und die **Empfehlung**. Mit Börsentarif: **Ampel jetzt**, stündliche **Day-Ahead-Preise** (EPEX über aWATTar, kostenlos) bzw. deine **echten Tibber-Preise**, **CO₂-Bilanz** & grünste Stunden, **Smart-Timer** mit den günstigsten Fenstern, **Speicher clever laden** |
+| **Setup** | **🔌 Verbindungen** (Status, Controller finden & koppeln, Wärmepumpe (HomeCom) – am Mac ohne Code-Kopieren mit dem Login-Helfer `install-homecom-login-macos.command`, mit Anmeldedauer und Grund, falls Bosch abmeldet –, PV-Anlage (Fronius), Stromzähler & Smart Meter, Haushaltsstrom, AEG/Electrolux, Home Assistant, Stromtarif, Börsentarif, Tibber), **📺 Wohn-Dashboard** (öffnen, Einstellungen, **💡 LED-Leiste**, Kinder-Routine, Sterne, Familien-Board, Kalender, Stundenplan, Müllabfuhr, Fußball, Nachrichten, Radio, Musik), **⚙️ System** (Anzeige, Geräte umbenennen, CSV-Export, Wärmepumpen-Historie importieren, Erreichbarkeit & Fernzugriff, Startzeit, **Bridge aktualisieren** – manuell oder automatisch –, Info, Diagnose) |
 
-Alles basiert ausschließlich auf den `PowerMeter`-Daten (Wirkleistung in W,
-Energiezähler in Wh) der Bosch-Module – genau wie gewünscht.
+Das **Wohn-Dashboard** (Hinweis-Kacheln, Kalender, Müllabfuhr AWB Köln, Musik-Kacheln für YouTube Music,
+**Kinder-Routine** morgens/abends mit Countdown und Sternekonto, **Familien-Board** als Kanban):
+**[docs/DASHBOARD.md](docs/DASHBOARD.md)**, als Apple-TV-App: **[docs/APPLETV.md](docs/APPLETV.md)**.
+Eine **LED-Leiste** zeigt dieselben Hinweise in Farbe – Govee über die Cloud (Segmente einzeln) oder lokal im
+WLAN (eine Farbe), oder **WLED** (jede LED einzeln); die Leiste wird in Felder geteilt, jedes Feld zeigt ein Signal
+(Fenster, Tonnen, Sonnen-Überschuss, Akku, Strompreis, Wärmepumpe …), auch **mehrere Leisten** (alle dasselbe oder
+hintereinander), mit **Animationen** (lokal) und **Szenen bei Ereignissen** (Govee-/DIY-Szene oder WLED-Preset statt
+der Felder): **[docs/LEDSTRIP.md](docs/LEDSTRIP.md)**.
+Auf der **Übersicht** erscheinen zusätzlich verbundene **AEG/Electrolux-Haushaltsgeräte**
+(Waschmaschine, Trockner) mit **Zustand, Strom pro Waschgang und Gesamtzähler** – siehe
+**[docs/AEG.md](docs/AEG.md)**. Mit einem **Tibber**-Konto nutzt der Tarif-Tab deine
+**echten Tarifpreise** statt der Börse-Schätzung – siehe **[docs/TIBBER.md](docs/TIBBER.md)**.
+Ein **Fronius-Wechselrichter** (GEN24, Tauro, Symo/Primo) wird direkt im Heimnetz über die
+**Solar API** gelesen – PV, Batterie, Smart Meter und der Sonnenanteil der Wärmepumpe – siehe
+**[docs/FRONIUS.md](docs/FRONIUS.md)**.
+Läuft bei dir **Home Assistant**, liest die App dessen **Leistungs-/Energiesensoren** mit (z. B. eine
+alte **Koogeek-Steckdose** über den HomeKit Controller) – siehe **[docs/HOME-ASSISTANT.md](docs/HOME-ASSISTANT.md)**.
+
+Der Smart-Home-Teil basiert auf den `PowerMeter`-Daten (Wirkleistung in W,
+Energiezähler in Wh) der Bosch-Module; die Wärmepumpe liefert kumulative
+Energiezähler (Strom = Kompressor + Heizstab, Wärme = erzeugte Energie), aus
+denen die Bridge Leistung, COP und Historie ableitet.
 
 ## ☀️ PV-Rechner – lohnt sich eine Photovoltaik-Anlage?
 
@@ -44,6 +71,33 @@ Eigenständiges Single-File-Tool: **[`frontend/pv-rechner.html`](frontend/pv-rec
 * **bridge/** – eine kleine Python-Bridge (nur Standardbibliothek). Sie meldet
   sich per Client-Zertifikat am Controller an, fragt regelmäßig die Leistungs-
   werte ab, speichert sie in SQLite und liefert eine JSON-API **plus** die Web-App.
+  Zusätzlich hält sie eine **Live-Verbindung** zum Controller (dessen Ereignis-
+  Schnittstelle, „Long Polling“, so wie auch Home Assistant dem Controller folgt):
+  jeder neue Leistungswert eines Zwischensteckers ist im selben Moment in der
+  Bridge – für die Karte **🔌 Steckdosen live**.
+
+### Steckdosen live – wie aktuell sind die Watt?
+
+Ein Bosch-Zwischenstecker misst laufend und schickt neue Werte an den Smart Home
+Controller; **wie oft, entscheidet der Stecker selbst** (einen festen Takt habe ich in
+Boschs Unterlagen nicht gefunden – die Karte misst ihn deshalb je Gerät). Bisher fragte die Bridge den Controller alle 30 s – so alt konnte
+ein Wert also sein, ohne dass man es sah. Jetzt:
+
+* **Controller → Bridge sofort:** Die Bridge meldet sich beim Controller für
+  Ereignisse an (`/remote/json-rpc`, `RE/subscribe` + `RE/longPoll`) und bekommt
+  jede neue Meldung im selben Moment. Die 30-s-Abfrage läuft weiter (Verlauf in
+  SQLite, Sicherheitsnetz). Fällt die Live-Verbindung aus, versucht die Bridge es
+  weiter (5 s, 10 s, 20 s … bis 2 min) und die Karte zeigt ehrlich „alle 30 s“.
+  Der Controller beendet Anmeldungen etwa täglich – die Bridge meldet sich dann
+  von selbst neu an. Abschalten (nur Abfrage): `"shc_events": false` in `config.json`.
+* **Bridge → App alle 2 s**, solange die Übersicht offen ist (sonst gar nicht).
+* **Je Gerät** steht, wie alt der Wert ist („neuer Wert vor 4 s“, zählt mit), wie
+  oft das Gerät **gemessen** neue Werte schickt („kommt etwa alle 9 s“), ob es seit
+  einer Weile **unverändert** ist, die **letzten 10 Minuten** als Kurve, der
+  Verbrauch **heute** in kWh und €; ein neuer Wert blitzt kurz auf.
+
+Schneller als der Stecker selbst meldet, geht es nicht – aber du siehst jetzt jeden
+Wert sofort und weißt immer, wie alt er ist. API: `GET /api/plugs/live`.
 * **frontend/** – die Single-File-PWA mit eigenen SVG-Diagrammen (keine externen
   Bibliotheken). Funktioniert auch **ohne Bridge im Demo-Modus**, damit du sofort
   siehst, wie alles aussieht.
@@ -64,6 +118,8 @@ Nach dem Klonen (siehe unten) im Finder einfach doppelklicken:
 
 * **`demo-macos.command`** – startet die Demo.
 * **`start-macos.command`** – startet den Normalbetrieb (Kopplung dann am iPhone im Tab *Setup*).
+* **`install-homecom-login-macos.command`** – richtet einmalig den **Login-Helfer** für die Wärmepumpe ein: danach am Mac „Login-Link öffnen“, bei Bosch anmelden, fertig – ohne Code-Kopieren (siehe [docs/HEATPUMP.md](docs/HEATPUMP.md)).
+* **`auto-update-macos.command`** – startet den Normalbetrieb **und hält die Bridge automatisch aktuell**: prüft alle paar Minuten auf neue Versionen, holt sie (git pull) und startet neu. Praktisch, wenn du Aufgaben nur per iPhone schickst. *Dasselbe geht auch ohne Extra-Skript direkt in der App:* Tab *Setup* → **„Automatisch aktualisieren"**.
 
 Beim allerersten Start fragt macOS evtl. „Eingehende Verbindungen erlauben?" → **Erlauben**.
 Falls Gatekeeper meckert: Rechtsklick auf die Datei → **Öffnen**.
@@ -103,7 +159,23 @@ siehe **[docs/SETUP.md](docs/SETUP.md)**.
 * Python 3.9+ (für die Bridge) auf einem Gerät, das dauerhaft läuft
   (Raspberry Pi, NAS, Mac/PC).
 * `openssl` (nur einmalig fürs Erzeugen des Client-Zertifikats).
-* iPhone im gleichen WLAN.
+* iPhone im gleichen WLAN – oder von unterwegs sicher per VPN (Tailscale / FRITZ!Box-WireGuard);
+  warum die Bridge manchmal nicht erreichbar ist und wie Fernzugriff geht:
+  **[docs/FERNZUGRIFF.md](docs/FERNZUGRIFF.md)**.
+
+## Bekannter Stolperstein: Safari lädt die Seite nicht neu
+
+Zeigt Safari beim **Neuladen** „Safari kann die Seite nicht öffnen … HTTP-URL mit
+aktiviertem Modus ‚HTTPS-Only'", liegt das nicht an der App: Die Bridge liefert im
+Heimnetz über **HTTP** aus, und Safari blockiert das, wenn in den Safari-Einstellungen
+die **Warnung bei nicht sicherer Verbindung** (*Not Secure Connection Warning*)
+eingeschaltet ist. Eingetippte Adressen nimmt Safari davon aus, ein Neuladen nicht –
+und für lokale Adressen bietet es kein „trotzdem fortfahren" an.
+
+* Abhilfe ohne Einstellung zu ändern: Adresse neu aufrufen (Lesezeichen) oder im
+  Verlauf einen Schritt zurück und wieder vor.
+* Dauerhaft: die genannte Warnung in den Safari-Einstellungen ausschalten (Safari
+  warnt dann auch bei fremden HTTP-Seiten nicht mehr).
 
 ## Datenschutz
 
