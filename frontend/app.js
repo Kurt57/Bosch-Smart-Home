@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v253';   // short tag shown always-on in the header
-const APP_VERSION = 'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
+const APP_BUILD = 'v254';   // short tag shown always-on in the header
+const APP_VERSION = 'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
+  'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
   'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
   'v251 · 2026-12-06 · LED-Leiste / Govee lokal nach Govees LAN-API-Anleitung abgeglichen: Die Suche tritt jetzt der Multicast-Gruppe bei (wie dort verlangt). Hinweis in der Karte: Fehlt der Schalter „LAN Steuerung“ oder ist er ausgegraut, Leiste kurz vom Strom trennen, wieder einschalten und etwa 30 Minuten warten (Govee). Lokal gibt es nur Ein/Aus, Helligkeit und eine Farbe je Leiste. ' +
   'v250 · 2026-12-06 · LED-Leiste: Eine Govee-Leiste, die als WLED eingetragen wird, erkennt die Bridge jetzt (an der Adresse antwortet kein WLED, aber eine Govee-Leiste mit LAN-Steuerung) und bietet „➜ Als Govee-Leiste (lokal) hinzufügen“ an – umgekehrt ebenso. Verständliche Meldungen statt „[Errno 61] Connection refused“ (abgelehnt, keine Antwort, unbekannter Name). Die WLED-Auswahl heißt jetzt „WLED-Controller (eigene Firmware)“ und sagt, dass Govee-Leisten nicht mit WLED laufen. Behoben: Beim Wechsel auf eine Leistenart ohne gewähltes Gerät schrumpften die Felder (z. B. auf „LEDs 1–2“). ' +
@@ -614,6 +615,21 @@ const INFO = {
     'Die <b>gefahrene</b> Kurve (gestrichelt) ist der gemessene Vorlauf je Außentemperatur, die <b>blaue</b> deine Geräte-Einstellung (zwei Punkte). ' +
     'Liegt die gefahrene Kurve über der nötigen und die Räume waren trotzdem warm, kannst du absenken (je Kelvin rund 2–3 % weniger Strom); ' +
     'liegt sie darunter und die Räume blieben kalt, anheben. Bleibt nur einzelne Räume zu kühl, ist das ein Fall für den hydraulischen Abgleich, nicht für die Kurve.',
+  'heating-snap': () => 'Die <b>Momentaufnahme</b> zeigt, welchen <b>Vorlauf</b> die Wärmepumpe bei welcher <b>Außentemperatur</b> ' +
+    'tatsächlich gefahren hat – nur im <b>Heizbetrieb mit laufendem Verdichter</b>; Warmwasser, Pausen und Stillstand zählen nicht. ' +
+    '<b>Tag</b> und <b>3 Tage</b>: jeder Punkt ist ein Messwert (die Bridge fragt die Wärmepumpe alle paar Minuten ab), ' +
+    '<b>7/14 Tage</b>: ein Punkt je Stunde, <b>Jahr</b>: ein Punkt je Tag – jeweils mit der mittleren Außentemperatur und dem ' +
+    '<b>typischen</b> Vorlauf (Median), damit ein paar Abtau-Einbrüche den Punkt nicht nach unten ziehen. Die Farbe zeigt die Zeit: ' +
+    'blass = früh, golden = spät – beim Tag also 0 → 24 Uhr, so hat dieselbe Uhrzeit beim Blättern dieselbe Farbe.<br><br>' +
+    'Die <b>orange Linie</b> ist der typische Vorlauf (Median) je Grad Außentemperatur – deine gefahrene Heizkurve in diesem Zeitraum; ' +
+    'kurze Ausreißer wie das Abtauen verschieben sie nicht. ' +
+    'Zum Vergleich: <b>grün</b> der Bedarf aus der Karte darüber (was das Haus für die Zieltemperatur braucht), <b>blau</b> deine ' +
+    'Geräte-Kurve und <b>grau gestrichelt</b> der Zeitraum davor. Antippen der Legende blendet Linien ein und aus, Antippen eines ' +
+    'Punkts zeigt Uhrzeit bzw. Datum und die Linien bei dieser Außentemperatur.<br><br>' +
+    'Dass die Punkte eines Tages um die Linie streuen, ist normal: Regler rechnen oft mit einer <b>gedämpften</b> Außentemperatur ' +
+    '(das Haus reagiert träge), dazu kommen <b>Abtauen</b> (kurze Einbrüche), der Anlauf nach dem Warmwasser und die Modulation. ' +
+    'Der <b>Vergleich mit dem Zeitraum davor</b> rechnet nur mit den Außentemperaturen, die in beiden vorkamen – so siehst du nach einer ' +
+    'Änderung an der Heizkurve, um wie viel Kelvin der Vorlauf wirklich gesunken oder gestiegen ist, auch wenn das Wetter anders war.',
   'heat-timeseries': () => 'Stündlicher <b>Zeitverlauf</b> aus deinem CSV-Import. Oben <b>Außentemperatur</b> (blau) ' +
     'und <b>Vorlauf</b> (rot); unten der <b>Verbrauch</b> als Balken (Heizung/Warmwasser, gestapelt) und die ' +
     '<b>Arbeitszahl COP</b> (grün, rechte Achse). Daraus leite ich ab, <b>wie</b> die Regelung arbeitet: wie stark Vorlauf ' +
@@ -1803,24 +1819,53 @@ function _hcReadout(e) {
   const px = Math.min(1, Math.max(0, (cx - rect.left) / rect.width)) * CW;
   const padL = m.padL != null ? m.padL : 30, padR = m.padR != null ? m.padR : 10;
   const plotW = Math.max(1, CW - padL - padR);
-  const frac = Math.min(1, Math.max(0, (px - padL) / plotW));
-  const o = m.XL - frac * (m.XL - m.XR);              // outdoor temp under the cursor
+  const X = x => padL + (m.XL - x) / (m.XL - m.XR) * plotW;
+  let frac = Math.min(1, Math.max(0, (px - padL) / plotW));
+  let o = m.XL - frac * (m.XL - m.XR);                // outdoor temp under the cursor
+  // labelled points (the snapshot): the nearest one on screen, within ~22 px –
+  // then every line is read at THAT point's outdoor temperature
+  let pick = null;
+  if (m.dots && m.dots.length && m.dots[0].length > 2 && m.top != null) {
+    const cy = (e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY);
+    const vbH = m.h || 250, rh = rect.height || 1, py = Math.min(1, Math.max(0, (cy - rect.top) / rh)) * vbH;
+    const sx = rect.width / CW, sy = rh / vbH;          // viewBox → screen pixels
+    const Y = y => m.top + (m.YT - Math.max(m.YB, Math.min(m.YT, y))) / (m.YT - m.YB) * (m.base - m.top);
+    let bd = 22 * 22;
+    for (const p of m.dots) {
+      const dx = (X(p[0]) - px) * sx, dy = (Y(p[1]) - py) * sy, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; pick = p; }
+    }
+    if (pick) { o = pick[0]; frac = Math.min(1, Math.max(0, (X(o) - padL) / plotW)); }
+  }
   const parts = [];
   (m.lines || []).forEach(L => {
-    let v;
+    let v = null;
     if (L.kind === 'ideal') v = Math.max(28, Math.min(45, 30 + (18 - o) * 0.45));
     else if (L.a != null) v = L.a * o + L.b;
-    else return;
+    else if (L.pts && L.pts.length > 1) {              // polyline (sorted cold → warm): only within its range
+      const P = L.pts;
+      if (o >= P[0][0] - 0.5 && o <= P[P.length - 1][0] + 0.5) {
+        let i = 1; while (i < P.length - 1 && P[i][0] < o) i++;
+        const A = P[i - 1], B = P[i], f = Math.min(1, Math.max(0, (o - A[0]) / ((B[0] - A[0]) || 1)));
+        v = A[1] + (B[1] - A[1]) * f;
+      }
+    }
+    if (v == null) return;
     parts.push(`<span style="color:${L.color}">●</span> ${esc(L.name)} <b>${fmt(v, 1)}°</b>`);
   });
-  if (m.dots && m.dots.length) {                       // nearest measured point (~1.5 °C outdoor)
+  let head = `<b>Außen ${fmt(o, 1)}°</b>`;
+  if (pick) head = `<b>${esc(pick[2])}</b><div style="margin-top:2px">außen <b>${fmt(pick[0], 1)}°</b> · Vorlauf <b>${fmt(pick[1], 1)}°</b></div>`;
+  else if (m.dots && m.dots.length && m.dots[0].length === 2) {     // nearest measured point (~1.5 °C outdoor)
     let best = null, bd = Infinity;
     for (const p of m.dots) { const d = Math.abs(p[0] - o); if (d < bd) { bd = d; best = p; } }
     if (best && bd <= 1.5) parts.push(`<span style="color:var(--muted)">○</span> Messpunkt <b>${fmt(best[1], 1)}°</b> <span style="color:var(--muted)">(bei ${fmt(best[0], 1)}°)</span>`);
   }
-  if (!parts.length) return;
+  if (!parts.length && !pick) return;
   const t = $('toast');
-  if (t) { t.innerHTML = `<b>Außen ${fmt(o, 1)}°</b><div class="note" style="margin-top:2px">${parts.join(' · ')}</div>`; t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; _cdClear(); }, 6000); }
+  if (t) {
+    t.innerHTML = head + (parts.length ? `<div class="note" style="margin-top:2px">${pick ? 'dort: ' : ''}${parts.join(' · ')}</div>` : '');
+    t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; _cdClear(); }, 6000);
+  }
   _cdClear();
   try {
     const vbH = (el.viewBox && el.viewBox.baseVal && el.viewBox.baseVal.height) || m.h || 200;
@@ -6979,6 +7024,7 @@ async function readDeviceCurve() {
       if ($('hc-p20')) $('hc-p20').value = r.p20;
       if ($('hc-pm10')) $('hc-pm10').value = r.pm10;
       if (_hcData) paintHeatingCurve(_hcData); else renderHcDeviceNote(hcDevice(), null);
+      if (HCS.data[hcsKey(HCS.days, hcsEnd())]) paintCurveSnap();
       if (el) el.innerHTML = `✅ Von der Anlage gelesen (${esc(r.path || 'Heizkurve')}).` +
         (r.demo ? ' <b>(Demo)</b>' : '') + ' Du kannst die Werte oben noch anpassen.';
     } else if (r && r.ok && !r.found) {
@@ -7145,6 +7191,299 @@ function paintHeatingCurve(r) {
     `(Fußbodenheizung, n = ${fmt(M.n, 1)}; Durchfluss ${fmt(M.flow_lmin, 1)} l/min ${esc(M.flow_src || '')}` +
     (M.spread_src === 'angenommen' ? ', Spreizung angenommen 5 K – der Rücklauf fehlt' : '') + '). ' +
     'Gemittelt über Tage, damit Estrich-Trägheit, Abtauen und Takten sich ausgleichen.';
+  if (HCS.data[hcsKey(HCS.days, hcsEnd())]) paintCurveSnap();     // the need line for the snapshot
+}
+
+/* ---- Heizkurve – Momentaufnahme (/api/heating/curve-snap) ------------------
+ * What the heat pump actually ran: flow vs. outdoor temperature for one day to
+ * page through (◀ ▶ or a date) or for 3/7/14 days or a year ending on that day.
+ * Points shaded by time (early pale → late gold), the typical (median) flow
+ * per degree as the line, next to the need (card above), the device curve and the window
+ * before. Axes stay put while paging, so a change of the curve shows. */
+const HCS_LS = 'hcs_view';            // a view preference of this device – not synced (no 'bhe_' prefix)
+const HCS_SPANS = [1, 3, 7, 14, 365];
+const HCS = { days: 1, end: null, data: {}, busy: {}, fail: {}, first: null,
+  show: { pts: true, line: true, need: true, dev: true, prev: false } };
+try {
+  const s = JSON.parse(localStorage.getItem(HCS_LS) || 'null');
+  if (s && HCS_SPANS.includes(s.days)) HCS.days = s.days;
+  if (s && s.show) Object.keys(HCS.show).forEach(k => { if (typeof s.show[k] === 'boolean') HCS.show[k] = s.show[k]; });
+} catch (e) {}
+function hcsSave() { try { localStorage.setItem(HCS_LS, JSON.stringify({ days: HCS.days, show: HCS.show })); } catch (e) {} }
+const hcsToday = () => ymdLocal(new Date());
+function hcsEnd() { const t = hcsToday(); return !HCS.end || HCS.end >= t ? t : HCS.end; }
+function hcsAddDays(ymd, n) { const d = new Date(ymd + 'T12:00'); d.setDate(d.getDate() + n); return ymdLocal(d); }
+const hcsStart = (end, days) => hcsAddDays(end, -(days - 1));
+const hcsKey = (days, end) => days + '|' + end;
+const hcsDM = ymd => { const p = ymd.split('-'); return `${p[2]}.${p[1]}.`; };
+const hcsDMY = ymd => { const p = ymd.split('-'); return `${p[2]}.${p[1]}.${p[0]}`; };
+const HCS_PREV = { 1: ['Vortag', 'dem Vortag'], 3: ['3 Tage davor', 'den 3 Tagen davor'], 7: ['Woche davor', 'der Woche davor'],
+  14: ['14 Tage davor', 'den 14 Tagen davor'], 365: ['Jahr davor', 'dem Jahr davor'] };
+// "Heute" / "Gestern · Mi 09.12." / "Mo 07.12." – or the range of a longer window
+function hcsWinLabel(days, end) {
+  const today = hcsToday();
+  if (days === 1) {
+    if (end >= today) return 'Heute';
+    const rel = dayLabelRel(new Date(end + 'T00:00'));
+    return (/^(gestern|vorgestern)$/.test(rel) ? rel[0].toUpperCase() + rel.slice(1) + ' · ' : '') + longDay(end);
+  }
+  const st = hcsStart(end, days);
+  return days === 365 ? `${hcsDMY(st)} – ${hcsDMY(end)}` : `${hcsDM(st)} – ${hcsDM(end)}${end >= today ? ' (bis heute)' : ''}`;
+}
+function hcsNavHtml(days, end) {
+  const today = hcsToday(), isToday = end >= today, first = HCS.first;
+  const atFirst = first && hcsStart(end, days) <= first;
+  const step = days === 1 ? 'Tag' : days === 365 ? 'Jahr' : days + ' Tage';
+  return `<button class="btn sec" data-hcsn="-1" aria-label="${step} zurück"${atFirst ? ' disabled' : ''}>◀</button>` +
+    `<div class="pvdn-l"><label class="hcs-pick">${esc(hcsWinLabel(days, end))}` +
+    `<input type="date" id="hcs-date" value="${end}" max="${today}"${first ? ` min="${first}"` : ''} aria-label="Tag wählen"></label>` +
+    (isToday ? '' : ' <a href="#" data-hcsn="0" style="font-weight:500;font-size:12px;color:var(--accent);margin-left:6px">→ heute</a>') + '</div>' +
+    `<button class="btn sec" data-hcsn="1" aria-label="${step} vor"${isToday ? ' disabled' : ''}>▶</button>`;
+}
+// a window may not start before the first data: then the first full window
+// (from the first day on) – and never past today (null = today)
+function hcsClamp(e, days) {
+  const today = hcsToday();
+  if (HCS.first && hcsStart(e, days) < HCS.first) e = hcsAddDays(HCS.first, days - 1);
+  return e >= today ? null : e;
+}
+function hcsShift(n) {
+  HCS.end = n ? hcsClamp(hcsAddDays(hcsEnd(), n * HCS.days), HCS.days) : null;
+  renderCurveSnap();
+}
+// one request per window: a second caller (paging onto the day the prefetch is
+// still loading) waits for the same answer instead of getting nothing
+function hcsLoad(days, end, force) {
+  const k = hcsKey(days, end), have = HCS.data[k];
+  if (have && !force && !(end >= hcsToday() && Date.now() - have._t > 120000)) return Promise.resolve(have);
+  if (HCS.busy[k]) return HCS.busy[k];
+  if (!force && Date.now() - (HCS.fail[k] || 0) < 15000) return Promise.resolve(null);
+  return (HCS.busy[k] = hcsFetch(days, end, k));
+}
+async function hcsFetch(days, end, k) {
+  try {
+    const r = await api(`/api/heating/curve-snap?days=${days}&end=${end}`);
+    if (!r || !r.ok) { HCS.fail[k] = Date.now(); return null; }
+    r._t = Date.now();
+    if (r.first_day) HCS.first = r.first_day;
+    const put = key => { delete HCS.data[key]; HCS.data[key] = r; };     // newest last – the oldest go first
+    put(k);
+    if (r.end && r.end !== end) put(hcsKey(days, r.end));                // the bridge moved it (before the first data)
+    const ks = Object.keys(HCS.data);
+    for (let i = 0; i < ks.length - 30; i++) delete HCS.data[ks[i]];
+    delete HCS.fail[k];
+    return r;
+  } catch (e) { HCS.fail[k] = Date.now(); throw e; }
+  finally { delete HCS.busy[k]; }
+}
+// nothing to show for this window: why, and a way to try again
+function hcsPaintMsg(err) {
+  const c = $('hcs-chart');
+  if (!c) return;
+  const msg = !err ? 'Konnte nicht geladen werden.'
+    : /^HTTP 404/.test(err.message || '') ? 'Die Bridge kennt die Momentaufnahme noch nicht – bitte die Bridge auf dem Mac neu starten.'
+    : /^HTTP /.test(err.message || '') ? `Konnte nicht geladen werden (${esc(err.message)}).`
+    : 'Nur mit laufender Bridge verfügbar.';
+  c.classList.remove('ld');
+  c.innerHTML = `<div class="note" style="padding:18px 0;text-align:center">${msg} <a href="#" data-hcsr style="color:var(--accent)">Nochmal versuchen</a></div>`;
+  ['hcs-show', 'hcs-kpis', 'hcs-cmp', 'hcs-note', 'hcs-head'].forEach(id => { const el = $(id); if (el) { el.innerHTML = ''; el.classList.remove('ld'); } });
+}
+async function renderCurveSnap(force) {
+  if (!$('hcs-card')) return;
+  const days = HCS.days, end = hcsEnd(), k = hcsKey(days, end);
+  paintCurveSnap();
+  let r = null, err = null;
+  try { r = await hcsLoad(days, end, force); } catch (e) { err = e; }
+  if (days !== HCS.days || end !== hcsEnd()) return;                 // paged on meanwhile
+  if (!r && !HCS.data[k]) { hcsPaintMsg(err); return; }
+  if (r && r.end && r.end !== end) HCS.end = r.end >= hcsToday() ? null : r.end;
+  paintCurveSnap();
+  if (r && days === 1 && r.end > (HCS.first || '')) hcsLoad(1, hcsAddDays(r.end, -1)).catch(() => {});   // the day before, for quick paging
+}
+// the need curve of the card above (learned), at an outdoor temperature – null
+// above the heating limit or outside the learned range
+function hcsNeedAt(need, o) {
+  if (!need || need.length < 2 || o < need[0][0] - 0.5 || o > need[need.length - 1][0] + 0.5) return null;
+  for (let i = 1; i < need.length; i++) {
+    if (o <= need[i][0]) {
+      const a = need[i - 1], b = need[i], f = Math.min(1, Math.max(0, (o - a[0]) / (b[0] - a[0])));
+      return a[1] + (b[1] - a[1]) * f;
+    }
+  }
+  return need[need.length - 1][1];
+}
+// tap label of a point: time of a sample, the hour, the quarter or the day
+function hcsPtLabel(r, p) {
+  const d = new Date(p[2] * 1000), hh = n => String(n).padStart(2, '0');
+  const day = longDay(ymdLocal(d)), csv = p[4] ? ' · CSV-Import' : '';
+  if (r.agg === 'day') return `${day} ${d.getFullYear()} · ganzer Tag (${p[3]} Werte)${csv}`;
+  if (r.agg === 'hour') return `${day} ${hh(d.getHours())}–${hh((d.getHours() + 1) % 24)} Uhr${csv}`;
+  if (r.agg === 'quarter') { const e = new Date(d.getTime() + 900000); return `${day} ${hh(d.getHours())}:${hh(d.getMinutes())}–${hh(e.getHours())}:${hh(e.getMinutes())}${csv}`; }
+  return `${r.days > 1 ? day + ' ' : ''}${hh(d.getHours())}:${hh(d.getMinutes())} Uhr${csv}`;
+}
+function hcsChart(r, need, device) {
+  const S = HCS.show, h = 250, padL = 30, padR = 10, top = 12, base = h - 26;
+  const pts = r.points || [], line = r.line || [], prevL = (r.prev && r.prev.line) || [];
+  const design = _hcData && _hcData.design_c != null ? _hcData.design_c : -10;
+  const os = pts.map(p => p[0]);
+  const XL = Math.max(20, Math.ceil(Math.max(20, ...os) / 5) * 5);
+  const XR = Math.min(-10, Math.floor(Math.min(design, ...os) / 5) * 5);
+  const needIn = S.need && need ? need.filter(p => p[0] >= XR && p[0] <= XL) : [];
+  const ys = pts.map(p => p[1]).concat(needIn.map(p => p[1]), S.prev ? prevL.map(p => p[1]) : []);
+  if (S.dev && device) ys.push(device.p20, device.pm10);
+  const YB = 20, YT = Math.max(50, Math.ceil((Math.max(...ys, 40) + 1) / 5) * 5);   // 20–50 °C: stays put while paging
+  const plotW = CW - padL - padR, plotH = base - top;
+  const X = x => padL + (XL - x) / (XL - XR) * plotW;
+  const Y = y => top + (YT - Math.max(YB, Math.min(YT, y))) / (YT - YB) * plotH;
+  let g = '';
+  for (let v = YB; v <= YT; v += 5) {
+    g += `<line class="gl" x1="${padL}" x2="${CW - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>`;
+    if (v % 10 === 0) g += `<text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${v}</text>`;
+  }
+  for (let v = XL; v >= XR; v -= 5) {
+    const anchor = v === XL ? 'start' : v === XR ? 'end' : 'middle';
+    g += `<text class="axis" x="${X(v).toFixed(1)}" y="${h - 8}" text-anchor="${anchor}">${hcT(v)}°</text>`;
+  }
+  const poly = (arr, attrs) => arr.length > 1
+    ? `<path d="${arr.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ')}" fill="none" ${attrs}/>` : '';
+  let refs = '';
+  if (needIn.length > 1) refs += poly(needIn, 'stroke="#4be0b0" stroke-width="3" stroke-linecap="round" opacity=".9"');
+  if (S.dev && device) {
+    refs += `<line x1="${X(20).toFixed(1)}" y1="${Y(device.p20).toFixed(1)}" x2="${X(-10).toFixed(1)}" y2="${Y(device.pm10).toFixed(1)}" stroke="#3ba9ff" stroke-width="2"/>` +
+      `<circle cx="${X(20).toFixed(1)}" cy="${Y(device.p20).toFixed(1)}" r="3.5" fill="#3ba9ff"/><circle cx="${X(-10).toFixed(1)}" cy="${Y(device.pm10).toFixed(1)}" r="3.5" fill="#3ba9ff"/>`;
+  }
+  if (S.prev) refs += poly(prevL.filter(p => p[0] >= XR && p[0] <= XL), 'stroke="#93a2c4" stroke-width="2" stroke-dasharray="5 4" opacity=".85"');
+  // the points, shaded by their time in the window (a day: 0 → 24 h), so the
+  // same hour has the same colour on every day while paging
+  const COLD = [0x53, 0x62, 0x7a], HOT = [0xff, 0xd1, 0x66];
+  const span = Math.max(1, (r.until_full || r.until) - r.since);
+  const rad = r.agg === 'day' ? 3.3 : r.agg === 'raw' ? 2.3 : 2.7;
+  const dots = S.pts ? pts.filter(p => p[0] >= XR && p[0] <= XL).map(p => {
+    const f = Math.min(1, Math.max(0, (p[2] - r.since) / span)), col = lerpHex(COLD, HOT, f);
+    return p[4] ? `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${rad}" fill="none" stroke="${col}" stroke-width="1.3"/>`
+      : `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${rad}" fill="${col}" fill-opacity="${(0.45 + 0.4 * f).toFixed(2)}"/>`;
+  }).join('') : '';
+  const lineIn = line.filter(p => p[0] >= XR && p[0] <= XL);
+  const drv = S.line ? poly(lineIn, 'stroke="var(--card)" stroke-opacity=".9" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"') +
+    poly(lineIn, 'stroke="#ffb64d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"') : '';
+  // today: where the heat pump is right now
+  let nowMark = '';
+  const live = (STATE.hpA && STATE.hpA.live) || {};
+  if (r.end >= hcsToday() && live.outdoor_c != null && live.outdoor_c <= XL && live.outdoor_c >= XR
+      && ['ch', 'heating', 'heat'].includes(String(live.mode || '').toLowerCase()) && (live.modulation || 0) > 0
+      && live.supply_c != null && live.supply_c >= 20) {
+    const nx = X(live.outdoor_c), ny = Y(live.supply_c);
+    nowMark = `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="none" stroke="#ffd166" stroke-width="1.5" opacity=".7">` +
+      `<animate attributeName="r" values="5;11;5" dur="1.9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".65;0;.65" dur="1.9s" repeatCount="indefinite"/></circle>` +
+      `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="4.5" fill="#ffd166" stroke="var(--bg)" stroke-width="1.3"/>` +
+      `<text class="axis" x="${(live.outdoor_c < 2 ? nx - 7 : nx + 7).toFixed(1)}" y="${(ny < top + 18 ? ny + 16 : ny - 9).toFixed(1)}" text-anchor="${live.outdoor_c < 2 ? 'end' : 'start'}" fill="#ffd166" style="font-weight:700">jetzt ${fmt(live.supply_c, 0)}°</text>`;
+  }
+  const empty = !pts.length ? `<text class="axis" x="${(padL + plotW / 2).toFixed(1)}" y="${(top + plotH / 2).toFixed(1)}" text-anchor="middle" style="font-size:13px">keine Heizpunkte</text>` : '';
+  // tap/hover: each line's flow at that outdoor temperature + the nearest point
+  const ml = [];
+  if (S.line && line.length > 1) ml.push({ name: 'gefahren', color: '#ffb64d', pts: line.map(p => [p[0], p[1]]) });
+  if (needIn.length > 1) ml.push({ name: 'Bedarf', color: '#4be0b0', pts: needIn.map(p => [p[0], p[1]]) });
+  if (S.dev && device) { const a = (device.pm10 - device.p20) / (-10 - 20); ml.push({ name: 'Gerät', color: '#3ba9ff', a, b: device.p20 - a * 20 }); }
+  if (S.prev && prevL.length > 1) ml.push({ name: HCS_PREV[r.days][0], color: '#93a2c4', pts: prevL.map(p => [p[0], p[1]]) });
+  const meta = { padL, padR, h, top, base, XL, XR, YB, YT, lines: ml,
+    dots: S.pts ? pts.filter(p => p[0] >= XR && p[0] <= XL).map(p => [p[0], p[1], hcsPtLabel(r, p)]) : [] };
+  return svg(h, g + refs + dots + drv + nowMark + empty, null, null, meta);
+}
+function paintCurveSnap() {
+  const days = HCS.days, end = hcsEnd(), r = HCS.data[hcsKey(days, end)];
+  document.querySelectorAll('#hcs-span button').forEach(b => b.classList.toggle('on', +b.dataset.hcs === days));
+  const nav = $('hcs-nav'); if (nav) nav.innerHTML = hcsNavHtml(days, end);
+  const chart = $('hcs-chart'), kp = $('hcs-kpis'), cmp = $('hcs-cmp'), note = $('hcs-note'), chips = $('hcs-show'), head = $('hcs-head');
+  if (!chart) return;
+  const dimmed = [chart, kp, cmp, note, chips, head];
+  if (!r) {                                      // loading: keep the last picture, dimmed
+    if (chart.querySelector('svg')) dimmed.forEach(el => { if (el) el.classList.add('ld'); });
+    else chart.innerHTML = `<div class="note" style="padding:24px 0;text-align:center">Lade ${esc(hcsWinLabel(days, end))} …</div>`;
+    return;
+  }
+  dimmed.forEach(el => { if (el) el.classList.remove('ld'); });
+  const st = r.stats || {}, pv = r.prev, device = hcDevice();
+  const need = _hcData && _hcData.enough ? (_hcData.need || []) : null;
+  if (!r.first_day) {
+    chart.innerHTML = '';
+    [kp, cmp, chips].forEach(el => { if (el) el.innerHTML = ''; });
+    if (head) head.innerHTML = '';
+    if (note) note.innerHTML = esc(r.note || '') + (r.demo ? ' <b>Demo-Daten.</b>' : '');
+    return;
+  }
+  chart.innerHTML = hcsChart(r, need, device);
+  // legend that switches: points, the driven line, need, device, the window before
+  const chip = (k, sw, label) => `<button data-hcsk="${k}" class="${HCS.show[k] ? 'on' : ''}" aria-pressed="${HCS.show[k]}">${sw}${label}</button>`;
+  if (chips) chips.innerHTML =
+    chip('pts', '<span class="hcs-sw"></span>', r.days === 1 ? 'Messpunkte 0 → 24 Uhr' : 'Messpunkte älter → neuer') +
+    chip('line', '<span class="sw" style="background:#ffb64d"></span>', 'gefahren (typisch je Grad)') +
+    (need && need.length > 1 ? chip('need', '<span class="sw" style="background:#4be0b0"></span>', 'Bedarf (Karte oben)') : '') +
+    (device ? chip('dev', '<span class="sw" style="background:#3ba9ff"></span>', 'Geräte-Kurve') : '') +
+    (pv && (pv.line || []).length > 1 ? chip('prev', '<span class="sw" style="background:#93a2c4"></span>', HCS_PREV[r.days][0]) : '');
+  // how far the window ran above / below the need (per degree, weighted)
+  let dNeed = null;
+  if (need && need.length > 1) {
+    let num = 0, den = 0;
+    (r.line || []).forEach(p => { const n = hcsNeedAt(need, p[0]); if (n != null) { num += (p[1] - n) * p[2]; den += p[2]; } });
+    if (den >= 3) dNeed = num / den;
+  }
+  const nCol = d => d >= 1.5 ? '#ffb64d' : d <= -1.5 ? '#ff6b8a' : '#4be0b0';
+  if (head) head.innerHTML = dNeed == null ? '' : `<span style="color:${nCol(dNeed)}">${Math.abs(dNeed) < 1.5 ? 'passt zum Bedarf'
+    : (dNeed > 0 ? '+' : '−') + fmt(Math.abs(dNeed), 1) + ' K ' + (dNeed > 0 ? 'über' : 'unter') + ' Bedarf'}</span>`;
+  const perDay = r.days > 1, wh = st.win_h || 0;
+  const tiles = [];
+  if (st.flow != null) {
+    tiles.push(`<div><b>${fmt(st.flow_med != null ? st.flow_med : st.flow, 1)} °C</b><small>typischer Vorlauf beim Heizen · meist ${fmt(st.flow_lo, 0)}–${fmt(st.flow_hi, 0)}°</small></div>`);
+    tiles.push(`<div><b>${hcT(Math.round(st.t_out * 10) / 10)} °C</b><small>Ø außen beim Heizen · ${hcT(Math.round(st.o_lo))} bis ${hcT(Math.round(st.o_hi))}°</small></div>`);
+  }
+  if (dNeed != null) tiles.push(`<div><b style="color:${nCol(dNeed)}">${dNeed >= 0 ? '+' : '−'}${fmt(Math.abs(dNeed), 1)} K</b><small>gegenüber dem Bedarf für Ø ${fmt(_hcData.t_target, 1)} °C</small></div>`);
+  if (st.heat_h != null && (st.flow != null || st.cov_h > 0)) {
+    tiles.push(perDay
+      ? `<div><b>${fmt(st.heat_h / Math.max(1, wh / 24), 1)} h</b><small>geheizt je Tag (Ø) · zusammen ${fmt(st.heat_h, 0)} h</small></div>`
+      : `<div><b>${fmt(st.heat_h, 1)} h</b><small>geheizt von ${fmt(wh, wh < 23.5 ? 1 : 0)} h${st.dhw_h >= 0.1 ? ` · Warmwasser ${fmt(st.dhw_h, 1)} h` : ''}</small></div>`);
+  }
+  if (st.spread != null) tiles.push(`<div><b>${fmt(st.spread, 1)} K</b><small>Spreizung Vorlauf − Rücklauf</small></div>`);
+  if (pv && pv.cmp) {
+    const dk = pv.cmp.dk, c = Math.abs(dk) < 0.5 ? 'var(--ink)' : dk > 0 ? '#ffb64d' : '#4be0b0';
+    tiles.push(`<div><b style="color:${c}">${Math.abs(dk) < 0.05 ? '±0' : (dk > 0 ? '+' : '−') + fmt(Math.abs(dk), 1)} K</b><small>Vorlauf ggü. ${esc(HCS_PREV[r.days][1])} bei gleicher Außentemperatur</small></div>`);
+  }
+  if (kp) kp.innerHTML = tiles.length ? `<div class="hc-kpis">${tiles.join('')}</div>` : '';
+  // the comparison in words
+  if (cmp) {
+    let t = '';
+    if (pv && pv.cmp) {
+      const c = pv.cmp, dk = c.dk, rng = c.lo === c.hi ? `bei ${hcT(c.lo)} °C` : `bei ${hcT(c.lo)} bis ${hcT(c.hi)} °C außen`;
+      t = `<b>Vergleich mit ${esc(HCS_PREV[r.days][1])}:</b> ${rng} lief der Vorlauf ` +
+        (Math.abs(dk) < 0.5 ? `praktisch <b>gleich</b> (${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 1)} K)` : `<b>${fmt(Math.abs(dk), 1)} K ${dk > 0 ? 'höher' : 'niedriger'}</b>`) + '.' +
+        (pv.stats && pv.stats.flow != null ? ` <span style="color:var(--muted)">Davor: typisch ${fmt(pv.stats.flow_med != null ? pv.stats.flow_med : pv.stats.flow, 1)} °C Vorlauf bei Ø ${hcT(Math.round(pv.stats.t_out * 10) / 10)} °C außen.</span>` : '');
+    } else if (pv && pv.stats && pv.stats.flow != null && st.flow != null) {
+      t = `<b>Vergleich mit ${esc(HCS_PREV[r.days][1])}:</b> nicht möglich – keine gemeinsamen Außentemperaturen ` +
+        `(davor Ø ${hcT(Math.round(pv.stats.t_out * 10) / 10)} °C, jetzt Ø ${hcT(Math.round(st.t_out * 10) / 10)} °C).`;
+    }
+    cmp.innerHTML = t;
+  }
+  // what the picture is made of
+  if (note) {
+    const parts = [];
+    if (r.note) parts.push(esc(r.note));
+    if (st.n) {
+      const aggTxt = { raw: `${st.n} Messwerte beim Heizen (alle ${Math.max(1, Math.round((st.step_s || 300) / 60))} min)`,
+        quarter: 'ein Punkt je Viertelstunde', hour: 'ein Punkt je Stunde', day: 'ein Punkt je Tag' }[r.agg];
+      parts.push(aggTxt + (st.n_csv ? `, davon ${st.n_csv} Stundenwerte aus dem HomeCom-CSV-Import` : '') + '.');
+      // single samples far below the typical line: defrosting, the start after hot water
+      if (r.agg === 'raw' && (r.line || []).length) {
+        const lm = {}; r.line.forEach(p => { lm[p[0]] = p[1]; });
+        const low = (r.points || []).filter(p => { const m = lm[Math.floor(p[0] + 0.5)]; return m != null && m - p[1] >= 5; }).length;
+        if (low >= 3) parts.push(`${low} Punkte liegen 5 K oder mehr unter der Linie – meist Abtauen oder der Anlauf nach dem Warmwasser.`);
+      }
+      parts.push('Nur Heizbetrieb mit laufendem Verdichter – Warmwasser, Pausen und Stillstand zählen nicht.');
+    }
+    const startD = hcsStart(r.end, r.days);
+    if (r.first_day && r.first_day > startD) parts.push(`Aufzeichnung erst ab ${hcsDMY(r.first_day)}.`);
+    else if (st.n && !st.n_csv && wh >= 2 && st.cov_h < 0.9 * wh) parts.push(`Daten für ${fmt(st.cov_h, 0)} von ${fmt(wh, 0)} h – die Bridge lief nicht durchgehend.`);
+    if (r.demo) parts.push('<b>Demo-Daten.</b>');
+    note.innerHTML = parts.join(' ');
+  }
 }
 
 /* ---- Raumtemperatur ↔ Wärmepumpe: Soll/Ist/Feuchte + API-Prüfung ---------- */
@@ -14163,7 +14502,7 @@ const HEAT_SUB_MAP = {
   'hp-card': 'heizung', 'cg-hpday': 'heizung', 'hd-card': 'heizung', 'hts-card': 'heizung', 'cg-rooms': 'heizung', 'win-card': 'heizung',
   'dhwt-card': 'warmwasser', 'dhw-card': 'warmwasser',
   // 📈 Heizkurve: what the house needs – the curve, heat load, building, control
-  'hc-card': 'kurve', 'hpsig-card': 'kurve', 'cg-house': 'kurve', 'roomsync-card': 'kurve', 'hpctl-card': 'kurve',
+  'hc-card': 'kurve', 'hcs-card': 'kurve', 'hpsig-card': 'kurve', 'cg-house': 'kurve', 'roomsync-card': 'kurve', 'hpctl-card': 'kurve',
   // everything else in the Wärme view (COP, balances, checks, forecasts) → Effizienz
 };
 function assignHeatSubs() {
@@ -14181,7 +14520,7 @@ const HEAT_SUB_RENDER = {
   warmwasser: ['renderDhwTank', 'renderDhwImpact'],
   abgleich: ['renderAbgleich', 'renderLayout'],
   effizienz: ['renderCopTheory', 'renderHpTrend', 'renderHpCheckup'],
-  kurve: ['renderHeatingCurve', 'initHpControls', 'renderRoomSync'],
+  kurve: ['renderHeatingCurve', 'renderCurveSnap', 'initHpControls', 'renderRoomSync'],
 };
 function renderHeatSub(sub) {
   (HEAT_SUB_RENDER[sub] || []).forEach(name => {
@@ -14415,6 +14754,26 @@ function init() {
     if (b.dataset.hct === 'reset') { try { localStorage.removeItem(HC_TGT_LS); } catch (err) {} renderHeatingCurve(true); return; }
     hcSetTarget((hcTarget() != null ? hcTarget() : _hcData.t_target) + parseFloat(b.dataset.hct));
   });
+  // Heizkurve – Momentaufnahme: window (Tag … Jahr), ◀ ▶ / → heute, a date, the legend switches
+  const hcs = $('hcs-card');
+  if (hcs) {
+    hcs.addEventListener('click', e => {
+      const sp = e.target.closest('[data-hcs]');
+      if (sp) { HCS.days = +sp.dataset.hcs; hcsSave(); renderCurveSnap(); return; }
+      const nv = e.target.closest('[data-hcsn]');
+      if (nv) { e.preventDefault(); if (!nv.disabled) hcsShift(+nv.dataset.hcsn); return; }
+      const ch = e.target.closest('[data-hcsk]');
+      if (ch) { const k = ch.dataset.hcsk; HCS.show[k] = !HCS.show[k]; hcsSave(); paintCurveSnap(); return; }
+      if (e.target.closest('[data-hcsr]')) { e.preventDefault(); renderCurveSnap(true); return; }
+      const dt = e.target.closest('#hcs-date');
+      if (dt && typeof dt.showPicker === 'function') { try { dt.showPicker(); } catch (err) {} }
+    });
+    hcs.addEventListener('change', e => {
+      if (!e.target || e.target.id !== 'hcs-date' || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+      HCS.end = hcsClamp(e.target.value, HCS.days);
+      renderCurveSnap();
+    });
+  }
   // standby card: measurement window + detection threshold
   const sbd = $('pf-sb-days');
   if (sbd) {
@@ -14750,6 +15109,7 @@ function init() {
     el.addEventListener('input', () => {
       try { el.value === '' ? localStorage.removeItem(key) : localStorage.setItem(key, el.value); } catch (e) {}
       if (_hcData) paintHeatingCurve(_hcData); else renderHcDeviceNote(hcDevice(), null);
+      if (HCS.data[hcsKey(HCS.days, hcsEnd())]) paintCurveSnap();
     });
   });
   const amA = $('am-arm');

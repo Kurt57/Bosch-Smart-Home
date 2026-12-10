@@ -1417,6 +1417,32 @@ class Store:
         with self.lock:
             return self.conn.execute("SELECT COUNT(*) c FROM hp_curve").fetchone()["c"]
 
+    def hp_curve_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        """(ts, mode, modulation, outdoor_c, supply_c, return_c) of every
+        heat-pump sample in [since, until) – just what the heating-curve
+        snapshot needs, light enough for a year."""
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ts,mode,modulation,outdoor_c,supply_c,return_c FROM hp_samples"
+                " WHERE ts>=? AND ts<? ORDER BY ts ASC", (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
+
+    def hp_curve_between(self, since_ts: int, until_ts: int) -> list[tuple]:
+        """(ts, outdoor_c, supply_c) of the imported (CSV) curve points in [since, until)."""
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ts,outdoor_c,supply_c FROM hp_curve WHERE ts>=? AND ts<? ORDER BY ts ASC",
+                (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
+
+    def hp_curve_first_ts(self) -> int:
+        """Earliest moment with heating-curve data: a logged sample or a CSV point."""
+        with self.lock:
+            a = self.conn.execute("SELECT MIN(ts) m FROM hp_samples").fetchone()["m"]
+            b = self.conn.execute("SELECT MIN(ts) m FROM hp_curve").fetchone()["m"]
+        vals = [int(x) for x in (a, b) if x]
+        return min(vals) if vals else 0
+
     # -- room temperature (logged from the thermostats) ------------------ #
     def room_temp_add(self, ts: int, temp: float, setpoint=None):
         with self.lock, self.conn:
@@ -5003,6 +5029,215 @@ def compute_heating_curve(store: "Store", days: int = 30, hp_live: dict | None =
             "xmin": round(xmin, 1), "xmax": round(xmax, 1),
             "over_k": over_k, "verdict": verdict, "saving_pct": saving_pct,
             "recommendation": rec, "ref": ref, "cycles": cyc, **win}
+
+
+# --------------------------------------------------------------------------- #
+# Heizkurve – Momentaufnahme: the flow temperature the heat pump actually ran
+# against the outdoor temperature in a window of whole local days ending on a
+# chosen day – one day (to page through), 3, 7 or 14 days, or a year. Points:
+# every heating sample (1–3 days), hours (7/14 days) or days (a year), each
+# with its typical (median) flow; the line: the typical flow per degree outdoor;
+# the window before, compared at the same outdoor temperatures (no slope assumed).
+# --------------------------------------------------------------------------- #
+CS_SPANS = (1, 3, 7, 14, 365)
+CS_RAW_MAX = 1200           # more samples than this in a 1–3-day window → 15-min means
+CS_BIN_MIN = 3.0            # samples a degree of outdoor temperature needs for the line
+CS_CMP_MIN = 12.0           # samples (an hour at the usual 5-min poll) two windows must share
+
+
+def _cs_heating(mode, modulation) -> bool:
+    """Space heating with the compressor running – the samples of the curve."""
+    return (mode or "").lower() in ("ch", "heating", "heat") and (modulation or 0) > 0
+
+
+def _cs_scan(store: "Store", since: int, until: int) -> dict:
+    """The heating samples of one window – (ts, outdoor, flow, return|None,
+    weight, src) with src 1 for an imported CSV hour – and how long the data
+    covered the window, the heat pump heated and made hot water. A CSV point
+    only counts for an hour without a logged sample (no double counting)."""
+    rows = store.hp_curve_rows(since, until)
+    ts = [r[0] for r in rows]
+    d = sorted(b - a for a, b in zip(ts, ts[1:]) if b > a)
+    step = float(d[len(d) // 4]) if d else 300.0              # the usual poll interval
+    gap = max(float(HP_GAP_MIN_S), 3.0 * step)
+    cov = heat = dhw = 0.0
+    for p, c in zip(rows, rows[1:]):
+        dt = c[0] - p[0]
+        if dt <= 0 or dt > gap:
+            continue
+        cov += dt
+        if _cs_heating(p[1], p[2]):
+            heat += dt
+        elif _is_dhw_mode(p[1]):
+            dhw += dt
+    pts, hours, o_all = [], set(), []
+    for t, m, mod, o, f, r in rows:
+        hours.add(t // 3600)
+        if o is not None:
+            o_all.append(float(o))
+        if not _cs_heating(m, mod) or o is None or f is None or not 20.0 <= f <= 70.0:
+            continue
+        rr = float(r) if r is not None and 15.0 <= r <= f else None
+        pts.append((t, float(o), float(f), rr, 1.0, 0))
+    w_csv = max(1.0, 3600.0 / step)                # one CSV hour stands for an hour of samples
+    n_csv = 0
+    for t, o, f in store.hp_curve_between(since, until):
+        if o is None or f is None or not 20.0 <= f <= 70.0 or t // 3600 in hours:
+            continue
+        pts.append((t, float(o), float(f), None, w_csv, 1))
+        n_csv += 1
+    pts.sort(key=lambda p: p[0])
+    return {"pts": pts, "cov": cov, "heat": heat, "dhw": dhw, "step": step, "n_csv": n_csv,
+            "o_all": sum(o_all) / len(o_all) if o_all else None}
+
+
+def _cs_points(pts: list, days: int) -> tuple:
+    """The points to draw → ([[outdoor, flow, ts, n, src]], agg): every sample
+    for 1–3 days (quarter hours with a fast poll), hours for 7/14 days, days
+    for a year – the mean outdoor and the typical (median) flow of each, like
+    the line, so a few defrost dips do not drag a point below it. ts is the
+    start of the bucket; src 1 = only CSV."""
+    if days <= 3 and len(pts) <= CS_RAW_MAX:
+        return [[round(o, 1), round(f, 1), t, 1, src] for t, o, f, _r, _w, src in pts], "raw"
+    size, agg = (900, "quarter") if days <= 3 else (3600, "hour") if days <= 14 else (0, "day")
+    acc: dict = {}
+    day0: dict = {}
+    for t, o, f, _r, w, src in pts:
+        if size:
+            k = t - t % size                       # whole-hour UTC offsets: local hours too
+        else:
+            ds = time.strftime("%Y-%m-%d", time.localtime(t))
+            k = day0.get(ds)
+            if k is None:
+                k = day0[ds] = int(datetime.strptime(ds, "%Y-%m-%d").timestamp())
+        a = acc.setdefault(k, [0.0, 0.0, [], 1])
+        a[0] += o * w
+        a[1] += w
+        a[2].append((f, w))
+        a[3] &= src
+    return [[round(a[0] / a[1], 1), round(_ct_wmedian(a[2]), 1), k, len(a[2]), a[3]]
+            for k, a in sorted(acc.items())], agg
+
+
+def _cs_bins(pts: list) -> dict:
+    """The typical flow per degree of outdoor temperature: {°C: (weighted
+    median flow, Σ weight)} – the median, so short dips (defrosting, the start
+    after hot water) do not pull the curve down."""
+    acc: dict = {}
+    for _t, o, f, _r, w, _s in pts:
+        acc.setdefault(int(math.floor(o + 0.5)), []).append((f, w))
+    return {k: (_ct_wmedian(v), sum(w for _f, w in v)) for k, v in acc.items()}
+
+
+def _cs_line(bins: dict) -> list:
+    """[[°C, typical flow, weight]] for the degrees with enough samples, cold → warm."""
+    return [[k, round(m, 1), round(w, 1)] for k, (m, w) in sorted(bins.items()) if w >= CS_BIN_MIN]
+
+
+def _cs_compare(now_b: dict, prev_b: dict) -> dict | None:
+    """The flow difference between two windows at the SAME outdoor temperatures:
+    the mean over the degrees both have of the difference of their typical
+    flow (each weighted by the smaller sample count) – None when they share
+    less than about an hour of heating (CS_CMP_MIN samples)."""
+    num = den = 0.0
+    ks = []
+    for k, (m, w1) in now_b.items():
+        p = prev_b.get(k)
+        if not p or w1 < CS_BIN_MIN or p[1] < CS_BIN_MIN:
+            continue
+        w = min(w1, p[1])
+        num += (m - p[0]) * w
+        den += w
+        ks.append(k)
+    if den < CS_CMP_MIN:
+        return None
+    return {"dk": round(num / den, 1), "lo": min(ks), "hi": max(ks), "bins": len(ks), "w": round(den, 1)}
+
+
+def _cs_stats(sc: dict, since: int, until: int) -> dict:
+    """Key figures of a window: outdoor and flow while heating (mean and the
+    typical = median flow), spread, the flow range of the middle 60 % and the
+    outdoor range of 90 % of the samples, hours heated / hot water / covered."""
+    pts = sc["pts"]
+    out = {"n": len(pts), "n_csv": sc["n_csv"], "win_h": round(max(0, until - since) / 3600.0, 1),
+           "cov_h": round(sc["cov"] / 3600.0, 1), "heat_h": round((sc["heat"] + 3600.0 * sc["n_csv"]) / 3600.0, 1),
+           "dhw_h": round(sc["dhw"] / 3600.0, 1), "step_s": int(sc["step"]),
+           "t_out_all": round(sc["o_all"], 1) if sc["o_all"] is not None else None}
+    W = sum(p[4] for p in pts)
+    if W <= 0:
+        return out
+    rp = [(p[2], p[3]) for p in pts if p[3] is not None]
+    fs, os_ = sorted(p[2] for p in pts), sorted(p[1] for p in pts)
+
+    def q(xs, k):
+        return round(xs[min(len(xs) - 1, int(k * (len(xs) - 1) + 0.5))], 1)
+    out.update({
+        "t_out": round(sum(p[1] * p[4] for p in pts) / W, 1),
+        "flow": round(sum(p[2] * p[4] for p in pts) / W, 1),
+        "flow_med": round(_ct_wmedian([(p[2], p[4]) for p in pts]), 1),
+        "ret": round(sum(r for _f, r in rp) / len(rp), 1) if len(rp) >= 3 else None,
+        "spread": round(sum(f - r for f, r in rp) / len(rp), 1) if len(rp) >= 3 else None,
+        "flow_lo": q(fs, 0.2), "flow_hi": q(fs, 0.8), "o_lo": q(os_, 0.05), "o_hi": q(os_, 0.95),
+        "o_min": round(os_[0], 1), "o_max": round(os_[-1], 1)})
+    return out
+
+
+def compute_curve_snapshot(store: "Store", end: str | None = None, days: int = 1,
+                           now: int | None = None) -> dict:
+    """Heizkurve – Momentaufnahme (see the block comment above) for the `days`
+    local days ending on `end` (YYYY-MM-DD, default today; never in the future),
+    with the same evaluation for the window of the same length before it."""
+    now = int(now or time.time())
+    today = datetime.fromtimestamp(now).date()
+    days = days if days in CS_SPANS else 1
+    try:
+        end_d = datetime.strptime(str(end), "%Y-%m-%d").date() if end else today
+    except ValueError:
+        end_d = today
+    end_d = min(end_d, today)
+    first_ts = store.hp_curve_first_ts()
+    first_d = datetime.fromtimestamp(first_ts).date() if first_ts else None
+    if first_d and end_d < first_d:
+        end_d = first_d
+
+    def window(e):
+        a = datetime.combine(e - timedelta(days=days - 1), datetime.min.time())
+        b = datetime.combine(e + timedelta(days=1), datetime.min.time())
+        return int(a.timestamp()), int(b.timestamp())
+    since, until_full = window(end_d)
+    until = min(until_full, now)
+    cur = _cs_scan(store, since, until)
+    pts, agg = _cs_points(cur["pts"], days)
+    bins = _cs_bins(cur["pts"])
+    prev = None
+    prev_end = end_d - timedelta(days=days)
+    p_since, p_until = window(prev_end)
+    if first_ts and p_until > first_ts:
+        pv = _cs_scan(store, p_since, p_until)
+        if pv["pts"]:
+            pb = _cs_bins(pv["pts"])
+            prev = {"end": prev_end.isoformat(), "since": p_since, "until": p_until,
+                    "line": _cs_line(pb), "stats": _cs_stats(pv, p_since, p_until),
+                    "cmp": _cs_compare(bins, pb)}
+    st = _cs_stats(cur, since, until)
+    res = {"ok": True, "days": days, "end": end_d.isoformat(), "today": today.isoformat(),
+           "first_day": first_d.isoformat() if first_d else None,
+           "since": since, "until": until, "until_full": until_full, "agg": agg,
+           "points": pts, "line": _cs_line(bins), "stats": st, "prev": prev}
+    if not pts:
+        span = "An diesem Tag" if days == 1 else "In diesem Zeitraum"
+        if not first_d:
+            res["note"] = ("Noch keine Messwerte der Wärmepumpe. Die Bridge speichert alle paar Minuten "
+                           "Vorlauf und Außentemperatur, sobald die Wärmepumpe (HomeCom) verbunden ist – "
+                           "oder importiere im Setup deinen HomeCom-CSV-Export.")
+        elif st["cov_h"] < 0.5:
+            res["note"] = (f"{span} sind keine Messwerte der Wärmepumpe gespeichert – die Bridge lief "
+                           "nicht oder war nicht mit der Wärmepumpe verbunden.")
+        else:
+            mild = f" (Ø {_de(st['t_out_all'])} °C außen)" if st.get("t_out_all") is not None else ""
+            res["note"] = (f"{span} hat die Wärmepumpe nicht geheizt{mild}"
+                           + (f" – nur {_de(st['dhw_h'])} h Warmwasser." if st["dhw_h"] >= 0.1 else "."))
+    return res
 
 
 # --------------------------------------------------------------------------- #
@@ -13192,6 +13427,16 @@ class Runtime:
             for k in [k for k in self._calc_cache if isinstance(k, tuple) and k and k[0] == kind]:
                 self._calc_cache.pop(k, None)
 
+    def calc_prune(self, kind: str, keep: int = 40):
+        """Keep only the `keep` newest cached results of one kind – for views
+        the user pages through (one result per day), so memory stays bounded."""
+        with self._calc_meta:
+            ks = sorted((k for k in self._calc_cache if isinstance(k, tuple) and k and k[0] == kind),
+                        key=lambda k: self._calc_cache[k][0])
+            for k in ks[:max(0, len(ks) - keep)]:
+                self._calc_cache.pop(k, None)
+                self._calc_locks.pop(k, None)
+
     def _warm_once(self):
         cutoff = time.time() - 600       # forget ranges not requested in 10 min
         with self._calc_meta:
@@ -14527,6 +14772,7 @@ class Handler(BaseHTTPRequestHandler):
         self.store.hp_history_upsert(clean)
         if curve:
             self.store.hp_curve_upsert(curve)
+        self.ctx.calc_clear("curvesnap")          # the snapshots now see the imported hours
         cnt = self.store.hp_history_count()
         days = sum(1 for c in clean if c[0] == "day")
         months = sum(1 for c in clean if c[0] == "month")
@@ -14545,6 +14791,7 @@ class Handler(BaseHTTPRequestHandler):
         """Delete ALL imported heat-pump history (the CSV the user uploaded).
         Live polling data is kept; only the imported rows are removed."""
         n = self.store.hp_history_clear()
+        self.ctx.calc_clear("curvesnap")
         return self._send_json({"ok": True, "cleared": n,
                                 "message": f"{n} importierte Zeilen gelöscht."})
 
@@ -15640,6 +15887,22 @@ class Handler(BaseHTTPRequestHandler):
                     ("curvetarget", tgt, dsg, json.dumps(_settings_layout(st_ct), sort_keys=True),
                      json.dumps(_settings_targets(st_ct), sort_keys=True)), 600,
                     lambda: compute_curve_target(self.store, st_ct, target=tgt, design_c=dsg))})
+            if path == "/api/heating/curve-snap":
+                # Heizkurve – Momentaufnahme: one day to page through, or 3/7/14
+                # days or a year, ending on a chosen day (end=YYYY-MM-DD)
+                try:
+                    sd = int(qs.get("days", ["1"])[0])
+                except ValueError:
+                    sd = 1
+                sd = sd if sd in CS_SPANS else 1
+                se = (qs.get("end", [""])[0] or "").strip()[:10]
+                today_s = time.strftime("%Y-%m-%d")
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", se) or se > today_s:
+                    se = today_s
+                self.ctx.calc_prune("curvesnap", 40)
+                return self._send_json({"demo": self.ctx.mode == "demo", **self.ctx.calc_get(
+                    ("curvesnap", sd, se), 60 if se == today_s else 1800,
+                    lambda: compute_curve_snapshot(self.store, se, sd))})
             if path == "/api/heating/timeseries":
                 td = int(qs.get("days", ["4"])[0])
                 if self.ctx.mode == "demo":

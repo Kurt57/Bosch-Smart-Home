@@ -211,7 +211,8 @@ Fünf Unter-Tabs, jede Grafik nur noch einmal:
 
 * **🔥 Heizung** – Live-Karte, **🕒 ein Tag ↔ ⚖️ zwei Tage vergleichen** (eine Karte, zwei Ansichten),
   Heizungs-Check, Verlauf & Effizienz (stündlich), **Räume: jetzt am Ziel? ↔ Verlauf & Heizbetrieb**, Fenster & Lüften.
-* **📈 Heizkurve** – die Antwort auf „welche Heizkurve braucht mein Haus?“ (siehe unten), Strom & Wärme nach
+* **📈 Heizkurve** – die Antwort auf „welche Heizkurve braucht mein Haus?“ (siehe unten), die **📸 Momentaufnahme**
+  (was die Wärmepumpe an einem Tag oder in 3/7/14 Tagen oder einem Jahr wirklich gefahren hat, ab v254), Strom & Wärme nach
   Außentemperatur, die Gebäude-Karte (**Theorie ↔ Monate ↔ Einordnung ↔ Ausweis ↔ Sanierung**), Raumtemperatur ↔
   Wärmepumpe und – im Expertenmodus – Wärmepumpe steuern. (Vorher „⚙️ Einstellung“; alte Lesezeichen landen hier.)
 * **🚿 Warmwasser**, **⚖️ Abgleich** – unverändert.
@@ -269,6 +270,43 @@ ab 8 Tagen; sonst „vorläufig“. Getestet an einem simulierten Haus mit bekan
 Durchfluss): die Analyse findet den Wärmeverlust auf ±12 % und den nötigen Vorlauf auf ±1,2 K wieder und erkennt
 „zu hoch“, „zu niedrig“ und „passt“. Für einen Heizkreis; eine **Schätzung aus Messwerten**, keine Heizlastberechnung
 nach DIN EN 12831. Ändere die Kurve in Schritten von 1–2 K und schau dir danach ein paar kalte Tage an.
+
+## 📸 Heizkurve – Momentaufnahme (ab v254)
+
+Tab **Wärme → 📈 Heizkurve**, Karte unter „was dein Haus braucht“. Sie zeigt, welchen **Vorlauf** die Wärmepumpe
+bei welcher **Außentemperatur** tatsächlich gefahren hat – für einen Zeitraum, den du wählst:
+
+* **Tag** zum Durchblättern: **◀ ▶** (ein Tag zurück/vor), das Datum antippen öffnet die Datumsauswahl,
+  „→ heute“ springt zurück. Heute läuft bis jetzt mit (der gelbe Punkt ist der Betriebspunkt gerade).
+* **3 T, 7 T, 14 T, Jahr** – jeweils bis zum gewählten Tag; ◀ ▶ blättert dann um die ganze Spanne
+  (eine Woche, ein Jahr …). Das Jahr sind die 365 Tage bis zum gewählten Tag.
+* Gemerkt wird die Spanne und die Legende **je Gerät** (nicht synchronisiert); beim Öffnen beginnt die Karte bei heute.
+
+**Was gezeichnet wird:** nur Heizbetrieb mit laufendem Verdichter (Warmwasser, Pausen und Stillstand zählen nicht).
+Tag und 3 Tage: jeder Messwert der Bridge (alle ~5 Minuten; bei schnellerer Abfrage Viertelstunden), 7/14 Tage:
+ein Punkt je Stunde, Jahr: ein Punkt je Tag – jeweils mittlere Außentemperatur und **typischer Vorlauf** (Median),
+damit Abtau-Einbrüche einen Punkt nicht nach unten ziehen. Die Farbe zeigt die Zeit (blass = früh, golden = spät;
+beim Tag 0 → 24 Uhr, damit dieselbe Uhrzeit beim Blättern dieselbe Farbe hat). Die **orange Linie** ist der
+typische Vorlauf je Grad Außentemperatur – die gefahrene Heizkurve in dem Zeitraum. Einblendbar: der **Bedarf**
+(grün, aus der Karte darüber), die **Geräte-Kurve** (blau) und der **Zeitraum davor** (grau gestrichelt). Die Achsen
+bleiben beim Blättern stehen (+20 bis −10 °C bzw. bis zur Normaußentemperatur, Vorlauf 20–50 °C), damit eine
+Verschiebung sichtbar wird. Antippen eines Punkts zeigt Uhrzeit (Tag), Stunde oder Datum und die Linien bei
+dessen Außentemperatur.
+
+**Kennzahlen:** typischer Vorlauf (und wo die mittleren 60 % lagen), Ø Außentemperatur beim Heizen, Abstand zum
+Bedarf (Mittel über die Grade, nach Messwerten gewichtet), Heizstunden (beim Tag mit Warmwasser-Stunden),
+Spreizung Vor-/Rücklauf und der **Vergleich mit dem Zeitraum davor**: der Unterschied des typischen Vorlaufs nur bei
+den Außentemperaturen, die in **beiden** Zeiträumen vorkamen (je Grad, gewichtet; mindestens etwa eine Stunde
+gemeinsamer Heizbetrieb). So zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich
+gebracht hat – auch wenn das Wetter anders war; eine Steigung wird dafür nicht angenommen. Gibt es keine
+gemeinsamen Außentemperaturen, sagt die Karte das. Punkte 5 K oder mehr unter der Linie werden gezählt (meist
+Abtauen oder der Anlauf nach dem Warmwasser).
+
+**Daten:** `hp_samples` (Vorlauf, Rücklauf, Außentemperatur, Betriebsart, Modulation, ab dem ersten Kontakt mit der
+Wärmepumpe) und die Heizkurven-Punkte aus einem HomeCom-CSV-Import (`hp_curve`, stündlich; sie zählen nur für
+Stunden ohne eigenen Messwert). Vor der ersten Messung beginnt die Karte am ersten Tag mit Daten; fehlen in einem
+Zeitraum Messwerte (Bridge aus), steht das darunter. Zeigt die Karte „Die Bridge kennt die Momentaufnahme noch
+nicht“, läuft auf dem Mac noch die alte Bridge – einmal neu starten.
 
 ## Arbeitszahl: Datenblatt vs. Praxis
 
@@ -549,6 +587,10 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   (seit wann, Erneuerungen, Ende und Grund, frühere Dauern) stehen in `/api/health` unter `homecom_login`.
 * **Heizkurve für die Zieltemperatur:** `/api/heating/curve-target?target=21.5&design=-12` (beide optional; ohne
   `target` die Raumziele aus dem Abgleich, ohne `design` die Normaußentemperatur aus dem Verteiler-Plan).
+* **Heizkurve – Momentaufnahme:** `/api/heating/curve-snap?days=1&end=2026-12-09` (`days` 1, 3, 7, 14 oder 365;
+  `end` = letzter Tag, ohne = heute). Antwort: `points` `[außen, Vorlauf, ts, Anzahl, CSV?]`, `agg`
+  (`raw`/`quarter`/`hour`/`day`), `line` `[°C, typischer Vorlauf, Gewicht]`, `stats`, `prev` (Zeitraum davor mit
+  `cmp.dk` = Unterschied bei gleicher Außentemperatur), `first_day`. Zwischengespeichert: heute 60 s, Vergangenes 30 min.
 * **Arbeitszahl Datenblatt vs. Praxis:** `/api/heatpump/coptheory?days=30&pts=-7:35:2.36,2:35:4.06,7:35:4.8`
   (Punkte: Außen:Vorlauf:COP; ohne `pts` die 6800i AW 7 OR-S).
 * **Warmwasser-Speicher:** `/api/heatpump/dhwtank?days=14` (Ladungen, Minuten je Grad,
