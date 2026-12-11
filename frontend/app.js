@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v255';   // short tag shown always-on in the header
-const APP_VERSION = 'v255 · 2026-12-11 · Neu: 📈 Börsenpreis-Verlauf (Tarif): die gespeicherten Day-Ahead-Preise für eine Woche (jeder Preis), einen Monat oder ein Jahr (je Tag Mittel und Spanne, Monatsmittel) zum Durchblättern, Farbkarte jeder Tag × jede Stunde, ein typischer Tag (Sommer gegen Winter), Kennzahlen – Ø Preis auch mit Aufschlag und MwSt., billigste/teuerste Stunde, negative Stunden, Tagesspanne, Wochenende gegen Werktag – und der Vergleich mit dem Zeitraum davor. Die Bridge sammelt die Preise jetzt selbst alle 3 Stunden, auch ohne geöffnete App, und füllt fehlende Tage der letzten zwei Jahre auf (mit Börsentarif oder Tibber). Wärmepumpe live: hinter „Wirkungsgrad jetzt (COP)“ steht, was das Datenblatt bei genau dieser Außen- und Vorlauftemperatur verspricht, was in der Praxis üblich ist (70–85 %) und wie dein Wert jetzt und über die letzte Stunde abschneidet; die Jahresarbeitszahl steht neben dem Fraunhofer-Feldtest. „Geräte schalten“ (Übersicht) ist eingeklappt – antippen klappt auf, jedes Gerät merkt es sich. ' +
+const APP_BUILD = 'v256';   // short tag shown always-on in the header
+const APP_VERSION = 'v256 · 2026-12-11 · Neu: 🎉 Jahresrückblick – dein Energiejahr als Geschichte zum Durchwischen: Strom im Haus mit Kosten, Monaten und wohin er ging (Wärmepumpe, gemessene Geräte, Rest), deine größten Verbraucher und Haushaltsgeräte, die Wärmepumpe mit Jahresarbeitszahl neben dem Fraunhofer-Feldtest, Heizstab, kältestem und bestem Tag, das Wetter mit Monatsmitteln und Heizgradtagen, die Sonne mit Autarkie, Ersparnis und CO₂, der Börsenpreis mit negativen Stunden und Monaten, Fenster & Lüften je Monat und Raum, die Rekorde und eine Zusammenfassung. Im laufenden Jahr mit denselben Tagen des Vorjahrs verglichen – nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. Öffnen: im Dezember und Januar auf der Übersicht (✕ blendet die Karte für dieses Jahr aus), das ganze Jahr unter Verbrauch → Verlauf (alle Jahre mit Daten) oder mit #rueckblick am Ende der Adresse. Bridge neu starten. ' +
+  'v255 · 2026-12-11 · Neu: 📈 Börsenpreis-Verlauf (Tarif): die gespeicherten Day-Ahead-Preise für eine Woche (jeder Preis), einen Monat oder ein Jahr (je Tag Mittel und Spanne, Monatsmittel) zum Durchblättern, Farbkarte jeder Tag × jede Stunde, ein typischer Tag (Sommer gegen Winter), Kennzahlen – Ø Preis auch mit Aufschlag und MwSt., billigste/teuerste Stunde, negative Stunden, Tagesspanne, Wochenende gegen Werktag – und der Vergleich mit dem Zeitraum davor. Die Bridge sammelt die Preise jetzt selbst alle 3 Stunden, auch ohne geöffnete App, und füllt fehlende Tage der letzten zwei Jahre auf (mit Börsentarif oder Tibber). Wärmepumpe live: hinter „Wirkungsgrad jetzt (COP)“ steht, was das Datenblatt bei genau dieser Außen- und Vorlauftemperatur verspricht, was in der Praxis üblich ist (70–85 %) und wie dein Wert jetzt und über die letzte Stunde abschneidet; die Jahresarbeitszahl steht neben dem Fraunhofer-Feldtest. „Geräte schalten“ (Übersicht) ist eingeklappt – antippen klappt auf, jedes Gerät merkt es sich. ' +
   'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
   'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
   'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
@@ -625,6 +626,14 @@ const INFO = {
     'windige Tage und teure Winterabende sichtbar. <b>Ein typischer Tag</b> mittelt jede Stunde, im Jahr getrennt nach Sommer und Winter.<br><br>' +
     '<b>Tagesspanne</b>: wie weit billigste und teuerste Stunde eines Tages im Mittel auseinanderliegen – grob das, was Verschieben von Waschmaschine, ' +
     'Warmwasser oder Autoladen je kWh bringt. Antippen von Diagramm oder Farbkarte zeigt den Tag bzw. die Stunde.',
+  'review': () => 'Der <b>Jahresrückblick</b> fasst ein Kalenderjahr zusammen – das laufende bis heute oder ein vergangenes – als Geschichte zum Durchwischen: ' +
+    'Strom im Haus, deine Geräte, Wärmepumpe, Wetter, Sonne, Börsenpreise, Fenster und Rekorde. Jede Seite erscheint nur, wenn es dafür Daten gibt.<br><br>' +
+    '<b>Vergleich mit dem Vorjahr</b>: im laufenden Jahr mit denselben Tagen des Vorjahrs (1. Januar bis heute vor einem Jahr), sonst mit dem ganzen Vorjahr – ' +
+    'und nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. <b>Heizgradtage</b> (20/15) zeigen, wie kalt ein Jahr war: je Tag mit weniger als 15 °C ' +
+    'im Mittel die Differenz zu 20 °C. Strom je Heizgradtag macht die Wärmepumpe über verschieden kalte Jahre vergleichbar.<br><br>' +
+    'Grundlage: die Zähler von Wärmepumpe, Wechselrichter, Smart Meter und Steckdosen (keine geeichten Zähler), Börsenpreise netto (EPEX Spot über aWATTar), ' +
+    'CO₂ nach dem Netzmix-Modell der App. Kosten zum Arbeitspreis aus den Einstellungen, ohne Grundgebühr. Im Dezember und Januar erscheint der Rückblick auch auf der Übersicht ' +
+    '(mit ✕ für dieses Jahr ausblenden). Direkt öffnen: Adresse mit <b>#rueckblick</b> am Ende.',
   'hp-cop': () => 'Der <b>COP</b> (Wirkungsgrad) sagt, wie viel Wärme die Wärmepumpe aus einer Kilowattstunde Strom macht. ' +
     '<b>Jetzt</b> ist er aus den Zählern der letzten Abfrage (5 Minuten) gerechnet, <b>letzte Stunde</b> aus der Stunde davor – der ist ruhiger, ' +
     'weil die Zähler der Anlage in Schritten zählen und einzelne Abfragen Anlauf oder Abtauen erwischen.<br><br>' +
@@ -3361,8 +3370,8 @@ function devRow(title, sub, valTop, valBot, pct, col) {
  * v246: six tabs – Heute is part of the Übersicht, Profil part of Verbrauch
  * (view id 'history'), Konzept part of Tarif (view id 'borse') and the PV tab. */
 const VIEW_RENDERS = {
-  overview: ['renderOverview', 'paintNowLine', 'renderToday', 'renderFlow', 'renderAppliances', 'renderHa', 'renderSwitches'],
-  history: ['renderHistory', 'renderProfile', 'renderDarkLoad'],
+  overview: ['renderOverview', 'paintNowLine', 'renderToday', 'renderFlow', 'renderAppliances', 'renderHa', 'renderSwitches', 'renderReviewEntry'],
+  history: ['renderHistory', 'renderProfile', 'renderDarkLoad', 'renderReviewEntry'],
   heatpump: ['renderHeatpump', 'renderHeatExtras'],
   pv: ['renderPvReal', 'renderPv', 'renderCarbon', 'renderSmart'],          // renderPv also runs renderKonzept (financing)
   borse: ['renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept'],
@@ -3374,7 +3383,7 @@ const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHi
   'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
   'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
-  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup'];
+  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup', 'renderReviewEntry'];
 const _viewStale = {};                 // view -> Set of render names waiting for that view
 function activeView() { const el = document.querySelector('.view.on'); return el ? el.id.replace(/^v-/, '') : 'overview'; }
 function _runRender(name) {
@@ -15244,6 +15253,7 @@ function init() {
       renderSpotHist();
     });
   }
+  initReview();                        // 🎉 Jahresrückblick: overlay, teaser, Verbrauch card, #rueckblick
   // Heizkurve – Momentaufnahme: window (Tag … Jahr), ◀ ▶ / → heute, a date, the legend switches
   const hcs = $('hcs-card');
   if (hcs) {
@@ -16250,6 +16260,491 @@ function init() {
   };
   openFromHash();
   window.addEventListener('hashchange', openFromHash);
+}
+
+/* ---- 🎉 Jahresrückblick (/api/review) ---------------------------------------
+ * One calendar year (this one so far) as a story to swipe through – a page per
+ * topic and only when its data is there: the house, the devices, the heat pump,
+ * the weather, the sun, the exchange price, the windows, the records and the
+ * year in brief, each next to the year before (while the year runs: the same
+ * days of it, and only when both are recorded well enough). Opens from the
+ * overview (December and January), Verbrauch → Verlauf and #rueckblick
+ * (#rueckblick-2025 for a given year). */
+const RV = { data: {}, busy: {}, fail: {}, errs: {}, year: null, idx: 0, n: 0, years: null, party: false };
+const RV_HIDE_LS = 'rv_hide';                          // this device: the overview teaser closed for that year
+const RV_MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+function rvDefaultYear() { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+function rvOpen() { const e = $('rv'); return !!e && !e.hidden; }
+function rvLoad(year, force) {
+  const have = RV.data[year];
+  if (have && !force && Date.now() - have._t < (have.running ? 1800000 : 43200000)) return Promise.resolve(have);
+  if (RV.busy[year]) return RV.busy[year];
+  if (!force && Date.now() - (RV.fail[year] || 0) < 15000) return Promise.resolve(null);
+  return (RV.busy[year] = (async () => {
+    try {
+      const r = await api(`/api/review?year=${year}`);
+      if (!r || !r.ok) { RV.fail[year] = Date.now(); return null; }
+      r._t = Date.now();
+      RV.data[year] = r;
+      if (r.year !== year) RV.data[r.year] = r;       // no data for the year asked → the bridge answers this one
+      if (Array.isArray(r.years) && r.years.length) RV.years = r.years;
+      delete RV.fail[year]; delete RV.errs[year];
+      return r;
+    } catch (e) { RV.fail[year] = Date.now(); RV.errs[year] = e; throw e; }
+    finally { delete RV.busy[year]; }
+  })());
+}
+// numbers that count up when their page comes into view
+const rvN = (v, d = 0) => `<span data-n="${v}" data-d="${d}">${fmt(v, d)}</span>`;
+const rvK = v => fmt(v, Math.abs(v) >= 100 ? 0 : 1);                  // kWh: 10.827 / 51,4
+const rvLong = ymd => { const p = ymd.split('-'); return `${+p[2]}. ${RV_MONL[+p[1] - 1]}`; };
+const rvTs = ts => { const d = new Date(ts * 1000); return `${longDay(ymdLocal(d))}, ${d.getHours()} Uhr`; };
+const rvDays = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000) + 1;
+const rvT = t => (t < 0 ? '−' : '') + fmt(Math.abs(t), 1) + ' °C';
+// a month's mean temperature as a colour: frosty blue … summer orange
+function rvTempCol(t) {
+  const S = [[-6, [91, 124, 255]], [0, [72, 198, 255]], [6, [75, 224, 176]], [12, [181, 232, 107]], [17, [255, 209, 102]], [22, [255, 145, 77]]];
+  if (t <= S[0][0]) return `rgb(${S[0][1]})`;
+  for (let i = 1; i < S.length; i++) if (t <= S[i][0]) {
+    const [a, ca] = S[i - 1], [b, cb] = S[i], k = (t - a) / (b - a);
+    return `rgb(${ca.map((v, j) => Math.round(v + (cb[j] - v) * k)).join(',')})`;
+  }
+  return `rgb(${S[S.length - 1][1]})`;
+}
+function rvMonths(r) {                                  // the year's months up to `to`
+  const last = +r.to.slice(5, 7), out = [];
+  for (let m = 1; m <= last; m++) out.push(`${r.year}-${String(m).padStart(2, '0')}`);
+  return out;
+}
+// is the year before recorded well enough (≥ 90 % of the days on both sides)?
+function rvPrevOk(r, k) {
+  const P = r.prev || {}, pd = P.from && P.to ? rvDays(P.from, P.to) : 0;
+  if (!pd) return false;
+  if (k === 'hp') return !!(r.hp && P.hp && r.hp.elec_cov >= 0.9 && P.hp.elec_cov >= 0.9);
+  if (k === 'spot') return !!(r.spot && P.spot && r.spot.cov_days >= 0.9 * r.spot.win_days && P.spot.cov_days >= 0.9 * P.spot.win_days);
+  const cur = r[k], prv = P[k];
+  if (!cur || !prv || cur.days == null || prv.days == null) return false;
+  const cd = k === 'weather' ? r.days - (r.running ? 1 : 0) : r.days;
+  return cur.days >= 0.9 * cd && prv.days >= 0.9 * pd;
+}
+// "▼ 12 % weniger als 2025" – rising consumption red, rising production green (good)
+function rvCmp(cur, prev, r, o = {}) {
+  if (cur == null || prev == null || !(Math.abs(prev) > 1e-9)) return '';
+  const d = (cur - prev) / Math.abs(prev) * 100, flat = Math.abs(d) < (o.flat || 2);
+  const cls = flat ? 'flat' : (d > 0 ? 'up' : 'down') + (o.good ? ' good' : '') + (o.neutral ? ' flat' : '');
+  const txt = flat ? `etwa wie ${r.year - 1}` : `${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d), 0)} % ${d > 0 ? (o.more || 'mehr') : (o.less || 'weniger')} als ${r.year - 1}`;
+  return `<span class="rv-cmp ${cls}">${txt}${r.running ? ` <small style="opacity:.7">bis ${hcsDM(r.prev.to)}</small>` : ''}</span>`;
+}
+// grouped monthly bars; tap shows the month (the app's bar readout)
+function rvBars(r, series, o = {}) {
+  let ms = rvMonths(r);
+  if (o.from && ms.some(m => m >= o.from.slice(0, 7))) ms = ms.filter(m => m >= o.from.slice(0, 7));   // from the first month with data
+  const h = o.h || 170, pad = 26, top = 10, base = h - 22, n = Math.max(1, ms.length);
+  const vals = series.map(s => ms.map(m => { const x = s.get(m); return x == null ? null : x; }));
+  const mx = Math.max(0.0001, ...vals.flat().map(v => Math.max(0, v || 0)));
+  const sc = niceScale(mx), max = sc.max, bw = (CW - pad * 2) / n, gw = bw * (series.length > 1 ? 0.78 : 0.62), iw = gw / series.length;
+  let bars = '', lab = '';
+  ms.forEach((m, i) => {
+    series.forEach((s, j) => {
+      const v = vals[j][i]; if (v == null) return;
+      const bh = Math.max(0, v) / max * (base - top), x = pad + i * bw + (bw - gw) / 2 + j * iw;
+      bars += `<rect x="${x.toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${Math.max(1.5, iw - 1.2).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${typeof s.color === 'function' ? s.color(v) : s.color}"/>`;
+    });
+    lab += `<text class="axis" x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${h - 7}" text-anchor="middle">${SPH_MON[+m.slice(5) - 1]}</text>`;
+  });
+  const tips = ms.map((m, i) => `<b>${RV_MONL[+m.slice(5) - 1]} ${m.slice(0, 4)}</b>` + series.map((s, j) =>
+    vals[j][i] == null ? '' : `<div class="note" style="margin-top:2px"><span style="color:${typeof s.color === 'function' ? s.color(vals[j][i]) : s.color}">■</span> ${esc(s.name)} <b>${s.fmt ? s.fmt(vals[j][i]) : rvK(vals[j][i]) + ' kWh'}</b></div>`).join('') + (o.extra ? o.extra(m) : ''));
+  return `<div class="rv-chart">${svg(h, gridLines(h, top, base, pad, max, { step: sc.step, unit: o.unit }) + bars + lab, { kind: 'bar', pad, n, h, tips })}</div>` +
+    (series.length > 1 ? `<div class="legend" style="margin-top:4px">${legendHtml(series.map(s => ({ label: s.name, color: s.color })))}</div>` : '');
+}
+const rvTile = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+const rvLi = (e, t, sub, v) => `<li><span class="e">${e}</span><span class="t">${t}${sub ? `<small>${sub}</small>` : ''}</span>${v ? `<span class="v">${v}</span>` : ''}</li>`;
+const rvEur = v => fmt(v, v >= 100 ? 0 : 2) + ' ' + (STATE.cur || '€');
+
+function rvIntro(r) {
+  const T = [];
+  if (r.house) T.push(rvTile(rvN(r.house.kwh) + ' kWh', 'Strom im Haus'));
+  if (r.pv) T.push(rvTile(rvN(r.pv.pv_kwh) + ' kWh', 'Sonnenstrom'));
+  if (r.hp && r.hp.heat_kwh != null) T.push(rvTile(rvN(r.hp.heat_kwh) + ' kWh', 'Wärme von der Wärmepumpe'));
+  if (r.spot && r.spot.avg != null) T.push(rvTile(sphCt(r.spot.avg) + ' ct', 'Ø Börsenpreis je kWh'));
+  const since = r.first_day && r.first_day > r.from ? `<div class="rv-note">Die App zeichnet seit dem ${rvLong(r.first_day)} ${r.first_day.slice(0, 4)} auf – was davor war, fehlt.</div>` : '';
+  return { k: 'intro', a: '#7c5cff', html: `<div class="rv-em">🎉</div><div class="rv-k">Jahresrückblick</div>` +
+    `<div class="rv-h">Dein Energiejahr ${r.year}</div>` +
+    `<div class="rv-lbl">${r.running ? `1. Januar bis ${rvLong(r.to)} – das Jahr läuft noch, verglichen wird mit denselben Tagen ${r.year - 1}.` : `1. Januar bis 31. Dezember ${r.year}.`} Wisch nach links: Strom, Wärme, Sonne, Preise und deine Rekorde.</div>` +
+    (T.length ? `<div class="rv-tiles">${T.join('')}</div>` : '') + since + rvYearChips(r) +
+    `<button class="rv-go" data-rvgo="1">Los geht’s ›</button>` };
+}
+function rvYearChips(r) {
+  const ys = r.years || [r.year];
+  if (ys.length < 2) return '';
+  return `<div class="rv-sub">Anderes Jahr</div><div class="rv-years">${ys.map(y => `<button data-rvy="${y}"${y === r.year ? ' class="on"' : ''}>${y}</button>`).join('')}</div>`;
+}
+function rvHouse(r) {
+  const H = r.house, pv = r.pv, hp = r.hp, pl = r.plugs, days = rvDays(H.from, r.to);
+  const meter = H.src === 'meter', P = r.prev || {};
+  const cost = meter ? (H.imp_kwh || 0) * r.price : H.kwh * r.price;
+  let cmp = '';
+  if (meter && rvPrevOk(r, 'pv') && P.pv.load_kwh) cmp = rvCmp(H.kwh, P.pv.load_kwh, r);
+  else if (!meter && (!hp || rvPrevOk(r, 'hp')) && (!pl || rvPrevOk(r, 'plugs')) && (hp || pl))
+    cmp = rvCmp(H.kwh, ((hp && P.hp && P.hp.elec_kwh) || 0) + ((pl && P.plugs && P.plugs.kwh) || 0), r);
+  // where it went: heat pump, measured devices, the rest
+  let split = '';
+  const parts = [];
+  if (hp && hp.elec_kwh) parts.push(['Wärmepumpe', hp.elec_kwh, '#ef6c4d']);
+  if (pl && pl.kwh) parts.push(['gemessene Geräte', pl.kwh, '#3ba9ff']);
+  if (meter) { const rest = H.kwh - parts.reduce((a, p) => a + p[1], 0); if (rest > 0) parts.push(['alles andere (nicht einzeln gemessen)', rest, '#6b7a99']); }
+  const tot = parts.reduce((a, p) => a + p[1], 0);
+  if (parts.length > 1 && tot > 0) {
+    split = `<div class="rv-sub">Wohin der Strom ging</div><div style="display:flex; height:14px; border-radius:7px; overflow:hidden">` +
+      parts.map(p => `<i style="flex:${p[1].toFixed(1)}; background:${p[2]}"></i>`).join('') + '</div>' +
+      `<ul class="rv-list">${parts.map(p => rvLi(`<span style="color:${p[2]}">●</span>`, esc(p[0]), '', `${rvK(p[1])} kWh · ${fmt(p[1] / tot * 100, 0)} %`)).join('')}</ul>`;
+  }
+  const sumOf = m => {                                  // heat pump + devices of that month (what there is)
+    const a = (((hp && hp.months) || []).find(x => x.m === m) || {}).e, b = (((pl && pl.months) || []).find(x => x.m === m) || {}).kwh;
+    return a == null && b == null ? null : (a || 0) + (b || 0);
+  };
+  const mon = meter ? new Map((pv.months || []).map(m => [m.m, m.load])) : new Map(rvMonths(r).map(m => [m, sumOf(m)]));
+  const mm = [...mon.entries()].filter(([, v]) => v != null && isFinite(v));
+  const hi = mm.length ? mm.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
+  return { k: 'house', a: '#3ba9ff', html: `<div class="rv-em">🏠</div><div class="rv-k">Strom im Haus</div>` +
+    `<div class="rv-big">${rvN(H.kwh)}<small>kWh</small></div>` +
+    `<div class="rv-lbl">${meter ? 'hat das ganze Haus gebraucht (Smart Meter)' : 'haben Wärmepumpe und gemessene Geräte gebraucht'} – im Schnitt <b>${fmt(H.kwh / days, 1)} kWh am Tag</b>` +
+    `${H.from > r.from ? ` (gemessen ab ${rvLong(H.from)})` : ''}.</div>` + cmp +
+    `<div class="rv-tiles">${rvTile(rvEur(cost), meter ? `Strom vom Netz (${rvK(H.imp_kwh || 0)} kWh × ${fmt(r.price * 100, 0)} ct, ohne Grundgebühr)` : `zum Arbeitspreis von ${fmt(r.price * 100, 0)} ct/kWh, ohne Grundgebühr`)}` +
+    (hi ? rvTile(RV_MONL[+hi[0].slice(5) - 1], `der Monat mit dem meisten Strom (${rvK(hi[1])} kWh)`) : '') + '</div>' +
+    rvBars(r, [{ name: 'Verbrauch', color: '#3ba9ff', get: m => mon.get(m) }], { unit: 'kWh', from: H.from }) + split };
+}
+function rvDevices(r) {
+  const pl = r.plugs, A = r.appliances || [], P = r.prev || {};
+  let html = `<div class="rv-em">🔌</div><div class="rv-k">Deine Geräte</div>`;
+  if (pl) {
+    const mx = Math.max(...pl.top.map(t => t.kwh), 0.001);
+    html += `<div class="rv-big">${rvN(pl.kwh)}<small>kWh</small></div><div class="rv-lbl">haben die ${pl.n_dev} gemessenen Geräte gebraucht – ` +
+      `≈ <b>${rvEur(pl.kwh * r.price)}</b>${pl.from > r.from ? ` (ab ${rvLong(pl.from)})` : ''}.</div>` +
+      (rvPrevOk(r, 'plugs') ? rvCmp(pl.kwh, P.plugs.kwh, r) : '') +
+      `<div class="rv-sub">Die größten Verbraucher</div><ul class="rv-list">` +
+      pl.top.map((t, i) => `<li style="display:block"><div style="display:flex; gap:10px; align-items:baseline"><span style="font-weight:800; width:18px">${i + 1}.</span>` +
+        `<span class="t">${esc(t.name)}${t.room ? `<small>${esc(t.room)}</small>` : ''}</span><span class="v">${rvK(t.kwh)} kWh<small style="display:block; font-weight:500; color:var(--muted); font-size:12px">≈ ${rvEur(t.kwh * r.price)}</small></span></div>` +
+        `<div class="rv-bar"><i style="width:${(t.kwh / mx * 100).toFixed(1)}%"></i></div></li>`).join('') + '</ul>' +
+      `<div class="rv-note">Rekordtag der Geräte: ${longDay(pl.max_day.d)} mit ${fmt(pl.max_day.kwh, 1)} kWh.</div>`;
+  }
+  if (A.length) {
+    html += `<div class="rv-sub">Haushaltsgeräte</div><ul class="rv-list">` + A.map(a => rvLi(/trock|dry|TD/i.test(`${a.type} ${a.name}`) ? '🌀' : '🧺', esc(a.name),
+      [a.cycles != null ? `${fmt(a.cycles)} Durchläufe` : '', a.kwh != null && a.cycles ? `Ø ${fmt(a.kwh / a.cycles, 2)} kWh je Durchlauf` : '', a.from > r.from ? `ab ${rvLong(a.from)}` : ''].filter(Boolean).join(' · '),
+      a.kwh != null ? `${rvK(a.kwh)} kWh` : '')).join('') + '</ul>';
+  }
+  return { k: 'devices', a: '#4da3ff', html };
+}
+function rvHp(r) {
+  const H = r.hp, P = r.prev || {}, ok = rvPrevOk(r, 'hp');
+  const t = [];
+  if (H.elec_kwh != null) t.push(rvTile(rvN(H.elec_kwh) + ' kWh', `Strom ≈ ${rvEur(H.elec_kwh * r.price)}`));
+  if (H.heat_kwh != null) t.push(rvTile(rvN(H.heat_kwh) + ' kWh', 'Wärme fürs Haus und Warmwasser'));
+  if (H.heater_share != null) t.push(rvTile(fmt(H.heater_share * 100, 1) + ' %', `vom Strom ging in den Heizstab (${rvK(H.eheater_kwh)} kWh)`));
+  if (H.starts != null) t.push(rvTile(rvN(H.starts), `Starts · Ø ${fmt(H.starts / Math.max(1, r.days - (r.running ? 1 : 0)), 1)} am Tag`));
+  let jaz = '';
+  if (H.cop != null) {
+    const v = H.cop, pos = v < 2.6 ? ['unter der Feldtest-Spanne', '#ff8fa6'] : v < 3.0 ? ['im unteren Bereich', '#ffb64d']
+      : v <= 3.8 ? ['im üblichen Bereich', '#6ff0c3'] : ['besser als die meisten', '#6ff0c3'];
+    jaz = `<div class="rv-big" style="color:#ffb37a">${rvN(v, 2)}</div><div class="rv-lbl"><b>Jahresarbeitszahl</b> – aus 1 kWh Strom wurden ${fmt(v, 1)} kWh Wärme. ` +
+      `Feldtest Luft-Wärmepumpen im Bestand (Fraunhofer ISE): Ø 3,4, Spanne 2,6–4,9 – deine liegt <b style="color:${pos[1]}">${pos[0]}</b>.</div>`;
+  }
+  const cmp = ok ? rvCmp(H.elec_kwh, P.hp.elec_kwh, r, { more: 'mehr Strom', less: 'weniger Strom' }) +
+    (H.cop != null && P.hp.cop != null ? `<span class="rv-cmp ${Math.abs(H.cop - P.hp.cop) < 0.05 ? 'flat' : H.cop > P.hp.cop ? 'down' : 'up'}">JAZ ${r.year - 1}: ${fmt(P.hp.cop, 2)}</span>` : '') : '';
+  const L = [];
+  if (H.cold_day) L.push(rvLi('🥶', `Kältester Tag: ${longDay(H.cold_day.d)}`, `${rvT(H.cold_day.t)} im Mittel`, `${rvK(H.cold_day.e)} kWh${H.cold_day.cop ? ` · COP ${fmt(H.cold_day.cop, 1)}` : ''}`));
+  if (H.top_day && (!H.cold_day || H.top_day.d !== H.cold_day.d)) L.push(rvLi('⚡', `Strom-Rekordtag: ${longDay(H.top_day.d)}`, `${rvT(H.top_day.t)} im Mittel`, `${rvK(H.top_day.e)} kWh`));
+  if (H.best_day) L.push(rvLi('🏆', `Bester Tag: ${longDay(H.best_day.d)}`, `${rvT(H.best_day.t)} · ${rvK(H.best_day.h)} kWh Wärme aus ${rvK(H.best_day.e)} kWh Strom`, `COP ${fmt(H.best_day.cop, 1)}`));
+  const mons = new Map((H.months || []).map(m => [m.m, m]));
+  return { k: 'hp', a: '#ef6c4d', html: `<div class="rv-em">🔥</div><div class="rv-k">Wärmepumpe</div>` + jaz + cmp +
+    `<div class="rv-tiles">${t.join('')}</div>` +
+    rvBars(r, [{ name: 'Wärme', color: '#f6b93b', get: m => (mons.get(m) || {}).h },
+      { name: 'Strom', color: '#ef6c4d', get: m => (mons.get(m) || {}).e }],
+    { unit: 'kWh', from: H.from, extra: m => { const x = mons.get(m); return x && x.cop ? `<div class="note">COP ${fmt(x.cop, 2)}</div>` : ''; } }) +
+    (L.length ? `<ul class="rv-list">${L.join('')}</ul>` : '') +
+    (H.from > r.from ? `<div class="rv-note">Werte ab ${rvLong(H.from)}.</div>` : '') };
+}
+function rvWeather(r) {
+  const W = r.weather, P = r.prev || {}, ok = rvPrevOk(r, 'weather');
+  let html = `<div class="rv-em">🌡️</div><div class="rv-k">Wetter</div><div class="rv-big">${(W.mean < 0 ? '−' : '') + rvN(Math.abs(W.mean), 1)}<small>°C</small></div>` +
+    `<div class="rv-lbl">war es im Mittel draußen – gemessen vom Außenfühler der Wärmepumpe${W.from && W.from > r.from ? ` (ab ${rvLong(W.from)})` : ''}.</div>` +
+    `<div class="rv-tiles">${rvTile(rvT(W.cold.t), `kältester Tag · ${longDay(W.cold.d)}`)}${rvTile(rvT(W.warm.t), `wärmster Tag · ${longDay(W.warm.d)}`)}` +
+    `${rvTile(rvN(W.frost_days), 'Frosttage (Tagesmittel unter 0 °C)')}${rvTile(rvN(W.heat_days), 'Heiztage (Tagesmittel unter 15 °C)')}</div>`;
+  const ms = (W.months || []).filter(m => m.t != null);
+  if (ms.length >= 2) html += `<div class="rv-sub">Monatsmittel</div><div class="rv-temps">` + ms.map(m => {
+    const c = rvTempCol(m.t);
+    return `<div style="--c:${c}" title="${RV_MONL[+m.m.slice(5) - 1]}: ${rvT(m.t)} im Mittel, ${fmt(m.hgt)} Heizgradtage, ${fmt(m.frost)} Frosttage${m.days < 25 ? ` (${m.days} Tage gemessen)` : ''}">` +
+      `<small>${SPH_MON[+m.m.slice(5) - 1]}</small><b>${(m.t < 0 ? '−' : '') + fmt(Math.abs(m.t), 1)}°</b>${m.frost ? `<i>${m.frost}× Frost</i>` : '<i>&nbsp;</i>'}</div>`;
+  }).join('') + '</div>';
+  html += `<div class="rv-sub">Wie kalt war das Jahr?</div><div class="rv-lbl" style="margin-top:0"><b>${fmt(W.hgt)} Heizgradtage</b> (20/15): je kälter, desto mehr.` +
+    (ok && P.weather.hgt ? ` ${W.hgt < P.weather.hgt ? `${fmt((1 - W.hgt / P.weather.hgt) * 100, 0)} % milder` : `${fmt((W.hgt / P.weather.hgt - 1) * 100, 0)} % kälter`} als ${r.year - 1} (${fmt(P.weather.hgt)}).` : '') + '</div>';
+  if (ok && rvPrevOk(r, 'hp') && W.hgt > 50 && P.weather.hgt > 50 && r.hp.elec_kwh && P.hp.elec_kwh) {
+    const a = r.hp.elec_kwh / W.hgt, b = P.hp.elec_kwh / P.weather.hgt, d = (a - b) / b * 100;
+    html += `<div class="rv-lbl">Witterungsbereinigt brauchte die Wärmepumpe <b>${fmt(a, 2)} kWh Strom je Heizgradtag</b> (${r.year - 1}: ${fmt(b, 2)}) – ` +
+      (Math.abs(d) < 3 ? 'etwa gleich viel.' : `<b style="color:${d < 0 ? '#6ff0c3' : '#ff8fa6'}">${fmt(Math.abs(d), 0)} % ${d < 0 ? 'weniger' : 'mehr'}</b>.`) + '</div>';
+  }
+  return { k: 'weather', a: '#22b8c8', html };
+}
+function rvSun(r) {
+  const S = r.pv, P = r.prev || {}, ok = rvPrevOk(r, 'pv'), t = [];
+  if (S.autarky != null) t.push(rvTile(rvN(S.autarky * 100) + ' %', 'Autarkie – so viel vom Haus kam von der Sonne'));
+  if (S.self_rate != null) t.push(rvTile(rvN(S.self_rate * 100) + ' %', 'Eigenverbrauch – so viel Sonnenstrom blieb im Haus'));
+  if (S.saved_eur != null) t.push(rvTile(rvEur(S.saved_eur), 'gespart (selbst genutzt + Einspeisung)'));
+  if (S.exp_kwh != null) t.push(rvTile(rvK(S.exp_kwh) + ' kWh', `eingespeist ≈ ${rvEur(S.feed_eur || 0)}`));
+  if (S.hp_sun_share != null) t.push(rvTile(fmt(S.hp_sun_share * 100, 0) + ' %', 'des Wärmepumpen-Stroms kam von der Sonne'));
+  if (S.co2_kg != null) t.push(rvTile(rvN(S.co2_kg) + ' kg', 'CO₂, die das Netz nicht erzeugen musste (Modell)'));
+  const mons = new Map((S.months || []).map(m => [m.m, m]));
+  const best = (S.months || []).filter(m => m.pv != null).reduce((a, b) => (!a || b.pv > a.pv ? b : a), null);
+  return { k: 'sun', a: '#ffd166', html: `<div class="rv-em">☀️</div><div class="rv-k">Sonne</div><div class="rv-big" style="color:#ffe08a">${rvN(S.pv_kwh)}<small>kWh</small></div>` +
+    `<div class="rv-lbl">Sonnenstrom hat deine Anlage erzeugt${S.from > r.from ? ` (ab ${rvLong(S.from)})` : ''}.</div>` +
+    (ok ? rvCmp(S.pv_kwh, P.pv.pv_kwh, r, { good: true }) : '') + `<div class="rv-tiles">${t.join('')}</div>` +
+    rvBars(r, [{ name: 'Sonnenstrom', color: '#ffd166', get: m => (mons.get(m) || {}).pv }], { unit: 'kWh', from: S.from,
+      extra: m => { const x = mons.get(m); return x && x.aut != null ? `<div class="note">Autarkie ${fmt(x.aut * 100, 0)} %</div>` : ''; } }) +
+    `<ul class="rv-list">${rvLi('🌞', `Bester Tag: ${longDay(S.best.d)}`, '', `${fmt(S.best.kwh, 1)} kWh`)}` +
+    (S.peak ? rvLi('⚡', `Höchste Leistung: ${longDay(S.peak.day)}`, '', `${fmt(S.peak.pv_w / 1000, 1)} kW`) : '') +
+    (best ? rvLi('📅', `Sonnigster Monat: ${RV_MONL[+best.m.slice(5) - 1]}`, '', `${rvK(best.pv)} kWh`) : '') + '</ul>' };
+}
+function rvSpot(r) {
+  const S = r.spot, P = r.prev || {}, ok = rvPrevOk(r, 'spot');
+  const mons = new Map((S.months || []).map(m => [m.m, m]));
+  const ms = (S.months || []).filter(m => m.avg != null);
+  const lo = ms.length ? ms.reduce((a, b) => (b.avg < a.avg ? b : a)) : null, hi = ms.length ? ms.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
+  const L = [];
+  if (S.min) L.push(rvLi('💚', 'Billigste Stunde', rvTs(S.min.ts), `${sphCt(S.min.ct)} ct`));
+  if (S.max) L.push(rvLi('💸', 'Teuerste Stunde', rvTs(S.max.ts), `${sphCt(S.max.ct)} ct`));
+  if (S.cheap_day) L.push(rvLi('📉', `Günstigster Tag: ${longDay(S.cheap_day.d)}`, '', `Ø ${sphCt(S.cheap_day.avg)} ct`));
+  if (S.dear_day) L.push(rvLi('📈', `Teuerster Tag: ${longDay(S.dear_day.d)}`, '', `Ø ${sphCt(S.dear_day.avg)} ct`));
+  return { k: 'spot', a: '#4be0b0', html: `<div class="rv-em">📈</div><div class="rv-k">Börsenstrompreis</div>` +
+    `<div class="rv-big" style="color:#8ff5d2">${(S.avg < 0 ? '−' : '') + rvN(Math.abs(S.avg), 1)}<small>ct/kWh</small></div>` +
+    `<div class="rv-lbl">kostete Strom im Mittel an der Börse (Day-Ahead, netto – ohne Netzentgelte, Steuern und Umlagen)${S.from && S.from > r.from ? `, gespeichert ab ${rvLong(S.from)}` : ''}.</div>` +
+    (ok && P.spot.avg != null ? rvCmp(S.avg, P.spot.avg, r, { more: 'teurer', less: 'günstiger' }) : '') +
+    `<div class="rv-tiles">${rvTile(rvN(S.neg_h || 0) + ' h', 'mit negativem Preis')}${rvTile(rvN(S.cheap_h || 0) + ' h', 'unter 5 ct')}` +
+    (S.spread != null ? rvTile(fmt(S.spread, 1) + ' ct', 'Ø Tagesspanne – so viel brachte Verschieben je kWh') : '') +
+    (S.weekend != null ? rvTile(`${sphCt(S.weekend)} / ${sphCt(S.weekday)}`, 'Ø Wochenende / Werktag (ct)') : '') + '</div>' +
+    rvBars(r, [{ name: 'Ø Börsenpreis', color: v => sphCol(v), get: m => (mons.get(m) || {}).avg, fmt: v => `${sphCt(v)} ct` }], { unit: 'ct', from: S.from }) +
+    (lo && hi && lo !== hi ? `<div class="rv-lbl" style="margin-top:6px">Günstigster Monat: <b>${RV_MONL[+lo.m.slice(5) - 1]}</b> (Ø ${sphCt(lo.avg)} ct), teuerster: <b>${RV_MONL[+hi.m.slice(5) - 1]}</b> (Ø ${sphCt(hi.avg)} ct).</div>` : '') +
+    `<ul class="rv-list">${L.join('')}</ul>` };
+}
+function rvWindows(r) {
+  const W = r.windows, d = Math.max(1, rvDays(W.from, r.to));
+  const t = [], L = (W.list || []).filter(x => x.opens || x.h);
+  if (L.length > 1 && W.opens) t.push(rvTile(fmt(W.open_h * 60 / W.opens, 0) + ' min', 'stand ein Fenster im Schnitt offen, wenn gelüftet wurde'));
+  else if (W.top) t.push(rvTile(esc(W.top.room), `am öftesten gelüftet: ${fmt(W.top.opens)}× · ${fmt(W.top.h)} h offen`));
+  t.push(rvTile(rvN(W.open_h) + ' h', `Fenster offen, zusammengezählt über ${W.rooms} ${W.rooms === 1 ? 'Raum' : 'Räume'}`));
+  if (W.door_opens) t.push(rvTile(rvN(W.door_opens) + '×', 'Türen mit Kontakt geöffnet'));
+  const mx = Math.max(0.001, ...L.map(x => x.opens));
+  const mons = new Map((W.months || []).map(m => [m.m, m.opens]));
+  return { k: 'windows', a: '#64d2ff', html: `<div class="rv-em">🪟</div><div class="rv-k">Fenster & Lüften</div><div class="rv-big">${rvN(W.opens)}<small>×</small></div>` +
+    `<div class="rv-lbl">wurde ein Fenster geöffnet – im Schnitt <b>${fmt(W.opens / d, 1)}× am Tag</b>${W.from > r.from ? ` (ab ${rvLong(W.from)})` : ''}.</div>` +
+    `<div class="rv-tiles">${t.join('')}</div>` +
+    (mons.size >= 2 ? `<div class="rv-sub">Fenster geöffnet je Monat</div>` + rvBars(r, [{ name: 'geöffnet', color: '#64d2ff', get: m => mons.has(m) ? mons.get(m) : null, fmt: v => `${fmt(v)}×` }], { h: 150, from: W.from }) : '') +
+    (L.length > 1 ? `<div class="rv-sub">Räume</div><ul class="rv-list">` + L.map(x => `<li style="display:block"><div style="display:flex; gap:10px; align-items:baseline">` +
+      `<span class="t">${esc(x.room)}<small>${fmt(x.h, x.h >= 10 ? 0 : 1)} h offen${x.opens ? ` · Ø ${fmt(x.h * 60 / x.opens, 0)} min je Lüften` : ''}</small></span><span class="v">${fmt(x.opens)}×</span></div>` +
+      `<div class="rv-bar"><i style="width:${(x.opens / mx * 100).toFixed(1)}%; background:#64d2ff"></i></div></li>`).join('') + '</ul>' : '') };
+}
+function rvRecords(r) {
+  const L = [];
+  if (r.weather) L.push(rvLi('🥶', 'Kältester Tag', longDay(r.weather.cold.d), rvT(r.weather.cold.t)));
+  if (r.weather) L.push(rvLi('🥵', 'Wärmster Tag', longDay(r.weather.warm.d), rvT(r.weather.warm.t)));
+  if (r.pv) L.push(rvLi('☀️', 'Bester Sonnentag', longDay(r.pv.best.d), `${fmt(r.pv.best.kwh, 1)} kWh`));
+  if (r.hp && r.hp.top_day) L.push(rvLi('🔥', 'Höchster Wärmepumpen-Strom', longDay(r.hp.top_day.d), `${rvK(r.hp.top_day.e)} kWh`));
+  if (r.hp && r.hp.best_day) L.push(rvLi('🏆', 'Effizientester Wärmepumpen-Tag', longDay(r.hp.best_day.d), `COP ${fmt(r.hp.best_day.cop, 1)}`));
+  if (r.plugs) L.push(rvLi('🔌', 'Rekordtag der Geräte', longDay(r.plugs.max_day.d), `${fmt(r.plugs.max_day.kwh, 1)} kWh`));
+  if (r.spot && r.spot.min) L.push(rvLi('💚', 'Billigster Börsenstrom', rvTs(r.spot.min.ts), `${sphCt(r.spot.min.ct)} ct`));
+  if (r.spot && r.spot.max) L.push(rvLi('💸', 'Teuerster Börsenstrom', rvTs(r.spot.max.ts), `${sphCt(r.spot.max.ct)} ct`));
+  if (r.windows && r.windows.top) L.push(rvLi('🪟', 'Meistgelüfteter Raum', esc(r.windows.top.room), `${fmt(r.windows.top.opens)}×`));
+  if (L.length < 3) return null;
+  return { k: 'records', a: '#ff6ec7', html: `<div class="rv-em">🏅</div><div class="rv-k">Rekorde</div><div class="rv-h">Die Tage, die herausstachen</div><ul class="rv-list">${L.join('')}</ul>` };
+}
+function rvOutro(r) {
+  const L = [], P = r.prev || {};
+  if (r.house) L.push(rvLi('🏠', 'Strom im Haus', '', `${rvK(r.house.kwh)} kWh`));
+  if (r.hp && r.hp.heat_kwh != null) L.push(rvLi('🔥', 'Wärme der Wärmepumpe', r.hp.cop != null ? `Jahresarbeitszahl ${fmt(r.hp.cop, 2)}` : '', `${rvK(r.hp.heat_kwh)} kWh`));
+  if (r.pv) L.push(rvLi('☀️', 'Sonnenstrom', r.pv.autarky != null ? `Autarkie ${fmt(r.pv.autarky * 100, 0)} %` : '', `${rvK(r.pv.pv_kwh)} kWh`));
+  if (r.pv && r.pv.saved_eur != null) L.push(rvLi('💶', 'Von der Sonne gespart', '', rvEur(r.pv.saved_eur)));
+  if (r.spot) L.push(rvLi('📈', 'Ø Börsenpreis', `${fmt(r.spot.neg_h || 0)} h unter null`, `${sphCt(r.spot.avg)} ct`));
+  if (r.weather) L.push(rvLi('🌡️', 'Ø Außentemperatur', `${fmt(r.weather.frost_days)} ${r.weather.frost_days === 1 ? 'Frosttag' : 'Frosttage'}${r.weather.from && r.weather.from > r.from ? ` · ab ${hcsDM(r.weather.from)}` : ''}`, rvT(r.weather.mean)));
+  const C = [];
+  if (r.house && r.house.src === 'meter' && rvPrevOk(r, 'pv') && P.pv.load_kwh) C.push(['Strom im Haus', rvCmp(r.house.kwh, P.pv.load_kwh, r)]);
+  if (rvPrevOk(r, 'hp')) C.push(['Wärmepumpen-Strom', rvCmp(r.hp.elec_kwh, P.hp.elec_kwh, r)]);
+  if (rvPrevOk(r, 'pv')) C.push(['Sonnenstrom', rvCmp(r.pv.pv_kwh, P.pv.pv_kwh, r, { good: true })]);
+  if (rvPrevOk(r, 'spot') && P.spot.avg != null) C.push(['Börsenpreis', rvCmp(r.spot.avg, P.spot.avg, r, { more: 'teurer', less: 'günstiger' })]);
+  if (rvPrevOk(r, 'weather') && P.weather.hgt) C.push(['Heizgradtage', rvCmp(r.weather.hgt, P.weather.hgt, r, { more: 'kälter', less: 'milder', neutral: true })]);
+  for (let i = C.length - 1; i >= 0; i--) if (!C[i][1]) C.splice(i, 1);
+  return { k: 'outro', a: '#3ba9ff', html: `<div class="rv-em">✨</div><div class="rv-k">${r.year} in Kürze</div><div class="rv-h">${r.running ? 'Dein Jahr bis heute' : 'Das war dein Jahr'}</div>` +
+    `<ul class="rv-list">${L.join('')}</ul>` +
+    (C.length ? `<div class="rv-sub">Gegenüber ${r.year - 1}${r.running ? ` (1. Januar bis ${rvLong(r.prev.to)})` : ''}</div><ul class="rv-list">${C.map(([k, v]) => `<li><span class="t">${k}</span>${v}</li>`).join('')}</ul>`
+      : `<div class="rv-note">Für einen Vergleich mit ${r.year - 1} fehlen Daten – die App zeichnete damals noch nicht das ganze Jahr auf.</div>`) +
+    `<div class="rv-note">Strom, Wärme und Sonne aus den Zählern deiner Geräte (keine geeichten Zähler), Börsenpreise netto (EPEX Spot über aWATTar), ` +
+    `CO₂ nach dem Netzmix-Modell der App (rund 380 g/kWh, nach Monat und Uhrzeit), Heizgradtage 20/15 aus dem Außenfühler der Wärmepumpe. ` +
+    `Kosten zum Arbeitspreis von ${fmt(r.price * 100, 0)} ct/kWh, ohne Grundgebühr.${r.demo ? ' <b>Demo-Daten.</b>' : ''}</div>` +
+    rvYearChips(r) + `<button class="rv-go" data-rvgo="0">Nochmal von vorn</button><button class="rv-go sec" data-rvgo="close">Schließen</button>` };
+}
+function rvSlides(r) {
+  const S = [rvIntro(r)];
+  if (r.house) S.push(rvHouse(r));
+  if (r.plugs || (r.appliances || []).length) S.push(rvDevices(r));
+  if (r.hp) S.push(rvHp(r));
+  if (r.weather) S.push(rvWeather(r));
+  if (r.pv) S.push(rvSun(r));
+  if (r.spot) S.push(rvSpot(r));
+  if (r.windows) S.push(rvWindows(r));
+  const rec = rvRecords(r); if (rec) S.push(rec);
+  S.push(rvOutro(r));
+  return S;
+}
+function rvRender() {
+  const tr = $('rv-track'); if (!tr) return;
+  const y = RV.year, r = RV.data[y];
+  const yr = $('rv-yr'); if (yr) yr.textContent = r ? (r.running ? `${r.year} · bis ${hcsDM(r.to)}` : String(r.year)) : String(y);
+  const empty = r && !['house', 'plugs', 'hp', 'pv', 'spot', 'windows'].some(k => r[k]) && !(r.appliances || []).length;
+  if (!r || empty) {
+    const err = RV.errs[y];
+    const msg = empty ? `Für ${r.year} sind noch keine Daten gespeichert.`
+      : STATE.demo ? 'Der Jahresrückblick braucht die Bridge – in dieser Vorschau gibt es ihn nicht.'
+        : err ? (/^HTTP 404/.test(err.message || '') ? 'Die Bridge kennt den Jahresrückblick noch nicht – bitte die Bridge auf dem Mac neu starten.'
+          : /^HTTP /.test(err.message || '') ? 'Der Jahresrückblick konnte nicht geladen werden.' : 'Nur mit laufender Bridge verfügbar.') : '';
+    tr.innerHTML = `<section class="rv-s rv-load" style="--a:#7c5cff"><div class="rv-in"><div class="rv-em">${msg ? '🤷' : '🎉'}</div>` +
+      `<div class="rv-h">${msg ? esc(msg) : `Dein Jahr ${y} wird zusammengerechnet …`}</div>` +
+      (msg && !STATE.demo && !empty ? '<button class="rv-go sec" data-rvr>Nochmal versuchen</button>' : '') + (empty ? rvYearChips(r) : '') +
+      (msg ? '<button class="rv-go sec" data-rvgo="close">Schließen</button>' : '') + '</div></section>';
+    $('rv-prog').innerHTML = ''; $('rv-pos').textContent = '';
+    RV.n = 1; RV.idx = 0; rvNavState();
+    return;
+  }
+  const S = rvSlides(r);
+  tr.innerHTML = S.map((s, i) => `<section class="rv-s" data-k="${s.k}" style="--a:${s.a}" role="group" aria-roledescription="Seite" aria-label="${i + 1} von ${S.length}"><div class="rv-in">${s.html}</div></section>`).join('');
+  $('rv-prog').innerHTML = S.map((s, i) => `<i data-rvi="${i}" title="Seite ${i + 1}"></i>`).join('');
+  RV.n = S.length; RV.idx = Math.min(RV.idx, S.length - 1);
+  tr.scrollLeft = RV.idx * tr.clientWidth;
+  rvSetIdx(RV.idx);
+}
+function rvNavState() {
+  const p = $('rv-prev'), n = $('rv-next');
+  if (p) p.disabled = RV.idx <= 0;
+  if (n) n.disabled = RV.idx >= RV.n - 1;
+}
+function rvSetIdx(i) {
+  RV.idx = i;
+  document.querySelectorAll('#rv-prog i').forEach((e, j) => { e.classList.toggle('done', j < i); e.classList.toggle('on', j === i); });
+  const pos = $('rv-pos'); if (pos) pos.textContent = RV.n > 1 ? `${i + 1} / ${RV.n}` : '';
+  rvNavState();
+  const sl = document.querySelectorAll('#rv-track .rv-s')[i];
+  rvCount(sl);
+  if (sl && sl.dataset.k === 'outro' && !RV.party) { RV.party = true; confetti('rain'); }
+}
+function rvGo(i) {
+  const tr = $('rv-track'); if (!tr) return;
+  i = Math.max(0, Math.min(RV.n - 1, i));
+  tr.scrollTo({ left: i * tr.clientWidth, behavior: confettiReduced() ? 'auto' : 'smooth' });
+  rvSetIdx(i);
+}
+function rvCount(sl) {
+  if (!sl || sl._counted) return;
+  sl._counted = true;
+  const els = [...sl.querySelectorAll('[data-n]')];
+  if (!els.length || confettiReduced()) return;
+  const t0 = performance.now(), dur = 900;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), k = 1 - Math.pow(1 - p, 3);
+    els.forEach(e => { e.textContent = fmt(+e.dataset.n * k, +e.dataset.d); });
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function rvSetYear(y) {
+  if (!y || y === RV.year) return;
+  RV.year = y; RV.idx = 0; RV.party = false;
+  try { history.replaceState(null, '', '#rueckblick' + (y !== rvDefaultYear() ? '-' + y : '')); } catch (e) {}
+  rvRender();
+  rvLoad(y).then(() => { if (RV.year === y && rvOpen()) rvRender(); }, () => { if (RV.year === y && rvOpen()) rvRender(); });
+}
+function openReview(year) {
+  const ov = $('rv'); if (!ov) return;
+  const y = year || rvDefaultYear();
+  if (ov.hidden) { RV.idx = 0; RV.party = false; }
+  else if (RV.year !== y) { RV.idx = 0; RV.party = false; }
+  RV.year = y;
+  ov.hidden = false;
+  document.body.classList.add('rv-open');
+  try {
+    const h = '#rueckblick' + (y !== rvDefaultYear() ? '-' + y : '');
+    if (location.hash !== h) history.replaceState(null, '', h);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#070c17');
+  } catch (e) {}
+  rvRender();
+  if (!STATE.demo) rvLoad(y).then(() => { if (RV.year === y && rvOpen()) rvRender(); }, () => { if (RV.year === y && rvOpen()) rvRender(); });
+  setTimeout(() => { const c = $('rv-close'); if (c) try { c.focus({ preventScroll: true }); } catch (e) {} }, 50);
+}
+function closeReview() {
+  const ov = $('rv'); if (!ov || ov.hidden) return;
+  ov.hidden = true;
+  document.body.classList.remove('rv-open');
+  try {
+    if (/^#rueckblick/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#0b1220');
+  } catch (e) {}
+}
+// Übersicht (December and January) and Verbrauch → Verlauf
+function renderReviewEntry() {
+  const cur = new Date().getFullYear();
+  const ys = $('rv-years');
+  if (ys) ys.innerHTML = (RV.years || [cur, cur - 1]).slice(0, 6).map(y => `<button data-rvy="${y}">${y}${y === cur ? ' · bis heute' : ''}</button>`).join('');
+  const t = $('rv-teaser'); if (!t) return;
+  const d = new Date(), y = rvDefaultYear();
+  let gone = false;
+  try { gone = localStorage.getItem(RV_HIDE_LS) === String(y); } catch (e) {}
+  const show = (d.getMonth() === 11 || d.getMonth() === 0) && !gone && !STATE.demo;
+  t.hidden = !show;
+  if (!show) return;
+  const r = RV.data[y];
+  if (!r && !RV.busy[y] && Date.now() - (RV.fail[y] || 0) > 600000) rvLoad(y).then(() => renderReviewEntry(), () => {});
+  const n = [];
+  if (r && r.house) n.push([rvK(r.house.kwh) + ' kWh', 'Strom']);
+  if (r && r.pv) n.push([rvK(r.pv.pv_kwh) + ' kWh', 'Sonne']);
+  if (r && r.hp && r.hp.heat_kwh != null) n.push([rvK(r.hp.heat_kwh) + ' kWh', 'Wärme']);
+  if (r && n.length < 3 && r.spot) n.push([sphCt(r.spot.avg) + ' ct', 'Ø Börse']);
+  t.innerHTML = `<div class="rvt-h"><span>🎉 Dein Energiejahr ${y}</span><button class="rvt-x" data-rvx aria-label="Für ${y} ausblenden">✕</button></div>` +
+    (n.length ? `<div class="rvt-n">${n.slice(0, 3).map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>`
+      : '<div class="note" style="margin:8px 0 10px">Strom, Wärme, Sonne und Börsenpreise deines Jahres – als Geschichte zum Durchwischen.</div>') +
+    `<div class="rvt-go">Jahresrückblick ansehen ›</div>`;
+}
+function initReview() {
+  const ov = $('rv'); if (!ov) return;
+  $('rv-close').addEventListener('click', closeReview);
+  $('rv-prev').addEventListener('click', () => rvGo(RV.idx - 1));
+  $('rv-next').addEventListener('click', () => rvGo(RV.idx + 1));
+  $('rv-prog').addEventListener('click', e => { const i = e.target.closest('[data-rvi]'); if (i) rvGo(+i.dataset.rvi); });
+  const tr = $('rv-track');
+  let raf = 0;
+  tr.addEventListener('scroll', () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if (i !== RV.idx && i >= 0 && i < RV.n) rvSetIdx(i); });
+  }, { passive: true });
+  ov.addEventListener('click', e => {
+    const y = e.target.closest('[data-rvy]'); if (y) { rvSetYear(+y.dataset.rvy); return; }
+    const g = e.target.closest('[data-rvgo]'); if (g) { if (g.dataset.rvgo === 'close') closeReview(); else rvGo(+g.dataset.rvgo); return; }
+    if (e.target.closest('[data-rvr]')) { const yy = RV.year; rvLoad(yy, true).then(() => { if (RV.year === yy) rvRender(); }, () => { if (RV.year === yy) rvRender(); }); rvRender(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (!rvOpen()) return;
+    if (e.key === 'Escape') closeReview();
+    else if (e.key === 'ArrowRight') { e.preventDefault(); rvGo(RV.idx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); rvGo(RV.idx - 1); }
+  });
+  window.addEventListener('resize', () => { if (rvOpen()) $('rv-track').scrollLeft = RV.idx * $('rv-track').clientWidth; });
+  const t = $('rv-teaser');
+  if (t) t.addEventListener('click', e => {
+    if (e.target.closest('[data-rvx]')) { try { localStorage.setItem(RV_HIDE_LS, String(rvDefaultYear())); } catch (err) {} t.hidden = true; return; }
+    openReview(rvDefaultYear());
+  });
+  const ys = $('rv-years'); if (ys) ys.addEventListener('click', e => { const b = e.target.closest('[data-rvy]'); if (b) openReview(+b.dataset.rvy); });
+  const fromHash = () => {
+    const m = /^#rueckblick(?:-(\d{4}))?$/.exec(location.hash || '');
+    if (m) openReview(m[1] ? +m[1] : null); else if (rvOpen()) closeReview();
+  };
+  window.addEventListener('hashchange', fromHash);
+  if (/^#rueckblick/.test(location.hash || '')) setTimeout(fromHash, 300);
 }
 
 // ---- Übersicht → 🔌 Steckdosen live -------------------------------------------

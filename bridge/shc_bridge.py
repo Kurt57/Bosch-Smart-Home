@@ -1332,7 +1332,7 @@ class Store:
     def hp_counter_around(self, ts: int, col: str) -> tuple:
         """The last reading at/before ts and the first after it that carry the
         cumulative counter `col` ({ts, v} or None) – reads a counter at a moment."""
-        if col not in ("energy_kwh", "heat_kwh", "eheater_kwh"):
+        if col not in ("energy_kwh", "heat_kwh", "eheater_kwh", "starts"):
             raise ValueError(col)
         with self.lock:
             a = self.conn.execute(
@@ -1582,6 +1582,14 @@ class Store:
                 (since_ts,))
             return [dict(r) for r in cur.fetchall()]
 
+    def window_log_before(self, ts: int):
+        """The last change row before `ts` (the open set at that moment)."""
+        with self.lock:
+            r = self.conn.execute(
+                "SELECT ts,open_count,rooms,doors FROM window_log WHERE ts<? ORDER BY ts DESC LIMIT 1",
+                (ts,)).fetchone()
+            return dict(r) if r else None
+
     def window_log_last(self):
         with self.lock:
             r = self.conn.execute(
@@ -1624,6 +1632,34 @@ class Store:
                 " FROM aeg_samples WHERE appliance_id=? ORDER BY ts DESC LIMIT 1",
                 (appliance_id,)).fetchone()
         return dict(r) if r else None
+
+    def aeg_window(self, appliance_id: str, t0: int, t1: int) -> tuple:
+        """(first, last) {ts, total_kwh, cycles} readings for [t0, t1): the last
+        one at/before t0 as the base (else the first inside), the last inside."""
+        q = ("SELECT ts,total_kwh,cycles FROM aeg_samples WHERE appliance_id=? AND"
+             " (total_kwh IS NOT NULL OR cycles IS NOT NULL) AND ")
+        with self.lock:
+            a = self.conn.execute(q + "ts<=? ORDER BY ts DESC LIMIT 1", (appliance_id, t0)).fetchone() or \
+                self.conn.execute(q + "ts>=? AND ts<? ORDER BY ts ASC LIMIT 1", (appliance_id, t0, t1)).fetchone()
+            b = self.conn.execute(q + "ts<? ORDER BY ts DESC LIMIT 1", (appliance_id, t1)).fetchone()
+        return (dict(a) if a else None), (dict(b) if b else None)
+
+    def first_data_ts(self) -> int | None:
+        """The oldest reading of any kind (plugs, heat pump, PV, imported
+        heat-pump history) – where the years to look back on begin."""
+        out = []
+        with self.lock:
+            for t in ("samples", "hp_samples", "pv_samples"):
+                r = self.conn.execute(f"SELECT MIN(ts) m FROM {t}").fetchone()
+                if r and r["m"] is not None:
+                    out.append(int(r["m"]))
+            r = self.conn.execute("SELECT MIN(date) m FROM hp_history").fetchone()
+        if r and r["m"]:
+            try:
+                out.append(int(datetime.strptime(str(r["m"])[:10], "%Y-%m-%d").timestamp()))
+            except ValueError:
+                pass
+        return min(out) if out else None
 
     def aeg_total_since(self, appliance_id: str, since_ts: int):
         """kWh consumed since `since_ts` from the cumulative counter growth
@@ -7655,45 +7691,55 @@ def compute_hp_years(store: "Store", now: int | None = None) -> dict:
             continue
         row = {"year": y, "running": t1 == now, "to": _local_day(t1 - 1),
                "days": round((t1 - t0) / 86400.0, 1)}
-        span = t1 - t0
-        for col, key in (("energy_kwh", "elec"), ("heat_kwh", "heat")):
-            ik = "e" if key == "elec" else "h"
-            has_day = lambda ts, ik=ik: (imp.get(_local_day(ts)) or {}).get(ik) is not None
-            part = _hp_year_counter(store, t0, t1, col, has_day)
-            kwh, cov, n_csv = 0.0, 0.0, 0
-            if part:
-                kwh, cov = part["kwh"], part["e"] - part["s"]
-            for d, v in imp.items():
-                if v.get(ik) is None:
-                    continue
-                ds = int(datetime.strptime(d, "%Y-%m-%d").timestamp())
-                de = int((datetime.strptime(d, "%Y-%m-%d") + timedelta(days=1)).timestamp())
-                if ds < t0 or de > t1 or (part and de > part["s"] and ds < part["e"]):
-                    continue                                  # outside the year, or the counter has it
-                kwh += v[ik]
-                cov += de - ds
-                n_csv += 1
-            got = cov > 0
-            row[f"{key}_kwh"] = round(kwh, 1) if got else None
-            row[f"{key}_cov"] = round(min(1.0, cov / span), 3) if got else 0.0
-            row[f"{key}_csv_days"] = n_csv
-            row[f"{key}_from"] = _local_day(part["s"]) if part else None
-        # e-heater share: only the counter knows it (not in the CSV export)
-        ph = _hp_year_counter(store, t0, t1, "eheater_kwh", lambda ts: False)
-        row["eheater_kwh"] = row["heater_share"] = row["heater_from"] = row["heater_cov"] = None
-        if ph:
-            e0, e1 = _hp_counter_at(store, ph["s"], "energy_kwh"), _hp_counter_at(store, ph["e"], "energy_kwh")
-            if e0 is not None and e1 is not None and e1 - e0 > 1.0:
-                row["eheater_kwh"] = round(ph["kwh"], 1)
-                row["heater_share"] = round(ph["kwh"] / (e1 - e0), 3)
-                row["heater_from"] = _local_day(ph["s"])
-                row["heater_cov"] = round((ph["e"] - ph["s"]) / span, 3)
-        ok = (row["elec_kwh"] and row["heat_kwh"] is not None
-              and abs(row["elec_cov"] - row["heat_cov"]) <= 0.005)
-        row["cop"] = round(row["heat_kwh"] / row["elec_kwh"], 2) if ok else None
+        row.update(_hp_window(store, t0, t1, imp))
         if row["elec_kwh"] is not None or row["heat_kwh"] is not None:
             out.append(row)
     return {"ok": True, "years": out}
+
+
+def _hp_window(store: "Store", t0: int, t1: int, imp: dict | None = None) -> dict:
+    """What the heat pump used and made in [t0, t1): the counters' growth where
+    the bridge read them, imported whole days (HomeCom CSV) for the rest – the
+    same math as the calendar years, for any window (a year, a month)."""
+    imp = _hp_imported_days(store) if imp is None else imp
+    span = max(1, t1 - t0)
+    row: dict = {}
+    for col, key in (("energy_kwh", "elec"), ("heat_kwh", "heat")):
+        ik = "e" if key == "elec" else "h"
+        has_day = lambda ts, ik=ik: (imp.get(_local_day(ts)) or {}).get(ik) is not None
+        part = _hp_year_counter(store, t0, t1, col, has_day)
+        kwh, cov, n_csv = 0.0, 0.0, 0
+        if part:
+            kwh, cov = part["kwh"], part["e"] - part["s"]
+        for d, v in imp.items():
+            if v.get(ik) is None:
+                continue
+            ds = int(datetime.strptime(d, "%Y-%m-%d").timestamp())
+            de = int((datetime.strptime(d, "%Y-%m-%d") + timedelta(days=1)).timestamp())
+            if ds < t0 or de > t1 or (part and de > part["s"] and ds < part["e"]):
+                continue                                  # outside the window, or the counter has it
+            kwh += v[ik]
+            cov += de - ds
+            n_csv += 1
+        got = cov > 0
+        row[f"{key}_kwh"] = round(kwh, 1) if got else None
+        row[f"{key}_cov"] = round(min(1.0, cov / span), 3) if got else 0.0
+        row[f"{key}_csv_days"] = n_csv
+        row[f"{key}_from"] = _local_day(part["s"]) if part else None
+    # e-heater share: only the counter knows it (not in the CSV export)
+    ph = _hp_year_counter(store, t0, t1, "eheater_kwh", lambda ts: False)
+    row["eheater_kwh"] = row["heater_share"] = row["heater_from"] = row["heater_cov"] = None
+    if ph:
+        e0, e1 = _hp_counter_at(store, ph["s"], "energy_kwh"), _hp_counter_at(store, ph["e"], "energy_kwh")
+        if e0 is not None and e1 is not None and e1 - e0 > 1.0:
+            row["eheater_kwh"] = round(ph["kwh"], 1)
+            row["heater_share"] = round(ph["kwh"] / (e1 - e0), 3)
+            row["heater_from"] = _local_day(ph["s"])
+            row["heater_cov"] = round((ph["e"] - ph["s"]) / span, 3)
+    ok = (row["elec_kwh"] and row["heat_kwh"] is not None
+          and abs(row["elec_cov"] - row["heat_cov"]) <= 0.005)
+    row["cop"] = round(row["heat_kwh"] / row["elec_kwh"], 2) if ok else None
+    return row
 
 
 # HomeCom's own year values per purpose (heating / hot water) – what the Bosch
@@ -13494,6 +13540,310 @@ def compute_spot_history(get_rows, days: int = 365, end: str | None = None, now:
     return res
 
 
+# --------------------------------------------------------------------------- #
+# Jahresrückblick: a calendar year (this one so far) in numbers – the house,
+# the heat pump, the sun, the exchange price, the weather and the windows –
+# next to the year before (while the year runs: the same days of it). Built
+# from the same day sums and counters the tabs use; every part only when its
+# data is there, with the day it starts.
+REVIEW_HGT_BASE, REVIEW_HGT_LIMIT = 20.0, 15.0      # Heizgradtage 20/15 (VDI 3807)
+
+
+def _review_months(t0: int, t1: int) -> list:
+    """[(YYYY-MM, start, end)] of the months touched by [t0, t1), clipped."""
+    out = []
+    d = datetime.fromtimestamp(t0).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    while int(d.timestamp()) < t1:
+        n = d.replace(year=d.year + 1, month=1) if d.month == 12 else d.replace(month=d.month + 1)
+        a, b = max(t0, int(d.timestamp())), min(t1, int(n.timestamp()))
+        if b > a:
+            out.append((d.strftime("%Y-%m"), a, b))
+        d = n
+    return out
+
+
+def _review_plugs(store: "Store", t0: int, t1: int, now: int) -> dict | None:
+    """The smart-home devices with metering (plugs, light modules): kWh per
+    device, month and day – from the day rollup the Verbrauch tab uses."""
+    first, last, today = _local_day(t0), _local_day(t1 - 1), _local_day(now)
+    per = _window_stats(store, first, t1 - 1)
+    devs = {d["id"]: d for d in store.devices()}
+    tot: dict = {}
+    months: dict = {}
+    days: dict = {}
+    for dev, dd in per.items():
+        for day, st in dd.items():
+            if not (first <= day <= last):
+                continue
+            kwh = max(0.0, float(st.get("wh") or 0.0)) / 1000.0
+            tot[dev] = tot.get(dev, 0.0) + kwh
+            months[day[:7]] = months.get(day[:7], 0.0) + kwh
+            days[day] = days.get(day, 0.0) + kwh
+    if not days or sum(tot.values()) <= 0.05:
+        return None
+
+    def name(i):
+        d = devs.get(i) or {}
+        return d.get("custom_name") or d.get("name") or i
+    full = [(d, v) for d, v in days.items() if d != today] or list(days.items())
+    hi = max(full, key=lambda x: x[1])
+    return {"kwh": round(sum(tot.values()), 1), "from": min(days), "days": len(days), "n_dev": len(tot),
+            "top": [{"name": name(i), "room": (devs.get(i) or {}).get("room"), "kwh": round(v, 1)}
+                    for i, v in sorted(tot.items(), key=lambda x: -x[1])[:5] if v >= 0.05],
+            "months": [{"m": k, "kwh": round(v, 1)} for k, v in sorted(months.items())],
+            "max_day": {"d": hi[0], "kwh": round(hi[1], 2)}}
+
+
+def _review_temp(pts: list) -> dict | None:
+    """Weather from the heat pump's outdoor sensor (one mean per day), with
+    each month's mean, Heizgradtage and frost days."""
+    pts = [p for p in pts if p.get("t") is not None]
+    if not pts:
+        return None
+    cold, warm = min(pts, key=lambda p: p["t"]), max(pts, key=lambda p: p["t"])
+    hg = lambda t: REVIEW_HGT_BASE - t if t < REVIEW_HGT_LIMIT else 0.0
+    mon: dict = {}
+    for p in pts:
+        mon.setdefault(p["day"][:7], []).append(p["t"])
+    return {"days": len(pts), "from": min(p["day"] for p in pts), "mean": round(sum(p["t"] for p in pts) / len(pts), 1),
+            "cold": {"d": cold["day"], "t": cold["t"]}, "warm": {"d": warm["day"], "t": warm["t"]},
+            "frost_days": sum(1 for p in pts if p["t"] < 0), "heat_days": sum(1 for p in pts if p["t"] < REVIEW_HGT_LIMIT),
+            "hgt": round(sum(hg(p["t"]) for p in pts)),
+            "months": [{"m": m, "t": round(sum(v) / len(v), 1), "days": len(v), "hgt": round(sum(hg(t) for t in v)),
+                        "frost": sum(1 for t in v if t < 0)} for m, v in sorted(mon.items())]}
+
+
+def _review_hp(store: "Store", t0: int, t1: int, imp: dict, pts: list) -> dict | None:
+    """The heat pump: electricity, heat and the year's COP from the counters
+    (imported HomeCom days where the bridge did not read them), per month,
+    starts, the heater rod, and the coldest day and the record day."""
+    row = _hp_window(store, t0, t1, imp)
+    if row["elec_kwh"] is None and row["heat_kwh"] is None:
+        return None
+    first, last = _local_day(t0), _local_day(t1 - 1)
+    starts_from = [d for d in (row.get("elec_from"), row.get("heat_from")) if d]
+    csv_days = [d for d, v in imp.items() if first <= d <= last and v.get("e") is not None]
+    out = {k: row.get(k) for k in ("elec_kwh", "heat_kwh", "cop", "elec_cov", "heat_cov",
+                                   "eheater_kwh", "heater_share")}
+    cands = starts_from + ([min(csv_days)] if csv_days else [])
+    out["from"] = max(first, min(cands)) if cands else first
+    months = []
+    for m, a, b in _review_months(t0, t1):
+        r = _hp_window(store, a, b, imp)
+        if r["elec_kwh"] is not None or r["heat_kwh"] is not None:
+            months.append({"m": m, "e": r["elec_kwh"], "h": r["heat_kwh"], "cop": r["cop"], "cov": r["elec_cov"]})
+    out["months"] = months
+    st = _hp_year_counter(store, t0, t1, "starts", lambda ts: False)
+    out["starts"] = int(round(st["kwh"])) if st and 0 <= st["kwh"] < 100000 else None
+    pts = [p for p in pts if first <= p["day"] <= last]
+    if pts:
+        cold = min(pts, key=lambda p: p["t"])
+        top = max(pts, key=lambda p: p["e"])
+        cop = lambda p: round(p["h"] / p["e"], 2) if (p.get("h") and p["e"] >= 0.5) else None
+        out["cold_day"] = {"d": cold["day"], "t": cold["t"], "e": cold["e"], "h": cold.get("h"), "cop": cop(cold)}
+        out["top_day"] = {"d": top["day"], "t": top["t"], "e": top["e"], "h": top.get("h"), "cop": cop(top)}
+        good = [p for p in pts if cop(p) and p["e"] >= 3.0]
+        if good:
+            b = max(good, key=cop)
+            out["best_day"] = {"d": b["day"], "t": b["t"], "e": b["e"], "h": b.get("h"), "cop": cop(b)}
+    return out
+
+
+def _review_pv(store: "Store", t0: int, t1: int, price: float, feedin: float) -> dict | None:
+    """The PV system (Fronius): produced, used yourself, fed in, autarky,
+    money, the best day and month – the PV tab's day math over the year."""
+    f, l, n = store.pv_span()
+    if not n or l < t0 or f >= t1:
+        return None
+    end = t1 - 1
+    ndays = (datetime.fromtimestamp(end).date() - datetime.fromtimestamp(t0).date()).days + 1
+    r = compute_pv(store, ndays, price, feedin, now=end)
+    daily = [d for d in (r.get("daily") or []) if d.get("pv_kwh") is not None and d.get("day", "") >= _local_day(t0)]
+    if r.get("empty") or not daily:
+        return None
+    tot = r["totals"]
+    out = {k: tot.get(k) for k in ("pv_kwh", "load_kwh", "imp_kwh", "exp_kwh", "self_kwh", "self_rate", "autarky",
+                                   "saved_eur", "self_eur", "feed_eur", "hp_kwh", "hp_sun_kwh", "hp_sun_share",
+                                   "ch_kwh", "dis_kwh")}
+    best = max(daily, key=lambda d: d["pv_kwh"])
+    out.update({"has_meter": bool(r.get("has_meter")), "has_battery": bool(r.get("has_battery")),
+                "from": daily[0]["day"], "days": len(daily),
+                "best": {"d": best["day"], "kwh": round(best["pv_kwh"], 1)},
+                "peak": (r.get("checks") or {}).get("peak"),
+                "months": [{"m": m["month"], "pv": m.get("pv_kwh"), "load": m.get("load_kwh"), "imp": m.get("imp_kwh"),
+                            "exp": m.get("exp_kwh"), "aut": m.get("autarky")} for m in r.get("monthly") or []]})
+    # CO₂ the grid did not have to make: the app's grid model (carbon.py: ~380 g/kWh,
+    # shaped by month and hour), weighted with when the panels produce
+    if carbon and out["months"]:
+        hw = [(h.get("pv_w") or 0) for h in r.get("hourly") or []]
+        fpv = (sum(w * carbon.HOUR_FACTOR[i] for i, w in enumerate(hw[:24])) / sum(hw[:24])) if sum(hw[:24]) > 0 else 0.8
+        out["co2_kg"] = round(sum((m["pv"] or 0) * carbon.BASE_G * carbon.MONTH_FACTOR[int(m["m"][5:7]) - 1] * fpv
+                                  for m in out["months"]) / 1000.0)
+    return out
+
+
+def _review_spot(get_rows, t0: int, t1: int) -> dict | None:
+    """The day-ahead exchange price over the year (time-weighted, net)."""
+    rows = get_rows(t0, t1 - 1)
+    if not rows:
+        return None
+    slots = _spot_slots(rows)
+    d0 = datetime.fromtimestamp(t0).date()
+    nd = (datetime.fromtimestamp(t1 - 1).date() - d0).days + 1
+    agg = _spot_agg(slots, d0, nd)["days"]
+    st = _spot_stats(agg, slots)
+    mon: dict = {}
+    for d, a in agg:
+        if a:
+            m = mon.setdefault(d.strftime("%Y-%m"), [0.0, 0.0, 0.0])
+            m[0] += a[0]
+            m[1] += a[1]
+            m[2] += a[4]
+    st["months"] = [{"m": k, "avg": round(v[0] / v[1], 2), "neg_h": round(v[2] / 3600.0, 1)}
+                    for k, v in sorted(mon.items()) if v[1]]
+    st["from"] = next((d.isoformat() for d, a in agg if a), None)
+    return st
+
+
+def _review_windows(store: "Store", t0: int, t1: int, now: int) -> dict | None:
+    """How often windows (and doors) were opened, per room, and for how long –
+    from the change log the poller writes."""
+    rows = [r for r in store.window_log_since(t0) if r["ts"] < t1]
+    if not rows:
+        return None
+
+    def split(r):
+        rooms = ({x.strip() for x in (r.get("rooms") or "").split(",") if x.strip()}
+                 if (r.get("open_count") or 0) > 0 else set())
+        doors = {x.strip() for x in (r.get("doors") or "").split(",") if x.strip()} & rooms
+        return rooms - doors, doors
+    n_win = n_door = 0
+    per: dict = {}                                    # room -> [openings, seconds open]
+    mon: dict = {}                                    # YYYY-MM -> window openings
+    since: dict = {}
+    # what was open when the window starts counts from t0, not as an opening
+    before = store.window_log_before(t0)
+    p_win, p_door = split(before) if before else (set(), set())
+    for room in p_win:
+        since[room] = t0
+        per.setdefault(room, [0, 0.0])
+    for r in rows:
+        wins, doors = split(r)
+        for room in wins - p_win:
+            n_win += 1
+            per.setdefault(room, [0, 0.0])[0] += 1
+            since[room] = r["ts"]
+            m = _local_day(r["ts"])[:7]
+            mon[m] = mon.get(m, 0) + 1
+        for room in p_win - wins:
+            if room in since:
+                per.setdefault(room, [0, 0.0])[1] += r["ts"] - since.pop(room)
+        n_door += len(doors - p_door)
+        p_win, p_door = wins, doors
+    for room, ts in since.items():                    # still open at the end of the window
+        per.setdefault(room, [0, 0.0])[1] += max(0, min(t1, now) - ts)
+    if not n_win and not n_door:
+        return None
+    per = {k: v for k, v in per.items() if v[0] or v[1] >= 60}
+    order = sorted(per.items(), key=lambda x: (-x[1][0], -x[1][1], x[0]))
+    top = order[0] if order and order[0][1][0] else None
+    return {"opens": n_win, "door_opens": n_door, "open_h": round(sum(v[1] for v in per.values()) / 3600.0),
+            "rooms": len(per), "from": _local_day(rows[0]["ts"]) if not before else _local_day(t0),
+            "top": {"room": top[0], "opens": top[1][0], "h": round(top[1][1] / 3600.0)} if top else None,
+            "list": [{"room": k, "opens": v[0], "h": round(v[1] / 3600.0, 1)} for k, v in order[:6]],
+            "months": [{"m": k, "opens": v} for k, v in sorted(mon.items())]}
+
+
+def _review_appliances(store: "Store", t0: int, t1: int) -> list:
+    """Washer, dryer … (AEG/Electrolux): cycles and kWh in the year."""
+    out = []
+    for a in store.aeg_appliances():
+        f, l = store.aeg_window(a["id"], t0, t1)
+        if not f or not l or l["ts"] <= f["ts"]:
+            continue
+        kwh = (l["total_kwh"] - f["total_kwh"]) if (l.get("total_kwh") is not None and f.get("total_kwh") is not None) else None
+        cyc = (l["cycles"] - f["cycles"]) if (l.get("cycles") is not None and f.get("cycles") is not None) else None
+        kwh = kwh if kwh is not None and 0 <= kwh < 20000 else None
+        cyc = cyc if cyc is not None and 0 <= cyc < 5000 else None
+        if not kwh and not cyc:
+            continue
+        out.append({"name": a.get("name") or a.get("type") or "Gerät", "type": a.get("type"),
+                    "kwh": round(kwh, 1) if kwh is not None else None, "cycles": cyc,
+                    "from": _local_day(max(t0, int(f["ts"])))})
+    return out
+
+
+def compute_review(store: "Store", year: int | None = None, price: float = 0.35, feedin: float = 0.08,
+                   now: int | None = None, spot_rows=None) -> dict:
+    """The Jahresrückblick for `year` (default: this one so far) – see above.
+    `spot_rows(since, until)` → [{ts, market_ct}] (the demo passes its own)."""
+    now = int(now or time.time())
+    cur_y = datetime.fromtimestamp(now).year
+    first_ts = store.first_data_ts()
+    first_y = min(cur_y, datetime.fromtimestamp(first_ts).year) if first_ts else cur_y
+    years = list(range(cur_y, first_y - 1, -1))
+    year = year if year in years else cur_y
+    t0 = int(datetime(year, 1, 1).timestamp())
+    t_end = int(datetime(year + 1, 1, 1).timestamp())
+    t1 = min(now, t_end)
+    running = t1 < t_end
+    # the year before: the same days of it while this one is still running
+    p0 = int(datetime(year - 1, 1, 1).timestamp())
+    if running:
+        d1 = datetime.fromtimestamp(t1)
+        p1 = int((d1.replace(day=28) if (d1.month == 2 and d1.day == 29) else d1).replace(year=year - 1).timestamp())
+    else:
+        p1 = t0
+    imp = _hp_imported_days(store)
+    get_spot = spot_rows or store.spot_range
+    # one pass over the heat pump's day points for both years (weather, records)
+    td = compute_hp_tempdays(store, int((t1 - p0) / 86400) + 2, now=t1 if running else t_end)["points"]
+    cut = lambda a, b: [p for p in td if _local_day(a) <= p["day"] <= _local_day(b - 1)]
+    pts, ppts = cut(t0, t1), cut(p0, p1)
+    res = {"ok": True, "year": year, "years": years, "running": running, "from": _local_day(t0),
+           "to": _local_day(t1 - 1), "days": (datetime.fromtimestamp(t1 - 1).date() - datetime(year, 1, 1).date()).days + 1,
+           "price": price, "feedin": feedin, "first_day": _local_day(first_ts) if first_ts else None}
+    res["plugs"] = _review_plugs(store, t0, t1, now)
+    res["hp"] = _review_hp(store, t0, t1, imp, pts)
+    res["weather"] = _review_temp(pts)
+    res["pv"] = _review_pv(store, t0, t1, price, feedin)
+    res["spot"] = _review_spot(get_spot, t0, t1)
+    res["windows"] = _review_windows(store, t0, t1, now)
+    res["appliances"] = _review_appliances(store, t0, t1)
+    # the whole house: the smart meter's load where there is one, else what is measured
+    pv, hp, pl = res["pv"], res["hp"], res["plugs"]
+    if pv and pv.get("has_meter") and pv.get("load_kwh"):
+        res["house"] = {"kwh": pv["load_kwh"], "src": "meter", "imp_kwh": pv.get("imp_kwh"), "from": pv["from"]}
+    elif hp or pl:
+        parts = [x for x in ((hp or {}).get("elec_kwh"), (pl or {}).get("kwh")) if x]
+        res["house"] = {"kwh": round(sum(parts), 1), "src": "measured",
+                        "from": min(x for x in ((hp or {}).get("from"), (pl or {}).get("from")) if x)} if parts else None
+    else:
+        res["house"] = None
+    # the year before (or its same days) – totals only, to compare
+    prev = {"from": _local_day(p0), "to": _local_day(p1 - 1)}
+    ppl = _review_plugs(store, p0, p1, now)
+    if ppl:
+        prev["plugs"] = {"kwh": ppl["kwh"], "from": ppl["from"], "days": ppl["days"]}
+    if p1 > p0:
+        ph = _hp_window(store, p0, p1, imp)
+        if ph["elec_kwh"] is not None:
+            prev["hp"] = {"elec_kwh": ph["elec_kwh"], "heat_kwh": ph["heat_kwh"], "cop": ph["cop"],
+                          "elec_cov": ph["elec_cov"], "heat_cov": ph["heat_cov"]}
+    pw = _review_temp(ppts)
+    if pw:
+        prev["weather"] = {"hgt": pw["hgt"], "days": pw["days"], "mean": pw["mean"], "frost_days": pw["frost_days"]}
+    ppv = _review_pv(store, p0, p1, price, feedin) if p1 > p0 else None
+    if ppv:
+        prev["pv"] = {k: ppv.get(k) for k in ("pv_kwh", "autarky", "self_rate", "load_kwh", "imp_kwh", "from", "days")}
+    psp = _review_spot(get_spot, p0, p1) if p1 > p0 else None
+    if psp:
+        prev["spot"] = {"avg": psp.get("avg"), "neg_h": psp.get("neg_h"), "cov_days": psp.get("cov_days"),
+                        "win_days": psp.get("win_days")}
+    res["prev"] = prev
+    return res
+
+
 class Runtime:
     def __init__(self, store: Store, cfg: dict):
         self.store = store
@@ -14531,6 +14881,42 @@ class Handler(BaseHTTPRequestHandler):
                 "last_error": None if demo else self.ctx.spot_last_error, "market": cfg.get("spot_market", "de"),
                 "surcharge_ct": 0 if tib and not cfg.get("spot_enabled") else surch, "vat": vat,
                 "tibber": tib, **res}
+
+    def _review(self, qs) -> dict:
+        """/api/review?year=YYYY – the Jahresrückblick (compute_review), cached:
+        this year 30 min, a finished one 12 h."""
+        now = int(time.time())
+        try:
+            year = int((qs.get("year") or [""])[0])
+        except ValueError:
+            year = datetime.fromtimestamp(now).year
+        price, feedin = self._pv_prices(qs)
+        get = None
+        if self.ctx.mode == "demo" and spot:
+            get = lambda a, b: [{"ts": t, "market_ct": c} for t, c in spot.demo_range(a, b + 1)]
+        running = year >= datetime.fromtimestamp(now).year
+        self.ctx.calc_prune("review", 6)
+        res = self.ctx.calc_get(("review", year, price, feedin), 1800 if running else 12 * 3600,
+                                lambda: compute_review(self.store, year, price, feedin, spot_rows=get))
+        if self.ctx.mode == "demo" and not res.get("windows") and (res.get("house") or res.get("hp")):
+            # the demo logs no window contacts: plausible airing numbers for the window page
+            d0 = (res.get("house") or res.get("hp") or {}).get("from") or res["from"]
+            days = (datetime.strptime(res["to"], "%Y-%m-%d") - datetime.strptime(d0, "%Y-%m-%d")).days + 1
+            rooms = [("Schlafzimmer", 1.1, 0.62), ("Bad", 0.9, 0.31), ("Küche", 0.7, 0.28),
+                     ("Wohnzimmer", 0.45, 0.24), ("Kinderzimmer", 0.25, 0.15)]
+            # more airing in the mild months, short bursts in winter
+            mf = [0.55, 0.6, 0.85, 1.1, 1.3, 1.4, 1.45, 1.4, 1.15, 0.85, 0.6, 0.5]
+            ms = [m for m in _review_months(int(datetime.strptime(d0, "%Y-%m-%d").timestamp()),
+                                             int((datetime.strptime(res["to"], "%Y-%m-%d") + timedelta(days=1)).timestamp()))]
+            mon = [{"m": m, "opens": round((b - a) / 86400 * 3.4 * mf[int(m[5:7]) - 1])} for m, a, b in ms]
+            tot = sum(x["opens"] for x in mon)
+            lst = [{"room": n, "opens": round(tot * o / 3.4), "h": round(days * h, 1)} for n, o, h in rooms]
+            lst[-1]["opens"] += tot - sum(x["opens"] for x in lst)      # the rooms add up to the total
+            res = {**res, "windows": {"opens": tot, "door_opens": round(days * 7.2),
+                                      "open_h": round(days * sum(r[2] for r in rooms)), "rooms": len(rooms), "from": d0,
+                                      "top": {"room": lst[0]["room"], "opens": lst[0]["opens"], "h": round(lst[0]["h"])},
+                                      "list": lst, "months": mon}}
+        return {"demo": self.ctx.mode == "demo", **res}
 
     def _spot_payload(self) -> dict:
         """Hourly consumer prices for the Börse tab. Uses the user's REAL Tibber
@@ -16453,6 +16839,8 @@ class Handler(BaseHTTPRequestHandler):
                                         "glossary": [{"term": t, "text": x} for t, x in PRODUCT_GLOSSARY]})
             if path == "/api/spot":
                 return self._send_json(self._spot_payload())
+            if path == "/api/review":
+                return self._send_json(self._review(qs))
             if path == "/api/spot/history":
                 return self._send_json(self._spot_history(qs))
             if path == "/api/pvgis":

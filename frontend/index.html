@@ -567,6 +567,91 @@
   #hcs-card .ld{opacity:.4}
   .hcs-sw{display:inline-block; width:22px; height:10px; border-radius:3px; vertical-align:-1px; margin-right:4px;
     background:linear-gradient(90deg,#53627a,#ffd166)}
+  /* Jahresrückblick – a story to swipe through, one page per topic */
+  #rv{position:fixed; inset:0; z-index:270; background:#070c17; color:var(--ink); display:flex; flex-direction:column;
+    letter-spacing:-.01em; overscroll-behavior:contain}
+  #rv[hidden]{display:none}
+  body.rv-open{overflow:hidden}
+  body.rv-open #toast{z-index:300}
+  #rv-top{position:absolute; left:0; right:0; top:0; z-index:3; padding:calc(10px + var(--safe-t)) 16px 8px;
+    background:linear-gradient(#070c17 30%, rgba(7,12,23,0))}
+  #rv-prog{display:flex; gap:4px; max-width:640px; margin:0 auto}
+  #rv-prog i{flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; cursor:pointer; position:relative}
+  #rv-prog i::after{content:""; position:absolute; inset:0; background:#fff; transform:scaleX(0); transform-origin:left; transition:transform .35s ease}
+  #rv-prog i.done::after,#rv-prog i.on::after{transform:scaleX(1)}
+  #rv-bar{display:flex; align-items:center; gap:8px; max-width:640px; margin:9px auto 0; font-size:14px}
+  #rv-bar b{font-weight:700}
+  #rv-yr{color:var(--muted); margin-right:auto}
+  #rv-bar button{width:34px; height:34px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#fff; font-size:15px; cursor:pointer}
+  #rv-track{flex:1; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none;
+    -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain}
+  #rv-track::-webkit-scrollbar{display:none}
+  .rv-s{flex:0 0 100%; width:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:calc(74px + var(--safe-t)) 18px calc(84px + var(--safe-b));
+    background:radial-gradient(130% 55% at 50% -5%, color-mix(in srgb, var(--a, #3ba9ff) 42%, transparent), transparent 72%), #070c17}
+  .rv-in{max-width:560px; margin:0 auto}
+  .rv-em{font-size:44px; line-height:1; margin:6px 0 10px}
+  .rv-k{font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--a, var(--accent))}
+  .rv-h{font-size:28px; font-weight:800; line-height:1.15; margin:6px 0 14px; letter-spacing:-.02em}
+  .rv-big{font-size:54px; font-weight:800; line-height:1; letter-spacing:-.03em; color:#fff; font-variant-numeric:tabular-nums}
+  .rv-big small{font-size:22px; font-weight:700; color:var(--muted); margin-left:6px; letter-spacing:0}
+  .rv-lbl{color:var(--muted); font-size:15px; margin:6px 0 16px; line-height:1.45}
+  .rv-lbl b{color:var(--ink)}
+  .rv-tiles{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0}
+  .rv-tiles > div{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:12px 13px; min-width:0}
+  .rv-tiles b{display:block; font-size:22px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+  .rv-tiles small{display:block; color:var(--muted); font-size:12.5px; margin-top:3px; line-height:1.35}
+  .rv-cmp{display:inline-block; font-size:14px; font-weight:600; padding:6px 11px; border-radius:999px; margin:2px 6px 6px 0;
+    background:rgba(255,255,255,.08)}
+  .rv-cmp.up{color:#ff8fa6} .rv-cmp.down{color:#6ff0c3} .rv-cmp.flat{color:var(--muted)}
+  .rv-cmp.good.up{color:#6ff0c3} .rv-cmp.good.down{color:#ff8fa6}
+  .rv-chart{margin:10px -4px 4px} .rv-chart svg{width:100%; height:auto; display:block}
+  .rv-sub{font-size:13px; font-weight:700; color:var(--muted); margin:18px 0 8px; letter-spacing:.02em}
+  .rv-list{list-style:none; margin:8px 0; padding:0}
+  .rv-list li{display:flex; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.07)}
+  .rv-list li:last-child{border-bottom:none}
+  .rv-list .e{font-size:24px; width:32px; text-align:center; flex:none}
+  .rv-list .t{flex:1; min-width:0; font-size:14.5px; line-height:1.35}
+  .rv-list .t small{display:block; color:var(--muted); font-size:12.5px}
+  .rv-list .v{font-weight:800; font-size:16px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .rv-bar{height:8px; border-radius:4px; background:rgba(255,255,255,.08); margin-top:6px; overflow:hidden}
+  .rv-bar i{display:block; height:100%; border-radius:4px; background:var(--a, var(--accent))}
+  .rv-temps{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:6px; margin:4px 0 6px}
+  .rv-temps > div{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); background:color-mix(in srgb, var(--c) 18%, transparent); border:1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius:12px; padding:7px 2px 6px; text-align:center; min-width:0}
+  .rv-temps small{display:block; font-size:11px; color:var(--muted); font-weight:600}
+  .rv-temps b{display:block; font-size:15px; font-weight:800; color:var(--c); font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap}
+  .rv-temps i{display:block; font-style:normal; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rv-note{color:var(--muted); font-size:12.5px; line-height:1.5; margin-top:14px}
+  .rv-years{display:flex; flex-wrap:wrap; gap:8px}
+  .rv-years button{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:999px; padding:9px 15px;
+    font:600 14px -apple-system,system-ui,sans-serif; cursor:pointer}
+  .rv-years button.on{background:var(--accent); border-color:transparent; color:#04101f}
+  #rv .rv-years button{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.12)}
+  #rv .rv-years button.on{background:#fff; color:#070c17}
+  .rv-go{display:block; width:100%; margin-top:18px; padding:14px; border-radius:16px; border:none; cursor:pointer;
+    background:#fff; color:#070c17; font:700 16px -apple-system,system-ui,sans-serif}
+  .rv-go.sec{background:rgba(255,255,255,.1); color:#fff; margin-top:10px}
+  #rv-nav{position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; align-items:center; justify-content:center; gap:18px;
+    padding:10px 16px calc(12px + var(--safe-b)); background:linear-gradient(rgba(7,12,23,0), #070c17 55%)}
+  #rv-nav button{width:46px; height:46px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#fff; font-size:26px;
+    line-height:1; cursor:pointer}
+  #rv-nav button:disabled{opacity:.25; cursor:default}
+  #rv-pos{min-width:56px; text-align:center; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+  .rv-load{display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px}
+  .rv-load .rv-em{animation:rvPulse 1.4s ease-in-out infinite}
+  @keyframes rvPulse{50%{transform:scale(1.12)}}
+  @media (prefers-reduced-motion: reduce){ .rv-load .rv-em{animation:none} #rv-prog i::after{transition:none} }
+  /* Übersicht: the teaser in December and January */
+  #rv-teaser{background:radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.45), transparent 60%),
+    radial-gradient(120% 140% at 100% 100%, rgba(59,169,255,.35), transparent 60%), var(--card); cursor:pointer}
+  #rv-teaser .rvt-h{display:flex; align-items:center; gap:8px; font-weight:800; font-size:18px; letter-spacing:-.01em}
+  #rv-teaser .rvt-h span{margin-right:auto}
+  #rv-teaser .rvt-x{width:30px; height:30px; border-radius:50%; border:none; background:rgba(255,255,255,.1); color:var(--muted); cursor:pointer}
+  #rv-teaser .rvt-n{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:12px 0 10px}
+  #rv-teaser .rvt-n div{background:rgba(0,0,0,.22); border-radius:12px; padding:9px 10px; min-width:0}
+  #rv-teaser .rvt-n b{display:block; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums}
+  #rv-teaser .rvt-n small{color:var(--muted); font-size:11.5px}
+  #rv-teaser .rvt-go{color:#fff; font-weight:700; font-size:14px}
   /* Familien-Board – full screen like the Wohn-Dashboard, in its colours */
   #board{position:fixed; inset:0; z-index:260; background:var(--k-bg); color:var(--k-ink); overflow-y:auto;
     padding:0 20px calc(22px + var(--safe-b)); -webkit-overflow-scrolling:touch; letter-spacing:-.01em}
@@ -974,6 +1059,7 @@
       <div class="kpi"><div class="v" id="ov-month">–</div><div class="l">Hochrechnung / Monat <span class="info" data-info="ov-month" role="button" aria-label="Info" style="margin-left:3px">i</span></div></div>
       <div class="kpi"><div class="v" id="ov-month-cost">–</div><div class="l">Kosten / Monat</div></div>
     </div>
+    <div class="card" id="rv-teaser" hidden></div>
     <div class="card" id="ov-flow-card" hidden>
       <h2><span class="info" data-info="pv-flow" role="button" aria-label="Info">i</span>⚡ Energiefluss jetzt <span class="r" id="ov-flow-head"></span></h2>
       <div id="ov-flow"></div>
@@ -1110,6 +1196,11 @@
         überhöhten Einzugs-Wintermonate (Rohbau/Baulücken) werden <b>teilweise Richtung
         Gebäudemodell gedämpft</b>. Sommermonate bleiben unverändert.</span>
       </label>
+    </div>
+    <div class="card" id="rv-card" data-sub="verlauf">
+      <h2><span class="info" data-info="review" role="button" aria-label="Info">i</span>🎉 Jahresrückblick</h2>
+      <div class="note" style="margin-bottom:10px">Dein Jahr als Geschichte zum Durchwischen: Strom, Geräte, Wärmepumpe, Wetter, Sonne, Börsenpreise, Fenster und Rekorde – jeweils mit dem Vorjahr.</div>
+      <div id="rv-years" class="rv-years"></div>
     </div>
     <div class="card cgroup" id="pf-prof-group" data-sub="muster">
       <div class="seg cg-seg" role="group" aria-label="Lastprofil"><button data-cg="0" class="on">Ø Tag</button><button data-cg="1">Ø Woche</button><button data-cg="2">Wochentag × Stunde</button></div>
@@ -3226,6 +3317,16 @@
       <div class="k-sub" id="bs-note"></div>
     </div>
   </div>
+</div>
+
+<!-- JAHRESRÜCKBLICK (Story zum Durchwischen; …/#rueckblick) ------------------>
+<div id="rv" hidden role="dialog" aria-modal="true" aria-labelledby="rv-title">
+  <div id="rv-top">
+    <div id="rv-prog" aria-hidden="true"></div>
+    <div id="rv-bar"><b id="rv-title">🎉 Jahresrückblick</b><span id="rv-yr"></span><button id="rv-close" aria-label="Schließen">✕</button></div>
+  </div>
+  <div id="rv-track" aria-live="polite"></div>
+  <div id="rv-nav"><button id="rv-prev" aria-label="Vorige Seite">‹</button><span id="rv-pos"></span><button id="rv-next" aria-label="Nächste Seite">›</button></div>
 </div>
 
 <div id="toast" hidden></div>
