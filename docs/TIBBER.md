@@ -51,6 +51,32 @@ Ohne Tibber bleibt alles beim **kostenlosen Börsen-Feed** (EPEX Day-Ahead über
 aWATTar) plus deinem eingetragenen **Aufschlag** und der **MwSt.** – siehe
 **Setup → „Dynamischer Börsentarif"**. Beide Wege liefern **Bruttopreise**.
 
+## Börsenpreis-Verlauf (ab v255)
+
+Tab **Tarif**, Karte **📈 Börsenpreis-Verlauf**: die gespeicherten Day-Ahead-Preise (EPEX Spot über aWATTar, netto)
+für eine **Woche** (jeder Preis, seit Oktober 2025 an der Börse auch viertelstündlich), einen **Monat** oder ein
+**Jahr** (je Tag Mittelwert und Spanne billigste–teuerste Stunde, im Jahr dazu die Monatsmittel), mit ◀ ▶, Datum und
+→ heute zum Blättern. Darunter die **Farbkarte** (jeder Tag × jede Stunde, gleiche Farbskala für alle Zeiträume),
+**ein typischer Tag** (im Jahr Sommer gegen Winter) und Kennzahlen: Ø Preis (mit Aufschlag und MwSt. als
+Verbraucherpreis), billigste/teuerste Stunde, Stunden mit negativem Preis und unter 5 ct, Ø Tagesspanne,
+Wochenende gegen Werktag und der Vergleich mit dem Zeitraum davor. Alles zeitgewichtet (eine Viertelstunde zählt ein
+Viertel). Die gewählte Ansicht merkt sich jedes Gerät selbst.
+
+**Sammeln:** Die Bridge speicherte die Preise schon vorher (Tabelle `spot_prices`), holte sie aber nur, während die App
+offen war – so entstanden Lücken. Ab v255 läuft ein **Sammler in der Bridge**: beim Start und dann alle **3 Stunden**
+holt er heute/morgen und füllt **fehlende Tage der letzten zwei Jahre** auf (ein Tag gilt mit weniger als 20 Stunden
+als fehlend), neueste zuerst, höchstens 12 Abfragen zu je 30 Tagen pro Lauf und frühestens alle 15 Minuten neu
+angestoßen – aWATTar bittet um sparsame Nutzung. Was aWATTar nicht hat, wird erst am nächsten Tag wieder versucht.
+Voraussetzung: Börsentarif (Setup → „Dynamischer Börsentarif“) oder Tibber eingerichtet; in der Demo wird nichts
+abgerufen (dort synthetische Preise).
+
+Route: `GET /api/spot/history?days=7|30|365&end=YYYY-MM-DD` (ohne `end` bis heute; vor dem ersten gespeicherten
+Preis wird auf den ersten Zeitraum mit Daten geschoben). Antwort: `daily` (`d`, `avg`, `min`, `max`, `min_ts`,
+`max_ts`, `neg_h`, `cov_h`), `profile` (24 Stundenmittel), `stats`, `prev` (Zeitraum davor), für 7/30 Tage `slots`
+`[ts, ct]`, für 30/365 Tage `grid` (Tag × 24 Stunden), für ein Jahr `months` und `split` (`sommer` = April–September,
+`winter`), dazu `first_day`, `collecting`, `backfilling`, `last_error`, `surcharge_ct`, `vat`. Zwischengespeichert:
+mit heute 15 min, sonst 6 h.
+
 ## Technik
 
 * Endpoint: `https://api.tibber.com/v1-beta/gql` (GraphQL), Bearer-Token.

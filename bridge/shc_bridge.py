@@ -1812,6 +1812,11 @@ class Store:
                 (int(ts_from), int(ts_to))).fetchall()
         return [dict(r) for r in rows]
 
+    def spot_min_ts(self) -> int | None:
+        with self.lock:
+            r = self.conn.execute("SELECT MIN(ts) m FROM spot_prices").fetchone()
+        return r["m"] if r and r["m"] is not None else None
+
     def spot_max_ts(self) -> int | None:
         with self.lock:
             r = self.conn.execute("SELECT MAX(ts) m FROM spot_prices").fetchone()
@@ -3194,6 +3199,21 @@ def _carnot_cop(tout: float, tflow: float) -> float:
     return (tc + 273.15) / max(8.0, tc - (tout - COP_DE))
 
 
+def hp_dhw_flow(tf, rt, tk):
+    """Flow temperature of a hot-water charge for the datasheet model. HomeCom's
+    supply sensor often sits in the heating circuit and reads the cooling pipe
+    (~30 °C) while the tank charges: then the return from the tank coil (+5 K)
+    or the tank temperature (+6 K) tells more, else a fixed 50 °C.
+    → (flow °C, source) – source None when the sensor reading stands."""
+    if rt is not None and rt >= 40.0 and (tf is None or rt > tf + 3.0):
+        return rt + DHW_RETURN_DT, "ret"
+    if tk is not None and (tf is None or tf < tk + 2.0):
+        return tk + DHW_FLOW_ABOVE_TANK, "tank"
+    if tk is None and (tf is None or tf < 40.0):
+        return DHW_FLOW_FALLBACK, "fixed"
+    return tf, None
+
+
 def hp_cop_model(pts):
     """COP(outdoor °C, flow °C) from datasheet points [(outdoor, flow, COP), …]
     → (function, [(outdoor, share of Carnot)])."""
@@ -3345,12 +3365,9 @@ def compute_hp_cop_theory(store: "Store", days: float = 30, spec: dict | None = 
             if rt is not None and dh > 0:
                 a["tr"] += rt * dh
                 a["h_tr"] += dh
-            if rt is not None and rt >= 40.0 and (tf is None or rt > tf + 3.0):
-                tf, est, src = rt + DHW_RETURN_DT, True, "ret"
-            elif tk is not None and (tf is None or tf < tk + 2.0):
-                tf, est, src = tk + DHW_FLOW_ABOVE_TANK, True, "tank"
-            elif tk is None and (tf is None or tf < 40.0):
-                tf, est, src = DHW_FLOW_FALLBACK, True, "fixed"
+            tf2, src2 = hp_dhw_flow(tf, rt, tk)
+            if src2:
+                tf, est, src = tf2, True, src2
         if m == "heating" and to is not None and to >= 15.0:
             warm_e += de
             warm_h += dh
@@ -4588,6 +4605,82 @@ def _hp_cop_by_temp(rows: list[dict]) -> list[dict]:
             for k, v in sorted(bins.items()) if v[0] > 0.5 and v[1] > 0]
 
 
+def hp_cop_recent(rows: list[dict], tank: list[dict] | None = None, now: int | None = None,
+                  window_s: int = 3600) -> dict | None:
+    """COP of the last hour from the heat pump's own counters (heat ÷
+    electricity) – steadier than the 5-minute value, whose counters can move in
+    steps of 0.1 or 1 kWh. With how long the compressor ran and in which mode,
+    and the mean outdoor and flow temperature while it ran (hot water: the flow
+    the datasheet model needs, see hp_dhw_flow), so the app can put the
+    datasheet COP next to it. None without a gap-free hour of readings."""
+    now = int(now or time.time())
+    rs = sorted((r for r in rows if r.get("ts") and now - window_s - 900 <= r["ts"] <= now + 60
+                 and r.get("energy_kwh") is not None and r.get("heat_kwh") is not None),
+                key=lambda r: r["ts"])
+    if len(rs) < 4 or now - rs[-1]["ts"] > 1200:
+        return None
+    start = 0                                   # the last reading at or before 1 h ago
+    for i, r in enumerate(rs):
+        if r["ts"] <= rs[-1]["ts"] - window_s:
+            start = i
+    rs = rs[start:]
+    a, b = rs[0], rs[-1]
+    span = b["ts"] - a["ts"]
+    d = sorted(y["ts"] - x["ts"] for x, y in zip(rs, rs[1:]) if y["ts"] > x["ts"])
+    if span < 0.75 * window_s or not d or d[-1] > max(900, 3 * d[len(d) // 4]):
+        return None
+    de, dh = b["energy_kwh"] - a["energy_kwh"], b["heat_kwh"] - a["heat_kwh"]
+    if de < 0.05 or dh <= 0 or dh / de > 9:
+        return None
+    tk = [(int(t["ts"]), float(t["temp"])) for t in (tank or []) if t.get("temp") is not None]
+    tk_ts = [t for t, _ in tk]
+
+    def tank_at(ts):
+        i = bisect.bisect_left(tk_ts, ts)
+        near = [j for j in (i - 1, i) if 0 <= j < len(tk) and abs(tk[j][0] - ts) <= 900]
+        return tk[min(near, key=lambda j: abs(tk[j][0] - ts))][1] if near else None
+    run = {"heating": 0.0, "dhw": 0.0, "other": 0.0}
+    tot = o_s = o_w = f_s = f_w = 0.0
+    est = False
+    for p, c in zip(rs, rs[1:]):
+        dt = c["ts"] - p["ts"]
+        if dt <= 0:
+            continue
+        tot += dt
+        if (c.get("modulation") or 0) <= 0:
+            continue
+        m = (c.get("mode") or "").lower()
+        k = "dhw" if _is_dhw_mode(m) else "heating" if m in ("ch", "heating", "heat") else "other"
+        run[k] += dt
+        if c.get("outdoor_c") is not None:
+            o_s += c["outdoor_c"] * dt
+            o_w += dt
+        tf = c.get("supply_c")
+        if k == "dhw":
+            tf2, src = hp_dhw_flow(tf, c.get("return_c"), tank_at(c["ts"]))
+            if src:
+                tf, est = tf2, True
+        if tf is not None:
+            f_s += tf * dt
+            f_w += dt
+    ran = sum(run.values())
+    mode = "off" if ran <= 0 else "heating" if run["heating"] >= 0.85 * ran \
+        else "dhw" if run["dhw"] >= 0.85 * ran else "mixed"
+    # how coarse the counters are against what moved: ± one step each. Only a
+    # step of 0.01/0.1/1/10 kWh is a counter resolution – an even load also
+    # moves a fine counter by equal amounts
+    def res(step):
+        return next((x for x in (0.01, 0.1, 1.0, 10.0) if step and abs(step / x - 1) <= 0.03), None)
+    sh = res(_counter_step([r["heat_kwh"] for r in rs]))
+    se = res(_counter_step([r["energy_kwh"] for r in rs]))
+    unc = (sh or 0) / dh + (se or 0) / de if (sh or se) else None
+    return {"cop": round(dh / de, 2), "min": round(span / 60), "elec_kwh": round(de, 3),
+            "heat_kwh": round(dh, 3), "mode": mode, "run_share": round(ran / tot, 2) if tot else 0.0,
+            "outdoor_c": round(o_s / o_w, 1) if o_w else None,
+            "flow_c": round(f_s / f_w, 1) if f_w else None, "flow_est": est,
+            "unc": round(unc, 2) if unc is not None else None}
+
+
 def compute_hp_analytics(store: Store, days: int, price: float,
                          live: dict | None = None) -> dict:
     """Heat-pump history & profile, derived from the polled cumulative counters
@@ -4780,6 +4873,16 @@ def compute_hp_analytics(store: Store, days: int, price: float,
     except Exception as exc:
         print(f"[hp] flow: {exc}", file=sys.stderr)
         flow = None
+    # the live COP next to the datasheet: which flow the model needs right now
+    # (hot water: see hp_dhw_flow) and the steadier COP of the last hour
+    cop_flow = (live.get("supply_c"), None)
+    if _is_dhw_mode((live.get("mode") or "").lower()):
+        cop_flow = hp_dhw_flow(live.get("supply_c"), live.get("return_c"), live.get("dhw_c"))
+    try:
+        cop_recent = hp_cop_recent(rows, store.dhw_log_since(now - 5400), now)
+    except Exception as exc:
+        print(f"[hp] cop recent: {exc}", file=sys.stderr)
+        cop_recent = None
     return {
         "generated_at": now,
         "window_days": days,
@@ -4789,6 +4892,9 @@ def compute_hp_analytics(store: Store, days: int, price: float,
             "power_w": live.get("power_w"),
             "heat_w": live.get("heat_w"),
             "cop_live": live.get("cop_live"),
+            "dhw_c": live.get("dhw_c"),
+            "cop_flow_c": cop_flow[0], "cop_flow_src": cop_flow[1],
+            "cop_recent": cop_recent,
             "cop_lifetime": live.get("cop_lifetime"),
             "modulation": live.get("modulation"),
             "mode": live.get("mode"),
@@ -13209,6 +13315,185 @@ class LedRunner(threading.Thread):
             ds["pending"] = left
 
 
+# --------------------------------------------------------------------------- #
+# Börsenpreis-Verlauf: the stored day-ahead prices over a week, a month or a
+# year – and the bridge keeps collecting them itself (also without the app open)
+SPOT_KEEP_DAYS = 731          # two years: a year to look at and the one before it
+SPOT_SYNC_S = 3 * 3600        # how often the bridge fetches new prices on its own
+SPOT_FILL_REQ = 12            # history requests per run – aWATTar asks for fair use
+SPOT_SPANS = (7, 30, 365)
+
+
+def _day_ts(d) -> int:
+    return int(datetime.combine(d, datetime.min.time()).timestamp())
+
+
+def _spot_slots(rows: list[dict]) -> list[tuple[int, float, int]]:
+    """[(ts, ct, seconds)]: each price holds until the next one – an hour, since
+    October 2025 also a quarter of an hour – at most an hour."""
+    out: list = []
+    for i, r in enumerate(rows):
+        t = int(r["ts"])
+        nxt = int(rows[i + 1]["ts"]) if i + 1 < len(rows) else None
+        d = nxt - t if (nxt is not None and 0 < nxt - t <= 3600) else (out[-1][2] if out else 3600)
+        out.append((t, float(r["market_ct"]), d))
+    return out
+
+
+def spot_gaps(store: "Store", now: int, days: int = SPOT_KEEP_DAYS, tried: dict | None = None) -> list:
+    """Past days without a full set of prices (fewer than 20 hours stored),
+    merged into ranges of at most 30 days, newest first:
+    [(start_ts, end_ts, [dates])]. Days tried within the last day are skipped
+    (aWATTar may simply have nothing that far back)."""
+    today = datetime.fromtimestamp(now).date()
+    first = today - timedelta(days=days)
+    hours: dict = {}
+    for r in store.spot_range(_day_ts(first), now):
+        dt = datetime.fromtimestamp(r["ts"])
+        hours.setdefault(dt.date(), set()).add(dt.hour)
+    miss = []
+    for i in range((today - first).days):                     # up to yesterday
+        d = first + timedelta(days=i)
+        if len(hours.get(d, ())) < 20 and not (tried and now - tried.get(d.isoformat(), 0) < 86400):
+            miss.append(d)
+    groups, cur = [], []
+    for d in reversed(miss):                                  # newest first, full months
+        if cur and ((cur[-1] - d).days != 1 or len(cur) >= 30):
+            groups.append(cur[::-1])
+            cur = []
+        cur.append(d)
+    if cur:
+        groups.append(cur[::-1])
+    return [(_day_ts(g[0]), _day_ts(g[-1] + timedelta(days=1)), [d.isoformat() for d in g]) for g in groups]
+
+
+def _spot_agg(slots: list, d0, ndays: int) -> dict:
+    """Per day of the window: average, low, high, negative hours, covered hours
+    and the 24 hour averages – all time-weighted."""
+    day: dict = {}
+    for t, ct, w in slots:
+        dt = datetime.fromtimestamp(t)
+        a = day.get(dt.date())
+        if a is None:
+            a = day[dt.date()] = [0.0, 0.0, ct, ct, 0.0, [[0.0, 0.0] for _ in range(24)], t, t]
+        a[0] += ct * w
+        a[1] += w
+        if ct < a[2]:
+            a[2], a[6] = ct, t
+        if ct > a[3]:
+            a[3], a[7] = ct, t
+        if ct < 0:
+            a[4] += w
+        hh = a[5][dt.hour]
+        hh[0] += ct * w
+        hh[1] += w
+    return {"days": [(d0 + timedelta(days=i), day.get(d0 + timedelta(days=i))) for i in range(ndays)]}
+
+
+def _spot_stats(days: list, slots: list) -> dict:
+    w_all = sum(w for _, _, w in slots)
+    full = [(d, a) for d, a in days if a and a[1] >= 20 * 3600]
+    st = {"hours": round(w_all / 3600.0, 1), "cov_days": len(full), "win_days": len(days),
+          "avg": round(sum(ct * w for _, ct, w in slots) / w_all, 2) if w_all else None}
+    if slots:
+        lo = min(slots, key=lambda x: x[1])
+        hi = max(slots, key=lambda x: x[1])
+        st["min"] = {"ct": round(lo[1], 2), "ts": lo[0]}
+        st["max"] = {"ct": round(hi[1], 2), "ts": hi[0]}
+        st["neg_h"] = round(sum(w for _, ct, w in slots if ct < 0) / 3600.0, 1)
+        st["cheap_h"] = round(sum(w for _, ct, w in slots if ct < 5) / 3600.0, 1)
+    if full:
+        av = [(d, a[0] / a[1]) for d, a in full]
+        c, x = min(av, key=lambda v: v[1]), max(av, key=lambda v: v[1])
+        st["cheap_day"] = {"d": c[0].isoformat(), "avg": round(c[1], 2)}
+        st["dear_day"] = {"d": x[0].isoformat(), "avg": round(x[1], 2)}
+        st["spread"] = round(sum(a[3] - a[2] for _, a in full) / len(full), 2)
+        we = [a for d, a in full if d.weekday() >= 5]
+        wk = [a for d, a in full if d.weekday() < 5]
+        if we and wk:
+            st["weekend"] = round(sum(a[0] for a in we) / sum(a[1] for a in we), 2)
+            st["weekday"] = round(sum(a[0] for a in wk) / sum(a[1] for a in wk), 2)
+    return st
+
+
+def compute_spot_history(get_rows, days: int = 365, end: str | None = None, now: int | None = None,
+                         first_ts: int | None = None) -> dict:
+    """The stored day-ahead prices (market, ct/kWh) of the 7, 30 or 365 days
+    ending on `end` (a local date, default today): per day average/low/high and
+    the hour profile, for 30/365 days a day×hour grid, for a year the months and
+    the hour profile of summer and winter, plus the same figures for the window
+    before. `get_rows(since, until)` → [{ts, market_ct}] ascending."""
+    now = int(now or time.time())
+    days = days if days in SPOT_SPANS else 365
+    today = datetime.fromtimestamp(now).date()
+    try:
+        e = datetime.strptime(str(end or "")[:10], "%Y-%m-%d").date() if end else today
+    except ValueError:
+        e = today
+    e = min(e, today)
+    first_day = datetime.fromtimestamp(first_ts).date() if first_ts else None
+    if first_day and e < first_day:
+        e = min(today, first_day + timedelta(days=days - 1))
+    s = e - timedelta(days=days - 1)
+    since, until = _day_ts(s), _day_ts(e + timedelta(days=1))
+    rows = get_rows(since, until - 1)
+    slots = _spot_slots(rows)
+    agg = _spot_agg(slots, s, days)["days"]
+    r2 = lambda v: round(v, 2)
+    daily = []
+    for d, a in agg:
+        if not a:
+            daily.append({"d": d.isoformat(), "avg": None})
+            continue
+        daily.append({"d": d.isoformat(), "avg": r2(a[0] / a[1]), "min": r2(a[2]), "max": r2(a[3]),
+                      "min_ts": a[6], "max_ts": a[7], "neg_h": round(a[4] / 3600.0, 2),
+                      "cov_h": round(a[1] / 3600.0, 1)})
+    prof = [[0.0, 0.0] for _ in range(24)]
+    split = {"winter": [[0.0, 0.0] for _ in range(24)], "sommer": [[0.0, 0.0] for _ in range(24)]}
+    for d, a in agg:
+        if not a:
+            continue
+        sea = split["sommer" if 4 <= d.month <= 9 else "winter"]
+        for h in range(24):
+            for P in (prof, sea):
+                P[h][0] += a[5][h][0]
+                P[h][1] += a[5][h][1]
+    pav = lambda P: [r2(x[0] / x[1]) if x[1] else None for x in P]
+    res = {"ok": True, "days": days, "end": e.isoformat(), "today": today.isoformat(),
+           "since_d": s.isoformat(), "first_day": first_day.isoformat() if first_day else None,
+           "daily": daily, "profile": pav(prof), "stats": _spot_stats(agg, slots)}
+    if days <= 30:
+        res["slots"] = [[t, r2(ct)] for t, ct, _ in slots]
+    if days >= 30:
+        res["grid"] = [[round(x[0] / x[1], 1) if x[1] else None for x in a[5]] if a else None for _, a in agg]
+    if days >= 365:
+        res["split"] = {k: pav(v) for k, v in split.items()}
+        months: dict = {}
+        for d, a in agg:
+            if not a:
+                continue
+            mm = months.setdefault(d.strftime("%Y-%m"), [0.0, 0.0, 0.0, 0])
+            mm[0] += a[0]
+            mm[1] += a[1]
+            mm[2] += a[4]
+            mm[3] += 1
+        res["months"] = [{"m": k, "avg": r2(v[0] / v[1]), "neg_h": round(v[2] / 3600.0, 1), "days": v[3]}
+                         for k, v in sorted(months.items()) if v[1]]
+    # the window before (the year before, the month before, the week before)
+    ps, pe = s - timedelta(days=days), s - timedelta(days=1)
+    prows = get_rows(_day_ts(ps), _day_ts(pe + timedelta(days=1)) - 1)
+    if prows:
+        pslots = _spot_slots(prows)
+        pst = _spot_stats(_spot_agg(pslots, ps, days)["days"], pslots)
+        pst.update({"since_d": ps.isoformat(), "end": pe.isoformat()})
+        res["prev"] = pst
+    if not rows:
+        res["note"] = ("Für diesen Zeitraum sind keine Börsenpreise gespeichert." if first_day
+                       else "Noch keine Börsenpreise gespeichert – die Bridge holt sie, sobald der Börsentarif "
+                            "(Setup) oder Tibber eingerichtet ist, und füllt die letzten zwei Jahre auf.")
+    return res
+
+
 class Runtime:
     def __init__(self, store: Store, cfg: dict):
         self.store = store
@@ -13224,6 +13509,10 @@ class Runtime:
         self.spot_last_fetch = 0
         self.spot_last_error = None
         self.spot_backfilling = False
+        self._spot_wake = threading.Event()     # SpotKeeper: fetch now (instead of in 3 h)
+        self._spot_thread = None
+        self._spot_tried: dict = {}             # date → when it was last asked for (gap filling)
+        self._spot_last_sync = 0.0
         self.tibber_cache = None        # {"data":..., "ts":...}
         self.tibber_last_error = None
         self.ha_cache = None            # {"data":..., "ts":...}
@@ -13551,31 +13840,76 @@ class Runtime:
             return c["data"] if c else None
 
     def start_spot_backfill(self):
-        """One-off: pull ~10 months of historical prices so the seasonal/hourly
-        grid and the annual average are based on real data. Runs in a thread."""
-        if self.spot_backfilling or not spot or not self.cfg.get("spot_enabled"):
-            return
-        self.spot_backfilling = True
-        market = self.cfg.get("spot_market", "de")
+        """Fill the price history now (the keeper does it every few hours
+        anyway – this only wakes it, at most every 15 minutes: aWATTar asks
+        for fair use)."""
+        if time.time() - self._spot_last_sync >= 900:
+            self._spot_wake.set()
 
-        def _run():
-            now = int(time.time())
-            cur = now - 300 * 86400
-            while cur < now:
-                end = min(cur + 30 * 86400, now)
+    def spot_wanted(self) -> bool:
+        """Exchange prices are collected once a dynamic tariff is set up – the
+        Börse tab (Setup) or Tibber; never in the demo."""
+        return bool(spot) and self.mode != "demo" and \
+            bool(self.cfg.get("spot_enabled") or self.cfg.get("tibber_token"))
+
+    def spot_sync(self, max_req: int = SPOT_FILL_REQ) -> dict:
+        """One run of the keeper: today/tomorrow, then gaps of the last two years
+        (newest first, at most `max_req` history requests)."""
+        market = self.cfg.get("spot_market", "de")
+        now = int(time.time())
+        self._spot_last_sync = now
+        got = req = 0
+        try:
+            rows = spot.fetch_market_prices(market)
+            if rows:
+                self.store.spot_upsert(rows)
+                got += len(rows)
+            self.spot_last_fetch = now
+            self.spot_last_error = None
+        except Exception as exc:
+            self.spot_last_error = str(exc)
+        self.spot_backfilling = True
+        try:
+            for a, b, dates in spot_gaps(self.store, now, SPOT_KEEP_DAYS, self._spot_tried):
+                if req >= max_req:
+                    break
+                req += 1
+                for d in dates:     # a day still missing afterwards (before aWATTar's history,
+                    self._spot_tried[d] = now       # or only partly there) is asked for again in a day
                 try:
-                    rows = spot.fetch_range(market, cur, end)
+                    rows = spot.fetch_range(market, a, b)
                     if rows:
                         self.store.spot_upsert(rows)
-                    self.spot_last_error = None
+                        got += len(rows)
                 except Exception as exc:
                     self.spot_last_error = str(exc)
-                    print(f"[spot] backfill chunk failed: {exc}", file=sys.stderr)
-                cur = end
-                time.sleep(0.4)
-            print("[spot] historical backfill done", file=sys.stderr)
+                    print(f"[spot] history {datetime.fromtimestamp(a):%Y-%m-%d}: {exc}", file=sys.stderr)
+                time.sleep(0.5)
+        finally:
             self.spot_backfilling = False
-        threading.Thread(target=_run, daemon=True).start()
+        if got:
+            self.calc_clear("spothist")
+        return {"rows": got, "requests": req}
+
+    def start_spot_keeper(self):
+        """Collect the day-ahead prices in the background: every 3 hours (and
+        on start) today/tomorrow plus any missing day of the last two years –
+        so the price history has no holes when the app was not opened."""
+        if self._spot_thread or not spot:
+            return
+
+        def loop():
+            self._spot_wake.wait(20)
+            while not self._warm_stop.is_set():
+                self._spot_wake.clear()
+                if self.spot_wanted():
+                    try:
+                        self.spot_sync()
+                    except Exception as exc:          # never let the keeper die
+                        print(f"[spot] keeper: {exc}", file=sys.stderr)
+                self._spot_wake.wait(SPOT_SYNC_S)
+        self._spot_thread = threading.Thread(target=loop, daemon=True, name="spot-keeper")
+        self._spot_thread.start()
 
     def stop(self):
         if self.poller:
@@ -14166,6 +14500,37 @@ class Handler(BaseHTTPRequestHandler):
         if temps:
             self.store.room_temp_add(ts, round(sum(temps) / len(temps), 1),
                                      round(sum(sets) / len(sets), 1) if sets else None)
+
+    def _spot_history(self, qs) -> dict:
+        """/api/spot/history?days=7|30|365&end=YYYY-MM-DD – the stored day-ahead
+        prices of that window (see compute_spot_history), cached."""
+        try:
+            days = int((qs.get("days") or ["365"])[0])
+        except ValueError:
+            days = 365
+        days = days if days in SPOT_SPANS else 365
+        end = str((qs.get("end") or [""])[0])[:10]
+        today = datetime.now().date().isoformat()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", end) or end > today:
+            end = today
+        demo = self.ctx.mode == "demo"
+        cfg = self.cfg
+        vat = float(cfg.get("spot_vat", 19.0) or 0)
+        surch = float(cfg.get("spot_surcharge_ct", 15.0) or 0)
+        if demo:
+            first = int(time.time()) - SPOT_KEEP_DAYS * 86400
+            get = (lambda a, b: [{"ts": t, "market_ct": c} for t, c in spot.demo_range(a, b + 1)]) if spot else (lambda a, b: [])
+        else:
+            first = self.store.spot_min_ts()
+            get = self.store.spot_range
+        self.ctx.calc_prune("spothist", 12)
+        res = self.ctx.calc_get(("spothist", days, end), 900 if end == today else 6 * 3600,
+                                lambda: compute_spot_history(get, days, end, first_ts=first))
+        tib = bool(cfg.get("tibber_token"))
+        return {"demo": demo, "collecting": demo or self.ctx.spot_wanted(), "backfilling": self.ctx.spot_backfilling,
+                "last_error": None if demo else self.ctx.spot_last_error, "market": cfg.get("spot_market", "de"),
+                "surcharge_ct": 0 if tib and not cfg.get("spot_enabled") else surch, "vat": vat,
+                "tibber": tib, **res}
 
     def _spot_payload(self) -> dict:
         """Hourly consumer prices for the Börse tab. Uses the user's REAL Tibber
@@ -16088,6 +16453,8 @@ class Handler(BaseHTTPRequestHandler):
                                         "glossary": [{"term": t, "text": x} for t, x in PRODUCT_GLOSSARY]})
             if path == "/api/spot":
                 return self._send_json(self._spot_payload())
+            if path == "/api/spot/history":
+                return self._send_json(self._spot_history(qs))
             if path == "/api/pvgis":
                 return self._send_json(self._pvgis_payload(qs))
             if path == "/api/weather":
@@ -19137,6 +19504,7 @@ def cmd_serve(args, cfg):
     # aggregate finished days in the background, then keep the core results warm
     ctx.start_rollup()
     ctx.start_warmer()
+    ctx.start_spot_keeper()                   # exchange prices: collected also without the app
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not
     # in the demo, which must never touch the real accounts (single-use tokens)

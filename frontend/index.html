@@ -532,6 +532,31 @@
   .hc-kpis > div{background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 10px}
   .hc-kpis b{display:block; font-size:18px; font-variant-numeric:tabular-nums}
   .hc-kpis small{color:var(--muted); font-size:11.5px}
+  /* Börsenpreis-Verlauf */
+  #sph-span button{flex:1 0 auto}
+  #sph-chart, #sph-kpis, #sph-heat, #sph-prof, #sph-cmp, #sph-note, #sph-head{transition:opacity .2s}
+  #sph-card .ld{opacity:.4}
+  .sph-heat{display:flex; gap:5px; margin-top:4px}
+  .sph-hy{display:flex; flex-direction:column; justify-content:space-between; width:26px; height:150px; font-size:10px; color:var(--muted); text-align:right; line-height:1}
+  .sph-hy span:last-child{white-space:nowrap; margin-right:-2px}
+  .sph-hc{flex:1; min-width:0}
+  #sph-heat-cv{display:block; width:100%; height:150px; border-radius:6px; background:var(--bg); cursor:crosshair}
+  .sph-hx{position:relative; height:16px; font-size:10px; color:var(--muted)}
+  .sph-hx span{position:absolute; top:3px; white-space:nowrap}
+  .sph-scale{margin:6px 0 2px 31px}
+  .sph-scale i{display:block; height:8px; border-radius:4px}
+  .sph-scale div{display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:3px}
+  /* Geräte schalten: folded unless opened on this device */
+  #ov-switch-head{cursor:pointer; -webkit-user-select:none; user-select:none}
+  #ov-switch-head .r{display:inline-flex; align-items:center; gap:8px}
+  #ov-switch-card .chev{display:inline-block; font-size:20px; line-height:1; color:var(--muted); transition:transform .2s; transform:rotate(90deg)}
+  #ov-switch-card.folded .chev{transform:none}
+  #ov-switch-card.folded > :not(h2), #ov-switch-card.folded #ov-switch-refresh{display:none}
+  #ov-switch-card.folded h2{margin-bottom:0}
+  .sw-sum{font-size:12px; font-weight:500; color:var(--muted); text-transform:none; letter-spacing:0}
+  /* COP live next to the datasheet */
+  .copcmp{margin:2px 0 10px; padding:8px 10px 9px; background:var(--bg); border:1px solid var(--line); border-radius:10px}
+  .copcmp .note{font-size:12.5px; line-height:1.45}
   /* Heizkurve – Momentaufnahme */
   #hcs-span button{flex:1 0 auto; white-space:nowrap}
   #hcs-nav .pvdn-l{min-width:0}
@@ -1009,9 +1034,9 @@
         <div id="ov-tips"></div>
       </div>
     </div>
-    <div class="card" id="ov-switch-card" hidden>
-      <h2><span class="info" data-info="switch" role="button" aria-label="Info">i</span>🔌 Geräte schalten
-        <span class="r"><button class="btn sec" id="ov-switch-refresh" style="padding:4px 10px; width:auto; font-size:12px">↻</button></span></h2>
+    <div class="card folded" id="ov-switch-card" hidden>
+      <h2 id="ov-switch-head" role="button" tabindex="0" aria-expanded="false" aria-controls="ov-switch-body"><span class="info" data-info="switch" role="button" aria-label="Info">i</span>🔌 Geräte schalten
+        <span class="r"><span class="sw-sum" id="ov-switch-sum"></span><button class="btn sec" id="ov-switch-refresh" style="padding:4px 10px; width:auto; font-size:12px">↻</button><span class="chev" aria-hidden="true">›</span></span></h2>
       <div id="ov-switch-body"><div class="note">Lade schaltbare Geräte …</div></div>
       <div class="note" id="ov-switch-note" style="margin-top:10px"></div>
     </div>
@@ -1204,7 +1229,7 @@
       <button data-hs="effizienz">📊 Effizienz</button>
     </div>
     <div class="card" id="hp-card">
-      <h2>🔥 Wärmepumpe · Live</h2>
+      <h2><span class="info" data-info="hp-cop" role="button" aria-label="Info">i</span>🔥 Wärmepumpe · Live</h2>
       <div id="hp-body"><div class="note">Noch nicht verbunden – im Setup koppeln.</div></div>
       <button class="btn sec" id="hp-refresh" style="margin-top:10px">🔄 Verbrauch jetzt nachladen</button>
       <div class="note" id="hp-refresh-note" style="margin-top:8px">War die Wärmepumpe zwischendurch nicht erreichbar?
@@ -2197,6 +2222,23 @@
       <div id="borse-chart"></div>
       <div class="legend" id="borse-legend" style="margin-top:8px"></div>
       <div class="note" id="borse-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="sph-card">
+      <h2><span class="info" data-info="spot-hist" role="button" aria-label="Info">i</span>📈 Börsenpreis-Verlauf <span class="r" id="sph-head"></span></h2>
+      <div class="seg" id="sph-span" role="group" aria-label="Zeitraum">
+        <button data-sph="7">Woche</button>
+        <button data-sph="30">Monat</button>
+        <button data-sph="365" class="on">Jahr</button>
+      </div>
+      <div class="pvdn" id="sph-nav"></div>
+      <div id="sph-chart"><div class="note">Lade …</div></div>
+      <div id="sph-kpis"></div>
+      <h3 class="subh" id="sph-heat-h" hidden>Jeder Tag, jede Stunde</h3>
+      <div id="sph-heat"></div>
+      <h3 class="subh" id="sph-prof-h" hidden>Ein typischer Tag</h3>
+      <div id="sph-prof"></div>
+      <div class="note" id="sph-cmp" style="margin-top:10px"></div>
+      <div class="note" id="sph-note" style="margin-top:8px"></div>
     </div>
     <div class="card" id="borse-co2-card">
       <h2><span class="info" data-info="carbon" role="button" aria-label="Info">i</span>🌱 CO₂-Bilanz &amp; grünste Stunden</h2>

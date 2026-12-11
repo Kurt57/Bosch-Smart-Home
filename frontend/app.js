@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v254';   // short tag shown always-on in the header
-const APP_VERSION = 'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
+const APP_BUILD = 'v255';   // short tag shown always-on in the header
+const APP_VERSION = 'v255 · 2026-12-11 · Neu: 📈 Börsenpreis-Verlauf (Tarif): die gespeicherten Day-Ahead-Preise für eine Woche (jeder Preis), einen Monat oder ein Jahr (je Tag Mittel und Spanne, Monatsmittel) zum Durchblättern, Farbkarte jeder Tag × jede Stunde, ein typischer Tag (Sommer gegen Winter), Kennzahlen – Ø Preis auch mit Aufschlag und MwSt., billigste/teuerste Stunde, negative Stunden, Tagesspanne, Wochenende gegen Werktag – und der Vergleich mit dem Zeitraum davor. Die Bridge sammelt die Preise jetzt selbst alle 3 Stunden, auch ohne geöffnete App, und füllt fehlende Tage der letzten zwei Jahre auf (mit Börsentarif oder Tibber). Wärmepumpe live: hinter „Wirkungsgrad jetzt (COP)“ steht, was das Datenblatt bei genau dieser Außen- und Vorlauftemperatur verspricht, was in der Praxis üblich ist (70–85 %) und wie dein Wert jetzt und über die letzte Stunde abschneidet; die Jahresarbeitszahl steht neben dem Fraunhofer-Feldtest. „Geräte schalten“ (Übersicht) ist eingeklappt – antippen klappt auf, jedes Gerät merkt es sich. ' +
+  'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
   'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
   'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
   'v251 · 2026-12-06 · LED-Leiste / Govee lokal nach Govees LAN-API-Anleitung abgeglichen: Die Suche tritt jetzt der Multicast-Gruppe bei (wie dort verlangt). Hinweis in der Karte: Fehlt der Schalter „LAN Steuerung“ oder ist er ausgegraut, Leiste kurz vom Strom trennen, wieder einschalten und etwa 30 Minuten warten (Govee). Lokal gibt es nur Ein/Aus, Helligkeit und eine Farbe je Leiste. ' +
@@ -615,6 +616,26 @@ const INFO = {
     'Die <b>gefahrene</b> Kurve (gestrichelt) ist der gemessene Vorlauf je Außentemperatur, die <b>blaue</b> deine Geräte-Einstellung (zwei Punkte). ' +
     'Liegt die gefahrene Kurve über der nötigen und die Räume waren trotzdem warm, kannst du absenken (je Kelvin rund 2–3 % weniger Strom); ' +
     'liegt sie darunter und die Räume blieben kalt, anheben. Bleibt nur einzelne Räume zu kühl, ist das ein Fall für den hydraulischen Abgleich, nicht für die Kurve.',
+  'spot-hist': () => 'Die <b>Börsenpreise</b> (Day-Ahead-Auktion der EPEX Spot, über aWATTar) <b>speichert die Bridge</b>: Sie holt sie alle 3 Stunden selbst – ' +
+    'auch wenn die App nicht offen ist – und füllt fehlende Tage der letzten zwei Jahre auf (Voraussetzung: Börsentarif oder Tibber im Setup). ' +
+    'Netto-Preise der Börse, also ohne Netzentgelte, Steuern und Umlagen; mit deinem Aufschlag und der MwSt. ergibt sich, was ein dynamischer Tarif kostet.<br><br>' +
+    '<b>Woche</b>: jeder Preis (stündlich, seit Oktober 2025 an der Börse auch viertelstündlich), grün unter null. ' +
+    '<b>Monat</b> und <b>Jahr</b>: je Tag der Mittelwert (Linie) und die Spanne von der billigsten bis zur teuersten Stunde (Fläche), im Jahr dazu die Monatsmittel (weiß). ' +
+    'Die <b>Farbkarte</b> zeigt jeden Tag (waagerecht) und jede Stunde (senkrecht, 0 Uhr oben): grün billig, rot/violett teuer – so werden Sonnenmittage, ' +
+    'windige Tage und teure Winterabende sichtbar. <b>Ein typischer Tag</b> mittelt jede Stunde, im Jahr getrennt nach Sommer und Winter.<br><br>' +
+    '<b>Tagesspanne</b>: wie weit billigste und teuerste Stunde eines Tages im Mittel auseinanderliegen – grob das, was Verschieben von Waschmaschine, ' +
+    'Warmwasser oder Autoladen je kWh bringt. Antippen von Diagramm oder Farbkarte zeigt den Tag bzw. die Stunde.',
+  'hp-cop': () => 'Der <b>COP</b> (Wirkungsgrad) sagt, wie viel Wärme die Wärmepumpe aus einer Kilowattstunde Strom macht. ' +
+    '<b>Jetzt</b> ist er aus den Zählern der letzten Abfrage (5 Minuten) gerechnet, <b>letzte Stunde</b> aus der Stunde davor – der ist ruhiger, ' +
+    'weil die Zähler der Anlage in Schritten zählen und einzelne Abfragen Anlauf oder Abtauen erwischen.<br><br>' +
+    '<b>Datenblatt</b>: was die Maschine laut ihren Prüfstandswerten (EN 14511) bei <b>genau dieser</b> Außen- und Vorlauftemperatur schafft – ' +
+    'aus den Datenblatt-Punkten deiner Wärmepumpe (Karte „Arbeitszahl: Datenblatt vs. Praxis“, dort anpassbar). ' +
+    'Je wärmer die Luft und je niedriger der Vorlauf, desto höher. Beim Warmwasser rechnet die App mit dem Vorlauf zum Speicher (geschätzt, *).<br><br>' +
+    '<b>In der Praxis üblich</b> sind 70–85 % davon (Faustwert): Der Prüfstand misst Dauerlauf bei festen Temperaturen, ' +
+    'im Alltag kommen Anlauf, Takten, Abtauen, Pumpen und Wärmeverluste dazu. Ab 85 % ist es sehr gut, unter 60 % auf Dauer ein Hinweis auf einen Fehler ' +
+    '(Heizkurve, Durchfluss, Heizstab – siehe Anlagen-Check).<br><br>' +
+    'Die <b>Jahresarbeitszahl</b> stellt die App neben Feldtests des Fraunhofer ISE: Luft-Wärmepumpen in Bestandshäusern erreichten im Projekt ' +
+    '„WP-QS im Bestand“ im Mittel 3,4 (49 Anlagen, 2,6 bis 4,9).',
   'heating-snap': () => 'Die <b>Momentaufnahme</b> zeigt, welchen <b>Vorlauf</b> die Wärmepumpe bei welcher <b>Außentemperatur</b> ' +
     'tatsächlich gefahren hat – nur im <b>Heizbetrieb mit laufendem Verdichter</b>; Warmwasser, Pausen und Stillstand zählen nicht. ' +
     '<b>Tag</b> und <b>3 Tage</b>: jeder Punkt ist ein Messwert (die Bridge fragt die Wärmepumpe alle paar Minuten ab), ' +
@@ -2313,6 +2334,326 @@ function renderMeter() {
   }
 }
 // Colour a price by where it sits between the day's min and max.
+/* ---- Börsenpreis-Verlauf (/api/spot/history) ------------------------------
+ * The day-ahead prices the bridge keeps – it fetches them itself every few
+ * hours and fills the last two years: a week (every hour), a month or a year
+ * (every day: average and low–high), every day × hour as a colour grid, a
+ * typical day (summer vs. winter) and the figures against the window before. */
+const SPH_LS = 'sph_view';            // view preference of this device (not synced)
+const SPH_SPANS = [7, 30, 365];
+const SPH = { days: 365, end: null, data: {}, busy: {}, fail: {}, first: null };
+try { const v = JSON.parse(localStorage.getItem(SPH_LS) || 'null'); if (v && SPH_SPANS.includes(v.days)) SPH.days = v.days; } catch (e) {}
+const sphKey = (d, e) => d + '|' + e;
+function sphEnd() { const t = hcsToday(); return !SPH.end || SPH.end >= t ? t : SPH.end; }
+const SPH_PREV = { 7: ['Woche davor', 'der Woche davor'], 30: ['30 Tage davor', 'den 30 Tagen davor'], 365: ['Jahr davor', 'dem Jahr davor'] };
+function sphLabel(days, end) {
+  const st = hcsStart(end, days);
+  if (days === 365) return `${hcsDMY(st)} – ${hcsDMY(end)}`;
+  return `${hcsDM(st)} – ${hcsDM(end)}${end >= hcsToday() ? ' (bis heute)' : ''}`;
+}
+function sphNavHtml(days, end) {
+  const today = hcsToday(), isToday = end >= today, first = SPH.first;
+  const atFirst = first && hcsStart(end, days) <= first;
+  const step = days === 7 ? 'Woche' : days === 30 ? '30 Tage' : 'Jahr';
+  return `<button class="btn sec" data-sphn="-1" aria-label="${step} zurück"${atFirst ? ' disabled' : ''}>◀</button>` +
+    `<div class="pvdn-l"><label class="hcs-pick">${esc(sphLabel(days, end))}` +
+    `<input type="date" id="sph-date" value="${end}" max="${today}"${first ? ` min="${first}"` : ''} aria-label="Ende des Zeitraums wählen"></label>` +
+    (isToday ? '' : ' <a href="#" data-sphn="0" style="font-weight:500;font-size:12px;color:var(--accent);margin-left:6px">→ heute</a>') + '</div>' +
+    `<button class="btn sec" data-sphn="1" aria-label="${step} vor"${isToday ? ' disabled' : ''}>▶</button>`;
+}
+function sphClamp(e, days) {
+  if (SPH.first && hcsStart(e, days) < SPH.first) e = hcsAddDays(SPH.first, days - 1);
+  return e >= hcsToday() ? null : e;
+}
+function sphLoad(days, end, force) {
+  const k = sphKey(days, end), have = SPH.data[k];
+  if (have && !force && !(end >= hcsToday() && Date.now() - have._t > 900000)) return Promise.resolve(have);
+  if (SPH.busy[k]) return SPH.busy[k];
+  if (!force && Date.now() - (SPH.fail[k] || 0) < 15000) return Promise.resolve(null);
+  return (SPH.busy[k] = sphFetch(days, end, k));
+}
+async function sphFetch(days, end, k) {
+  try {
+    const r = await api(`/api/spot/history?days=${days}&end=${end}`);
+    if (!r || !r.ok) { SPH.fail[k] = Date.now(); return null; }
+    r._t = Date.now();
+    if (r.first_day) SPH.first = r.first_day;
+    const put = key => { delete SPH.data[key]; SPH.data[key] = r; };
+    put(k);
+    if (r.end && r.end !== end) put(sphKey(days, r.end));
+    const ks = Object.keys(SPH.data);
+    for (let i = 0; i < ks.length - 12; i++) delete SPH.data[ks[i]];
+    delete SPH.fail[k];
+    return r;
+  } catch (e) { SPH.fail[k] = Date.now(); throw e; }
+  finally { delete SPH.busy[k]; }
+}
+async function renderSpotHist(force) {
+  if (!$('sph-card')) return;
+  const days = SPH.days, end = sphEnd(), k = sphKey(days, end);
+  paintSpotHist();
+  let r = null, err = null;
+  try { r = await sphLoad(days, end, force); } catch (e) { err = e; }
+  if (days !== SPH.days || end !== sphEnd()) return;
+  if (!r && !SPH.data[k]) {
+    const c = $('sph-chart');
+    if (c) {
+      const msg = err && /^HTTP 404/.test(err.message || '') ? 'Die Bridge kennt den Verlauf noch nicht – bitte die Bridge auf dem Mac neu starten.'
+        : err && !/^HTTP /.test(err.message || '') ? 'Nur mit laufender Bridge verfügbar.' : 'Konnte nicht geladen werden.';
+      c.classList.remove('ld');
+      c.innerHTML = `<div class="note" style="padding:18px 0;text-align:center">${msg} <a href="#" data-sphr style="color:var(--accent)">Nochmal versuchen</a></div>`;
+    }
+    ['sph-kpis', 'sph-heat', 'sph-prof', 'sph-cmp', 'sph-note', 'sph-head', 'sph-legend'].forEach(id => { const el = $(id); if (el) { el.innerHTML = ''; el.classList.remove('ld'); } });
+    return;
+  }
+  if (r && r.end && r.end !== end) SPH.end = r.end >= hcsToday() ? null : r.end;
+  paintSpotHist();
+}
+// one colour scale for every window, so years and months compare at a glance
+const SPH_STOPS = [[-3, [0x22, 0xb8, 0xc8]], [0, [0x4b, 0xe0, 0xb0]], [6, [0xc9, 0xe2, 0x6b]], [10, [0xf6, 0xb9, 0x3b]], [15, [0xef, 0x6c, 0x4d]], [22, [0xb8, 0x32, 0x80]]];
+function sphRgb(ct) {
+  const S = SPH_STOPS;
+  if (ct <= S[0][0]) return S[0][1];
+  for (let i = 1; i < S.length; i++) {
+    if (ct <= S[i][0]) { const f = (ct - S[i - 1][0]) / (S[i][0] - S[i - 1][0]); return S[i - 1][1].map((v, j) => Math.round(v + (S[i][1][j] - v) * f)); }
+  }
+  return S[S.length - 1][1];
+}
+const sphCol = ct => `rgb(${sphRgb(ct).join(',')})`;
+const sphCt = (v, d = 1) => (v < 0 ? '−' : '') + fmt(Math.abs(v), d);      // a real minus
+const SPH_MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+function sphYScale(lo, hi) {
+  const YB = Math.min(0, Math.floor(lo / 5) * 5), YT = Math.max(10, Math.ceil(hi / 5) * 5);
+  const step = YT - YB > 40 ? 10 : 5;
+  return { YB, YT, step };
+}
+// the main chart: a week = every price (step line), a month / a year = every
+// day's average with its low–high band (a year also the month averages)
+function sphMainChart(r) {
+  const h = r.days === 365 ? 250 : 220, padL = 30, padR = 8, top = 12, base = h - 24, plotW = CW - padL - padR;
+  const D = r.daily || [];
+  let g = '', inner = '', meta = null, tsMeta = null;
+  const yAxis = (S, Y) => {
+    let a = '';
+    for (let v = S.YB; v <= S.YT; v += S.step) {
+      a += `<line class="gl" x1="${padL}" x2="${CW - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"${v === 0 ? ' style="stroke:var(--muted);stroke-opacity:.55"' : ''}/>` +
+        `<text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${v < 0 ? '−' + Math.abs(v) : v}</text>`;
+    }
+    return a;
+  };
+  if (r.days === 7) {
+    const sl = r.slots || [];
+    const t0 = new Date(r.since_d + 'T00:00').getTime() / 1000, t1 = t0 + 7 * 86400;
+    const vals = sl.map(p => p[1]);
+    const S = sphYScale(Math.min(0, ...vals), Math.max(10, ...vals));
+    const X = t => padL + (t - t0) / (t1 - t0) * plotW;
+    const Y = v => top + (S.YT - v) / (S.YT - S.YB) * (base - top);
+    g += yAxis(S, Y);
+    for (let i = 0; i <= 7; i++) {
+      const x = X(t0 + i * 86400);
+      if (i) g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${base}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+      if (i < 7) { const d = hcsAddDays(r.since_d, i), we = [0, 6].includes(new Date(d + 'T12:00').getDay());
+        g += `<text class="axis" x="${(x + plotW / 14).toFixed(1)}" y="${h - 8}" text-anchor="middle"${we ? ' style="font-weight:700"' : ''}>${longDay(d).slice(0, 5)}</text>`; }
+    }
+    // the step line, split at gaps; below zero in green
+    let path = '', neg = '';
+    sl.forEach((p, i) => {
+      const nx = i + 1 < sl.length && sl[i + 1][0] - p[0] <= 3600 ? sl[i + 1][0] : p[0] + (i ? Math.min(3600, p[0] - sl[i - 1][0]) : 3600);
+      const gap = !i || p[0] - sl[i - 1][0] > 3600;
+      path += `${gap ? 'M' : 'L'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)} L${X(nx).toFixed(1)} ${Y(p[1]).toFixed(1)} `;
+      if (p[1] < 0) neg += `<rect x="${X(p[0]).toFixed(1)}" y="${Y(0).toFixed(1)}" width="${Math.max(0.8, X(nx) - X(p[0])).toFixed(1)}" height="${(Y(p[1]) - Y(0)).toFixed(1)}" fill="#4be0b0" opacity=".55"/>`;
+    });
+    inner = neg + (path ? `<path d="${path}" fill="none" stroke="#ffb64d" stroke-width="1.8" stroke-linejoin="round"/>` : '');
+    const now = Date.now() / 1000;
+    if (now > t0 && now < t1) inner += `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${top}" y2="${base}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`;
+    tsMeta = { t0, t1, padL, padR, h, series: [{ name: 'Börse', color: '#ffb64d', unit: ' ct', pts: sl }] };
+  } else {
+    const n = D.length, ok = D.filter(d => d.avg != null);
+    const S = sphYScale(Math.min(0, ...ok.map(d => d.min)), Math.max(10, ...ok.map(d => d.max)));
+    const X = i => padL + (n <= 1 ? 0 : i / (n - 1)) * plotW;
+    const Y = v => top + (S.YT - Math.max(S.YB, Math.min(S.YT, v))) / (S.YT - S.YB) * (base - top);
+    g += yAxis(S, Y);
+    // weekends (a month) / month borders and names (a year)
+    if (r.days === 30) {
+      D.forEach((d, i) => {
+        const wd = new Date(d.d + 'T12:00').getDay();
+        if (wd === 6) g += `<rect x="${(X(i) - plotW / (n - 1) / 2).toFixed(1)}" y="${top}" width="${(2 * plotW / (n - 1)).toFixed(1)}" height="${base - top}" fill="var(--line)" opacity=".35"/>`;
+        if ((i % 7 === 0 && i < n - 4) || i === n - 1) g += `<text class="axis" x="${X(i).toFixed(1)}" y="${h - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${hcsDM(d.d)}</text>`;
+      });
+    } else {
+      D.forEach((d, i) => {
+        if (d.d.slice(8) === '01') {
+          g += `<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${top}" y2="${base}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+          const mi = +d.d.slice(5, 7) - 1;
+          if (i < n - 12) g += `<text class="axis" x="${(X(i) + plotW / 24).toFixed(1)}" y="${h - 8}" text-anchor="middle">${SPH_MON[mi]}</text>`;
+        }
+      });
+    }
+    // band (low–high) and the daily average, split where days are missing
+    const runs = []; let cur = [];
+    D.forEach((d, i) => { if (d.avg == null) { if (cur.length) runs.push(cur); cur = []; } else cur.push([i, d]); });
+    if (cur.length) runs.push(cur);
+    runs.forEach(R => {
+      const up = R.map(([i, d]) => `${X(i).toFixed(1)} ${Y(d.max).toFixed(1)}`), dn = R.slice().reverse().map(([i, d]) => `${X(i).toFixed(1)} ${Y(d.min).toFixed(1)}`);
+      inner += `<path d="M${up.join(' L')} L${dn.join(' L')} Z" fill="#ffb64d" opacity="${r.days === 365 ? '.16' : '.2'}"/>`;
+      inner += R.length > 1 ? `<path d="M${R.map(([i, d]) => `${X(i).toFixed(1)} ${Y(d.avg).toFixed(1)}`).join(' L')}" fill="none" stroke="#ffb64d" stroke-width="${r.days === 365 ? 1.2 : 2}" stroke-linejoin="round"/>`
+        : `<circle cx="${X(R[0][0]).toFixed(1)}" cy="${Y(R[0][1].avg).toFixed(1)}" r="2.5" fill="#ffb64d"/>`;
+      if (r.days === 30) R.forEach(([i, d]) => { if (d.neg_h > 0) inner += `<circle cx="${X(i).toFixed(1)}" cy="${Y(d.min).toFixed(1)}" r="2.6" fill="#4be0b0"/>`; });
+    });
+    // a year: the month averages as bold steps
+    if (r.days === 365) (r.months || []).forEach(M => {
+      const idx = D.map((d, i) => d.d.slice(0, 7) === M.m ? i : -1).filter(i => i >= 0);
+      if (!idx.length) return;
+      const x0 = X(idx[0]), x1 = X(idx[idx.length - 1]), y = Y(M.avg);
+      inner += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--card)" stroke-width="5.5" stroke-linecap="round" opacity=".85"/>` +
+        `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
+    });
+    const tips = D.map(d => {
+      const day = `${longDay(d.d)}${r.days === 365 ? ' ' + d.d.slice(0, 4) : ''}`;
+      if (d.avg == null) return `<b>${day}</b><div class="note">keine Preise gespeichert</div>`;
+      const hh = ts => new Date(ts * 1000).getHours();
+      return `<b>${day}</b><div class="note" style="margin-top:2px">Ø <b>${sphCt(d.avg)} ct</b> · billigste Stunde ${sphCt(d.min)} ct (${hh(d.min_ts)} Uhr) · teuerste ${sphCt(d.max)} ct (${hh(d.max_ts)} Uhr)` +
+        (d.neg_h > 0 ? ` · <span style="color:#4be0b0">${fmt(d.neg_h, d.neg_h < 10 ? 1 : 0)} h unter 0</span>` : '') + '</div>';
+    });
+    meta = { kind: 'area', n, pad: padL, padR, h, tips };
+  }
+  const empty = !(r.daily || []).some(d => d.avg != null) ? `<text class="axis" x="${(padL + plotW / 2).toFixed(1)}" y="${(top + (base - top) / 2).toFixed(1)}" text-anchor="middle" style="font-size:13px">keine Preise in diesem Zeitraum</text>` : '';
+  return svg(h, g + inner + empty, meta, tsMeta);
+}
+// every day × every hour as a colour grid (a month, a year) – drawn on a canvas
+// at the screen's resolution, one sharp rectangle per hour (no blurry scaling)
+function sphHeatDraw(r) {
+  const cv = $('sph-heat-cv'); if (!cv || !r.grid) return;
+  const n = r.grid.length, dpr = Math.min(3, window.devicePixelRatio || 1);
+  const W = Math.max(n, Math.round((cv.clientWidth || 330) * dpr)), H = Math.round((cv.clientHeight || 150) * dpr);
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  ctx.clearRect(0, 0, W, H);
+  r.grid.forEach((row, x) => {
+    if (!row) return;
+    const x0 = Math.round(x * W / n), x1 = Math.round((x + 1) * W / n);
+    for (let y = 0; y < 24; y++) {
+      const v = row[y]; if (v == null) continue;
+      const y0 = Math.round(y * H / 24), y1 = Math.round((y + 1) * H / 24);
+      ctx.fillStyle = sphCol(v);
+      ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+    }
+  });
+}
+function sphHeatHtml(r) {
+  if (!r.grid) return '';
+  const n = r.grid.length;
+  let xl = '';
+  if (r.days === 365) (r.daily || []).forEach((d, i) => { if (d.d.slice(8) === '01' && i < n - 12) xl += `<span style="left:${(i / n * 100).toFixed(2)}%">${SPH_MON[+d.d.slice(5, 7) - 1]}</span>`; });
+  else (r.daily || []).forEach((d, i) => { if (i % 7 === 0 && i < n - 4) xl += `<span style="left:${(i / n * 100).toFixed(2)}%">${hcsDM(d.d)}</span>`; });
+  const lg = [[-3, '<0'], [0, '0'], [6, '6'], [10, '10'], [15, '15'], [22, '≥22 ct']];
+  return `<div class="sph-heat"><div class="sph-hy"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>` +
+    `<div class="sph-hc"><canvas id="sph-heat-cv" width="${n}" height="24" aria-label="Preis je Tag und Stunde"></canvas><div class="sph-hx">${xl}</div></div></div>` +
+    `<div class="sph-scale"><i style="background:linear-gradient(90deg,${SPH_STOPS.map(s => `rgb(${s[1].join(',')})`).join(',')})"></i>` +
+    `<div>${lg.map(([v, t]) => `<span>${t}</span>`).join('')}</div></div>`;
+}
+// a typical day: the average of every hour (a year: summer and winter apart)
+function sphProfileChart(r) {
+  const h = 150, padL = 30, padR = 8, top = 10, base = h - 22, plotW = CW - padL - padR;
+  const lines = r.days === 365 && r.split
+    ? [{ name: 'Sommer (Apr–Sep)', color: '#ffd166', v: r.split.sommer }, { name: 'Winter (Okt–Mär)', color: '#3ba9ff', v: r.split.winter }]
+    : [{ name: 'Ø', color: '#ffb64d', v: r.profile || [] }];
+  const all = [].concat(...lines.map(L => L.v.filter(x => x != null)));
+  if (!all.length) return '';
+  const S = sphYScale(Math.min(0, ...all), Math.max(10, ...all));
+  const X = i => padL + i / 23 * plotW, Y = v => top + (S.YT - v) / (S.YT - S.YB) * (base - top);
+  let g = '';
+  for (let v = S.YB; v <= S.YT; v += S.step) g += `<line class="gl" x1="${padL}" x2="${CW - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"${v === 0 ? ' style="stroke:var(--muted);stroke-opacity:.55"' : ''}/>` +
+    `<text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${v < 0 ? '−' + Math.abs(v) : v}</text>`;
+  [0, 6, 12, 18, 23].forEach(i => { g += `<text class="axis" x="${X(i).toFixed(1)}" y="${h - 8}" text-anchor="${i === 0 ? 'start' : i === 23 ? 'end' : 'middle'}">${i === 23 ? '23 Uhr' : i}</text>`; });
+  let inner = '';
+  lines.forEach(L => {
+    const pts = L.v.map((v, i) => v == null ? null : `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).filter(Boolean);
+    if (pts.length > 1) inner += `<path d="M${pts.join(' L')}" fill="none" stroke="${L.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  const tips = Array.from({ length: 24 }, (_, i) => `<b>${i}–${i + 1} Uhr</b><div class="note" style="margin-top:2px">` +
+    lines.map(L => L.v[i] == null ? '' : `<span style="color:${L.color}">●</span> ${esc(L.name)} <b>${sphCt(L.v[i])} ct</b>`).filter(Boolean).join(' · ') + '</div>');
+  const leg = lines.length > 1 ? `<div class="legend" style="margin-top:6px">${lines.map(L => `<div class="it"><span class="sw" style="background:${L.color}"></span>${L.name}</div>`).join('')}</div>` : '';
+  return svg(h, g + inner, { kind: 'area', n: 24, pad: padL, padR, h, tips }) + leg;
+}
+function paintSpotHist() {
+  const days = SPH.days, end = sphEnd(), r = SPH.data[sphKey(days, end)];
+  document.querySelectorAll('#sph-span button').forEach(b => b.classList.toggle('on', +b.dataset.sph === days));
+  const nav = $('sph-nav'); if (nav) nav.innerHTML = sphNavHtml(days, end);
+  const chart = $('sph-chart'), kp = $('sph-kpis'), heat = $('sph-heat'), prof = $('sph-prof'), cmp = $('sph-cmp'), note = $('sph-note'), head = $('sph-head');
+  if (!chart) return;
+  const dim = [chart, kp, heat, prof, cmp, note, head];
+  if (!r) {
+    if (chart.querySelector('svg')) dim.forEach(el => { if (el) el.classList.add('ld'); });
+    else chart.innerHTML = `<div class="note" style="padding:24px 0;text-align:center">Lade ${esc(sphLabel(days, end))} …</div>`;
+    return;
+  }
+  dim.forEach(el => { if (el) el.classList.remove('ld'); });
+  const st = r.stats || {}, pv = r.prev, has = st.avg != null;
+  const hh = $('sph-heat-h'), ph = $('sph-prof-h');
+  if (hh) hh.hidden = !(has && r.grid);
+  if (ph) ph.hidden = !has;
+  if (!has) {
+    chart.innerHTML = r.first_day ? sphMainChart(r) : '';
+    [kp, heat, prof, cmp, head].forEach(el => { if (el) el.innerHTML = ''; });
+    if (note) note.innerHTML = esc(r.note || '') + sphSrcNote(r);
+    return;
+  }
+  chart.innerHTML = sphMainChart(r);
+  const cons = v => v * (1 + (r.vat || 0) / 100) + (r.surcharge_ct || 0);
+  if (head) head.innerHTML = `Ø <b>${sphCt(st.avg)} ct</b>`;
+  const hhs = ts => new Date(ts * 1000).getHours();
+  const dShort = ts => `${longDay(ymdLocal(new Date(ts * 1000)))}${days === 365 ? String(new Date(ts * 1000).getFullYear()).slice(2) : ''}`;
+  const tiles = [];
+  tiles.push(`<div><b>${sphCt(st.avg)} ct</b><small>Börsenpreis im Mittel (netto)${r.surcharge_ct ? ` · für dich ≈ ${fmt(cons(st.avg), 1)} ct mit Aufschlag und MwSt.` : ''}</small></div>`);
+  if (st.min && st.max) tiles.push(`<div><b>${sphCt(st.min.ct)} bis ${sphCt(st.max.ct)}</b><small>billigste bis teuerste Stunde (ct) · ${dShort(st.min.ts)}, ${hhs(st.min.ts)} Uhr / ${dShort(st.max.ts)}, ${hhs(st.max.ts)} Uhr</small></div>`);
+  if (st.neg_h != null) tiles.push(`<div><b style="color:${st.neg_h > 0 ? '#4be0b0' : 'inherit'}">${fmt(st.neg_h, 0)} h</b><small>mit negativem Preis · ${fmt(st.cheap_h, 0)} h unter 5 ct</small></div>`);
+  if (st.spread != null) tiles.push(`<div><b>${fmt(st.spread, 1)} ct</b><small>Ø Tagesspanne billigste ↔ teuerste Stunde – so viel bringt Verschieben</small></div>`);
+  if (st.weekend != null) tiles.push(`<div><b>${sphCt(st.weekend)} / ${sphCt(st.weekday)}</b><small>Ø Wochenende / Werktag (ct)</small></div>`);
+  let dPct = null;
+  if (pv && pv.avg != null && pv.cov_days >= 0.5 * days && st.cov_days >= 0.5 * days && Math.abs(pv.avg) > 0.5) {
+    dPct = (st.avg - pv.avg) / Math.abs(pv.avg) * 100;
+    tiles.push(`<div><b style="color:${dPct <= -3 ? '#4be0b0' : dPct >= 3 ? '#ff6b8a' : 'inherit'}">${dPct >= 0 ? '+' : '−'}${fmt(Math.abs(dPct), 0)} %</b><small>ggü. ${esc(SPH_PREV[days][1])} (Ø ${sphCt(pv.avg)} ct)</small></div>`);
+  }
+  if (kp) kp.innerHTML = `<div class="hc-kpis">${tiles.join('')}</div>`;
+  if (heat) { heat.innerHTML = sphHeatHtml(r); sphHeatDraw(r); }
+  if (prof) prof.innerHTML = sphProfileChart(r);
+  if (cmp) {
+    const t = [];
+    if (st.cheap_day && st.dear_day) t.push(`Günstigster Tag: <b>${longDay(st.cheap_day.d)}${days === 365 ? st.cheap_day.d.slice(0, 4) : ''}</b> (Ø ${sphCt(st.cheap_day.avg)} ct) · teuerster: <b>${longDay(st.dear_day.d)}${days === 365 ? st.dear_day.d.slice(0, 4) : ''}</b> (Ø ${sphCt(st.dear_day.avg)} ct).`);
+    if (days === 365 && (r.months || []).length >= 6) {
+      const ms = r.months.filter(M => M.days >= 20), lo = ms.reduce((a, b) => (b.avg < a.avg ? b : a), ms[0]), hi = ms.reduce((a, b) => (b.avg > a.avg ? b : a), ms[0]);
+      if (lo && hi) t.push(`Günstigster Monat: <b>${SPH_MON[+lo.m.slice(5) - 1]} ${lo.m.slice(0, 4)}</b> (Ø ${sphCt(lo.avg)} ct), teuerster: <b>${SPH_MON[+hi.m.slice(5) - 1]} ${hi.m.slice(0, 4)}</b> (Ø ${sphCt(hi.avg)} ct).`);
+    }
+    if (dPct != null) t.push(`Im Mittel ${Math.abs(dPct) < 3 ? 'etwa so teuer wie' : `<b>${fmt(Math.abs(dPct), 0)} % ${dPct < 0 ? 'günstiger' : 'teurer'}</b> als`} in ${esc(SPH_PREV[days][1])} (${hcsDM(pv.since_d)}${days === 365 ? pv.since_d.slice(0, 4) : ''} – ${hcsDM(pv.end)}${days === 365 ? pv.end.slice(0, 4) : ''}).`);
+    cmp.innerHTML = t.join(' ');
+  }
+  if (note) {
+    const parts = [];
+    if (r.first_day && r.first_day > hcsStart(r.end, days)) parts.push(`Preise gespeichert ab ${hcsDMY(r.first_day)}.`);
+    else if (st.cov_days < st.win_days - 1) parts.push(`Für ${st.win_days - st.cov_days} Tage fehlen Preise – die Bridge holt sie nach.`);
+    note.innerHTML = parts.join(' ') + sphSrcNote(r);
+  }
+}
+function sphSrcNote(r) {
+  return ` Day-Ahead-Preise der Strombörse (EPEX Spot, ${r.market === 'at' ? 'Österreich' : 'Deutschland'}) über aWATTar, netto – ohne Netzentgelte, Steuern und Umlagen. ` +
+    (r.demo ? '<b>Demo-Daten.</b>' : r.collecting ? `Die Bridge holt sie alle 3 Stunden selbst (auch ohne geöffnete App) und füllt fehlende Tage der letzten zwei Jahre auf.${r.backfilling ? ' <b>Lädt gerade ältere Preise nach …</b>' : ''}`
+      : 'Gesammelt wird, sobald im Setup der Börsentarif oder Tibber eingerichtet ist.') +
+    (r.last_error && !r.demo ? ` <span style="color:#ff6b8a">Letzter Abruf fehlgeschlagen: ${esc(String(r.last_error).slice(0, 120))}</span>` : '');
+}
+function sphHeatTap(e) {
+  const cv = e.target.closest && e.target.closest('#sph-heat-cv'); if (!cv) return;
+  const r = SPH.data[sphKey(SPH.days, sphEnd())]; if (!r || !r.grid) return;
+  const rect = cv.getBoundingClientRect(); if (!rect.width) return;
+  const x = Math.min(r.grid.length - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * r.grid.length)));
+  const y = Math.min(23, Math.max(0, Math.floor((e.clientY - rect.top) / rect.height * 24)));
+  const d = (r.daily || [])[x], v = r.grid[x] ? r.grid[x][y] : null;
+  const t = $('toast'); if (!t || !d) return;
+  t.innerHTML = `<b>${longDay(d.d)} ${d.d.slice(0, 4)}, ${y}–${y + 1} Uhr</b><div class="note" style="margin-top:2px">` +
+    (v == null ? 'kein Preis gespeichert' : `<span style="color:${sphCol(v)}">■</span> <b>${sphCt(v)} ct</b>${d.avg != null ? ` · Tagesmittel ${sphCt(d.avg)} ct` : ''}`) + '</div>';
+  t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; }, 6000);
+}
+
 function spotColor(ct, lo, hi) {
   const t = hi > lo ? (ct - lo) / (hi - lo) : 0.5;
   if (t < 0.33) return '#4be0b0';
@@ -3024,13 +3365,13 @@ const VIEW_RENDERS = {
   history: ['renderHistory', 'renderProfile', 'renderDarkLoad'],
   heatpump: ['renderHeatpump', 'renderHeatExtras'],
   pv: ['renderPvReal', 'renderPv', 'renderCarbon', 'renderSmart'],          // renderPv also runs renderKonzept (financing)
-  borse: ['renderBorse', 'renderCarbon', 'renderSmart', 'renderKonzept'],
+  borse: ['renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept'],
   settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
     'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup'],
 };
 // the order renderAll() always used (some renders build on earlier ones)
 const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHistory', 'renderHeatpump', 'renderProfile', 'renderPv',
-  'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderCarbon', 'renderSmart', 'renderKonzept',
+  'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
   'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
   'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup'];
@@ -3093,6 +3434,7 @@ function renderSwitchList() {
   const list = _switches || [];
   if (!list.length) { card.hidden = true; return; }     // no switchable devices → hide the card
   card.hidden = false;
+  applySwFold();
   body.innerHTML = list.map(s => {
     const on = String(s.state).toUpperCase() === 'ON', unk = s.state == null;
     const label = unk ? '?' : (on ? 'AN' : 'AUS');
@@ -3117,6 +3459,21 @@ async function doSwitch(id, on, name) {
   } catch (e) { if (note) note.textContent = 'Fehler: ' + e.message + ' – Seite von der Bridge geöffnet?'; }
 }
 function renderSwitches() { fetchSwitches(false); }
+// folded by default – nothing is switched from the app day to day; opened it
+// stays open on this device (not synced)
+const SW_OPEN_LS = 'sw_open';
+function swOpen() { try { return localStorage.getItem(SW_OPEN_LS) === '1'; } catch (e) { return false; } }
+function applySwFold() {
+  const c = $('ov-switch-card'); if (!c) return;
+  const open = swOpen(), L = _switches || [];
+  c.classList.toggle('folded', !open);
+  const h = $('ov-switch-head'); if (h) h.setAttribute('aria-expanded', String(open));
+  const sum = $('ov-switch-sum');
+  if (sum) {
+    const on = L.filter(x => String(x.state).toUpperCase() === 'ON').length;
+    sum.textContent = open || !L.length ? '' : `${L.length} ${L.length === 1 ? 'Gerät' : 'Geräte'} · ${on} an`;
+  }
+}
 
 /* ---- Heizungs-Check: thermostat settings + flow/return efficiency -------- */
 const HD_SEV = {
@@ -11044,6 +11401,112 @@ function hpFlowLine(F, l) {
     sub(esc(D.why || 'wird nach dem ersten längeren Heizlauf berechnet'));
 }
 
+// ---- COP live: next to the datasheet and to what real systems reach --------
+// The same datasheet model as the bridge (share of Carnot from the EN 14511
+// points, interpolated over the outdoor temperature) with the user's points
+// (hpSpec, editable in „Arbeitszahl: Datenblatt vs. Praxis“).
+const COP_DC = 4, COP_DE = 8;                   // K: condensing above the flow, evaporating below the air
+const carnotCop = (to, tf) => { const tc = tf + COP_DC; return (tc + 273.15) / Math.max(8, tc - (to - COP_DE)); };
+function hpCopModel(pts) {
+  const eta = {};
+  (pts || []).forEach(p => { const to = +p[0], tf = +p[1], c = +p[2]; if (isFinite(to) && isFinite(tf) && c > 0) (eta[to] = eta[to] || []).push(c / carnotCop(to, tf)); });
+  const xs = Object.keys(eta).map(Number).sort((a, b) => a - b), ys = xs.map(x => mean(eta[x]));
+  if (!xs.length) return null;
+  const etaAt = t => {
+    if (t <= xs[0]) return ys[0];
+    if (t >= xs[xs.length - 1]) return ys[ys.length - 1];
+    let i = 1; while (xs[i] < t) i++;
+    return ys[i - 1] + (ys[i] - ys[i - 1]) * (t - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  };
+  return (to, tf) => Math.max(1, Math.min(8, etaAt(to) * carnotCop(to, tf)));
+}
+// share of the datasheet → words and colour (the thresholds of the Anlagen-Check)
+const COP_BANDS = [
+  [1.10, 'über dem Datenblatt', '#3ba9ff', 'kommt bei kurzen Messfenstern vor (Zählerschritte, Wärme aus dem Estrich) – über längere Zeit eher nicht'],
+  [0.85, 'sehr gut', '#4be0b0', 'nah am Prüfstand'],
+  [0.70, 'gut, üblich', '#4be0b0', 'so viel erreicht eine gut eingestellte echte Anlage'],
+  [0.60, 'eher schwach', '#ffb64d', 'zeigt sich das öfter, lohnt der Anlagen-Check'],
+  [0, 'deutlich darunter', '#ff6b8a', 'kurz normal beim Anlauf oder Abtauen – dauerhaft ein Hinweis auf einen Fehler'],
+];
+const copBand = q => COP_BANDS.find(b => q >= b[0]) || COP_BANDS[COP_BANDS.length - 1];
+// what the card judges: the 5-minute value while the compressor runs, and the
+// last hour when it ran through in one mode (steadier) – each against the
+// datasheet at its own temperatures
+function hpCopJudge(l) {
+  const model = hpCopModel(hpSpec().pts);
+  if (!model || !l) return null;
+  const run = (l.modulation || 0) > 0, dhw = /^dhw|warm/i.test(String(l.mode || ''));
+  const R = l.cop_recent;
+  const out = { model, items: [] };
+  if (l.cop_live && run && l.outdoor_c != null && l.cop_flow_c != null) {
+    out.items.push({ k: 'now', label: 'Jetzt', cop: l.cop_live, to: l.outdoor_c, tf: l.cop_flow_c,
+      est: !!l.cop_flow_src, dhw, ds: model(l.outdoor_c, l.cop_flow_c) });
+  }
+  if (R && R.cop && R.outdoor_c != null && R.flow_c != null && R.run_share >= 0.8 && (R.mode === 'heating' || R.mode === 'dhw')
+      && !(R.unc != null && R.unc > 0.2)) {
+    out.items.push({ k: 'hour', label: 'Letzte Stunde', cop: R.cop, to: R.outdoor_c, tf: R.flow_c,
+      est: !!R.flow_est, dhw: R.mode === 'dhw', ds: model(R.outdoor_c, R.flow_c), unc: R.unc });
+  }
+  out.main = out.items[0] || null;              // the scale's band and diamond: „jetzt“ when it runs
+  return out.main ? out : null;
+}
+// a small scale: the practice band (70–85 % of the datasheet), the datasheet
+// value and where the measured value(s) sit
+function hpCopScale(J) {
+  const W = 340, H = 58, pl = 12, pr = 12, y = 32;
+  const m = J.main, vals = J.items.map(x => x.cop).concat([m.ds]);
+  const lo = 1, hi = Math.max(5, Math.ceil(Math.max(...vals) * 1.12));
+  const X = v => pl + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - pl - pr);
+  const fs = 'style="font-size:11px"';
+  let g = `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>`;
+  for (let v = lo; v <= hi; v++) g += `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${y - 3}" y2="${y + 3}" stroke="var(--line)"/>` +
+    `<text class="axis" ${fs} x="${X(v).toFixed(1)}" y="${H - 3}" text-anchor="middle">${v}</text>`;
+  const b0 = X(m.ds * 0.70), b1 = X(m.ds * 0.85), xd = X(m.ds);
+  g += `<rect x="${b0.toFixed(1)}" y="${y - 8}" width="${Math.max(2, b1 - b0).toFixed(1)}" height="16" rx="5" fill="#4be0b0" opacity=".25"/>` +
+    `<text class="axis" ${fs} x="${((b0 + b1) / 2).toFixed(1)}" y="${y - 13}" text-anchor="middle" fill="#4be0b0">Praxis</text>` +
+    `<path d="M${xd.toFixed(1)} ${y - 8} l7 8 l-7 8 l-7 -8 z" fill="var(--muted)"/>` +
+    `<text class="axis" ${fs} x="${(xd > W - 70 ? xd - 9 : xd + 9).toFixed(1)}" y="${y - 13}" text-anchor="${xd > W - 70 ? 'end' : 'start'}">Datenblatt</text>`;
+  J.items.slice().reverse().forEach(it => {
+    const x = X(it.cop), col = copBand(it.cop / it.ds)[2];
+    g += it.k === 'now'
+      ? `<path d="M${x.toFixed(1)} ${y + 1} l-7 11 h14 z" fill="${col}" stroke="var(--bg)" stroke-width="1.2"/>`
+      : `<circle cx="${x.toFixed(1)}" cy="${y}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="1.5"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:440px" role="img" aria-label="COP-Skala">${g}</svg>`;
+}
+function hpCopBlock(l) {
+  const J = hpCopJudge(l);
+  if (!J) return '';
+  const m = J.main;
+  const cond = it => `${hcT(Math.round(it.to))} °C außen, ${fmt(it.tf, 0)} °C${it.est ? '*' : ''} ${it.dhw ? 'Warmwasser-Vorlauf' : 'Vorlauf'}`;
+  const line = it => {
+    const q = it.cop / it.ds, band = copBand(q);
+    const differs = it !== m && (Math.abs(it.ds - m.ds) >= 0.2 || it.dhw !== m.dhw);
+    return `<div style="margin-top:3px">${it.k === 'now' ? '▲' : '●'} ${it.label} <b>${fmt(it.cop, 2)}</b> = ` +
+      `<b style="color:${band[2]}">${Math.round(q * 100)} % – ${band[1]}</b>` +
+      (differs ? ` <span style="color:var(--muted)">(Datenblatt dort ${fmt(it.ds, 1)} bei ${cond(it)})</span>` : '') + '</div>';
+  };
+  const ref = J.items.find(x => x.k === 'hour') || m, mb = copBand(ref.cop / ref.ds);   // the steadier value gives the advice
+  let t = `<b>Datenblatt</b> bei ${cond(m)}: <b>${fmt(m.ds, 1)}</b> · <b>in der Praxis üblich</b> ` +
+    `${fmt(m.ds * 0.70, 1)}–${fmt(m.ds * 0.85, 1)} <span style="color:var(--muted)">(70–85 % davon)</span>` +
+    J.items.map(line).join('') +
+    `<div style="color:var(--muted);margin-top:3px">${mb[3][0].toUpperCase() + mb[3].slice(1)}.</div>`;
+  const hints = [];
+  if (J.items.length === 1 && m.k === 'now') hints.push('Ein 5-Minuten-Wert schwankt mit Anlauf, Abtauen und Zählerschritten – aussagekräftig wird er über eine Stunde Dauerlauf.');
+  if (J.items.some(x => x.dhw)) hints.push('Warmwasser braucht mehr Vorlauf als Heizen – ein niedrigerer COP ist dabei normal und steckt im Datenblattwert schon drin.');
+  if (J.items.some(x => x.est)) hints.push('* Vorlauf geschätzt: beim Speicherladen misst der Fühler der CS6800i den Heizkreis, deshalb Speicher bzw. Rücklauf plus ein paar Kelvin.');
+  if (m.to >= -3 && m.to <= 6 && J.items.some(x => x.cop / x.ds < 0.85)) hints.push('Bei −3 bis +6 °C außen taut die Wärmepumpe regelmäßig ab – das drückt die Werte etwas.');
+  return `<div class="copcmp">${hpCopScale(J)}<div class="note" style="margin-top:2px">${t}` +
+    (hints.length ? `<div style="color:var(--muted);margin-top:5px">${hints.join(' ')}</div>` : '') + '</div></div>';
+}
+// the lifetime COP next to field tests of air-source heat pumps in older houses
+function hpJazLine(v) {
+  const pos = v < 2.6 ? ['unter der Feldtest-Spanne', '#ff6b8a'] : v < 3.0 ? ['im unteren Bereich', '#ffb64d']
+    : v <= 3.8 ? ['im üblichen Bereich', '#4be0b0'] : ['besser als die meisten', '#4be0b0'];
+  return `${fmt(v, 2)}<br><small style="color:var(--muted)">Feldtest Luft-WP im Bestand: Ø 3,4 (2,6–4,9) · ` +
+    `<b style="color:${pos[1]}">${pos[0]}</b></small>`;
+}
+
 function renderHeatpump() {
   renderHpSig(); loadHpSig();        // Strom & Wärme nach Außentemperatur (own endpoint, cached 10 min)
   const A = STATE.hpA; if (!A) return;
@@ -11056,7 +11519,11 @@ function renderHeatpump() {
     const rows = [];
     if (l.power_w != null) rows.push(['Aktuelle Leistung (elektrisch)', fmt(l.power_w, 0) + ' W']);
     if (l.heat_w != null) rows.push(['Wärmeleistung', fmt(l.heat_w / 1000, 1) + ' kW']);
-    if (l.cop_live) rows.push(['Wirkungsgrad jetzt (COP)', fmt(l.cop_live, 2)]);
+    if (l.cop_live) {
+      const R = l.cop_recent;
+      rows.push(['Wirkungsgrad jetzt (COP)', fmt(l.cop_live, 2) +
+        (R && R.cop ? `<br><small style="color:var(--muted)">letzte Stunde ${fmt(R.cop, 2)}</small>` : ''), hpCopBlock(l)]);
+    }
     if (l.energy_kwh != null) {
       const sp = [];
       if (l.compressor_kwh != null) sp.push('Kompressor ' + kwh(l.compressor_kwh, 0));
@@ -11065,7 +11532,7 @@ function renderHeatpump() {
         (sp.length ? `<br><small style="color:var(--muted)">${sp.join(' · ')}</small>` : '')]);
     }
     if (l.heat_kwh != null) rows.push(['Wärme erzeugt gesamt', kwh(l.heat_kwh, 0)]);
-    if (l.cop_lifetime != null) rows.push(['Jahresarbeitszahl (∅ COP)', fmt(l.cop_lifetime, 2)]);
+    if (l.cop_lifetime != null) rows.push(['Jahresarbeitszahl (∅ COP)', hpJazLine(l.cop_lifetime)]);
     if (l.outdoor_c != null) rows.push(['Außentemperatur', fmt(l.outdoor_c, 1) + ' °C']);
     if (l.supply_c != null && l.return_c != null) {
       const dt = l.supply_c - l.return_c;
@@ -11100,7 +11567,7 @@ function renderHeatpump() {
         ? `<div class="note" style="margin:0 0 10px;border-left:3px solid #ffb64d;padding-left:10px">⚠︎ Die Werte sind von ${since} – seitdem kam nichts Neues. ` +
           '<a href="#" data-hp-diag="1" style="color:var(--accent)">Verbindung testen</a></div>' : '');
     body.innerHTML = hpWarn + `<div class="note" style="margin:-2px 0 10px">${hpStatusPill(l)}</div>` +
-      (rows.length ? rows.map(([k, v]) => statusRow(k, v)).join('')
+      (rows.length ? rows.map(([k, v, x]) => statusRow(k, v) + (x || '')).join('')
         : '<div class="note">Verbunden – warte auf die erste Messung.</div>') +
       taktNote +
       ((connected && (l.power_w == null || l.heat_w == null))
@@ -14754,6 +15221,29 @@ function init() {
     if (b.dataset.hct === 'reset') { try { localStorage.removeItem(HC_TGT_LS); } catch (err) {} renderHeatingCurve(true); return; }
     hcSetTarget((hcTarget() != null ? hcTarget() : _hcData.t_target) + parseFloat(b.dataset.hct));
   });
+  // Börsenpreis-Verlauf: Woche / Monat / Jahr, ◀ ▶ / → heute, a date, tap on the colour grid
+  const sphc = $('sph-card');
+  if (sphc) {
+    sphc.addEventListener('click', e => {
+      const sp = e.target.closest('[data-sph]');
+      if (sp) { SPH.days = +sp.dataset.sph; try { localStorage.setItem(SPH_LS, JSON.stringify({ days: SPH.days })); } catch (err) {} renderSpotHist(); return; }
+      const nv = e.target.closest('[data-sphn]');
+      if (nv) {
+        e.preventDefault();
+        if (!nv.disabled) { const n = +nv.dataset.sphn; SPH.end = n ? sphClamp(hcsAddDays(sphEnd(), n * SPH.days), SPH.days) : null; renderSpotHist(); }
+        return;
+      }
+      if (e.target.closest('[data-sphr]')) { e.preventDefault(); renderSpotHist(true); return; }
+      if (e.target.closest('#sph-heat-cv')) { sphHeatTap(e); return; }
+      const dt = e.target.closest('#sph-date');
+      if (dt && typeof dt.showPicker === 'function') { try { dt.showPicker(); } catch (err) {} }
+    });
+    sphc.addEventListener('change', e => {
+      if (!e.target || e.target.id !== 'sph-date' || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+      SPH.end = sphClamp(e.target.value, SPH.days);
+      renderSpotHist();
+    });
+  }
   // Heizkurve – Momentaufnahme: window (Tag … Jahr), ◀ ▶ / → heute, a date, the legend switches
   const hcs = $('hcs-card');
   if (hcs) {
@@ -15041,6 +15531,17 @@ function init() {
     });
   }
   const swRef = $('ov-switch-refresh'); if (swRef) swRef.addEventListener('click', () => fetchSwitches(true));
+  const swHead = $('ov-switch-head');
+  if (swHead) {
+    const tog = e => {
+      if (e.target.closest('.info, #ov-switch-refresh')) return;
+      try { localStorage.setItem(SW_OPEN_LS, swOpen() ? '0' : '1'); } catch (err) {}
+      applySwFold();
+    };
+    swHead.addEventListener('click', tog);
+    swHead.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === swHead) { e.preventDefault(); tog(e); } });
+    applySwFold();
+  }
   const swBody = $('ov-switch-body');
   if (swBody) swBody.addEventListener('click', e => {
     const b = e.target.closest('button[data-sw]'); if (!b) return;
