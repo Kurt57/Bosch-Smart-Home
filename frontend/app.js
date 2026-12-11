@@ -94,8 +94,13 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v254';   // short tag shown always-on in the header
-const APP_VERSION = 'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
+const APP_BUILD = 'v259';   // short tag shown always-on in the header
+const APP_VERSION = 'v259 · 2026-12-11 · 💶 Börsenpreise überall brutto: Börsenpreis + MwSt. + dein Aufschlag aus dem Setup – also ungefähr, was eine kWh mit dynamischem Tarif kostet (mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Preisen). Netto, der reine Börsenpreis, steht nur noch in Klammern, wo er etwas sagt: beim Mittelwert, beim Preis jetzt, beim Antippen in der Woche, bei negativen Preisen und beim Vergleich mit dem Zeitraum davor. Gilt für den Börsenpreis-Verlauf (Kurven, Farbkarte, typischer Tag, Kennzahlen) und den Jahresrückblick. Neu dabei: wie viel Prozent der Stunden brutto günstiger waren als dein Festpreis. 🎉 Jahresrückblick wiederfinden: nach ✕ auf der Übersicht steht kurz, wo er liegt (Verbrauch → 📊 Verlauf), mit „Rückgängig“; in der Karte dort holt ein Link die Übersichtskarte zurück. Bridge neu starten. ' +
+  'v258 · 2026-12-11 · 📺 Apple TV: versteckte Seite 🔧 Technik – Wärmepumpe und Sonne im Detail. Erreichbar auf der ersten Seite ganz rechts (aus der Spalte mit Radio, Räumen und Terminen nach rechts wischen, „Technik ›“ anklicken) oder mit der Karte ganz unten. Links die Wärmepumpe: Strom, Wärme, COP und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung und Speicher, der COP auf einer Skala neben dem Datenblatt und dem Praxis-Bereich (70–85 % davon), die Kurve von heute mit Heizen, Warmwasser, Abtauen und Heizstab, die Zahlen von heute und seit Inbetriebnahme (Arbeitszahl neben dem Fraunhofer-Feldtest). Rechts die Sonne: PV, Haus, Netz und Batterie jetzt, die Strings mit Spannung und Strom, die Kurve von heute mit Hausverbrauch und Ladestand, Ertrag, Eigenverbrauch, Autarkie, Batterie und Wechselrichter. Auf dem Familien-Board am Fernseher stehen jetzt auch Symbol und Fälligkeit (überfällig in Orange). Bridge neu starten und die TV-App in Xcode neu bauen (▶︎ Run). ' +
+  'v257 · 2026-12-11 · 📋 Familien-Board neu gemacht: auf dem Handy Reiter mit Zahlen und Wischen zwischen den Spalten, auf dem iPad drei Spalten nebeneinander; Karten mit Symbol (sucht sich die App aus dem Titel), Personen, Fälligkeit (überfällig rot, heute orange), Wiederholung und Sternen. Schnell-Eingabe versteht „morgen“, „Freitag“, „18.12.“, „jede Woche“, „jeden Samstag“, „⭐2“ und „@Name“ – was erkannt wurde, steht darunter; ↻ Vorschläge legen oft Erledigtes wieder an. Ziehen & Ablegen (Finger kurz halten, auf dem Handy über einen Reiter oder an den Rand), nach jedem Schritt „Rückgängig“. Wiederkehrende Aufgaben (täglich, werktags, wöchentlich, alle 2 Wochen, monatlich) kommen nach dem Erledigen von selbst wieder, was noch nicht dran ist, liegt unter „Später“. Sterne für Aufgaben der Kinder gehen aufs Sternekonto der Kinder-Routine. Oben „🏆 Diese Woche“: wer wie viel geschafft hat. Neu im Jahresrückblick: die Seite 📋 Familien-Board. Bridge neu starten. ' +
+  'v256 · 2026-12-11 · Neu: 🎉 Jahresrückblick – dein Energiejahr als Geschichte zum Durchwischen: Strom im Haus mit Kosten, Monaten und wohin er ging (Wärmepumpe, gemessene Geräte, Rest), deine größten Verbraucher und Haushaltsgeräte, die Wärmepumpe mit Jahresarbeitszahl neben dem Fraunhofer-Feldtest, Heizstab, kältestem und bestem Tag, das Wetter mit Monatsmitteln und Heizgradtagen, die Sonne mit Autarkie, Ersparnis und CO₂, der Börsenpreis mit negativen Stunden und Monaten, Fenster & Lüften je Monat und Raum, die Rekorde und eine Zusammenfassung. Im laufenden Jahr mit denselben Tagen des Vorjahrs verglichen – nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. Öffnen: im Dezember und Januar auf der Übersicht (✕ blendet die Karte für dieses Jahr aus), das ganze Jahr unter Verbrauch → Verlauf (alle Jahre mit Daten) oder mit #rueckblick am Ende der Adresse. Bridge neu starten. ' +
+  'v255 · 2026-12-11 · Neu: 📈 Börsenpreis-Verlauf (Tarif): die gespeicherten Day-Ahead-Preise für eine Woche (jeder Preis), einen Monat oder ein Jahr (je Tag Mittel und Spanne, Monatsmittel) zum Durchblättern, Farbkarte jeder Tag × jede Stunde, ein typischer Tag (Sommer gegen Winter), Kennzahlen – Ø Preis auch mit Aufschlag und MwSt., billigste/teuerste Stunde, negative Stunden, Tagesspanne, Wochenende gegen Werktag – und der Vergleich mit dem Zeitraum davor. Die Bridge sammelt die Preise jetzt selbst alle 3 Stunden, auch ohne geöffnete App, und füllt fehlende Tage der letzten zwei Jahre auf (mit Börsentarif oder Tibber). Wärmepumpe live: hinter „Wirkungsgrad jetzt (COP)“ steht, was das Datenblatt bei genau dieser Außen- und Vorlauftemperatur verspricht, was in der Praxis üblich ist (70–85 %) und wie dein Wert jetzt und über die letzte Stunde abschneidet; die Jahresarbeitszahl steht neben dem Fraunhofer-Feldtest. „Geräte schalten“ (Übersicht) ist eingeklappt – antippen klappt auf, jedes Gerät merkt es sich. ' +
+  'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
   'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
   'v252 · 2026-12-06 · LED-Leiste: Animationen – Sonnenstrom als Lauflicht (je mehr Watt, desto schneller), Überschuss funkelt feierlich in Gold und Weiß, der Akku fließt beim Laden hinein und beim Entladen hinaus, Warnungen blinken. WLED bekommt dafür 20 Bilder pro Sekunde über UDP-Echtzeit, Govee lokal mit einer Farbe atmet und wechselt die Farbe (5 pro Sekunde); über die Govee-Cloud geht es nicht (10 Befehle pro Minute). Neu und experimentell: Govee lokal mit Segmenten über das inoffizielle Razer-Protokoll (Zonen je Leiste einstellbar, 15 Bilder pro Sekunde). Die Vorschau in der Karte bewegt sich genauso. Schalter „Animationen“ unter Anzeige. Behoben: In der WLAN-Suche traf ein Tipp auf dem iPhone oft „anzeigen“ statt die Leiste zu wählen; und wer „LED-Leiste ein/aus“ umschaltete, während die Karte sich gerade aktualisierte, konnte die Leiste beim nächsten Speichern unbemerkt wieder einschalten. ' +
   'v251 · 2026-12-06 · LED-Leiste / Govee lokal nach Govees LAN-API-Anleitung abgeglichen: Die Suche tritt jetzt der Multicast-Gruppe bei (wie dort verlangt). Hinweis in der Karte: Fehlt der Schalter „LAN Steuerung“ oder ist er ausgegraut, Leiste kurz vom Strom trennen, wieder einschalten und etwa 30 Minuten warten (Govee). Lokal gibt es nur Ein/Aus, Helligkeit und eine Farbe je Leiste. ' +
@@ -615,6 +620,37 @@ const INFO = {
     'Die <b>gefahrene</b> Kurve (gestrichelt) ist der gemessene Vorlauf je Außentemperatur, die <b>blaue</b> deine Geräte-Einstellung (zwei Punkte). ' +
     'Liegt die gefahrene Kurve über der nötigen und die Räume waren trotzdem warm, kannst du absenken (je Kelvin rund 2–3 % weniger Strom); ' +
     'liegt sie darunter und die Räume blieben kalt, anheben. Bleibt nur einzelne Räume zu kühl, ist das ein Fall für den hydraulischen Abgleich, nicht für die Kurve.',
+  'spot-hist': () => 'Die <b>Börsenpreise</b> (Day-Ahead-Auktion der EPEX Spot, über aWATTar) <b>speichert die Bridge</b>: Sie holt sie alle 3 Stunden selbst – ' +
+    'auch wenn die App nicht offen ist – und füllt fehlende Tage der letzten zwei Jahre auf (Voraussetzung: Börsentarif oder Tibber im Setup). ' +
+    'Gezeigt wird alles <b>brutto</b>: Börsenpreis × (1 + MwSt.) + dein Aufschlag aus dem Setup (mit Tibber aus deinen echten Preisen geschätzt) – ' +
+    'ungefähr, was eine kWh mit dynamischem Tarif kostet. <b>Netto</b> (in Klammern) ist der reine Börsenpreis ohne Netzentgelte, Steuern und Umlagen: ' +
+    'den nennen Nachrichten, nur er wird negativ, und an ihm hängt bei PV-Anlagen ab dem 25.02.2025 (meist erst mit Smart Meter), ob es in einer Stunde Einspeisevergütung gibt.<br><br>' +
+    '<b>Woche</b>: jeder Preis (stündlich, seit Oktober 2025 an der Börse auch viertelstündlich), unten ein grüner Streifen, wo der Börsenpreis unter null lag. ' +
+    '<b>Monat</b> und <b>Jahr</b>: je Tag der Mittelwert (Linie) und die Spanne von der billigsten bis zur teuersten Stunde (Fläche), im Jahr dazu die Monatsmittel (weiß). ' +
+    'Die <b>Farbkarte</b> zeigt jeden Tag (waagerecht) und jede Stunde (senkrecht, 0 Uhr oben): grün billig, rot/violett teuer – so werden Sonnenmittage, ' +
+    'windige Tage und teure Winterabende sichtbar. <b>Ein typischer Tag</b> mittelt jede Stunde, im Jahr getrennt nach Sommer und Winter.<br><br>' +
+    '<b>Tagesspanne</b>: wie weit billigste und teuerste Stunde eines Tages im Mittel auseinanderliegen – grob das, was Verschieben von Waschmaschine, ' +
+    'Warmwasser oder Autoladen je kWh bringt. Antippen von Diagramm oder Farbkarte zeigt den Tag bzw. die Stunde.',
+  'review': () => 'Der <b>Jahresrückblick</b> fasst ein Kalenderjahr zusammen – das laufende bis heute oder ein vergangenes – als Geschichte zum Durchwischen: ' +
+    'Strom im Haus, deine Geräte, Wärmepumpe, Wetter, Sonne, Börsenpreise, Fenster, das Familien-Board und Rekorde. Jede Seite erscheint nur, wenn es dafür Daten gibt.<br><br>' +
+    '<b>Vergleich mit dem Vorjahr</b>: im laufenden Jahr mit denselben Tagen des Vorjahrs (1. Januar bis heute vor einem Jahr), sonst mit dem ganzen Vorjahr – ' +
+    'und nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. <b>Heizgradtage</b> (20/15) zeigen, wie kalt ein Jahr war: je Tag mit weniger als 15 °C ' +
+    'im Mittel die Differenz zu 20 °C. Strom je Heizgradtag macht die Wärmepumpe über verschieden kalte Jahre vergleichbar.<br><br>' +
+    'Grundlage: die Zähler von Wärmepumpe, Wechselrichter, Smart Meter und Steckdosen (keine geeichten Zähler), Börsenpreise brutto (EPEX Spot über aWATTar, mit MwSt. und deinem heutigen Aufschlag; netto in Klammern), ' +
+    'CO₂ nach dem Netzmix-Modell der App. Kosten zum Arbeitspreis aus den Einstellungen, ohne Grundgebühr. Im Dezember und Januar erscheint der Rückblick auch auf der Übersicht ' +
+    '(mit ✕ für dieses Jahr ausblenden – zurückholen mit dem Link unter den Jahren). Jederzeit wieder öffnen: <b>Verbrauch → 📊 Verlauf</b>, Karte 🎉 Jahresrückblick, ' +
+    'oder die Adresse mit <b>#rueckblick</b> am Ende.',
+  'hp-cop': () => 'Der <b>COP</b> (Wirkungsgrad) sagt, wie viel Wärme die Wärmepumpe aus einer Kilowattstunde Strom macht. ' +
+    '<b>Jetzt</b> ist er aus den Zählern der letzten Abfrage (5 Minuten) gerechnet, <b>letzte Stunde</b> aus der Stunde davor – der ist ruhiger, ' +
+    'weil die Zähler der Anlage in Schritten zählen und einzelne Abfragen Anlauf oder Abtauen erwischen.<br><br>' +
+    '<b>Datenblatt</b>: was die Maschine laut ihren Prüfstandswerten (EN 14511) bei <b>genau dieser</b> Außen- und Vorlauftemperatur schafft – ' +
+    'aus den Datenblatt-Punkten deiner Wärmepumpe (Karte „Arbeitszahl: Datenblatt vs. Praxis“, dort anpassbar). ' +
+    'Je wärmer die Luft und je niedriger der Vorlauf, desto höher. Beim Warmwasser rechnet die App mit dem Vorlauf zum Speicher (geschätzt, *).<br><br>' +
+    '<b>In der Praxis üblich</b> sind 70–85 % davon (Faustwert): Der Prüfstand misst Dauerlauf bei festen Temperaturen, ' +
+    'im Alltag kommen Anlauf, Takten, Abtauen, Pumpen und Wärmeverluste dazu. Ab 85 % ist es sehr gut, unter 60 % auf Dauer ein Hinweis auf einen Fehler ' +
+    '(Heizkurve, Durchfluss, Heizstab – siehe Anlagen-Check).<br><br>' +
+    'Die <b>Jahresarbeitszahl</b> stellt die App neben Feldtests des Fraunhofer ISE: Luft-Wärmepumpen in Bestandshäusern erreichten im Projekt ' +
+    '„WP-QS im Bestand“ im Mittel 3,4 (49 Anlagen, 2,6 bis 4,9).',
   'heating-snap': () => 'Die <b>Momentaufnahme</b> zeigt, welchen <b>Vorlauf</b> die Wärmepumpe bei welcher <b>Außentemperatur</b> ' +
     'tatsächlich gefahren hat – nur im <b>Heizbetrieb mit laufendem Verdichter</b>; Warmwasser, Pausen und Stillstand zählen nicht. ' +
     '<b>Tag</b> und <b>3 Tage</b>: jeder Punkt ist ein Messwert (die Bridge fragt die Wärmepumpe alle paar Minuten ab), ' +
@@ -812,8 +848,10 @@ const INFO = {
     'Tarif-Tab – Preiskurve, beste Zeiten, Live-Ampel, Smart-Timer – deine <b>echten stündlichen Tarifpreise</b> ' +
     '(all-in inkl. Netz, Abgaben, MwSt.) statt der Börse-plus-Aufschlag-Schätzung. Der Token bleibt lokal auf der ' +
     'Bridge (in <code>config.json</code>, nie im Code/Chat).',
-  spot: () => 'Stündlicher <b>Börsenpreis</b> (EPEX Day-Ahead über aWATTar) als <b>Verbraucherpreis</b> ' +
-    '= Börse × (1 + MwSt.) + Aufschlag. <span style="color:#4be0b0">Grün</span> = günstig, ' +
+  spot: () => 'Stündlicher <b>Börsenpreis</b> (EPEX Day-Ahead über aWATTar), überall <b>brutto</b> gezeigt – also das, ' +
+    'was eine kWh mit dynamischem Tarif ungefähr kostet: Börse × (1 + MwSt.) + Aufschlag (Netzentgelte, Umlagen, Steuern, Marge; ' +
+    'einstellbar im Setup). In Klammern steht der reine Börsenpreis (<b>netto</b>) – den nennen Nachrichten, und nur er wird negativ. ' +
+    '<span style="color:#4be0b0">Grün</span> = günstig, ' +
     '<span style="color:#ef6c4d">rot</span> = teuer. Die senkrechte Linie ist <b>jetzt</b>. Morgen erscheint ' +
     'nachmittags nach der Börsen-Auktion. Verschiebe flexible Lasten in die grünen Stunden.',
   finance: () => 'Rechnet deine <b>Investition</b> (PV/Speicher) als <b>Kredit</b> mit Zins durch: in den ersten ' +
@@ -1666,7 +1704,7 @@ function applyDemo(mode) {
     let m = 8 + 6 * Math.exp(-((h - 8) ** 2) / 5) + 8 * Math.exp(-((h - 19) ** 2) / 8)
       - 4 * Math.exp(-((h - 13) ** 2) / 9) - 3 * Math.exp(-((h - 3) ** 2) / 12) + 1.2 * Math.sin(i / 2);
     m = Math.max(-2, m);
-    prices.push({ ts, market_ct: Math.round(m * 10) / 10, consumer_ct: Math.round((m * (1 + sv / 100) + sc) * 100) / 100 });
+    prices.push({ ts, market_ct: Math.round(m * 10) / 10, net_ct: Math.round(m * 10) / 10, consumer_ct: Math.round((m * (1 + sv / 100) + sc) * 100) / 100 });
   }
   // synthetic 12×24 market-price grid (ct/kWh, pre-tax) so the "lohnt sich?" card
   // has seasonal shape in demo: winter dearer, midday cheap (PV/wind), peaks am/pm.
@@ -2313,6 +2351,391 @@ function renderMeter() {
   }
 }
 // Colour a price by where it sits between the day's min and max.
+/* ---- Börsenpreis-Verlauf (/api/spot/history) ------------------------------
+ * The day-ahead prices the bridge keeps – it fetches them itself every few
+ * hours and fills the last two years: a week (every hour), a month or a year
+ * (every day: average and low–high), every day × hour as a colour grid, a
+ * typical day (summer vs. winter) and the figures against the window before. */
+const SPH_LS = 'sph_view';            // view preference of this device (not synced)
+const SPH_SPANS = [7, 30, 365];
+const SPH = { days: 365, end: null, data: {}, busy: {}, fail: {}, first: null };
+try { const v = JSON.parse(localStorage.getItem(SPH_LS) || 'null'); if (v && SPH_SPANS.includes(v.days)) SPH.days = v.days; } catch (e) {}
+const sphKey = (d, e) => d + '|' + e;
+function sphEnd() { const t = hcsToday(); return !SPH.end || SPH.end >= t ? t : SPH.end; }
+const SPH_PREV = { 7: ['Woche davor', 'der Woche davor'], 30: ['30 Tage davor', 'den 30 Tagen davor'], 365: ['Jahr davor', 'dem Jahr davor'] };
+function sphLabel(days, end) {
+  const st = hcsStart(end, days);
+  if (days === 365) return `${hcsDMY(st)} – ${hcsDMY(end)}`;
+  return `${hcsDM(st)} – ${hcsDM(end)}${end >= hcsToday() ? ' (bis heute)' : ''}`;
+}
+function sphNavHtml(days, end) {
+  const today = hcsToday(), isToday = end >= today, first = SPH.first;
+  const atFirst = first && hcsStart(end, days) <= first;
+  const step = days === 7 ? 'Woche' : days === 30 ? '30 Tage' : 'Jahr';
+  return `<button class="btn sec" data-sphn="-1" aria-label="${step} zurück"${atFirst ? ' disabled' : ''}>◀</button>` +
+    `<div class="pvdn-l"><label class="hcs-pick">${esc(sphLabel(days, end))}` +
+    `<input type="date" id="sph-date" value="${end}" max="${today}"${first ? ` min="${first}"` : ''} aria-label="Ende des Zeitraums wählen"></label>` +
+    (isToday ? '' : ' <a href="#" data-sphn="0" style="font-weight:500;font-size:12px;color:var(--accent);margin-left:6px">→ heute</a>') + '</div>' +
+    `<button class="btn sec" data-sphn="1" aria-label="${step} vor"${isToday ? ' disabled' : ''}>▶</button>`;
+}
+function sphClamp(e, days) {
+  if (SPH.first && hcsStart(e, days) < SPH.first) e = hcsAddDays(SPH.first, days - 1);
+  return e >= hcsToday() ? null : e;
+}
+function sphLoad(days, end, force) {
+  const k = sphKey(days, end), have = SPH.data[k];
+  if (have && !force && !(end >= hcsToday() && Date.now() - have._t > 900000)) return Promise.resolve(have);
+  if (SPH.busy[k]) return SPH.busy[k];
+  if (!force && Date.now() - (SPH.fail[k] || 0) < 15000) return Promise.resolve(null);
+  return (SPH.busy[k] = sphFetch(days, end, k));
+}
+async function sphFetch(days, end, k) {
+  try {
+    const r = await api(`/api/spot/history?days=${days}&end=${end}`);
+    if (!r || !r.ok) { SPH.fail[k] = Date.now(); return null; }
+    r._t = Date.now();
+    if (r.first_day) SPH.first = r.first_day;
+    const put = key => { delete SPH.data[key]; SPH.data[key] = r; };
+    put(k);
+    if (r.end && r.end !== end) put(sphKey(days, r.end));
+    const ks = Object.keys(SPH.data);
+    for (let i = 0; i < ks.length - 12; i++) delete SPH.data[ks[i]];
+    delete SPH.fail[k];
+    return r;
+  } catch (e) { SPH.fail[k] = Date.now(); throw e; }
+  finally { delete SPH.busy[k]; }
+}
+async function renderSpotHist(force) {
+  if (!$('sph-card')) return;
+  const days = SPH.days, end = sphEnd(), k = sphKey(days, end);
+  paintSpotHist();
+  let r = null, err = null;
+  try { r = await sphLoad(days, end, force); } catch (e) { err = e; }
+  if (days !== SPH.days || end !== sphEnd()) return;
+  if (!r && !SPH.data[k]) {
+    const c = $('sph-chart');
+    if (c) {
+      const msg = err && /^HTTP 404/.test(err.message || '') ? 'Die Bridge kennt den Verlauf noch nicht – bitte die Bridge auf dem Mac neu starten.'
+        : err && !/^HTTP /.test(err.message || '') ? 'Nur mit laufender Bridge verfügbar.' : 'Konnte nicht geladen werden.';
+      c.classList.remove('ld');
+      c.innerHTML = `<div class="note" style="padding:18px 0;text-align:center">${msg} <a href="#" data-sphr style="color:var(--accent)">Nochmal versuchen</a></div>`;
+    }
+    ['sph-kpis', 'sph-heat', 'sph-prof', 'sph-cmp', 'sph-note', 'sph-head', 'sph-legend'].forEach(id => { const el = $(id); if (el) { el.innerHTML = ''; el.classList.remove('ld'); } });
+    return;
+  }
+  if (r && r.end && r.end !== end) SPH.end = r.end >= hcsToday() ? null : r.end;
+  paintSpotHist();
+}
+// one colour scale for every window, so years and months compare at a glance
+const SPH_STOPS = [[-3, [0x22, 0xb8, 0xc8]], [0, [0x4b, 0xe0, 0xb0]], [6, [0xc9, 0xe2, 0x6b]], [10, [0xf6, 0xb9, 0x3b]], [15, [0xef, 0x6c, 0x4d]], [22, [0xb8, 0x32, 0x80]]];
+function sphRgb(ct) {
+  const S = SPH_STOPS;
+  if (ct <= S[0][0]) return S[0][1];
+  for (let i = 1; i < S.length; i++) {
+    if (ct <= S[i][0]) { const f = (ct - S[i - 1][0]) / (S[i][0] - S[i - 1][0]); return S[i - 1][1].map((v, j) => Math.round(v + (S[i][1][j] - v) * f)); }
+  }
+  return S[S.length - 1][1];
+}
+const sphCol = ct => `rgb(${sphRgb(ct).join(',')})`;
+const sphCt = (v, d = 1) => (v < 0 ? '−' : '') + fmt(Math.abs(v), d);      // a real minus
+// Exchange prices arrive net (the bare day-ahead price); the app shows them
+// GROSS everywhere: net × (1 + VAT) + surcharge – about what a kWh costs on a
+// dynamic tariff. Net only appears in brackets where it says something (the
+// average, negative prices, the change against the period before).
+function spotGross(o) {
+  const num = (v, d) => (v != null && v !== '' && isFinite(+v) ? +v : d);
+  const vat = num(o && o.vat, 19), sc = num(o && o.surcharge_ct, 15), k = 1 + vat / 100;
+  const G = v => (v == null || !isFinite(v) ? null : Math.round((v * k + sc) * 100) / 100);
+  G.k = k; G.vat = vat; G.sc = sc; G.basis = (o && (o.gross_basis || o.basis)) || 'setup';
+  G.net = b => (b - sc) / k;                       // gross → net (colours, thresholds)
+  return G;
+}
+function spotGrossFormula(G) {
+  return `Börsenpreis + ${fmt(G.vat, 0)} % MwSt. + ${fmt(G.sc, 1)} ct Aufschlag` +
+    (G.basis === 'tibber' ? ' (aus deinen Tibber-Preisen geschätzt)' : '');
+}
+const sphColG = (b, G) => sphCol(G.net(b));        // one colour scale, whatever the surcharge
+// hours whose gross price lay below `grossCt`, from the bridge's 1-ct net bands
+function spotHoursBelow(hist, grossCt, G) {
+  if (!hist || !Array.isArray(hist.h) || grossCt == null || !isFinite(grossCt)) return null;
+  const t = G.net(grossCt);
+  let s = 0;
+  hist.h.forEach((h, i) => { const b = hist.lo + i; if (b + 1 <= t) s += h; else if (b < t) s += h * (t - b); });
+  return s;
+}
+// the statistics of a window (bridge: _spot_stats) turned gross; avg_net keeps the net mean
+function spotGrossStats(st, G) {
+  if (!st) return st;
+  const day = x => (x ? { ...x, avg: G(x.avg) } : x), pt = x => (x ? { ...x, ct: G(x.ct), net: x.ct } : x);
+  return { ...st, avg: G(st.avg), avg_net: st.avg, min: pt(st.min), max: pt(st.max),
+    cheap_day: day(st.cheap_day), dear_day: day(st.dear_day),
+    spread: st.spread == null ? st.spread : Math.round(st.spread * G.k * 100) / 100,
+    weekend: G(st.weekend), weekday: G(st.weekday) };
+}
+// a gross copy of a /api/spot/history answer (kept with it); slots keep the net price third
+function sphGrossView(r) {
+  if (!r) return r;
+  if (r._gross) return r._gross;
+  const G = spotGross(r);
+  const out = { ...r, _G: G,
+    daily: (r.daily || []).map(d => (d.avg == null ? d : { ...d, avg: G(d.avg), min: G(d.min), max: G(d.max) })),
+    profile: (r.profile || []).map(G),
+    slots: r.slots ? r.slots.map(p => [p[0], G(p[1]), p[1]]) : r.slots,
+    grid: r.grid ? r.grid.map(row => (row ? row.map(G) : row)) : r.grid,
+    split: r.split ? { sommer: (r.split.sommer || []).map(G), winter: (r.split.winter || []).map(G) } : r.split,
+    months: r.months ? r.months.map(M => ({ ...M, avg: G(M.avg) })) : r.months,
+    stats: spotGrossStats(r.stats, G), prev: r.prev ? spotGrossStats(r.prev, G) : r.prev };
+  try { Object.defineProperty(r, '_gross', { value: out, enumerable: false }); } catch (e) {}
+  return out;
+}
+const SPH_MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+function sphYScale(lo, hi) {
+  const YB = Math.min(0, Math.floor(lo / 5) * 5), YT = Math.max(10, Math.ceil(hi / 5) * 5);
+  const step = YT - YB > 40 ? 10 : 5;
+  return { YB, YT, step };
+}
+// the main chart: a week = every price (step line), a month / a year = every
+// day's average with its low–high band (a year also the month averages)
+function sphMainChart(r) {
+  const h = r.days === 365 ? 250 : 220, padL = 30, padR = 8, top = 12, base = h - 24, plotW = CW - padL - padR;
+  const D = r.daily || [];
+  let g = '', inner = '', meta = null, tsMeta = null;
+  const yAxis = (S, Y) => {
+    let a = '';
+    for (let v = S.YB; v <= S.YT; v += S.step) {
+      a += `<line class="gl" x1="${padL}" x2="${CW - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"${v === 0 ? ' style="stroke:var(--muted);stroke-opacity:.55"' : ''}/>` +
+        `<text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${v < 0 ? '−' + Math.abs(v) : v}</text>`;
+    }
+    return a;
+  };
+  if (r.days === 7) {
+    const sl = r.slots || [];
+    const t0 = new Date(r.since_d + 'T00:00').getTime() / 1000, t1 = t0 + 7 * 86400;
+    const vals = sl.map(p => p[1]);
+    const S = sphYScale(Math.min(0, ...vals), Math.max(10, ...vals));
+    const X = t => padL + (t - t0) / (t1 - t0) * plotW;
+    const Y = v => top + (S.YT - v) / (S.YT - S.YB) * (base - top);
+    g += yAxis(S, Y);
+    for (let i = 0; i <= 7; i++) {
+      const x = X(t0 + i * 86400);
+      if (i) g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${base}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+      if (i < 7) { const d = hcsAddDays(r.since_d, i), we = [0, 6].includes(new Date(d + 'T12:00').getDay());
+        g += `<text class="axis" x="${(x + plotW / 14).toFixed(1)}" y="${h - 8}" text-anchor="middle"${we ? ' style="font-weight:700"' : ''}>${longDay(d).slice(0, 5)}</text>`; }
+    }
+    // the step line (gross), split at gaps; a green ribbon along the bottom
+    // where the bare exchange price (net, third value) was below zero
+    let path = '', neg = '';
+    sl.forEach((p, i) => {
+      const nx = i + 1 < sl.length && sl[i + 1][0] - p[0] <= 3600 ? sl[i + 1][0] : p[0] + (i ? Math.min(3600, p[0] - sl[i - 1][0]) : 3600);
+      const gap = !i || p[0] - sl[i - 1][0] > 3600;
+      path += `${gap ? 'M' : 'L'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)} L${X(nx).toFixed(1)} ${Y(p[1]).toFixed(1)} `;
+      if ((p.length > 2 ? p[2] : p[1]) < 0) neg += `<rect x="${X(p[0]).toFixed(1)}" y="${(base - 5).toFixed(1)}" width="${Math.max(0.8, X(nx) - X(p[0])).toFixed(1)}" height="5" fill="#4be0b0"/>`;
+    });
+    inner = neg + (path ? `<path d="${path}" fill="none" stroke="#ffb64d" stroke-width="1.8" stroke-linejoin="round"/>` : '');
+    const now = Date.now() / 1000;
+    if (now > t0 && now < t1) inner += `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${top}" y2="${base}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`;
+    const ser = [{ name: 'brutto', color: '#ffb64d', unit: ' ct', pts: sl.map(p => [p[0], p[1]]) }];
+    if (sl.some(p => p.length > 2)) ser.push({ name: 'netto', color: '#8a93a3', unit: ' ct', pts: sl.map(p => [p[0], p.length > 2 ? p[2] : p[1]]) });
+    tsMeta = { t0, t1, padL, padR, h, series: ser };
+  } else {
+    const n = D.length, ok = D.filter(d => d.avg != null);
+    const S = sphYScale(Math.min(0, ...ok.map(d => d.min)), Math.max(10, ...ok.map(d => d.max)));
+    const X = i => padL + (n <= 1 ? 0 : i / (n - 1)) * plotW;
+    const Y = v => top + (S.YT - Math.max(S.YB, Math.min(S.YT, v))) / (S.YT - S.YB) * (base - top);
+    g += yAxis(S, Y);
+    // weekends (a month) / month borders and names (a year)
+    if (r.days === 30) {
+      D.forEach((d, i) => {
+        const wd = new Date(d.d + 'T12:00').getDay();
+        if (wd === 6) g += `<rect x="${(X(i) - plotW / (n - 1) / 2).toFixed(1)}" y="${top}" width="${(2 * plotW / (n - 1)).toFixed(1)}" height="${base - top}" fill="var(--line)" opacity=".35"/>`;
+        if ((i % 7 === 0 && i < n - 4) || i === n - 1) g += `<text class="axis" x="${X(i).toFixed(1)}" y="${h - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${hcsDM(d.d)}</text>`;
+      });
+    } else {
+      D.forEach((d, i) => {
+        if (d.d.slice(8) === '01') {
+          g += `<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${top}" y2="${base}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+          const mi = +d.d.slice(5, 7) - 1;
+          if (i < n - 12) g += `<text class="axis" x="${(X(i) + plotW / 24).toFixed(1)}" y="${h - 8}" text-anchor="middle">${SPH_MON[mi]}</text>`;
+        }
+      });
+    }
+    // band (low–high) and the daily average, split where days are missing
+    const runs = []; let cur = [];
+    D.forEach((d, i) => { if (d.avg == null) { if (cur.length) runs.push(cur); cur = []; } else cur.push([i, d]); });
+    if (cur.length) runs.push(cur);
+    runs.forEach(R => {
+      const up = R.map(([i, d]) => `${X(i).toFixed(1)} ${Y(d.max).toFixed(1)}`), dn = R.slice().reverse().map(([i, d]) => `${X(i).toFixed(1)} ${Y(d.min).toFixed(1)}`);
+      inner += `<path d="M${up.join(' L')} L${dn.join(' L')} Z" fill="#ffb64d" opacity="${r.days === 365 ? '.16' : '.2'}"/>`;
+      inner += R.length > 1 ? `<path d="M${R.map(([i, d]) => `${X(i).toFixed(1)} ${Y(d.avg).toFixed(1)}`).join(' L')}" fill="none" stroke="#ffb64d" stroke-width="${r.days === 365 ? 1.2 : 2}" stroke-linejoin="round"/>`
+        : `<circle cx="${X(R[0][0]).toFixed(1)}" cy="${Y(R[0][1].avg).toFixed(1)}" r="2.5" fill="#ffb64d"/>`;
+      if (r.days === 30) R.forEach(([i, d]) => { if (d.neg_h > 0) inner += `<circle cx="${X(i).toFixed(1)}" cy="${Y(d.min).toFixed(1)}" r="2.6" fill="#4be0b0"/>`; });
+    });
+    // a year: the month averages as bold steps
+    if (r.days === 365) (r.months || []).forEach(M => {
+      const idx = D.map((d, i) => d.d.slice(0, 7) === M.m ? i : -1).filter(i => i >= 0);
+      if (!idx.length) return;
+      const x0 = X(idx[0]), x1 = X(idx[idx.length - 1]), y = Y(M.avg);
+      inner += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--card)" stroke-width="5.5" stroke-linecap="round" opacity=".85"/>` +
+        `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
+    });
+    const tips = D.map(d => {
+      const day = `${longDay(d.d)}${r.days === 365 ? ' ' + d.d.slice(0, 4) : ''}`;
+      if (d.avg == null) return `<b>${day}</b><div class="note">keine Preise gespeichert</div>`;
+      const hh = ts => new Date(ts * 1000).getHours();
+      return `<b>${day}</b><div class="note" style="margin-top:2px">Ø <b>${sphCt(d.avg)} ct</b> · billigste Stunde ${sphCt(d.min)} ct (${hh(d.min_ts)} Uhr) · teuerste ${sphCt(d.max)} ct (${hh(d.max_ts)} Uhr)` +
+        (d.neg_h > 0 ? ` · <span style="color:#4be0b0">${fmt(d.neg_h, d.neg_h < 10 ? 1 : 0)} h Börsenpreis unter 0</span>` : '') + '</div>';
+    });
+    meta = { kind: 'area', n, pad: padL, padR, h, tips };
+  }
+  const empty = !(r.daily || []).some(d => d.avg != null) ? `<text class="axis" x="${(padL + plotW / 2).toFixed(1)}" y="${(top + (base - top) / 2).toFixed(1)}" text-anchor="middle" style="font-size:13px">keine Preise in diesem Zeitraum</text>` : '';
+  return svg(h, g + inner + empty, meta, tsMeta);
+}
+// every day × every hour as a colour grid (a month, a year) – drawn on a canvas
+// at the screen's resolution, one sharp rectangle per hour (no blurry scaling)
+function sphHeatDraw(r) {
+  const cv = $('sph-heat-cv'); if (!cv || !r.grid) return;
+  const G = r._G || spotGross(r);
+  const n = r.grid.length, dpr = Math.min(3, window.devicePixelRatio || 1);
+  const W = Math.max(n, Math.round((cv.clientWidth || 330) * dpr)), H = Math.round((cv.clientHeight || 150) * dpr);
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  ctx.clearRect(0, 0, W, H);
+  r.grid.forEach((row, x) => {
+    if (!row) return;
+    const x0 = Math.round(x * W / n), x1 = Math.round((x + 1) * W / n);
+    for (let y = 0; y < 24; y++) {
+      const v = row[y]; if (v == null) continue;
+      const y0 = Math.round(y * H / 24), y1 = Math.round((y + 1) * H / 24);
+      ctx.fillStyle = sphColG(v, G);
+      ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+    }
+  });
+}
+function sphHeatHtml(r) {
+  if (!r.grid) return '';
+  const n = r.grid.length;
+  let xl = '';
+  if (r.days === 365) (r.daily || []).forEach((d, i) => { if (d.d.slice(8) === '01' && i < n - 12) xl += `<span style="left:${(i / n * 100).toFixed(2)}%">${SPH_MON[+d.d.slice(5, 7) - 1]}</span>`; });
+  else (r.daily || []).forEach((d, i) => { if (i % 7 === 0 && i < n - 4) xl += `<span style="left:${(i / n * 100).toFixed(2)}%">${hcsDM(d.d)}</span>`; });
+  const G = r._G || spotGross(r), gc = v => sphCt(G(v), 0);   // the colour stops, in gross ct
+  const lg = [[-3, '<' + gc(0)], [0, gc(0)], [6, gc(6)], [10, gc(10)], [15, gc(15)], [22, '≥' + gc(22) + ' ct']];
+  return `<div class="sph-heat"><div class="sph-hy"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>` +
+    `<div class="sph-hc"><canvas id="sph-heat-cv" width="${n}" height="24" aria-label="Preis je Tag und Stunde"></canvas><div class="sph-hx">${xl}</div></div></div>` +
+    `<div class="sph-scale"><i style="background:linear-gradient(90deg,${SPH_STOPS.map(s => `rgb(${s[1].join(',')})`).join(',')})"></i>` +
+    `<div>${lg.map(([v, t]) => `<span>${t}</span>`).join('')}</div></div>`;
+}
+// a typical day: the average of every hour (a year: summer and winter apart)
+function sphProfileChart(r) {
+  const h = 150, padL = 30, padR = 8, top = 10, base = h - 22, plotW = CW - padL - padR;
+  const lines = r.days === 365 && r.split
+    ? [{ name: 'Sommer (Apr–Sep)', color: '#ffd166', v: r.split.sommer }, { name: 'Winter (Okt–Mär)', color: '#3ba9ff', v: r.split.winter }]
+    : [{ name: 'Ø', color: '#ffb64d', v: r.profile || [] }];
+  const all = [].concat(...lines.map(L => L.v.filter(x => x != null)));
+  if (!all.length) return '';
+  const S = sphYScale(Math.min(0, ...all), Math.max(10, ...all));
+  const X = i => padL + i / 23 * plotW, Y = v => top + (S.YT - v) / (S.YT - S.YB) * (base - top);
+  let g = '';
+  for (let v = S.YB; v <= S.YT; v += S.step) g += `<line class="gl" x1="${padL}" x2="${CW - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"${v === 0 ? ' style="stroke:var(--muted);stroke-opacity:.55"' : ''}/>` +
+    `<text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${v < 0 ? '−' + Math.abs(v) : v}</text>`;
+  [0, 6, 12, 18, 23].forEach(i => { g += `<text class="axis" x="${X(i).toFixed(1)}" y="${h - 8}" text-anchor="${i === 0 ? 'start' : i === 23 ? 'end' : 'middle'}">${i === 23 ? '23 Uhr' : i}</text>`; });
+  let inner = '';
+  lines.forEach(L => {
+    const pts = L.v.map((v, i) => v == null ? null : `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).filter(Boolean);
+    if (pts.length > 1) inner += `<path d="M${pts.join(' L')}" fill="none" stroke="${L.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  const tips = Array.from({ length: 24 }, (_, i) => `<b>${i}–${i + 1} Uhr</b><div class="note" style="margin-top:2px">` +
+    lines.map(L => L.v[i] == null ? '' : `<span style="color:${L.color}">●</span> ${esc(L.name)} <b>${sphCt(L.v[i])} ct</b>`).filter(Boolean).join(' · ') + '</div>');
+  const leg = lines.length > 1 ? `<div class="legend" style="margin-top:6px">${lines.map(L => `<div class="it"><span class="sw" style="background:${L.color}"></span>${L.name}</div>`).join('')}</div>` : '';
+  return svg(h, g + inner, { kind: 'area', n: 24, pad: padL, padR, h, tips }) + leg;
+}
+function paintSpotHist() {
+  const days = SPH.days, end = sphEnd(), r = sphGrossView(SPH.data[sphKey(days, end)]);
+  document.querySelectorAll('#sph-span button').forEach(b => b.classList.toggle('on', +b.dataset.sph === days));
+  const nav = $('sph-nav'); if (nav) nav.innerHTML = sphNavHtml(days, end);
+  const chart = $('sph-chart'), kp = $('sph-kpis'), heat = $('sph-heat'), prof = $('sph-prof'), cmp = $('sph-cmp'), note = $('sph-note'), head = $('sph-head');
+  if (!chart) return;
+  const dim = [chart, kp, heat, prof, cmp, note, head];
+  if (!r) {
+    if (chart.querySelector('svg')) dim.forEach(el => { if (el) el.classList.add('ld'); });
+    else chart.innerHTML = `<div class="note" style="padding:24px 0;text-align:center">Lade ${esc(sphLabel(days, end))} …</div>`;
+    return;
+  }
+  dim.forEach(el => { if (el) el.classList.remove('ld'); });
+  // everything below is GROSS (sphGrossView); st.avg_net / pv.avg_net keep the bare exchange price
+  const G = r._G, st = r.stats || {}, pv = r.prev, has = st.avg != null;
+  const hh = $('sph-heat-h'), ph = $('sph-prof-h');
+  if (hh) hh.hidden = !(has && r.grid);
+  if (ph) ph.hidden = !has;
+  if (!has) {
+    chart.innerHTML = r.first_day ? sphMainChart(r) : '';
+    [kp, heat, prof, cmp, head].forEach(el => { if (el) el.innerHTML = ''; });
+    if (note) note.innerHTML = esc(r.note || '') + sphSrcNote(r);
+    return;
+  }
+  chart.innerHTML = sphMainChart(r);
+  if (head) head.innerHTML = `Ø <b>${sphCt(st.avg)} ct</b> brutto`;
+  const hhs = ts => new Date(ts * 1000).getHours();
+  const dShort = ts => `${longDay(ymdLocal(new Date(ts * 1000)))}${days === 365 ? String(new Date(ts * 1000).getFullYear()).slice(2) : ''}`;
+  const pctOf = (a, b) => (a != null && b != null && Math.abs(b) > 0.5 ? (a - b) / Math.abs(b) * 100 : null);
+  const tiles = [];
+  tiles.push(`<div><b>${sphCt(st.avg)} ct</b><small>im Mittel brutto – reiner Börsenpreis (netto) ${sphCt(st.avg_net)} ct</small></div>`);
+  if (st.min && st.max) tiles.push(`<div><b>${sphCt(st.min.ct)} bis ${sphCt(st.max.ct)}</b><small>billigste bis teuerste Stunde (ct brutto) · ${dShort(st.min.ts)}, ${hhs(st.min.ts)} Uhr / ${dShort(st.max.ts)}, ${hhs(st.max.ts)} Uhr</small></div>`);
+  const fixCt = STATE.price > 0 ? STATE.price * 100 : null;
+  const below = spotHoursBelow(st.hist, fixCt, G);
+  if (below != null && st.hours > 0) tiles.push(`<div><b>${fmt(below / st.hours * 100, 0)} %</b><small>der Stunden brutto günstiger als dein Festpreis (${fmt(fixCt, 1)} ct) · ${fmt(below, 0)} h</small></div>`);
+  if (st.neg_h != null) tiles.push(`<div><b style="color:${st.neg_h > 0 ? '#4be0b0' : 'inherit'}">${fmt(st.neg_h, 0)} h</b><small>mit negativem Börsenpreis (netto unter 0)${below == null && st.cheap_h != null ? ` · ${fmt(st.cheap_h, 0)} h netto unter 5 ct` : ''}</small></div>`);
+  if (st.spread != null) tiles.push(`<div><b>${fmt(st.spread, 1)} ct</b><small>Ø Tagesspanne billigste ↔ teuerste Stunde (brutto) – so viel bringt Verschieben je kWh</small></div>`);
+  if (st.weekend != null) tiles.push(`<div><b>${sphCt(st.weekend)} / ${sphCt(st.weekday)}</b><small>Ø Wochenende / Werktag (ct brutto)</small></div>`);
+  let dPct = null, nPct = null;
+  if (pv && pv.avg != null && pv.cov_days >= 0.5 * days && st.cov_days >= 0.5 * days) {
+    dPct = pctOf(st.avg, pv.avg);
+    nPct = pctOf(st.avg_net, pv.avg_net);
+    if (dPct != null) tiles.push(`<div><b style="color:${dPct <= -3 ? '#4be0b0' : dPct >= 3 ? '#ff6b8a' : 'inherit'}">${dPct >= 0 ? '+' : '−'}${fmt(Math.abs(dPct), 0)} %</b><small>ggü. ${esc(SPH_PREV[days][1])} (Ø ${sphCt(pv.avg)} ct brutto${nPct != null ? `; netto ${nPct >= 0 ? '+' : '−'}${fmt(Math.abs(nPct), 0)} %` : ''})</small></div>`);
+  }
+  if (kp) kp.innerHTML = `<div class="hc-kpis">${tiles.join('')}</div>`;
+  if (heat) { heat.innerHTML = sphHeatHtml(r); sphHeatDraw(r); }
+  if (prof) prof.innerHTML = sphProfileChart(r);
+  if (cmp) {
+    const t = [];
+    if (st.cheap_day && st.dear_day) t.push(`Günstigster Tag: <b>${longDay(st.cheap_day.d)}${days === 365 ? st.cheap_day.d.slice(0, 4) : ''}</b> (Ø ${sphCt(st.cheap_day.avg)} ct) · teuerster: <b>${longDay(st.dear_day.d)}${days === 365 ? st.dear_day.d.slice(0, 4) : ''}</b> (Ø ${sphCt(st.dear_day.avg)} ct).`);
+    if (days === 365 && (r.months || []).length >= 6) {
+      const ms = r.months.filter(M => M.days >= 20), lo = ms.reduce((a, b) => (b.avg < a.avg ? b : a), ms[0]), hi = ms.reduce((a, b) => (b.avg > a.avg ? b : a), ms[0]);
+      if (lo && hi) t.push(`Günstigster Monat: <b>${SPH_MON[+lo.m.slice(5) - 1]} ${lo.m.slice(0, 4)}</b> (Ø ${sphCt(lo.avg)} ct), teuerster: <b>${SPH_MON[+hi.m.slice(5) - 1]} ${hi.m.slice(0, 4)}</b> (Ø ${sphCt(hi.avg)} ct).`);
+    }
+    if (dPct != null) t.push(`Im Mittel ${Math.abs(dPct) < 3 ? 'etwa so teuer wie' : `<b>${fmt(Math.abs(dPct), 0)} % ${dPct < 0 ? 'günstiger' : 'teurer'}</b> als`} in ${esc(SPH_PREV[days][1])} (${hcsDM(pv.since_d)}${days === 365 ? pv.since_d.slice(0, 4) : ''} – ${hcsDM(pv.end)}${days === 365 ? pv.end.slice(0, 4) : ''})` +
+      (nPct != null && Math.abs(nPct - dPct) >= 3 ? ` – der reine Börsenpreis ${Math.abs(nPct) < 3 ? 'blieb etwa gleich' : `${nPct < 0 ? 'fiel' : 'stieg'} um ${fmt(Math.abs(nPct), 0)} %`}, Aufschlag und Steuern bleiben gleich` : '') + '.');
+    cmp.innerHTML = t.join(' ');
+  }
+  if (note) {
+    const parts = [];
+    if (r.first_day && r.first_day > hcsStart(r.end, days)) parts.push(`Preise gespeichert ab ${hcsDMY(r.first_day)}.`);
+    else if (st.cov_days < st.win_days - 1) parts.push(`Für ${st.win_days - st.cov_days} Tage fehlen Preise – die Bridge holt sie nach.`);
+    note.innerHTML = parts.join(' ') + sphSrcNote(r);
+  }
+}
+function sphSrcNote(r) {
+  const G = r._G || spotGross(r);
+  return ` <b>Alle Preise brutto</b> = ${esc(spotGrossFormula(G))} – ungefähr, was eine kWh mit einem dynamischen Tarif kostet ` +
+    `(Aufschlag und MwSt. im Setup unter „⚡ Dynamischer Börsentarif“). <b>Netto</b> heißt der reine Day-Ahead-Preis der Strombörse ` +
+    `(EPEX Spot, ${r.market === 'at' ? 'Österreich' : 'Deutschland'}, über aWATTar) ohne Netzentgelte, Steuern und Umlagen – den nennen Nachrichten, und negativ wird nur er. ` +
+    (r.demo ? '<b>Demo-Daten.</b>' : r.collecting ? `Die Bridge holt die Preise alle 3 Stunden selbst (auch ohne geöffnete App) und füllt fehlende Tage der letzten zwei Jahre auf.${r.backfilling ? ' <b>Lädt gerade ältere Preise nach …</b>' : ''}`
+      : 'Gesammelt wird, sobald im Setup der Börsentarif oder Tibber eingerichtet ist.') +
+    (r.last_error && !r.demo ? ` <span style="color:#ff6b8a">Letzter Abruf fehlgeschlagen: ${esc(String(r.last_error).slice(0, 120))}</span>` : '');
+}
+function sphHeatTap(e) {
+  const cv = e.target.closest && e.target.closest('#sph-heat-cv'); if (!cv) return;
+  const r = sphGrossView(SPH.data[sphKey(SPH.days, sphEnd())]); if (!r || !r.grid) return;
+  const G = r._G;
+  const rect = cv.getBoundingClientRect(); if (!rect.width) return;
+  const x = Math.min(r.grid.length - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * r.grid.length)));
+  const y = Math.min(23, Math.max(0, Math.floor((e.clientY - rect.top) / rect.height * 24)));
+  const d = (r.daily || [])[x], v = r.grid[x] ? r.grid[x][y] : null;
+  const t = $('toast'); if (!t || !d) return;
+  t.innerHTML = `<b>${longDay(d.d)} ${d.d.slice(0, 4)}, ${y}–${y + 1} Uhr</b><div class="note" style="margin-top:2px">` +
+    (v == null ? 'kein Preis gespeichert' : `<span style="color:${sphColG(v, G)}">■</span> <b>${sphCt(v)} ct</b> brutto (netto ${sphCt(G.net(v))})${d.avg != null ? ` · Tagesmittel ${sphCt(d.avg)} ct` : ''}`) + '</div>';
+  t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; }, 6000);
+}
+
 function spotColor(ct, lo, hi) {
   const t = hi > lo ? (ct - lo) / (hi - lo) : 0.5;
   if (t < 0.33) return '#4be0b0';
@@ -2342,6 +2765,14 @@ function spotChart(prices, nowTs) {
   return svg(h, `<text class="axis" x="2" y="${top + 4}">${fmt(hi, 0)}ct</text>` +
     `<text class="axis" x="2" y="${base}">${fmt(Math.max(0, minV), 0)}</text>` + zero + bars + nowLine + labels);
 }
+// the bare exchange price (net) of a live price row: the bridge sends net_ct
+// (Tibber rows: the stored exchange price of that hour, if any)
+function spotNetOf(p) {
+  if (!p) return null;
+  if (p.net_ct != null) return p.net_ct;
+  const sp = STATE.spot;
+  return sp && sp.source !== 'tibber' && p.market_ct != null ? p.market_ct : null;
+}
 // Live verdict for the CURRENT hour: is now a good moment to run flexible
 // loads? Combines the price tercile (from the day-ahead window) with the grid
 // CO₂ tercile (from the model's hourly curve).
@@ -2367,7 +2798,7 @@ function renderNowSignal(nowP, lo, hi) {
   banner.innerHTML =
     `<div style="display:flex;align-items:center;gap:12px">` +
     `<div style="font-size:30px;line-height:1">${icon}</div>` +
-    `<div style="flex:1"><div style="font-size:16px;font-weight:700;color:${col}">Jetzt: ${fmt(nowP.consumer_ct, 1)} ct/kWh · ${priceWord}` +
+    `<div style="flex:1"><div style="font-size:16px;font-weight:700;color:${col}">Jetzt: ${fmt(nowP.consumer_ct, 1)} ct/kWh brutto${spotNetOf(nowP) != null ? ` <span style="font-weight:500;font-size:13px;opacity:.8">(netto ${sphCt(spotNetOf(nowP))})</span>` : ''} · ${priceWord}` +
     (co2Word ? ` · ${fmt(coNow, 0)} g CO₂ · ${co2Word}` : '') + `</div>` +
     `<div class="note" style="margin-top:2px">${verdict}</div></div></div>`;
 }
@@ -2421,8 +2852,8 @@ function renderBorse() {
     { color: '#4be0b0', label: 'günstig' }, { color: '#f6b93b', label: 'mittel' },
     { color: '#ef6c4d', label: 'teuer' }]);
   const srcLabel = sp.source === 'tibber'
-    ? `Quelle: <b>Tibber</b>${sp.home ? ' (' + esc(sp.home) + ')' : ''} – deine echten Tarifpreise (all-in)`
-    : `Quelle: <b>Börse</b> (EPEX/aWATTar) + Aufschlag`;
+    ? `Quelle: <b>Tibber</b>${sp.home ? ' (' + esc(sp.home) + ')' : ''} – deine echten Tarifpreise, brutto (alles drin)`
+    : `Alle Preise <b>brutto</b>: ${esc(spotGrossFormula(spotGross(sp)))} (Setup) – Börse über EPEX/aWATTar`;
   $('borse-note').innerHTML = `${srcLabel}. Spanne heute/morgen <b>${fmt(lo, 1)}–${fmt(hi, 1)} ct</b>, Ø ${fmt(avg, 1)} ct` +
     (sp.demo ? ' · <b>Demo</b>' : (sp.last_error ? ' · <span style="color:#ff6b8a">Abruf-Fehler</span>' : '')) + '.';
   renderNowSignal(nowP, lo, hi);
@@ -3020,20 +3451,20 @@ function devRow(title, sub, valTop, valBot, pct, col) {
  * v246: six tabs – Heute is part of the Übersicht, Profil part of Verbrauch
  * (view id 'history'), Konzept part of Tarif (view id 'borse') and the PV tab. */
 const VIEW_RENDERS = {
-  overview: ['renderOverview', 'paintNowLine', 'renderToday', 'renderFlow', 'renderAppliances', 'renderHa', 'renderSwitches'],
-  history: ['renderHistory', 'renderProfile', 'renderDarkLoad'],
+  overview: ['renderOverview', 'paintNowLine', 'renderToday', 'renderFlow', 'renderAppliances', 'renderHa', 'renderSwitches', 'renderReviewEntry'],
+  history: ['renderHistory', 'renderProfile', 'renderDarkLoad', 'renderReviewEntry'],
   heatpump: ['renderHeatpump', 'renderHeatExtras'],
   pv: ['renderPvReal', 'renderPv', 'renderCarbon', 'renderSmart'],          // renderPv also runs renderKonzept (financing)
-  borse: ['renderBorse', 'renderCarbon', 'renderSmart', 'renderKonzept'],
+  borse: ['renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept'],
   settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
     'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup'],
 };
 // the order renderAll() always used (some renders build on earlier ones)
 const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHistory', 'renderHeatpump', 'renderProfile', 'renderPv',
-  'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderCarbon', 'renderSmart', 'renderKonzept',
+  'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
   'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
-  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup'];
+  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup', 'renderReviewEntry'];
 const _viewStale = {};                 // view -> Set of render names waiting for that view
 function activeView() { const el = document.querySelector('.view.on'); return el ? el.id.replace(/^v-/, '') : 'overview'; }
 function _runRender(name) {
@@ -3093,6 +3524,7 @@ function renderSwitchList() {
   const list = _switches || [];
   if (!list.length) { card.hidden = true; return; }     // no switchable devices → hide the card
   card.hidden = false;
+  applySwFold();
   body.innerHTML = list.map(s => {
     const on = String(s.state).toUpperCase() === 'ON', unk = s.state == null;
     const label = unk ? '?' : (on ? 'AN' : 'AUS');
@@ -3117,6 +3549,21 @@ async function doSwitch(id, on, name) {
   } catch (e) { if (note) note.textContent = 'Fehler: ' + e.message + ' – Seite von der Bridge geöffnet?'; }
 }
 function renderSwitches() { fetchSwitches(false); }
+// folded by default – nothing is switched from the app day to day; opened it
+// stays open on this device (not synced)
+const SW_OPEN_LS = 'sw_open';
+function swOpen() { try { return localStorage.getItem(SW_OPEN_LS) === '1'; } catch (e) { return false; } }
+function applySwFold() {
+  const c = $('ov-switch-card'); if (!c) return;
+  const open = swOpen(), L = _switches || [];
+  c.classList.toggle('folded', !open);
+  const h = $('ov-switch-head'); if (h) h.setAttribute('aria-expanded', String(open));
+  const sum = $('ov-switch-sum');
+  if (sum) {
+    const on = L.filter(x => String(x.state).toUpperCase() === 'ON').length;
+    sum.textContent = open || !L.length ? '' : `${L.length} ${L.length === 1 ? 'Gerät' : 'Geräte'} · ${on} an`;
+  }
+}
 
 /* ---- Heizungs-Check: thermostat settings + flow/return efficiency -------- */
 const HD_SEV = {
@@ -4345,13 +4792,38 @@ function initRoutineSetup() {
  * Full screen like the Wohn-Dashboard (…/#board, or 📋 there). The board lives
  * in the bridge (/api/kanban): every tap is one operation there, so the wall
  * iPad and the phones never overwrite each other. A task is a title and who it
- * is for (Setup → Familie, synced as bhe_family – names only there); the order
- * in a column is the priority (▲▼). The filter (whose tasks) is per device. */
-const FAMILY_LS = 'bhe_family', BOARD_WHO_LS = 'board_who', FAMILY_MAX = 8;
+ * is for (Setup → Familie, synced as bhe_family – names only there), with an
+ * optional due day, repeat, stars for the children and an emoji; the order in
+ * a column is the priority (hold a card and drag it). Phones show one column
+ * at a time (tabs, swipe). The filter (whose tasks), the column on a phone and
+ * the „Später“ fold are per device. Done → confetti, an undo, and – for a
+ * series – the next one on the board. */
+const FAMILY_LS = 'bhe_family', BOARD_WHO_LS = 'board_who', BOARD_TAB_LS = 'board_tab', BOARD_LATER_LS = 'board_later', FAMILY_MAX = 8;
 const FAMILY_EMOJI = ['👩', '👨', '🧑', '👧', '👦', '🧒', '👶', '👵', '👴', ...ROUTINE_EMOJI];
 const BOARD_COLS = [['todo', '📝', 'Zu tun'], ['doing', '🔨', 'In Arbeit'], ['done', '✅', 'Erledigt']];
 const BOARD_EMPTY = { todo: 'Nichts zu tun 🎉', doing: 'Gerade nichts in Arbeit', done: 'Noch nichts erledigt' };
+const BOARD_REP = [['', 'Nie'], ['d', 'Täglich'], ['wd', 'Werktags'], ['w', 'Wöchentlich'], ['2w', 'Alle 2 Wochen'], ['m', 'Monatlich']];
+const BOARD_REP_TXT = { d: 'täglich', wd: 'werktags', w: 'wöchentlich', '2w': 'alle 2 Wochen', m: 'monatlich' };
+const BOARD_WD = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+// a symbol from the words of the title – stored with the task when it is added, changeable
+const BOARD_EMO = [
+  [/müll|abfall|tonne|altglas|altpapier|gelbe[nr]? sack/i, '🗑️'], [/spülmaschine|geschirr|abwasch|spülen|tisch (decken|abräumen|abwischen)/i, '🍽️'],
+  [/wäsche|waschen|bügeln|socken/i, '🧺'], [/hausaufgabe|lernen|mathe|vokabel|schule|referat|deutsch|englisch|üben für/i, '📚'],
+  [/staubsaug|saugen|putzen|wischen|staub|aufräumen|ordnung/i, '🧹'], [/einkauf|kaufen|besorgen|supermarkt|bäcker|drogerie|apotheke/i, '🛒'],
+  [/zahnarzt|arzt|impf|rezept/i, '🩺'], [/geburtstag|geschenk|party|feier/i, '🎁'], [/blume|gießen|garten|rasen|pflanze|unkraut/i, '🌱'],
+  [/hund|katze|gassi|füttern|futter|hamster|meerschwein|kaninchen|aquarium/i, '🐾'], [/fahrrad|aufpumpen/i, '🚲'],
+  [/auto|tanken|reifen|werkstatt/i, '🚗'], [/kochen|essen|backen|kuchen|frühstück|abendbrot|brotdose|pausenbrot/i, '🍳'],
+  [/brief|unterschreib|formular|paket|antrag/i, '✉️'], [/rechnung|bezahlen|überweis|steuer|taschengeld/i, '💶'],
+  [/bettwäsche|beziehen|bett /i, '🛏️'], [/badezimmer|klo|toilette|dusche/i, '🚿'], [/anrufen|telefon|nachricht|e-?mail/i, '📞'],
+  [/sport|training|schwimm|fußball|turnen|tanzen|joggen/i, '⚽'], [/musik|klavier|gitarre|flöte|geige/i, '🎵'],
+  [/reparier|werkzeug|schraube|bohren|lampe|glühbirne|batterie/i, '🔧'], [/packen|koffer|tasche|ranzen|rucksack/i, '🎒'],
+  [/lesen|buch|bücherei|bibliothek/i, '📖'], [/zähne|zahnbürste/i, '🪥'], [/friseur|haare/i, '💇'], [/oma|opa|besuch/i, '👵'],
+  [/termin/i, '📅'],
+];
+const BOARD_EMO_PICK = ['🗑️', '🍽️', '🧺', '🧹', '🛒', '📚', '🩺', '🎁', '🌱', '🐾', '🚲', '🚗', '🍳', '✉️', '💶', '🛏️', '🚿', '📞',
+  '⚽', '🎵', '🔧', '🎒', '📖', '🪥', '📅', '⭐', '❤️', '🏠'];
 let _board = null, _boardT = null, _boardBusy = 0, _boardEdit = null, _boardFlash = '', _famDirty = false;
+let _boardDrag = null, _boardNoClick = 0, _boardUndo = null, _boardSnackT = null, _boardDay = '';
 function boardOpen() { const b = $('board'); return !!(b && !b.hidden); }
 function boardWho() {
   let w = ''; try { w = localStorage.getItem(BOARD_WHO_LS) || ''; } catch (e) {}
@@ -4363,12 +4835,86 @@ function boardFind(id) {
   return null;
 }
 function boardNote(txt) { const n = $('board-note'); if (n) n.textContent = txt || ''; }
+function boardAutoEmoji(t) { for (const [re, e] of BOARD_EMO) if (re.test(t || '')) return e; return ''; }
+const boardNarrow = () => { try { return matchMedia('(max-width: 739px)').matches; } catch (e) { return false; } };
+function boardTab() {
+  let t = ''; try { t = localStorage.getItem(BOARD_TAB_LS) || ''; } catch (e) {}
+  return BOARD_COLS.some(c => c[0] === t) ? t : 'todo';
+}
+const bdToday = () => ymdLocal(new Date());
+function bdAdd(ymd, n) { const d = new Date(ymd + 'T12:00'); d.setDate(d.getDate() + n); return ymdLocal(d); }
+const bdDiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000);
+// a repeating task that is not due yet (after tomorrow): folded away under „Später“
+function boardLater(t, c) { return c === 'todo' && !!t.rep && !!t.due && t.due > bdAdd(bdToday(), 1); }
+function boardDue(due) {                                  // {cls, txt} for a due day
+  if (!due) return null;
+  const td = bdToday(), n = bdDiff(td, due);
+  if (n < 0) return { cls: 'late', txt: 'überfällig', tip: longDay(due) };
+  if (n === 0) return { cls: 'today', txt: 'heute' };
+  if (n === 1) return { cls: 'soon', txt: 'morgen' };
+  const wd = new Date(due + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long' });
+  return { cls: '', txt: n < 7 ? wd : longDay(due) };
+}
+function boardNextWd(name, td) {                          // the next such weekday – today counts
+  const want = BOARD_WD.indexOf(String(name).toLowerCase()), d = new Date(td + 'T12:00');
+  return bdAdd(td, (want - d.getDay() + 7) % 7);
+}
+/* Quick add understands a few words at the end: „morgen“, „Freitag“, „18.12.“,
+ * „jede Woche“, „täglich“, „⭐2“ – and „@Name“ anywhere. Only at the end, so
+ * „Für morgen Brote schmieren“ stays as it is. */
+function boardParse(s, mem) {
+  const td = bdToday(), o = { who: [], due: '', rep: '', stars: 0 };
+  let t = ' ' + String(s || '') + ' ';
+  t = t.replace(/(\s)@([^\s@]+)/g, (m, sp, n) => {
+    const k = n.toLowerCase(), x = mem.find(p => p.name.toLowerCase() === k) || mem.find(p => p.name.toLowerCase().startsWith(k));
+    if (!x) return m;
+    if (!o.who.includes(x.id)) o.who.push(x.id);
+    return sp;
+  }).replace(/\s+/g, ' ').trim();
+  const WD = '(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)';
+  const R = [
+    [/\s(?:jeden\s+tag|täglich)$/i, () => { o.rep = o.rep || 'd'; }],
+    [/\s(?:werktags|jeden\s+werktag)$/i, () => { o.rep = o.rep || 'wd'; }],
+    [/\s(?:alle\s+(?:2|zwei)\s+wochen|zweiwöchentlich)$/i, () => { o.rep = o.rep || '2w'; }],
+    [/\s(?:wöchentlich|jede\s+woche)$/i, () => { o.rep = o.rep || 'w'; }],
+    [/\s(?:monatlich|jeden\s+monat)$/i, () => { o.rep = o.rep || 'm'; }],
+    [new RegExp('\\sjeden\\s+' + WD + '$', 'i'), m => { o.rep = o.rep || 'w'; o.due = o.due || boardNextWd(m[1], td); }],
+    [/\s(?:(?:bis|am|für)\s+)?(heute|morgen|übermorgen)$/i, m => { const w = m[1].toLowerCase(); o.due = o.due || bdAdd(td, w === 'heute' ? 0 : w === 'morgen' ? 1 : 2); }],
+    [new RegExp('\\s(?:(?:bis|am)\\s+)?' + WD + '$', 'i'), m => { o.due = o.due || boardNextWd(m[1], td); }],
+    [/\s(?:(?:bis|am)\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?$/, m => {
+      const y0 = +td.slice(0, 4), dd = +m[1], mm = +m[2];
+      let y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : y0;
+      const ok = (yy) => { const d = new Date(yy, mm - 1, dd, 12); return d.getMonth() === mm - 1 && d.getDate() === dd ? ymdLocal(d) : ''; };
+      let v = ok(y);
+      if (!v) return false;
+      if (!m[3] && v < td) v = ok(y + 1) || v;              // 03.01. in December: next year
+      o.due = o.due || v;
+    }],
+    [/\s(?:⭐️?\s*([1-5])|([1-5])\s*⭐️?|([1-5])\s*sterne?|\*([1-5]))$/i, m => { o.stars = o.stars || +(m[1] || m[2] || m[3] || m[4]); }],
+  ];
+  for (let guard = 0; guard < 10; guard++) {
+    const u = ' ' + t;
+    const hit = R.some(([re, fn]) => { const m = re.exec(u); if (!m || fn(m) === false) return false; t = u.slice(0, m.index).trim(); return true; });
+    if (!hit) break;
+  }
+  o.title = t;
+  return o;
+}
+function boardParseHtml(P) {
+  const bits = [];
+  if (P.due) { const d = boardDue(P.due); bits.push(`📅 ${esc(d ? d.txt : P.due)}`); }
+  P.who.forEach(id => { const m = boardMember(id); if (m) bits.push(`${esc(m.emoji)} ${esc(m.name)}`); });
+  if (P.stars) bits.push(`⭐ ${P.stars}`);
+  if (P.rep) bits.push(`🔁 ${BOARD_REP_TXT[P.rep]}`);
+  return bits.length ? `→ <b>${esc(P.title || '…')}</b> ${bits.map(b => `<span class="pv">${b}</span>`).join('')}`
+    : 'Tipp: am Ende „morgen“, „Freitag“, „18.12.“, „jede Woche“ oder „⭐2“ – und „@Name“ für wen.';
+}
 async function boardLoad() {
   if (_boardBusy) return;
   let r = null; try { r = await api('/api/kanban'); } catch (e) { /* not from the bridge */ }
   if (!r || !r.ok) { boardNote('Das Board liegt in der Bridge – bitte die Seite über die Bridge öffnen.'); return; }
   if (_boardBusy) return;                                   // a tap was faster
-  const changed = !_board || r.rev !== _board.rev || JSON.stringify(r.members) !== JSON.stringify(_board.members);
+  const changed = !_board || r.rev !== _board.rev || JSON.stringify(r.members) !== JSON.stringify(_board.members) || _boardDay !== bdToday();
   _board = r;
   if (changed) renderBoard();
   renderKioskBoard();
@@ -4393,57 +4939,166 @@ function boardWhen(ts) {
   return today ? 'heute ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
     : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 }
-function boardCardHtml(t, c, prev, next) {
+function boardCardHtml(t, c) {
   const who = (t.who || []).map(boardMember).filter(Boolean);
-  const chips = who.map(m => `<span class="bd-av">${esc(m.emoji)} ${esc(m.name)}</span>`).join('');
-  const when = c === 'done' && t.done_ts ? `<span class="bd-when">✓ ${esc(boardWhen(t.done_ts))}</span>` : '';
-  const b = (act, label, aria, dis) => `<button data-act="${act}" aria-label="${aria}" title="${aria}"${dis ? ' disabled' : ''}>${label}</button>`;
-  const moves = c === 'todo' ? b('doing', '▶', 'Anfangen – nach In Arbeit') + b('done', '✓', 'Erledigt')
-    : c === 'doing' ? b('todo', '◀', 'Zurück nach Zu tun') + b('done', '✓', 'Erledigt')
-    : b('todo', '↺', 'Wieder öffnen – nach Zu tun');
-  return `<div class="bd-card${_boardFlash === t.id ? ' flash' : ''}" data-id="${esc(t.id)}" data-prev="${prev ? esc(prev.id) : ''}" ` +
-    `data-next="${next ? esc(next.id) : ''}"><button class="bd-main" data-act="edit" aria-label="${esc(t.title)} – bearbeiten">` +
-    `<span class="bd-tt">${esc(t.title)}</span>${chips || when ? `<span class="bd-meta">${chips}${when}</span>` : ''}</button>` +
-    `<div class="bd-acts">${b('up', '▲', 'Höher – wichtiger', !prev)}${b('down', '▼', 'Tiefer', !next)}<i></i>${moves}</div></div>`;
+  const em = t.emoji || boardAutoEmoji(t.title), due = c !== 'done' ? boardDue(t.due) : null;
+  const meta = who.map(m => `<span class="bd-av">${esc(m.emoji)} ${esc(m.name)}</span>`);
+  if (due) meta.push(`<span class="bd-due ${due.cls}"${due.tip ? ` title="fällig ${esc(due.tip)}"` : ''}>📅 ${esc(due.txt)}</span>`);
+  if (t.rep && c !== 'done') meta.push(`<span class="bd-tag">🔁 ${BOARD_REP_TXT[t.rep] || ''}</span>`);
+  if (c === 'done' && t.stars_got) meta.push(`<span class="bd-tag star">⭐ +${t.stars_got}</span>`);
+  else if (t.stars && c !== 'done') meta.push(`<span class="bd-tag star">⭐ ${t.stars}</span>`);
+  if (c === 'done' && t.done_ts) meta.push(`<span class="bd-when">✓ ${esc(boardWhen(t.done_ts))}</span>`);
+  const b = (act, label, aria, cls) => `<button class="bd-b ${cls}" data-act="${act}" aria-label="${aria}" title="${aria}">${label}</button>`;
+  const acts = c === 'todo' ? b('doing', '▶', 'Anfangen – nach „In Arbeit“', 'go') + b('done', '✓', 'Erledigt', 'ck')
+    : c === 'doing' ? b('todo', '◀', 'Zurück nach „Zu tun“', 'back') + b('done', '✓', 'Erledigt', 'ck')
+    : b('todo', '↺', 'Wieder öffnen – zurück nach „Zu tun“', 're');
+  return `<div class="bd-card${due && due.cls === 'late' ? ' late' : ''}${_boardFlash === t.id ? ' flash' : ''}" data-id="${esc(t.id)}">` +
+    `<button class="bd-main" data-act="edit" aria-label="${esc(t.title)} – bearbeiten">` +
+    `<span class="bd-em" aria-hidden="true">${em ? esc(em) : '•'}</span><span class="bd-tx"><span class="bd-tt">${esc(t.title)}</span>` +
+    (meta.length ? `<span class="bd-meta">${meta.join('')}</span>` : '') + `</span></button><div class="bd-acts">${acts}</div></div>`;
+}
+function boardSetTab(c, dir) {
+  try { localStorage.setItem(BOARD_TAB_LS, c); } catch (e) {}
+  document.querySelectorAll('#board-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === c; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('#board-cols .bd-col').forEach(s => {
+    const on = s.dataset.col === c;
+    s.classList.remove('in-l', 'in-r');
+    s.classList.toggle('on', on);
+    if (on && dir && !confettiReduced()) { void s.offsetWidth; s.classList.add(dir === 'l' ? 'in-l' : 'in-r'); }
+  });
 }
 function renderBoard() {
   const box = $('board-cols'); if (!box || !_board) return;
-  const who = boardWho(), mem = _board.members || [], vis = t => !who || (t.who || []).includes(who);
+  if (_boardDrag) { _boardDrag.dirty = true; return; }     // after the drop
+  _boardDay = bdToday();
+  const who = boardWho(), mem = _board.members || [], vis = t => !who || (t.who || []).includes(who), tab = boardTab();
+  const open = id => ['todo', 'doing'].reduce((a, c) => a + (_board.cols[c] || []).filter(t => !boardLater(t, c) && (!id || (t.who || []).includes(id))).length, 0);
   const wb = $('board-who');
-  if (wb) wb.innerHTML = mem.length ? `<button class="bd-chip${who ? '' : ' on'}" data-who="" aria-pressed="${!who}">Alle</button>` +
-    mem.map(m => `<button class="bd-chip${who === m.id ? ' on' : ''}" data-who="${esc(m.id)}" aria-pressed="${who === m.id}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('') : '';
-  // keep what is being typed into "Neue Aufgabe" across the redraw
+  if (wb) wb.innerHTML = mem.length ? `<button class="bd-chip${who ? '' : ' on'}" data-who="" aria-pressed="${!who}">Alle <b>${open('')}</b></button>` +
+    mem.map(m => `<button class="bd-chip${who === m.id ? ' on' : ''}" data-who="${esc(m.id)}" aria-pressed="${who === m.id}">${esc(m.emoji)} ${esc(m.name)} <b>${open(m.id)}</b></button>`).join('') : '';
+  // this week: who got what done (and the stars for it)
+  const S = _board.stats || {}, st = $('board-stats');
+  if (st) {
+    const wk = mem.filter(m => (S.week || {})[m.id]).sort((a, b) => S.week[b.id] - S.week[a.id]);
+    const best = wk.length > 1 && S.week[wk[0].id] > S.week[wk[1].id] ? wk[0].id : '';
+    st.innerHTML = (S.week_n || S.today) ? `<span class="st-h">🏆 Diese Woche</span>` + wk.map(m => `<span class="st${m.id === best ? ' top' : ''}">${esc(m.emoji)} ${esc(m.name)} <b>${S.week[m.id]}</b>` +
+      ((S.week_stars || {})[m.id] ? `<small>⭐ ${S.week_stars[m.id]}</small>` : '') + '</span>').join('') +
+      `<span class="st-n">${S.today ? `heute ${S.today} erledigt · ` : ''}${S.week_n || 0} in der Woche</span>` : '';
+  }
+  const later = (() => { try { return localStorage.getItem(BOARD_LATER_LS) === '1'; } catch (e) { return false; } })();
+  // keep what is being typed into „Neue Aufgabe“ across the redraw
   const ni = $('bd-new'), typed = ni ? ni.value : '', focused = ni && document.activeElement === ni;
+  const counts = {};
   box.innerHTML = BOARD_COLS.map(([c, ico, name]) => {
     const all = _board.cols[c] || [], list = all.filter(vis);
-    const cards = list.map((t, i) => boardCardHtml(t, c, list[i - 1], list[i + 1])).join('');
-    return `<section class="bd-col" data-col="${c}"><div class="bd-ch"><span>${ico} ${name}</span><b class="bd-n">${list.length}</b></div>` +
-      `<div class="bd-list">${cards || `<div class="bd-empty">${BOARD_EMPTY[c]}</div>`}</div>` +
-      (c === 'todo' ? `<form class="bd-add" autocomplete="off"><input id="bd-new" maxlength="120" placeholder="${who ? 'Neue Aufgabe für ' + esc(boardMember(who).name) : 'Neue Aufgabe'} …" ` +
-        `enterkeyhint="done" aria-label="Neue Aufgabe"><button aria-label="Hinzufügen">＋</button></form>` : '') +
-      (c === 'done' && all.length ? `<button class="bd-clear" data-act="clear">Erledigte leeren (${all.length})</button>` : '') + '</section>';
+    const now = list.filter(t => !boardLater(t, c)), lat = list.filter(t => boardLater(t, c));
+    counts[c] = now.length;
+    let h = `<section class="bd-col${tab === c ? ' on' : ''}" data-col="${c}" aria-label="${name}"><div class="bd-ch"><span>${ico} ${name}</span><b class="bd-n">${now.length}</b></div>`;
+    if (c === 'todo') {
+      const rec = (_board.recent || []).slice(0, 6);
+      h += `<div class="bd-addbox${typed ? ' has-text' : ''}"><form class="bd-add" autocomplete="off"><input id="bd-new" maxlength="160" ` +
+        `placeholder="${who ? 'Neue Aufgabe für ' + esc(boardMember(who).name) : 'Neue Aufgabe'} …" enterkeyhint="done" aria-label="Neue Aufgabe" aria-describedby="bd-parse">` +
+        `<button aria-label="Hinzufügen">＋</button></form><div class="bd-parse" id="bd-parse"></div>` +
+        `<div class="bd-sugg" aria-label="Nochmal hinzufügen">${rec.map((x, i) => `<button type="button" data-sugg="${i}" title="Nochmal: ${esc(x.title)}">↻ ${esc((x.emoji ? x.emoji + ' ' : '') + x.title)}</button>`).join('')}</div></div>`;
+    }
+    h += `<div class="bd-list" data-col="${c}">${now.map(t => boardCardHtml(t, c)).join('')}<div class="bd-empty">${BOARD_EMPTY[c]}</div></div>`;
+    if (lat.length) h += `<details class="bd-later"${later ? ' open' : ''}><summary>📅 Später <b>${lat.length}</b><small>wiederkehrend, noch nicht dran</small></summary>` +
+      `<div class="bd-list" data-col="todo" data-later="1">${lat.map(t => boardCardHtml(t, c)).join('')}</div></details>`;
+    if (c === 'done' && all.length) h += `<button class="bd-clear" data-act="clear">Erledigte leeren (${all.length})</button>`;
+    return h + '</section>';
   }).join('');
-  const n2 = $('bd-new'); if (n2 && typed) n2.value = typed; if (n2 && focused) n2.focus();
+  const tb = $('board-tabs');
+  if (tb) tb.innerHTML = BOARD_COLS.map(([c, ico, name]) => `<button role="tab" data-tab="${c}" class="${tab === c ? 'on' : ''}" aria-selected="${tab === c}"><i aria-hidden="true">${ico} </i>${name} <b>${counts[c]}</b></button>`).join('');
+  const n2 = $('bd-new');
+  if (n2 && typed) { n2.value = typed; boardTyping(); }
+  if (n2 && focused) n2.focus();
   const n = c => (_board.cols[c] || []).length, sub = $('board-sub');
-  if (sub) sub.textContent = `${n('todo')} zu tun · ${n('doing')} in Arbeit · ${n('done')} erledigt` +
+  if (sub) sub.textContent = `${counts.todo} zu tun · ${n('doing')} in Arbeit · ${n('done')} erledigt` +
     (who ? ` · nur ${boardMember(who).emoji} ${boardMember(who).name}` : '') + (mem.length ? '' : ' · Familie im Setup eintragen');
   _boardFlash = '';
 }
-// the editor: title, who, column; delete
+function boardTyping() {
+  const ni = $('bd-new'), p = $('bd-parse'), box = ni && ni.closest('.bd-addbox'); if (!ni || !p) return;
+  const v = ni.value.trim();
+  if (box) box.classList.toggle('has-text', !!v);
+  p.innerHTML = v ? boardParseHtml(boardParse(v, (_board && _board.members) || [])) : '';
+}
+async function boardAdd(title, extra = {}) {
+  const who = boardWho();
+  const r = await boardDo({ action: 'add', title, who: who ? [who] : [], emoji: boardAutoEmoji(title), pos: 'top', ...extra });
+  if (r) { _boardFlash = r.id; renderBoard(); if (boardNarrow() && boardTab() !== 'todo') boardSetTab('todo'); }
+  return r;
+}
+// a move with an undo: back to where it was
+async function boardMoveTo(id, col, opt = {}) {
+  const f = boardFind(id); if (!f) return null;
+  const from = f.col, list = _board.cols[from], i = list.findIndex(x => x.id === id);
+  const after = i > 0 ? list[i - 1].id : '', before = i + 1 < list.length ? list[i + 1].id : '', title = f.task.title;
+  _boardFlash = id;
+  const body = { action: 'move', id, col };
+  if (opt.before) body.before = opt.before; else if (opt.after) body.after = opt.after; else if (opt.pos) body.pos = opt.pos;
+  const r = await boardDo(body);
+  if (!r || col === from) return r;
+  const back = () => { _boardFlash = id; return boardDo({ action: 'move', id, col: from, ...(before ? { before } : after ? { after } : { pos: 'top' }) }); };
+  if (col === 'done') {
+    confetti('burst');
+    const D = r.done || {}, bits = [];
+    if (D.stars && (D.star_who || []).length) bits.push(`⭐ +${D.stars} für ${D.star_who.map(w => esc((boardMember(w) || {}).name || '')).join(' und ')}`);
+    if (D.next_due) { const d = boardDue(D.next_due); bits.push(`🔁 wieder ${d && d.txt !== 'morgen' ? 'am ' : ''}${esc(d ? d.txt : D.next_due)}`); }
+    boardSnack(`✓ <b>${esc(title)}</b> erledigt${bits.length ? ' · ' + bits.join(' · ') : ''}`, back);
+  } else boardSnack(`<b>${esc(title)}</b> → ${BOARD_COLS.find(x => x[0] === col)[2]}`, back);
+  return r;
+}
+function boardSnack(html, undo) {
+  const s = $('board-snack'); if (!s) return;
+  clearTimeout(_boardSnackT);
+  _boardUndo = undo || null;
+  s.innerHTML = `<span class="sn-t">${html}</span>` + (undo ? '<button data-undo>Rückgängig</button>' : '');
+  s.hidden = false;
+  s.classList.remove('in'); void s.offsetWidth; s.classList.add('in');
+  _boardSnackT = setTimeout(() => { s.hidden = true; _boardUndo = null; }, undo ? 7000 : 4000);
+}
+// the editor: emoji, title, who, due day, repeat, stars, column, order; delete
 function boardSheetOpen(id) {
   const f = boardFind(id); if (!f) return;
-  _boardEdit = { id, col: f.col, who: [...(f.task.who || [])] };
-  $('bs-title').value = f.task.title;
+  const t = f.task;
+  _boardEdit = { id, col: f.col, who: [...(t.who || [])], due: t.due || '', rep: t.rep || '', stars: t.stars || 0,
+    emoji: t.emoji || '', auto: !t.emoji, emo: false };
+  $('bs-title').value = t.title;
   const n = $('bs-note'); if (n) n.textContent = '';
   renderBoardSheet();
   $('board-sheet').hidden = false;
 }
 function renderBoardSheet() {
   const E = _boardEdit; if (!E || !_board) return;
-  const mem = _board.members || [];
+  const mem = _board.members || [], td = bdToday();
+  const em = E.emoji || boardAutoEmoji($('bs-title').value);
+  $('bs-emo').textContent = em || '＋';
+  $('bs-emo').setAttribute('aria-expanded', E.emo);
+  const pk = $('bs-emos');
+  pk.hidden = !E.emo;
+  if (E.emo) pk.innerHTML = BOARD_EMO_PICK.map(e => `<button data-emo="${e}" class="${e === em ? 'on' : ''}" aria-label="Symbol ${e}">${e}</button>`).join('') +
+    `<button data-emo="" class="none${!E.emoji ? ' on' : ''}" title="Automatisch aus dem Titel">Auto</button>`;
   $('bs-who').innerHTML = mem.length ? mem.map(m => `<button class="bd-chip${E.who.includes(m.id) ? ' on' : ''}" data-who="${esc(m.id)}" ` +
     `aria-pressed="${E.who.includes(m.id)}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('')
     : '<span class="k-sub">Noch niemand eingetragen – in der App unter Setup → 📋 Familien-Board.</span>';
+  const dues = [['', 'Ohne'], [td, 'Heute'], [bdAdd(td, 1), 'Morgen'], [boardNextWd('samstag', bdAdd(td, 1)), 'Wochenende']];
+  const custom = E.due && !dues.some(d => d[0] === E.due);
+  $('bs-due').innerHTML = dues.map(([v, l]) => `<button class="bd-chip${E.due === v ? ' on' : ''}" data-due="${v}" aria-pressed="${E.due === v}">${l}</button>`).join('') +
+    `<label class="bd-chip bs-date${custom ? ' on' : ''}">📅 <span>${custom ? esc(longDay(E.due)) : 'Datum'}</span><input type="date" id="bs-date" value="${esc(E.due)}" aria-label="Datum wählen"></label>`;
+  $('bs-rep').innerHTML = BOARD_REP.map(([v, l]) => `<button class="bd-chip${E.rep === v ? ' on' : ''}" data-rep="${v}" aria-pressed="${E.rep === v}">${l}</button>`).join('');
+  const rn = $('bs-rep-note');
+  if (rn) rn.textContent = E.rep ? `Erledigt → kommt ${BOARD_REP_TXT[E.rep]} wieder${E.due ? '' : ' (ab heute)'}. Bis es dran ist, steht es unter „Später“.` : '';
+  const kids = mem.filter(m => m.kid), row = $('bs-stars-row');
+  if (row) {
+    row.hidden = !kids.length;
+    const forKid = E.who.some(w => (boardMember(w) || {}).kid);
+    $('bs-stars').innerHTML = `<button data-st="0" class="${E.stars ? '' : 'on'}" aria-label="Keine Sterne">0</button>` +
+      [1, 2, 3, 4, 5].map(i => `<button data-st="${i}" class="${i <= E.stars ? 'on' : ''}" aria-label="${i} ${i === 1 ? 'Stern' : 'Sterne'}">⭐</button>`).join('');
+    const sn = $('bs-stars-note');
+    if (sn) sn.textContent = !E.stars ? '' : forKid ? `Erledigt → ${E.stars} ⭐ für ${E.who.map(boardMember).filter(m => m && m.kid).map(m => m.name).join(' und ')}.`
+      : `Sterne gibt es nur für Kinder mit Sternekonto (${kids.map(m => m.name).join(', ')}) – hier ist keins dabei.`;
+  }
   $('bs-col').innerHTML = BOARD_COLS.map(([c, ico, name]) => `<button class="${E.col === c ? 'on' : ''}" data-col="${c}" aria-pressed="${E.col === c}">${ico} ${name}</button>`).join('');
 }
 function boardSheetClose() { const s = $('board-sheet'); if (s) s.hidden = true; _boardEdit = null; }
@@ -4453,11 +5108,119 @@ async function boardSheetSave() {
   if (!f) { boardSheetClose(); boardNote('Diese Aufgabe gibt es nicht mehr.'); return; }
   const title = ($('bs-title').value || '').replace(/\s+/g, ' ').trim();
   if (!title) { $('bs-note').textContent = '⚠︎ Bitte einen Titel eingeben.'; return; }
+  const t = f.task, ed = {};
+  if (title !== t.title) ed.title = title;
+  const emo = E.emoji || (E.auto && title !== t.title ? boardAutoEmoji(title) : E.emoji);
+  if ((emo || '') !== (t.emoji || '')) ed.emoji = emo || '';
+  if ((E.due || '') !== (t.due || '')) ed.due = E.due || '';
+  if ((E.rep || '') !== (t.rep || '')) ed.rep = E.rep || '';
+  if ((E.stars || 0) !== (t.stars || 0)) ed.stars = E.stars || 0;
   _boardFlash = E.id;
-  if (title !== f.task.title && !(await boardDo({ action: 'edit', id: E.id, title }))) return;
-  if (JSON.stringify(E.who) !== JSON.stringify(f.task.who || []) && !(await boardDo({ action: 'assign', id: E.id, who: E.who }))) return;
-  if (E.col !== f.col) { _boardFlash = E.id; if (!(await boardDo({ action: 'move', id: E.id, col: E.col }))) return; if (E.col === 'done') confetti('burst'); }
+  if (Object.keys(ed).length && !(await boardDo({ action: 'edit', id: E.id, ...ed }))) return;
+  if (JSON.stringify(E.who) !== JSON.stringify(t.who || []) && !(await boardDo({ action: 'assign', id: E.id, who: E.who }))) return;
+  const col = E.col;
   boardSheetClose();
+  if (col !== f.col) await boardMoveTo(E.id, col);
+}
+async function boardSheetDelete() {
+  const E = _boardEdit, f = E && boardFind(E.id); if (!f) { boardSheetClose(); return; }
+  const idx = (_board.cols[f.col] || []).findIndex(x => x.id === E.id), snap = { ...f.task }, col = f.col;
+  if (!(await boardDo({ action: 'delete', id: E.id }))) return;
+  boardSheetClose();
+  boardSnack(`🗑 <b>${esc(snap.title)}</b> gelöscht`, () => boardDo({ action: 'restore', task: snap, col, index: idx }));
+}
+/* ---- drag & drop: hold a card (finger ~0.3 s, mouse: just drag), move it to
+ * another place or column, let go. On a phone the tabs take it to another
+ * column (hold it over one), and so do the screen edges. */
+function boardDragStart(p, x, y) {
+  const el = p.el, list = el.parentElement; if (!list || !document.body.contains(el)) return;
+  const r = el.getBoundingClientRect();
+  const g = el.cloneNode(true);
+  g.classList.add('bd-ghost'); g.classList.remove('flash');
+  g.style.width = r.width + 'px'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+  $('board').appendChild(g);
+  const ph = document.createElement('div'); ph.className = 'bd-ph'; ph.style.height = r.height + 'px';
+  list.insertBefore(ph, el); el.classList.add('bd-src');
+  const sib = (e, dir) => { let s = e[dir]; while (s && !(s.classList.contains('bd-card') && !s.classList.contains('bd-src'))) s = s[dir]; return s; };
+  const p0 = sib(ph, 'previousElementSibling'), n0 = sib(ph, 'nextElementSibling');
+  _boardDrag = { pid: p.pid, id: el.dataset.id, el, g, ph, x0: r.left, y0: r.top, dx: x - r.left, dy: y - r.top, from: list.dataset.col,
+    prev0: p0 ? p0.dataset.id : '', next0: n0 ? n0.dataset.id : '', x, y, hk: '', ht: 0, sib };
+  try { $('board-cols').setPointerCapture(p.pid); } catch (e) {}
+  document.body.classList.add('bd-dragging');
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  boardDragMove(x, y);
+  _boardDrag.raf = requestAnimationFrame(boardDragTick);
+}
+function boardDragHover(key, ms, fn) {                    // do `fn` once the finger stays on `key` for `ms`
+  const D = _boardDrag, now = performance.now();
+  if (D.hk !== key) { D.hk = key; D.ht = now; return; }
+  if (key && now - D.ht > ms) { D.hk = ''; fn(); }
+}
+function boardDragMove(x, y) {
+  const D = _boardDrag; if (!D) return;
+  D.x = x; D.y = y;
+  D.g.style.transform = `translate(${(x - D.dx - D.x0).toFixed(1)}px, ${(y - D.dy - D.y0).toFixed(1)}px) rotate(1.5deg) scale(1.03)`;
+  const t = document.elementFromPoint(x, y);
+  const tab = t && t.closest('#board-tabs [data-tab]');
+  document.querySelectorAll('#board-tabs .drop').forEach(b => { if (b !== tab) b.classList.remove('drop'); });
+  if (tab) {
+    tab.classList.add('drop');
+    if (tab.dataset.tab !== boardTab()) boardDragHover('tab:' + tab.dataset.tab, 380, () => { boardSetTab(tab.dataset.tab); boardDragMove(D.x, D.y); });
+    return;
+  }
+  if (D.hk.startsWith('tab:')) D.hk = '';
+  let col = t && t.closest('.bd-col');
+  if (!col && t && !t.closest('#board-top, #board-sheet, #board-snack')) {
+    // below or beside a column (a phone shows one: below it is empty space) – that column, at the end
+    col = [...document.querySelectorAll('#board-cols .bd-col')].find(c => {
+      if (boardNarrow()) return c.classList.contains('on');
+      const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top;
+    }) || null;
+  }
+  if (!col || (boardNarrow() && !col.classList.contains('on'))) return;
+  const list = (col.contains(t) && t.closest('.bd-list')) || col.querySelector('.bd-list:not([data-later])');
+  if (!list) return;
+  const cards = [...list.querySelectorAll(':scope > .bd-card:not(.bd-src)')];
+  let ref = null;
+  for (const c of cards) { const r = c.getBoundingClientRect(); if (y < r.top + r.height / 2) { ref = c; break; } }
+  if (ref) { if (D.ph.parentElement !== list || D.sib(D.ph, 'nextElementSibling') !== ref) list.insertBefore(D.ph, ref); }
+  else {                                                 // below every card of the list
+    const kids = [...list.children], rest = D.ph.parentElement === list ? kids.slice(kids.indexOf(D.ph) + 1) : null;
+    if (!rest || rest.some(e => e.classList.contains('bd-card') && !e.classList.contains('bd-src'))) list.insertBefore(D.ph, list.querySelector(':scope > .bd-empty'));
+  }
+  document.querySelectorAll('#board-cols .bd-col.drop').forEach(c => { if (c !== col) c.classList.remove('drop'); });
+  col.classList.add('drop');
+}
+function boardDragTick() {
+  const D = _boardDrag; if (!D) return;
+  const b = $('board'), top = ($('board-top') || b).getBoundingClientRect().bottom, H = innerHeight;
+  let v = 0;
+  if (D.y > top && D.y < top + 56) v = -Math.ceil((top + 56 - D.y) / 5);
+  else if (D.y > H - 70) v = Math.ceil((D.y - (H - 70)) / 5);
+  if (v) { const s0 = b.scrollTop; b.scrollTop += v; if (b.scrollTop !== s0) boardDragMove(D.x, D.y); }
+  if (boardNarrow()) {                                   // phone: the screen edges lead to the next column
+    const i = BOARD_COLS.findIndex(c => c[0] === boardTab()), j = D.x < 26 ? i - 1 : D.x > innerWidth - 26 ? i + 1 : -9;
+    if (j >= 0 && j < BOARD_COLS.length) boardDragHover('edge:' + j, 480, () => { boardSetTab(BOARD_COLS[j][0], j > i ? 'r' : 'l'); boardDragMove(D.x, D.y); });
+    else if (D.hk.startsWith('edge:')) D.hk = '';
+  }
+  D.raf = requestAnimationFrame(boardDragTick);
+}
+async function boardDragEnd(cancelled) {
+  const D = _boardDrag; if (!D) return;
+  cancelAnimationFrame(D.raf);
+  _boardDrag = null; _boardNoClick = Date.now();
+  try { $('board-cols').releasePointerCapture(D.pid); } catch (e) {}
+  document.body.classList.remove('bd-dragging');
+  document.querySelectorAll('#board-cols .bd-col.drop, #board-tabs .drop').forEach(e => e.classList.remove('drop'));
+  D.g.remove();
+  const list = D.ph.parentElement;
+  const prev = D.sib(D.ph, 'previousElementSibling'), next = D.sib(D.ph, 'nextElementSibling');
+  const col = list ? list.dataset.col : D.from;
+  if (!cancelled && list) list.insertBefore(D.el, D.ph);  // where it was let go – the bridge confirms it
+  D.ph.remove(); D.el.classList.remove('bd-src');
+  const same = cancelled || !list || (col === D.from && (prev ? prev.dataset.id : '') === D.prev0 && (next ? next.dataset.id : '') === D.next0);
+  if (same) { if (D.dirty) renderBoard(); return; }
+  await boardMoveTo(D.id, col, next ? { before: next.dataset.id } : prev ? { after: prev.dataset.id } : {});
 }
 function applyBoardTheme(t) {
   const b = $('board'); if (b) b.setAttribute('data-ktheme', t);
@@ -4476,7 +5239,10 @@ function openBoard() {
 }
 function closeBoard() {
   const b = $('board'); if (b) b.hidden = true;
+  if (_boardDrag) boardDragEnd(true);
   boardSheetClose();
+  const sn = $('board-snack'); if (sn) sn.hidden = true;
+  _boardUndo = null;
   clearInterval(_boardT); _boardT = null;
   try {
     if (location.hash === '#board') history.replaceState(null, '', kioskOpen() ? '#dash' : location.pathname + location.search);
@@ -4486,13 +5252,20 @@ function closeBoard() {
   if (kioskOpen()) renderKioskBoard();
   plugsStart();
 }
-// Wohn-Dashboard: what is in progress and next – a tap opens the board
+// Wohn-Dashboard: what is in progress and next (what is due first) – a tap opens the board
 function renderKioskBoard() {
   const el = $('kiosk-board-card'); if (!el) return;
-  const B = _board, doing = (B && B.cols.doing) || [], todo = (B && B.cols.todo) || [];
+  const B = _board, td = bdToday(), doing = (B && B.cols.doing) || [];
+  const rank = t => (t.due && t.due <= td ? 0 : 1);
+  const todo = ((B && B.cols.todo) || []).filter(t => !boardLater(t, 'todo')).map((t, i) => [t, i])
+    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
   if (!doing.length && !todo.length) { if (el.innerHTML) el.innerHTML = ''; return; }
-  const row = t => `<div class="kb-row"><span class="kb-t">${esc(t.title)}</span><span class="kb-w">` +
-    (t.who || []).map(boardMember).filter(Boolean).map(m => esc(m.emoji)).join('') + '</span></div>';
+  const row = t => {
+    const d = boardDue(t.due), em = t.emoji || boardAutoEmoji(t.title);
+    return `<div class="kb-row"><span class="kb-t">${em ? `<span class="kb-e">${esc(em)}</span>` : ''}${esc(t.title)}` +
+      (d && (d.cls === 'late' || d.cls === 'today') ? ` <span class="kb-due ${d.cls}">${esc(d.txt)}</span>` : '') + '</span><span class="kb-w">' +
+      (t.who || []).map(boardMember).filter(Boolean).map(m => esc(m.emoji)).join('') + '</span></div>';
+  };
   const h = `<div class="kb-card" role="button" tabindex="0" aria-label="Familien-Board öffnen"><div class="kb-head"><span>📋 Familien-Board</span>` +
     `<small>${todo.length} zu tun · ${doing.length} in Arbeit ›</small></div>` +
     (doing.length ? `<div class="kb-sec">🔨 In Arbeit</div>${doing.slice(0, 4).map(row).join('')}` : '') +
@@ -4539,36 +5312,90 @@ async function familySave() {
 function initBoard() {
   const cols = $('board-cols'); if (cols) {
     cols.addEventListener('click', async e => {
+      if (Date.now() - _boardNoClick < 450) return;              // the end of a drag is no tap
+      const sg = e.target.closest('[data-sugg]');
+      if (sg) { const x = ((_board && _board.recent) || [])[+sg.dataset.sugg]; if (x && !_boardBusy) await boardAdd(x.title, { who: x.who || [], emoji: x.emoji || boardAutoEmoji(x.title) }); return; }
       const b = e.target.closest('button'); if (!b || b.disabled || _boardBusy) return;
       const act = b.dataset.act;
       if (act === 'clear') {
-        if (confirm('Alle erledigten Aufgaben vom Board nehmen?')) await boardDo({ action: 'clear_done' });
+        if (confirm('Alle erledigten Aufgaben vom Board nehmen? (Die Wochen- und Jahreszahlen bleiben.)')) await boardDo({ action: 'clear_done' });
         return;
       }
       const card = b.closest('.bd-card'); if (!card || !act) return;
       const id = card.dataset.id;
       if (act === 'edit') { boardSheetOpen(id); return; }
-      _boardFlash = id;
-      if (act === 'up') await boardDo({ action: 'move', id, before: card.dataset.prev });
-      else if (act === 'down') await boardDo({ action: 'move', id, after: card.dataset.next });
-      else if (BOARD_COLS.some(([c]) => c === act)) { if (await boardDo({ action: 'move', id, col: act }) && act === 'done') confetti('burst'); }
+      if (BOARD_COLS.some(([c]) => c === act)) await boardMoveTo(id, act);
     });
     cols.addEventListener('submit', async e => {
       e.preventDefault();
-      const inp = e.target.querySelector('input'), title = ((inp && inp.value) || '').trim(); if (!title || _boardBusy) return;
-      const who = boardWho();
-      inp.value = '';
-      const r = await boardDo({ action: 'add', title, who: who ? [who] : [] });
+      const inp = e.target.querySelector('input'), raw = ((inp && inp.value) || '').trim(); if (!raw || _boardBusy) return;
+      const P = boardParse(raw, (_board && _board.members) || []), title = P.title || raw, extra = {};
+      if (P.who.length) extra.who = P.who;
+      if (P.due) extra.due = P.due;
+      if (P.rep) extra.rep = P.rep;
+      if (P.stars) extra.stars = P.stars;
+      inp.value = ''; boardTyping();
+      const r = await boardAdd(title, extra);
       const ni = $('bd-new');
-      if (!r) { if (ni && !ni.value) ni.value = title; return; }
-      _boardFlash = r.id; renderBoard();
-      const n3 = $('bd-new'); if (n3) n3.focus();
+      if (!r) { if (ni && !ni.value) { ni.value = raw; boardTyping(); } return; }
+      if (ni) ni.focus();
     });
+    cols.addEventListener('input', e => { if (e.target.id === 'bd-new') boardTyping(); });
+    cols.addEventListener('toggle', e => {
+      if (e.target.classList && e.target.classList.contains('bd-later')) try { localStorage.setItem(BOARD_LATER_LS, e.target.open ? '1' : '0'); } catch (err) {}
+    }, true);
+    // drag & drop (see boardDragStart)
+    let P = null;
+    const cancel = () => { if (P && P.timer) clearTimeout(P.timer); P = null; };
+    cols.addEventListener('pointerdown', e => {
+      if (_boardDrag || _boardBusy || e.button > 0 || !e.isPrimary) return;
+      const el = e.target.closest('.bd-card'); if (!el || e.target.closest('.bd-acts')) return;
+      P = { x: e.clientX, y: e.clientY, el, type: e.pointerType, pid: e.pointerId };
+      if (e.pointerType !== 'mouse') { const p = P; P.timer = setTimeout(() => { if (P === p) { P = null; boardDragStart(p, p.x2 || p.x, p.y2 || p.y); } }, 320); }
+    });
+    document.addEventListener('pointermove', e => {
+      if (_boardDrag) { if (e.pointerId === _boardDrag.pid) { e.preventDefault(); boardDragMove(e.clientX, e.clientY); } return; }
+      if (!P || e.pointerId !== P.pid) return;
+      const d = Math.hypot(e.clientX - P.x, e.clientY - P.y);
+      if (P.type === 'mouse') { if (d > 6) { const p = P; P = null; boardDragStart(p, e.clientX, e.clientY); } }
+      else if (d > 10) cancel();                                 // a scroll or a swipe
+      else { P.x2 = e.clientX; P.y2 = e.clientY; }
+    }, { passive: false });
+    const up = e => {
+      if (_boardDrag && e.pointerId === _boardDrag.pid) { boardDragEnd(e.type === 'pointercancel'); return; }
+      if (P && e.pointerId === P.pid) cancel();
+    };
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+    document.addEventListener('touchmove', e => { if (_boardDrag) e.preventDefault(); }, { passive: false });   // iOS: no scrolling while holding a card
+    cols.addEventListener('contextmenu', e => { if (_boardDrag || P) e.preventDefault(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && _boardDrag) boardDragEnd(true); });
+    // phones: swipe to the next / previous column
+    let sw = null;
+    cols.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    cols.addEventListener('touchend', e => {
+      const s = sw; sw = null;
+      if (!s || _boardDrag || Date.now() - _boardNoClick < 450 || !boardNarrow() || e.target.closest('input, textarea, .bd-sugg')) return;
+      const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+      if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      const i = BOARD_COLS.findIndex(c => c[0] === boardTab()), j = i + (dx < 0 ? 1 : -1);
+      if (j >= 0 && j < BOARD_COLS.length) boardSetTab(BOARD_COLS[j][0], dx < 0 ? 'r' : 'l');
+    }, { passive: true });
   }
+  const tb = $('board-tabs'); if (tb) tb.addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]'); if (!b || _boardDrag) return;
+    const i = BOARD_COLS.findIndex(c => c[0] === boardTab()), j = BOARD_COLS.findIndex(c => c[0] === b.dataset.tab);
+    if (i !== j) boardSetTab(b.dataset.tab, j > i ? 'r' : 'l');
+  });
   const wb = $('board-who'); if (wb) wb.addEventListener('click', e => {
     const b = e.target.closest('[data-who]'); if (!b) return;
     try { localStorage.setItem(BOARD_WHO_LS, b.dataset.who); } catch (err) {}
     renderBoard();
+  });
+  const sn = $('board-snack'); if (sn) sn.addEventListener('click', async e => {
+    if (!e.target.closest('[data-undo]')) return;
+    const u = _boardUndo; _boardUndo = null; clearTimeout(_boardSnackT); sn.hidden = true;
+    if (u) await u();
   });
   const ex = $('board-exit'); if (ex) ex.addEventListener('click', closeBoard);
   const th = $('board-theme'); if (th) th.addEventListener('click', () => {
@@ -4579,18 +5406,32 @@ function initBoard() {
   const sh = $('board-sheet'); if (sh) {
     sh.addEventListener('click', e => {
       if (e.target === sh || e.target.closest('#bs-x')) { boardSheetClose(); return; }
+      const E = _boardEdit; if (!E) return;
       const w = e.target.closest('#bs-who [data-who]');
-      if (w && _boardEdit) { const id = w.dataset.who, L = _boardEdit.who; _boardEdit.who = L.includes(id) ? L.filter(x => x !== id) : L.concat([id]); renderBoardSheet(); return; }
+      if (w) { const id = w.dataset.who, L = E.who; E.who = L.includes(id) ? L.filter(x => x !== id) : L.concat([id]); renderBoardSheet(); return; }
       const c = e.target.closest('#bs-col [data-col]');
-      if (c && _boardEdit) { _boardEdit.col = c.dataset.col; renderBoardSheet(); }
+      if (c) { E.col = c.dataset.col; renderBoardSheet(); return; }
+      const d = e.target.closest('#bs-due [data-due]');
+      if (d) { E.due = d.dataset.due; renderBoardSheet(); return; }
+      const r = e.target.closest('#bs-rep [data-rep]');
+      if (r) { E.rep = r.dataset.rep; if (E.rep && !E.due) E.due = bdToday(); renderBoardSheet(); return; }
+      const s = e.target.closest('#bs-stars [data-st]');
+      if (s) { const n = +s.dataset.st; E.stars = n === E.stars && n > 0 ? n - 1 : n; renderBoardSheet(); return; }
+      if (e.target.closest('#bs-emo')) { E.emo = !E.emo; renderBoardSheet(); return; }
+      const m = e.target.closest('#bs-emos [data-emo]');
+      if (m) { E.emoji = m.dataset.emo; E.auto = !E.emoji; E.emo = false; renderBoardSheet(); return; }
+      const o = e.target.closest('[data-ord]');
+      if (o) { const id = E.id, f = boardFind(id); boardSheetClose(); if (f) { _boardFlash = id; boardDo({ action: 'move', id, col: f.col, pos: o.dataset.ord }); } }
+    });
+    sh.addEventListener('change', e => {
+      if (e.target.id === 'bs-date' && _boardEdit) { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v)) { _boardEdit.due = v; renderBoardSheet(); } }
     });
     const sv = $('bs-save'); if (sv) sv.addEventListener('click', boardSheetSave);
-    const dl = $('bs-del'); if (dl) dl.addEventListener('click', async () => {
-      const E = _boardEdit, f = E && boardFind(E.id); if (!f) { boardSheetClose(); return; }
-      if (!confirm(`„${f.task.title}“ löschen?`)) return;
-      if (await boardDo({ action: 'delete', id: E.id })) boardSheetClose();
-    });
-    const ti = $('bs-title'); if (ti) ti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); boardSheetSave(); } });
+    const dl = $('bs-del'); if (dl) dl.addEventListener('click', boardSheetDelete);
+    const ti = $('bs-title'); if (ti) {
+      ti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); boardSheetSave(); } });
+      ti.addEventListener('input', () => { if (_boardEdit && _boardEdit.auto) { const b = $('bs-emo'); if (b) b.textContent = boardAutoEmoji(ti.value) || '＋'; } });
+    }
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && _boardEdit) boardSheetClose(); });
   const kb = $('kiosk-board'); if (kb) kb.addEventListener('click', openBoard);
@@ -11044,6 +11885,112 @@ function hpFlowLine(F, l) {
     sub(esc(D.why || 'wird nach dem ersten längeren Heizlauf berechnet'));
 }
 
+// ---- COP live: next to the datasheet and to what real systems reach --------
+// The same datasheet model as the bridge (share of Carnot from the EN 14511
+// points, interpolated over the outdoor temperature) with the user's points
+// (hpSpec, editable in „Arbeitszahl: Datenblatt vs. Praxis“).
+const COP_DC = 4, COP_DE = 8;                   // K: condensing above the flow, evaporating below the air
+const carnotCop = (to, tf) => { const tc = tf + COP_DC; return (tc + 273.15) / Math.max(8, tc - (to - COP_DE)); };
+function hpCopModel(pts) {
+  const eta = {};
+  (pts || []).forEach(p => { const to = +p[0], tf = +p[1], c = +p[2]; if (isFinite(to) && isFinite(tf) && c > 0) (eta[to] = eta[to] || []).push(c / carnotCop(to, tf)); });
+  const xs = Object.keys(eta).map(Number).sort((a, b) => a - b), ys = xs.map(x => mean(eta[x]));
+  if (!xs.length) return null;
+  const etaAt = t => {
+    if (t <= xs[0]) return ys[0];
+    if (t >= xs[xs.length - 1]) return ys[ys.length - 1];
+    let i = 1; while (xs[i] < t) i++;
+    return ys[i - 1] + (ys[i] - ys[i - 1]) * (t - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  };
+  return (to, tf) => Math.max(1, Math.min(8, etaAt(to) * carnotCop(to, tf)));
+}
+// share of the datasheet → words and colour (the thresholds of the Anlagen-Check)
+const COP_BANDS = [
+  [1.10, 'über dem Datenblatt', '#3ba9ff', 'kommt bei kurzen Messfenstern vor (Zählerschritte, Wärme aus dem Estrich) – über längere Zeit eher nicht'],
+  [0.85, 'sehr gut', '#4be0b0', 'nah am Prüfstand'],
+  [0.70, 'gut, üblich', '#4be0b0', 'so viel erreicht eine gut eingestellte echte Anlage'],
+  [0.60, 'eher schwach', '#ffb64d', 'zeigt sich das öfter, lohnt der Anlagen-Check'],
+  [0, 'deutlich darunter', '#ff6b8a', 'kurz normal beim Anlauf oder Abtauen – dauerhaft ein Hinweis auf einen Fehler'],
+];
+const copBand = q => COP_BANDS.find(b => q >= b[0]) || COP_BANDS[COP_BANDS.length - 1];
+// what the card judges: the 5-minute value while the compressor runs, and the
+// last hour when it ran through in one mode (steadier) – each against the
+// datasheet at its own temperatures
+function hpCopJudge(l) {
+  const model = hpCopModel(hpSpec().pts);
+  if (!model || !l) return null;
+  const run = (l.modulation || 0) > 0, dhw = /^dhw|warm/i.test(String(l.mode || ''));
+  const R = l.cop_recent;
+  const out = { model, items: [] };
+  if (l.cop_live && run && l.outdoor_c != null && l.cop_flow_c != null) {
+    out.items.push({ k: 'now', label: 'Jetzt', cop: l.cop_live, to: l.outdoor_c, tf: l.cop_flow_c,
+      est: !!l.cop_flow_src, dhw, ds: model(l.outdoor_c, l.cop_flow_c) });
+  }
+  if (R && R.cop && R.outdoor_c != null && R.flow_c != null && R.run_share >= 0.8 && (R.mode === 'heating' || R.mode === 'dhw')
+      && !(R.unc != null && R.unc > 0.2)) {
+    out.items.push({ k: 'hour', label: 'Letzte Stunde', cop: R.cop, to: R.outdoor_c, tf: R.flow_c,
+      est: !!R.flow_est, dhw: R.mode === 'dhw', ds: model(R.outdoor_c, R.flow_c), unc: R.unc });
+  }
+  out.main = out.items[0] || null;              // the scale's band and diamond: „jetzt“ when it runs
+  return out.main ? out : null;
+}
+// a small scale: the practice band (70–85 % of the datasheet), the datasheet
+// value and where the measured value(s) sit
+function hpCopScale(J) {
+  const W = 340, H = 58, pl = 12, pr = 12, y = 32;
+  const m = J.main, vals = J.items.map(x => x.cop).concat([m.ds]);
+  const lo = 1, hi = Math.max(5, Math.ceil(Math.max(...vals) * 1.12));
+  const X = v => pl + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - pl - pr);
+  const fs = 'style="font-size:11px"';
+  let g = `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>`;
+  for (let v = lo; v <= hi; v++) g += `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${y - 3}" y2="${y + 3}" stroke="var(--line)"/>` +
+    `<text class="axis" ${fs} x="${X(v).toFixed(1)}" y="${H - 3}" text-anchor="middle">${v}</text>`;
+  const b0 = X(m.ds * 0.70), b1 = X(m.ds * 0.85), xd = X(m.ds);
+  g += `<rect x="${b0.toFixed(1)}" y="${y - 8}" width="${Math.max(2, b1 - b0).toFixed(1)}" height="16" rx="5" fill="#4be0b0" opacity=".25"/>` +
+    `<text class="axis" ${fs} x="${((b0 + b1) / 2).toFixed(1)}" y="${y - 13}" text-anchor="middle" fill="#4be0b0">Praxis</text>` +
+    `<path d="M${xd.toFixed(1)} ${y - 8} l7 8 l-7 8 l-7 -8 z" fill="var(--muted)"/>` +
+    `<text class="axis" ${fs} x="${(xd > W - 70 ? xd - 9 : xd + 9).toFixed(1)}" y="${y - 13}" text-anchor="${xd > W - 70 ? 'end' : 'start'}">Datenblatt</text>`;
+  J.items.slice().reverse().forEach(it => {
+    const x = X(it.cop), col = copBand(it.cop / it.ds)[2];
+    g += it.k === 'now'
+      ? `<path d="M${x.toFixed(1)} ${y + 1} l-7 11 h14 z" fill="${col}" stroke="var(--bg)" stroke-width="1.2"/>`
+      : `<circle cx="${x.toFixed(1)}" cy="${y}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="1.5"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:440px" role="img" aria-label="COP-Skala">${g}</svg>`;
+}
+function hpCopBlock(l) {
+  const J = hpCopJudge(l);
+  if (!J) return '';
+  const m = J.main;
+  const cond = it => `${hcT(Math.round(it.to))} °C außen, ${fmt(it.tf, 0)} °C${it.est ? '*' : ''} ${it.dhw ? 'Warmwasser-Vorlauf' : 'Vorlauf'}`;
+  const line = it => {
+    const q = it.cop / it.ds, band = copBand(q);
+    const differs = it !== m && (Math.abs(it.ds - m.ds) >= 0.2 || it.dhw !== m.dhw);
+    return `<div style="margin-top:3px">${it.k === 'now' ? '▲' : '●'} ${it.label} <b>${fmt(it.cop, 2)}</b> = ` +
+      `<b style="color:${band[2]}">${Math.round(q * 100)} % – ${band[1]}</b>` +
+      (differs ? ` <span style="color:var(--muted)">(Datenblatt dort ${fmt(it.ds, 1)} bei ${cond(it)})</span>` : '') + '</div>';
+  };
+  const ref = J.items.find(x => x.k === 'hour') || m, mb = copBand(ref.cop / ref.ds);   // the steadier value gives the advice
+  let t = `<b>Datenblatt</b> bei ${cond(m)}: <b>${fmt(m.ds, 1)}</b> · <b>in der Praxis üblich</b> ` +
+    `${fmt(m.ds * 0.70, 1)}–${fmt(m.ds * 0.85, 1)} <span style="color:var(--muted)">(70–85 % davon)</span>` +
+    J.items.map(line).join('') +
+    `<div style="color:var(--muted);margin-top:3px">${mb[3][0].toUpperCase() + mb[3].slice(1)}.</div>`;
+  const hints = [];
+  if (J.items.length === 1 && m.k === 'now') hints.push('Ein 5-Minuten-Wert schwankt mit Anlauf, Abtauen und Zählerschritten – aussagekräftig wird er über eine Stunde Dauerlauf.');
+  if (J.items.some(x => x.dhw)) hints.push('Warmwasser braucht mehr Vorlauf als Heizen – ein niedrigerer COP ist dabei normal und steckt im Datenblattwert schon drin.');
+  if (J.items.some(x => x.est)) hints.push('* Vorlauf geschätzt: beim Speicherladen misst der Fühler der CS6800i den Heizkreis, deshalb Speicher bzw. Rücklauf plus ein paar Kelvin.');
+  if (m.to >= -3 && m.to <= 6 && J.items.some(x => x.cop / x.ds < 0.85)) hints.push('Bei −3 bis +6 °C außen taut die Wärmepumpe regelmäßig ab – das drückt die Werte etwas.');
+  return `<div class="copcmp">${hpCopScale(J)}<div class="note" style="margin-top:2px">${t}` +
+    (hints.length ? `<div style="color:var(--muted);margin-top:5px">${hints.join(' ')}</div>` : '') + '</div></div>';
+}
+// the lifetime COP next to field tests of air-source heat pumps in older houses
+function hpJazLine(v) {
+  const pos = v < 2.6 ? ['unter der Feldtest-Spanne', '#ff6b8a'] : v < 3.0 ? ['im unteren Bereich', '#ffb64d']
+    : v <= 3.8 ? ['im üblichen Bereich', '#4be0b0'] : ['besser als die meisten', '#4be0b0'];
+  return `${fmt(v, 2)}<br><small style="color:var(--muted)">Feldtest Luft-WP im Bestand: Ø 3,4 (2,6–4,9) · ` +
+    `<b style="color:${pos[1]}">${pos[0]}</b></small>`;
+}
+
 function renderHeatpump() {
   renderHpSig(); loadHpSig();        // Strom & Wärme nach Außentemperatur (own endpoint, cached 10 min)
   const A = STATE.hpA; if (!A) return;
@@ -11056,7 +12003,11 @@ function renderHeatpump() {
     const rows = [];
     if (l.power_w != null) rows.push(['Aktuelle Leistung (elektrisch)', fmt(l.power_w, 0) + ' W']);
     if (l.heat_w != null) rows.push(['Wärmeleistung', fmt(l.heat_w / 1000, 1) + ' kW']);
-    if (l.cop_live) rows.push(['Wirkungsgrad jetzt (COP)', fmt(l.cop_live, 2)]);
+    if (l.cop_live) {
+      const R = l.cop_recent;
+      rows.push(['Wirkungsgrad jetzt (COP)', fmt(l.cop_live, 2) +
+        (R && R.cop ? `<br><small style="color:var(--muted)">letzte Stunde ${fmt(R.cop, 2)}</small>` : ''), hpCopBlock(l)]);
+    }
     if (l.energy_kwh != null) {
       const sp = [];
       if (l.compressor_kwh != null) sp.push('Kompressor ' + kwh(l.compressor_kwh, 0));
@@ -11065,7 +12016,7 @@ function renderHeatpump() {
         (sp.length ? `<br><small style="color:var(--muted)">${sp.join(' · ')}</small>` : '')]);
     }
     if (l.heat_kwh != null) rows.push(['Wärme erzeugt gesamt', kwh(l.heat_kwh, 0)]);
-    if (l.cop_lifetime != null) rows.push(['Jahresarbeitszahl (∅ COP)', fmt(l.cop_lifetime, 2)]);
+    if (l.cop_lifetime != null) rows.push(['Jahresarbeitszahl (∅ COP)', hpJazLine(l.cop_lifetime)]);
     if (l.outdoor_c != null) rows.push(['Außentemperatur', fmt(l.outdoor_c, 1) + ' °C']);
     if (l.supply_c != null && l.return_c != null) {
       const dt = l.supply_c - l.return_c;
@@ -11100,7 +12051,7 @@ function renderHeatpump() {
         ? `<div class="note" style="margin:0 0 10px;border-left:3px solid #ffb64d;padding-left:10px">⚠︎ Die Werte sind von ${since} – seitdem kam nichts Neues. ` +
           '<a href="#" data-hp-diag="1" style="color:var(--accent)">Verbindung testen</a></div>' : '');
     body.innerHTML = hpWarn + `<div class="note" style="margin:-2px 0 10px">${hpStatusPill(l)}</div>` +
-      (rows.length ? rows.map(([k, v]) => statusRow(k, v)).join('')
+      (rows.length ? rows.map(([k, v, x]) => statusRow(k, v) + (x || '')).join('')
         : '<div class="note">Verbunden – warte auf die erste Messung.</div>') +
       taktNote +
       ((connected && (l.power_w == null || l.heat_w == null))
@@ -14754,6 +15705,30 @@ function init() {
     if (b.dataset.hct === 'reset') { try { localStorage.removeItem(HC_TGT_LS); } catch (err) {} renderHeatingCurve(true); return; }
     hcSetTarget((hcTarget() != null ? hcTarget() : _hcData.t_target) + parseFloat(b.dataset.hct));
   });
+  // Börsenpreis-Verlauf: Woche / Monat / Jahr, ◀ ▶ / → heute, a date, tap on the colour grid
+  const sphc = $('sph-card');
+  if (sphc) {
+    sphc.addEventListener('click', e => {
+      const sp = e.target.closest('[data-sph]');
+      if (sp) { SPH.days = +sp.dataset.sph; try { localStorage.setItem(SPH_LS, JSON.stringify({ days: SPH.days })); } catch (err) {} renderSpotHist(); return; }
+      const nv = e.target.closest('[data-sphn]');
+      if (nv) {
+        e.preventDefault();
+        if (!nv.disabled) { const n = +nv.dataset.sphn; SPH.end = n ? sphClamp(hcsAddDays(sphEnd(), n * SPH.days), SPH.days) : null; renderSpotHist(); }
+        return;
+      }
+      if (e.target.closest('[data-sphr]')) { e.preventDefault(); renderSpotHist(true); return; }
+      if (e.target.closest('#sph-heat-cv')) { sphHeatTap(e); return; }
+      const dt = e.target.closest('#sph-date');
+      if (dt && typeof dt.showPicker === 'function') { try { dt.showPicker(); } catch (err) {} }
+    });
+    sphc.addEventListener('change', e => {
+      if (!e.target || e.target.id !== 'sph-date' || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+      SPH.end = sphClamp(e.target.value, SPH.days);
+      renderSpotHist();
+    });
+  }
+  initReview();                        // 🎉 Jahresrückblick: overlay, teaser, Verbrauch card, #rueckblick
   // Heizkurve – Momentaufnahme: window (Tag … Jahr), ◀ ▶ / → heute, a date, the legend switches
   const hcs = $('hcs-card');
   if (hcs) {
@@ -15041,6 +16016,17 @@ function init() {
     });
   }
   const swRef = $('ov-switch-refresh'); if (swRef) swRef.addEventListener('click', () => fetchSwitches(true));
+  const swHead = $('ov-switch-head');
+  if (swHead) {
+    const tog = e => {
+      if (e.target.closest('.info, #ov-switch-refresh')) return;
+      try { localStorage.setItem(SW_OPEN_LS, swOpen() ? '0' : '1'); } catch (err) {}
+      applySwFold();
+    };
+    swHead.addEventListener('click', tog);
+    swHead.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === swHead) { e.preventDefault(); tog(e); } });
+    applySwFold();
+  }
   const swBody = $('ov-switch-body');
   if (swBody) swBody.addEventListener('click', e => {
     const b = e.target.closest('button[data-sw]'); if (!b) return;
@@ -15749,6 +16735,555 @@ function init() {
   };
   openFromHash();
   window.addEventListener('hashchange', openFromHash);
+}
+
+/* ---- 🎉 Jahresrückblick (/api/review) ---------------------------------------
+ * One calendar year (this one so far) as a story to swipe through – a page per
+ * topic and only when its data is there: the house, the devices, the heat pump,
+ * the weather, the sun, the exchange price, the windows, the records and the
+ * year in brief, each next to the year before (while the year runs: the same
+ * days of it, and only when both are recorded well enough). Opens from the
+ * overview (December and January), Verbrauch → Verlauf and #rueckblick
+ * (#rueckblick-2025 for a given year). */
+const RV = { data: {}, busy: {}, fail: {}, errs: {}, year: null, idx: 0, n: 0, years: null, party: false };
+const RV_HIDE_LS = 'rv_hide';                          // this device: the overview teaser closed for that year
+const RV_MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+function rvDefaultYear() { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+function rvOpen() { const e = $('rv'); return !!e && !e.hidden; }
+function rvLoad(year, force) {
+  const have = RV.data[year];
+  if (have && !force && Date.now() - have._t < (have.running ? 1800000 : 43200000)) return Promise.resolve(have);
+  if (RV.busy[year]) return RV.busy[year];
+  if (!force && Date.now() - (RV.fail[year] || 0) < 15000) return Promise.resolve(null);
+  return (RV.busy[year] = (async () => {
+    try {
+      const r = await api(`/api/review?year=${year}`);
+      if (!r || !r.ok) { RV.fail[year] = Date.now(); return null; }
+      r._t = Date.now();
+      rvSpotGross(r);
+      RV.data[year] = r;
+      if (r.year !== year) RV.data[r.year] = r;       // no data for the year asked → the bridge answers this one
+      if (Array.isArray(r.years) && r.years.length) RV.years = r.years;
+      delete RV.fail[year]; delete RV.errs[year];
+      return r;
+    } catch (e) { RV.fail[year] = Date.now(); RV.errs[year] = e; throw e; }
+    finally { delete RV.busy[year]; }
+  })());
+}
+// the exchange price comes net from the bridge; the review shows it gross like
+// the rest of the app (today's VAT and surcharge), avg_net keeps the net mean
+function rvSpotGross(r) {
+  if (!r || !r.spot || r._spotG) return;
+  const G = spotGross(r.spot_gross || {});
+  r.spot = { ...spotGrossStats(r.spot, G), months: (r.spot.months || []).map(m => ({ ...m, avg: G(m.avg), avg_net: m.avg })) };
+  if (r.prev && r.prev.spot) r.prev.spot = { ...r.prev.spot, avg: G(r.prev.spot.avg), avg_net: r.prev.spot.avg };
+  try { Object.defineProperty(r, '_spotG', { value: G, enumerable: false }); } catch (e) {}
+}
+// numbers that count up when their page comes into view
+const rvN = (v, d = 0) => `<span data-n="${v}" data-d="${d}">${fmt(v, d)}</span>`;
+const rvK = v => fmt(v, Math.abs(v) >= 100 ? 0 : 1);                  // kWh: 10.827 / 51,4
+const rvLong = ymd => { const p = ymd.split('-'); return `${+p[2]}. ${RV_MONL[+p[1] - 1]}`; };
+const rvTs = ts => { const d = new Date(ts * 1000); return `${longDay(ymdLocal(d))}, ${d.getHours()} Uhr`; };
+const rvDays = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000) + 1;
+const rvT = t => (t < 0 ? '−' : '') + fmt(Math.abs(t), 1) + ' °C';
+// a month's mean temperature as a colour: frosty blue … summer orange
+function rvTempCol(t) {
+  const S = [[-6, [91, 124, 255]], [0, [72, 198, 255]], [6, [75, 224, 176]], [12, [181, 232, 107]], [17, [255, 209, 102]], [22, [255, 145, 77]]];
+  if (t <= S[0][0]) return `rgb(${S[0][1]})`;
+  for (let i = 1; i < S.length; i++) if (t <= S[i][0]) {
+    const [a, ca] = S[i - 1], [b, cb] = S[i], k = (t - a) / (b - a);
+    return `rgb(${ca.map((v, j) => Math.round(v + (cb[j] - v) * k)).join(',')})`;
+  }
+  return `rgb(${S[S.length - 1][1]})`;
+}
+function rvMonths(r) {                                  // the year's months up to `to`
+  const last = +r.to.slice(5, 7), out = [];
+  for (let m = 1; m <= last; m++) out.push(`${r.year}-${String(m).padStart(2, '0')}`);
+  return out;
+}
+// is the year before recorded well enough (≥ 90 % of the days on both sides)?
+function rvPrevOk(r, k) {
+  const P = r.prev || {}, pd = P.from && P.to ? rvDays(P.from, P.to) : 0;
+  if (!pd) return false;
+  if (k === 'hp') return !!(r.hp && P.hp && r.hp.elec_cov >= 0.9 && P.hp.elec_cov >= 0.9);
+  if (k === 'spot') return !!(r.spot && P.spot && r.spot.cov_days >= 0.9 * r.spot.win_days && P.spot.cov_days >= 0.9 * P.spot.win_days);
+  const cur = r[k], prv = P[k];
+  if (!cur || !prv || cur.days == null || prv.days == null) return false;
+  const cd = k === 'weather' ? r.days - (r.running ? 1 : 0) : r.days;
+  return cur.days >= 0.9 * cd && prv.days >= 0.9 * pd;
+}
+// "▼ 12 % weniger als 2025" – rising consumption red, rising production green (good)
+function rvCmp(cur, prev, r, o = {}) {
+  if (cur == null || prev == null || !(Math.abs(prev) > 1e-9)) return '';
+  const d = (cur - prev) / Math.abs(prev) * 100, flat = Math.abs(d) < (o.flat || 2);
+  const cls = flat ? 'flat' : (d > 0 ? 'up' : 'down') + (o.good ? ' good' : '') + (o.neutral ? ' flat' : '');
+  const txt = flat ? `etwa wie ${r.year - 1}` : `${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d), 0)} % ${d > 0 ? (o.more || 'mehr') : (o.less || 'weniger')} als ${r.year - 1}`;
+  return `<span class="rv-cmp ${cls}">${txt}${r.running ? ` <small style="opacity:.7">bis ${hcsDM(r.prev.to)}</small>` : ''}</span>`;
+}
+// grouped monthly bars; tap shows the month (the app's bar readout)
+function rvBars(r, series, o = {}) {
+  let ms = rvMonths(r);
+  if (o.from && ms.some(m => m >= o.from.slice(0, 7))) ms = ms.filter(m => m >= o.from.slice(0, 7));   // from the first month with data
+  const h = o.h || 170, pad = 26, top = 10, base = h - 22, n = Math.max(1, ms.length);
+  const vals = series.map(s => ms.map(m => { const x = s.get(m); return x == null ? null : x; }));
+  const mx = Math.max(0.0001, ...vals.flat().map(v => Math.max(0, v || 0)));
+  const sc = niceScale(mx), max = sc.max, bw = (CW - pad * 2) / n, gw = bw * (series.length > 1 ? 0.78 : 0.62), iw = gw / series.length;
+  let bars = '', lab = '';
+  ms.forEach((m, i) => {
+    series.forEach((s, j) => {
+      const v = vals[j][i]; if (v == null) return;
+      const bh = Math.max(0, v) / max * (base - top), x = pad + i * bw + (bw - gw) / 2 + j * iw;
+      bars += `<rect x="${x.toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${Math.max(1.5, iw - 1.2).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${typeof s.color === 'function' ? s.color(v) : s.color}"/>`;
+    });
+    lab += `<text class="axis" x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${h - 7}" text-anchor="middle">${SPH_MON[+m.slice(5) - 1]}</text>`;
+  });
+  const tips = ms.map((m, i) => `<b>${RV_MONL[+m.slice(5) - 1]} ${m.slice(0, 4)}</b>` + series.map((s, j) =>
+    vals[j][i] == null ? '' : `<div class="note" style="margin-top:2px"><span style="color:${typeof s.color === 'function' ? s.color(vals[j][i]) : s.color}">■</span> ${esc(s.name)} <b>${s.fmt ? s.fmt(vals[j][i]) : rvK(vals[j][i]) + ' kWh'}</b></div>`).join('') + (o.extra ? o.extra(m) : ''));
+  return `<div class="rv-chart">${svg(h, gridLines(h, top, base, pad, max, { step: sc.step, unit: o.unit }) + bars + lab, { kind: 'bar', pad, n, h, tips })}</div>` +
+    (series.length > 1 ? `<div class="legend" style="margin-top:4px">${legendHtml(series.map(s => ({ label: s.name, color: s.color })))}</div>` : '');
+}
+const rvTile = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+const rvLi = (e, t, sub, v) => `<li><span class="e">${e}</span><span class="t">${t}${sub ? `<small>${sub}</small>` : ''}</span>${v ? `<span class="v">${v}</span>` : ''}</li>`;
+const rvEur = v => fmt(v, v >= 100 ? 0 : 2) + ' ' + (STATE.cur || '€');
+
+function rvIntro(r) {
+  const T = [];
+  if (r.house) T.push(rvTile(rvN(r.house.kwh) + ' kWh', 'Strom im Haus'));
+  if (r.pv) T.push(rvTile(rvN(r.pv.pv_kwh) + ' kWh', 'Sonnenstrom'));
+  if (r.hp && r.hp.heat_kwh != null) T.push(rvTile(rvN(r.hp.heat_kwh) + ' kWh', 'Wärme von der Wärmepumpe'));
+  if (r.spot && r.spot.avg != null) T.push(rvTile(sphCt(r.spot.avg) + ' ct', 'Ø Börsenstrom je kWh (brutto)'));
+  const since = r.first_day && r.first_day > r.from ? `<div class="rv-note">Die App zeichnet seit dem ${rvLong(r.first_day)} ${r.first_day.slice(0, 4)} auf – was davor war, fehlt.</div>` : '';
+  return { k: 'intro', a: '#7c5cff', html: `<div class="rv-em">🎉</div><div class="rv-k">Jahresrückblick</div>` +
+    `<div class="rv-h">Dein Energiejahr ${r.year}</div>` +
+    `<div class="rv-lbl">${r.running ? `1. Januar bis ${rvLong(r.to)} – das Jahr läuft noch, verglichen wird mit denselben Tagen ${r.year - 1}.` : `1. Januar bis 31. Dezember ${r.year}.`} Wisch nach links: Strom, Wärme, Sonne, Preise${r.family && r.family.n ? ', das Familien-Board' : ''} und deine Rekorde.</div>` +
+    (T.length ? `<div class="rv-tiles">${T.join('')}</div>` : '') + since + rvYearChips(r) +
+    `<button class="rv-go" data-rvgo="1">Los geht’s ›</button>` };
+}
+function rvYearChips(r) {
+  const ys = r.years || [r.year];
+  if (ys.length < 2) return '';
+  return `<div class="rv-sub">Anderes Jahr</div><div class="rv-years">${ys.map(y => `<button data-rvy="${y}"${y === r.year ? ' class="on"' : ''}>${y}</button>`).join('')}</div>`;
+}
+function rvHouse(r) {
+  const H = r.house, pv = r.pv, hp = r.hp, pl = r.plugs, days = rvDays(H.from, r.to);
+  const meter = H.src === 'meter', P = r.prev || {};
+  const cost = meter ? (H.imp_kwh || 0) * r.price : H.kwh * r.price;
+  let cmp = '';
+  if (meter && rvPrevOk(r, 'pv') && P.pv.load_kwh) cmp = rvCmp(H.kwh, P.pv.load_kwh, r);
+  else if (!meter && (!hp || rvPrevOk(r, 'hp')) && (!pl || rvPrevOk(r, 'plugs')) && (hp || pl))
+    cmp = rvCmp(H.kwh, ((hp && P.hp && P.hp.elec_kwh) || 0) + ((pl && P.plugs && P.plugs.kwh) || 0), r);
+  // where it went: heat pump, measured devices, the rest
+  let split = '';
+  const parts = [];
+  if (hp && hp.elec_kwh) parts.push(['Wärmepumpe', hp.elec_kwh, '#ef6c4d']);
+  if (pl && pl.kwh) parts.push(['gemessene Geräte', pl.kwh, '#3ba9ff']);
+  if (meter) { const rest = H.kwh - parts.reduce((a, p) => a + p[1], 0); if (rest > 0) parts.push(['alles andere (nicht einzeln gemessen)', rest, '#6b7a99']); }
+  const tot = parts.reduce((a, p) => a + p[1], 0);
+  if (parts.length > 1 && tot > 0) {
+    split = `<div class="rv-sub">Wohin der Strom ging</div><div style="display:flex; height:14px; border-radius:7px; overflow:hidden">` +
+      parts.map(p => `<i style="flex:${p[1].toFixed(1)}; background:${p[2]}"></i>`).join('') + '</div>' +
+      `<ul class="rv-list">${parts.map(p => rvLi(`<span style="color:${p[2]}">●</span>`, esc(p[0]), '', `${rvK(p[1])} kWh · ${fmt(p[1] / tot * 100, 0)} %`)).join('')}</ul>`;
+  }
+  const sumOf = m => {                                  // heat pump + devices of that month (what there is)
+    const a = (((hp && hp.months) || []).find(x => x.m === m) || {}).e, b = (((pl && pl.months) || []).find(x => x.m === m) || {}).kwh;
+    return a == null && b == null ? null : (a || 0) + (b || 0);
+  };
+  const mon = meter ? new Map((pv.months || []).map(m => [m.m, m.load])) : new Map(rvMonths(r).map(m => [m, sumOf(m)]));
+  const mm = [...mon.entries()].filter(([, v]) => v != null && isFinite(v));
+  const hi = mm.length ? mm.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
+  return { k: 'house', a: '#3ba9ff', html: `<div class="rv-em">🏠</div><div class="rv-k">Strom im Haus</div>` +
+    `<div class="rv-big">${rvN(H.kwh)}<small>kWh</small></div>` +
+    `<div class="rv-lbl">${meter ? 'hat das ganze Haus gebraucht (Smart Meter)' : 'haben Wärmepumpe und gemessene Geräte gebraucht'} – im Schnitt <b>${fmt(H.kwh / days, 1)} kWh am Tag</b>` +
+    `${H.from > r.from ? ` (gemessen ab ${rvLong(H.from)})` : ''}.</div>` + cmp +
+    `<div class="rv-tiles">${rvTile(rvEur(cost), meter ? `Strom vom Netz (${rvK(H.imp_kwh || 0)} kWh × ${fmt(r.price * 100, 0)} ct, ohne Grundgebühr)` : `zum Arbeitspreis von ${fmt(r.price * 100, 0)} ct/kWh, ohne Grundgebühr`)}` +
+    (hi ? rvTile(RV_MONL[+hi[0].slice(5) - 1], `der Monat mit dem meisten Strom (${rvK(hi[1])} kWh)`) : '') + '</div>' +
+    rvBars(r, [{ name: 'Verbrauch', color: '#3ba9ff', get: m => mon.get(m) }], { unit: 'kWh', from: H.from }) + split };
+}
+function rvDevices(r) {
+  const pl = r.plugs, A = r.appliances || [], P = r.prev || {};
+  let html = `<div class="rv-em">🔌</div><div class="rv-k">Deine Geräte</div>`;
+  if (pl) {
+    const mx = Math.max(...pl.top.map(t => t.kwh), 0.001);
+    html += `<div class="rv-big">${rvN(pl.kwh)}<small>kWh</small></div><div class="rv-lbl">haben die ${pl.n_dev} gemessenen Geräte gebraucht – ` +
+      `≈ <b>${rvEur(pl.kwh * r.price)}</b>${pl.from > r.from ? ` (ab ${rvLong(pl.from)})` : ''}.</div>` +
+      (rvPrevOk(r, 'plugs') ? rvCmp(pl.kwh, P.plugs.kwh, r) : '') +
+      `<div class="rv-sub">Die größten Verbraucher</div><ul class="rv-list">` +
+      pl.top.map((t, i) => `<li style="display:block"><div style="display:flex; gap:10px; align-items:baseline"><span style="font-weight:800; width:18px">${i + 1}.</span>` +
+        `<span class="t">${esc(t.name)}${t.room ? `<small>${esc(t.room)}</small>` : ''}</span><span class="v">${rvK(t.kwh)} kWh<small style="display:block; font-weight:500; color:var(--muted); font-size:12px">≈ ${rvEur(t.kwh * r.price)}</small></span></div>` +
+        `<div class="rv-bar"><i style="width:${(t.kwh / mx * 100).toFixed(1)}%"></i></div></li>`).join('') + '</ul>' +
+      `<div class="rv-note">Rekordtag der Geräte: ${longDay(pl.max_day.d)} mit ${fmt(pl.max_day.kwh, 1)} kWh.</div>`;
+  }
+  if (A.length) {
+    html += `<div class="rv-sub">Haushaltsgeräte</div><ul class="rv-list">` + A.map(a => rvLi(/trock|dry|TD/i.test(`${a.type} ${a.name}`) ? '🌀' : '🧺', esc(a.name),
+      [a.cycles != null ? `${fmt(a.cycles)} Durchläufe` : '', a.kwh != null && a.cycles ? `Ø ${fmt(a.kwh / a.cycles, 2)} kWh je Durchlauf` : '', a.from > r.from ? `ab ${rvLong(a.from)}` : ''].filter(Boolean).join(' · '),
+      a.kwh != null ? `${rvK(a.kwh)} kWh` : '')).join('') + '</ul>';
+  }
+  return { k: 'devices', a: '#4da3ff', html };
+}
+function rvHp(r) {
+  const H = r.hp, P = r.prev || {}, ok = rvPrevOk(r, 'hp');
+  const t = [];
+  if (H.elec_kwh != null) t.push(rvTile(rvN(H.elec_kwh) + ' kWh', `Strom ≈ ${rvEur(H.elec_kwh * r.price)}`));
+  if (H.heat_kwh != null) t.push(rvTile(rvN(H.heat_kwh) + ' kWh', 'Wärme fürs Haus und Warmwasser'));
+  if (H.heater_share != null) t.push(rvTile(fmt(H.heater_share * 100, 1) + ' %', `vom Strom ging in den Heizstab (${rvK(H.eheater_kwh)} kWh)`));
+  if (H.starts != null) t.push(rvTile(rvN(H.starts), `Starts · Ø ${fmt(H.starts / Math.max(1, r.days - (r.running ? 1 : 0)), 1)} am Tag`));
+  let jaz = '';
+  if (H.cop != null) {
+    const v = H.cop, pos = v < 2.6 ? ['unter der Feldtest-Spanne', '#ff8fa6'] : v < 3.0 ? ['im unteren Bereich', '#ffb64d']
+      : v <= 3.8 ? ['im üblichen Bereich', '#6ff0c3'] : ['besser als die meisten', '#6ff0c3'];
+    jaz = `<div class="rv-big" style="color:#ffb37a">${rvN(v, 2)}</div><div class="rv-lbl"><b>Jahresarbeitszahl</b> – aus 1 kWh Strom wurden ${fmt(v, 1)} kWh Wärme. ` +
+      `Feldtest Luft-Wärmepumpen im Bestand (Fraunhofer ISE): Ø 3,4, Spanne 2,6–4,9 – deine liegt <b style="color:${pos[1]}">${pos[0]}</b>.</div>`;
+  }
+  const cmp = ok ? rvCmp(H.elec_kwh, P.hp.elec_kwh, r, { more: 'mehr Strom', less: 'weniger Strom' }) +
+    (H.cop != null && P.hp.cop != null ? `<span class="rv-cmp ${Math.abs(H.cop - P.hp.cop) < 0.05 ? 'flat' : H.cop > P.hp.cop ? 'down' : 'up'}">JAZ ${r.year - 1}: ${fmt(P.hp.cop, 2)}</span>` : '') : '';
+  const L = [];
+  if (H.cold_day) L.push(rvLi('🥶', `Kältester Tag: ${longDay(H.cold_day.d)}`, `${rvT(H.cold_day.t)} im Mittel`, `${rvK(H.cold_day.e)} kWh${H.cold_day.cop ? ` · COP ${fmt(H.cold_day.cop, 1)}` : ''}`));
+  if (H.top_day && (!H.cold_day || H.top_day.d !== H.cold_day.d)) L.push(rvLi('⚡', `Strom-Rekordtag: ${longDay(H.top_day.d)}`, `${rvT(H.top_day.t)} im Mittel`, `${rvK(H.top_day.e)} kWh`));
+  if (H.best_day) L.push(rvLi('🏆', `Bester Tag: ${longDay(H.best_day.d)}`, `${rvT(H.best_day.t)} · ${rvK(H.best_day.h)} kWh Wärme aus ${rvK(H.best_day.e)} kWh Strom`, `COP ${fmt(H.best_day.cop, 1)}`));
+  const mons = new Map((H.months || []).map(m => [m.m, m]));
+  return { k: 'hp', a: '#ef6c4d', html: `<div class="rv-em">🔥</div><div class="rv-k">Wärmepumpe</div>` + jaz + cmp +
+    `<div class="rv-tiles">${t.join('')}</div>` +
+    rvBars(r, [{ name: 'Wärme', color: '#f6b93b', get: m => (mons.get(m) || {}).h },
+      { name: 'Strom', color: '#ef6c4d', get: m => (mons.get(m) || {}).e }],
+    { unit: 'kWh', from: H.from, extra: m => { const x = mons.get(m); return x && x.cop ? `<div class="note">COP ${fmt(x.cop, 2)}</div>` : ''; } }) +
+    (L.length ? `<ul class="rv-list">${L.join('')}</ul>` : '') +
+    (H.from > r.from ? `<div class="rv-note">Werte ab ${rvLong(H.from)}.</div>` : '') };
+}
+function rvWeather(r) {
+  const W = r.weather, P = r.prev || {}, ok = rvPrevOk(r, 'weather');
+  let html = `<div class="rv-em">🌡️</div><div class="rv-k">Wetter</div><div class="rv-big">${(W.mean < 0 ? '−' : '') + rvN(Math.abs(W.mean), 1)}<small>°C</small></div>` +
+    `<div class="rv-lbl">war es im Mittel draußen – gemessen vom Außenfühler der Wärmepumpe${W.from && W.from > r.from ? ` (ab ${rvLong(W.from)})` : ''}.</div>` +
+    `<div class="rv-tiles">${rvTile(rvT(W.cold.t), `kältester Tag · ${longDay(W.cold.d)}`)}${rvTile(rvT(W.warm.t), `wärmster Tag · ${longDay(W.warm.d)}`)}` +
+    `${rvTile(rvN(W.frost_days), 'Frosttage (Tagesmittel unter 0 °C)')}${rvTile(rvN(W.heat_days), 'Heiztage (Tagesmittel unter 15 °C)')}</div>`;
+  const ms = (W.months || []).filter(m => m.t != null);
+  if (ms.length >= 2) html += `<div class="rv-sub">Monatsmittel</div><div class="rv-temps">` + ms.map(m => {
+    const c = rvTempCol(m.t);
+    return `<div style="--c:${c}" title="${RV_MONL[+m.m.slice(5) - 1]}: ${rvT(m.t)} im Mittel, ${fmt(m.hgt)} Heizgradtage, ${fmt(m.frost)} Frosttage${m.days < 25 ? ` (${m.days} Tage gemessen)` : ''}">` +
+      `<small>${SPH_MON[+m.m.slice(5) - 1]}</small><b>${(m.t < 0 ? '−' : '') + fmt(Math.abs(m.t), 1)}°</b>${m.frost ? `<i>${m.frost}× Frost</i>` : '<i>&nbsp;</i>'}</div>`;
+  }).join('') + '</div>';
+  html += `<div class="rv-sub">Wie kalt war das Jahr?</div><div class="rv-lbl" style="margin-top:0"><b>${fmt(W.hgt)} Heizgradtage</b> (20/15): je kälter, desto mehr.` +
+    (ok && P.weather.hgt ? ` ${W.hgt < P.weather.hgt ? `${fmt((1 - W.hgt / P.weather.hgt) * 100, 0)} % milder` : `${fmt((W.hgt / P.weather.hgt - 1) * 100, 0)} % kälter`} als ${r.year - 1} (${fmt(P.weather.hgt)}).` : '') + '</div>';
+  if (ok && rvPrevOk(r, 'hp') && W.hgt > 50 && P.weather.hgt > 50 && r.hp.elec_kwh && P.hp.elec_kwh) {
+    const a = r.hp.elec_kwh / W.hgt, b = P.hp.elec_kwh / P.weather.hgt, d = (a - b) / b * 100;
+    html += `<div class="rv-lbl">Witterungsbereinigt brauchte die Wärmepumpe <b>${fmt(a, 2)} kWh Strom je Heizgradtag</b> (${r.year - 1}: ${fmt(b, 2)}) – ` +
+      (Math.abs(d) < 3 ? 'etwa gleich viel.' : `<b style="color:${d < 0 ? '#6ff0c3' : '#ff8fa6'}">${fmt(Math.abs(d), 0)} % ${d < 0 ? 'weniger' : 'mehr'}</b>.`) + '</div>';
+  }
+  return { k: 'weather', a: '#22b8c8', html };
+}
+function rvSun(r) {
+  const S = r.pv, P = r.prev || {}, ok = rvPrevOk(r, 'pv'), t = [];
+  if (S.autarky != null) t.push(rvTile(rvN(S.autarky * 100) + ' %', 'Autarkie – so viel vom Haus kam von der Sonne'));
+  if (S.self_rate != null) t.push(rvTile(rvN(S.self_rate * 100) + ' %', 'Eigenverbrauch – so viel Sonnenstrom blieb im Haus'));
+  if (S.saved_eur != null) t.push(rvTile(rvEur(S.saved_eur), 'gespart (selbst genutzt + Einspeisung)'));
+  if (S.exp_kwh != null) t.push(rvTile(rvK(S.exp_kwh) + ' kWh', `eingespeist ≈ ${rvEur(S.feed_eur || 0)}`));
+  if (S.hp_sun_share != null) t.push(rvTile(fmt(S.hp_sun_share * 100, 0) + ' %', 'des Wärmepumpen-Stroms kam von der Sonne'));
+  if (S.co2_kg != null) t.push(rvTile(rvN(S.co2_kg) + ' kg', 'CO₂, die das Netz nicht erzeugen musste (Modell)'));
+  const mons = new Map((S.months || []).map(m => [m.m, m]));
+  const best = (S.months || []).filter(m => m.pv != null).reduce((a, b) => (!a || b.pv > a.pv ? b : a), null);
+  return { k: 'sun', a: '#ffd166', html: `<div class="rv-em">☀️</div><div class="rv-k">Sonne</div><div class="rv-big" style="color:#ffe08a">${rvN(S.pv_kwh)}<small>kWh</small></div>` +
+    `<div class="rv-lbl">Sonnenstrom hat deine Anlage erzeugt${S.from > r.from ? ` (ab ${rvLong(S.from)})` : ''}.</div>` +
+    (ok ? rvCmp(S.pv_kwh, P.pv.pv_kwh, r, { good: true }) : '') + `<div class="rv-tiles">${t.join('')}</div>` +
+    rvBars(r, [{ name: 'Sonnenstrom', color: '#ffd166', get: m => (mons.get(m) || {}).pv }], { unit: 'kWh', from: S.from,
+      extra: m => { const x = mons.get(m); return x && x.aut != null ? `<div class="note">Autarkie ${fmt(x.aut * 100, 0)} %</div>` : ''; } }) +
+    `<ul class="rv-list">${rvLi('🌞', `Bester Tag: ${longDay(S.best.d)}`, '', `${fmt(S.best.kwh, 1)} kWh`)}` +
+    (S.peak ? rvLi('⚡', `Höchste Leistung: ${longDay(S.peak.day)}`, '', `${fmt(S.peak.pv_w / 1000, 1)} kW`) : '') +
+    (best ? rvLi('📅', `Sonnigster Monat: ${RV_MONL[+best.m.slice(5) - 1]}`, '', `${rvK(best.pv)} kWh`) : '') + '</ul>' };
+}
+function rvSpot(r) {
+  const S = r.spot, P = r.prev || {}, ok = rvPrevOk(r, 'spot'), G = r._spotG || spotGross(r.spot_gross || {});
+  const mons = new Map((S.months || []).map(m => [m.m, m]));
+  const ms = (S.months || []).filter(m => m.avg != null);
+  const lo = ms.length ? ms.reduce((a, b) => (b.avg < a.avg ? b : a)) : null, hi = ms.length ? ms.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
+  const L = [];
+  if (S.min) L.push(rvLi('💚', 'Billigste Stunde', rvTs(S.min.ts), `${sphCt(S.min.ct)} ct`));
+  if (S.max) L.push(rvLi('💸', 'Teuerste Stunde', rvTs(S.max.ts), `${sphCt(S.max.ct)} ct`));
+  if (S.cheap_day) L.push(rvLi('📉', `Günstigster Tag: ${longDay(S.cheap_day.d)}`, '', `Ø ${sphCt(S.cheap_day.avg)} ct`));
+  if (S.dear_day) L.push(rvLi('📈', `Teuerster Tag: ${longDay(S.dear_day.d)}`, '', `Ø ${sphCt(S.dear_day.avg)} ct`));
+  const fixCt = STATE.price > 0 ? STATE.price * 100 : null, below = spotHoursBelow(S.hist, fixCt, G);
+  const nPct = ok && P.spot.avg_net != null && Math.abs(P.spot.avg_net) > 0.5 && S.avg_net != null ? (S.avg_net - P.spot.avg_net) / Math.abs(P.spot.avg_net) * 100 : null;
+  return { k: 'spot', a: '#4be0b0', html: `<div class="rv-em">📈</div><div class="rv-k">Börsenstrompreis</div>` +
+    `<div class="rv-big" style="color:#8ff5d2">${(S.avg < 0 ? '−' : '') + rvN(Math.abs(S.avg), 1)}<small>ct/kWh</small></div>` +
+    `<div class="rv-lbl">kostete eine kWh im Mittel mit einem dynamischen Tarif – brutto, also ${esc(spotGrossFormula(G))}. ` +
+    `Der reine Börsenpreis (netto) lag bei <b>${sphCt(S.avg_net)} ct</b>${S.from && S.from > r.from ? `; gespeichert ab ${rvLong(S.from)}` : ''}.</div>` +
+    (ok && P.spot.avg != null ? rvCmp(S.avg, P.spot.avg, r, { more: 'teurer', less: 'günstiger' }) : '') +
+    (nPct != null && Math.abs(nPct) >= 3 ? `<div class="rv-lbl" style="margin-top:4px">Netto ${nPct < 0 ? 'fiel' : 'stieg'} der Börsenpreis um ${fmt(Math.abs(nPct), 0)} % – beide Jahre hier mit dem heutigen Aufschlag gerechnet.</div>` : '') +
+    `<div class="rv-tiles">${below != null && S.hours > 0 ? rvTile(rvN(below / S.hours * 100) + ' %', `der Stunden brutto günstiger als dein Festpreis (${fmt(fixCt, 1)} ct)`) : rvTile(rvN(S.cheap_h || 0) + ' h', 'netto unter 5 ct')}` +
+    rvTile(rvN(S.neg_h || 0) + ' h', 'mit negativem Börsenpreis (netto unter 0)') +
+    (S.spread != null ? rvTile(fmt(S.spread, 1) + ' ct', 'Ø Tagesspanne brutto – so viel brachte Verschieben je kWh') : '') +
+    (S.weekend != null ? rvTile(`${sphCt(S.weekend)} / ${sphCt(S.weekday)}`, 'Ø Wochenende / Werktag (ct brutto)') : '') + '</div>' +
+    rvBars(r, [{ name: 'Ø Börsenstrom brutto', color: v => sphColG(v, G), get: m => (mons.get(m) || {}).avg, fmt: v => `${sphCt(v)} ct` }], { unit: 'ct', from: S.from }) +
+    (lo && hi && lo !== hi ? `<div class="rv-lbl" style="margin-top:6px">Günstigster Monat: <b>${RV_MONL[+lo.m.slice(5) - 1]}</b> (Ø ${sphCt(lo.avg)} ct), teuerster: <b>${RV_MONL[+hi.m.slice(5) - 1]}</b> (Ø ${sphCt(hi.avg)} ct).</div>` : '') +
+    `<ul class="rv-list">${L.join('')}</ul>` };
+}
+function rvWindows(r) {
+  const W = r.windows, d = Math.max(1, rvDays(W.from, r.to));
+  const t = [], L = (W.list || []).filter(x => x.opens || x.h);
+  if (L.length > 1 && W.opens) t.push(rvTile(fmt(W.open_h * 60 / W.opens, 0) + ' min', 'stand ein Fenster im Schnitt offen, wenn gelüftet wurde'));
+  else if (W.top) t.push(rvTile(esc(W.top.room), `am öftesten gelüftet: ${fmt(W.top.opens)}× · ${fmt(W.top.h)} h offen`));
+  t.push(rvTile(rvN(W.open_h) + ' h', `Fenster offen, zusammengezählt über ${W.rooms} ${W.rooms === 1 ? 'Raum' : 'Räume'}`));
+  if (W.door_opens) t.push(rvTile(rvN(W.door_opens) + '×', 'Türen mit Kontakt geöffnet'));
+  const mx = Math.max(0.001, ...L.map(x => x.opens));
+  const mons = new Map((W.months || []).map(m => [m.m, m.opens]));
+  return { k: 'windows', a: '#64d2ff', html: `<div class="rv-em">🪟</div><div class="rv-k">Fenster & Lüften</div><div class="rv-big">${rvN(W.opens)}<small>×</small></div>` +
+    `<div class="rv-lbl">wurde ein Fenster geöffnet – im Schnitt <b>${fmt(W.opens / d, 1)}× am Tag</b>${W.from > r.from ? ` (ab ${rvLong(W.from)})` : ''}.</div>` +
+    `<div class="rv-tiles">${t.join('')}</div>` +
+    (mons.size >= 2 ? `<div class="rv-sub">Fenster geöffnet je Monat</div>` + rvBars(r, [{ name: 'geöffnet', color: '#64d2ff', get: m => mons.has(m) ? mons.get(m) : null, fmt: v => `${fmt(v)}×` }], { h: 150, from: W.from }) : '') +
+    (L.length > 1 ? `<div class="rv-sub">Räume</div><ul class="rv-list">` + L.map(x => `<li style="display:block"><div style="display:flex; gap:10px; align-items:baseline">` +
+      `<span class="t">${esc(x.room)}<small>${fmt(x.h, x.h >= 10 ? 0 : 1)} h offen${x.opens ? ` · Ø ${fmt(x.h * 60 / x.opens, 0)} min je Lüften` : ''}</small></span><span class="v">${fmt(x.opens)}×</span></div>` +
+      `<div class="rv-bar"><i style="width:${(x.opens / mx * 100).toFixed(1)}%; background:#64d2ff"></i></div></li>`).join('') + '</ul>' : '') };
+}
+// the Familien-Board's year: who got what done (stars of the children's account)
+function rvFamily(r) {
+  const F = r.family, P = F.people || [], mx = Math.max(1, ...P.map(p => p.n)), top = F.top || [];
+  const t = [];
+  if (P.length > 1 && P[0].n > P[1].n) t.push(rvTile(`${esc(P[0].emoji)} ${esc(P[0].name)}`, `hat am meisten erledigt: ${fmt(P[0].n)} ${P[0].n === 1 ? 'Aufgabe' : 'Aufgaben'}`));
+  if (F.stars) t.push(rvTile(rvN(F.stars) + ' ⭐', 'Sterne fürs Board gesammelt'));
+  if (top[0] && top[0].n > 1) t.push(rvTile(`${top[0].emoji ? esc(top[0].emoji) + ' ' : ''}${fmt(top[0].n)}×`, `am häufigsten: ${esc(top[0].title)}`));
+  const mons = new Map((F.months || []).map(m => [m.m, m.n]));
+  const d = Math.max(1, rvDays(F.from, r.to));
+  return { k: 'family', a: '#ffb340', html: `<div class="rv-em">📋</div><div class="rv-k">Familien-Board</div><div class="rv-big">${rvN(F.n)}<small>✓</small></div>` +
+    `<div class="rv-lbl">${F.n === 1 ? 'Aufgabe habt ihr' : 'Aufgaben habt ihr zusammen'} erledigt${d >= 14 ? ` – rund <b>${fmt(F.n / d * 7, F.n / d * 7 >= 10 ? 0 : 1)} pro Woche</b>` : ''}` +
+    `${F.from > r.from ? ` (ab ${rvLong(F.from)})` : ''}.</div>` +
+    (t.length ? `<div class="rv-tiles">${t.join('')}</div>` : '') +
+    (P.length ? `<div class="rv-sub">Wer hat was geschafft</div><ul class="rv-list">` + P.map(p => `<li style="display:block"><div style="display:flex; gap:10px; align-items:baseline">` +
+      `<span class="t">${esc(p.emoji)} ${esc(p.name)}${p.stars ? `<small>${fmt(p.stars)} ⭐ gesammelt</small>` : ''}</span><span class="v">${fmt(p.n)} ✓</span></div>` +
+      `<div class="rv-bar"><i style="width:${(p.n / mx * 100).toFixed(1)}%; background:#ffb340"></i></div></li>`).join('') + '</ul>' : '') +
+    (mons.size >= 2 ? `<div class="rv-sub">Erledigt je Monat</div>` + rvBars(r, [{ name: 'erledigt', color: '#ffb340', get: m => mons.has(m) ? mons.get(m) : null, fmt: v => `${fmt(v)} ✓` }], { h: 140, from: F.from }) : '') +
+    (top.length > 1 ? `<div class="rv-sub">Am häufigsten erledigt</div><ul class="rv-list">${top.map(x => rvLi(esc(x.emoji || boardAutoEmoji(x.title) || '✓'), esc(x.title), '', `${fmt(x.n)}×`)).join('')}</ul>` : '') +
+    `<div class="rv-note">Gezählt wird, was auf dem Board nach „Erledigt“ kam – auch wenn es danach geleert wurde. Wiederholte Aufgaben zählen jedes Mal.</div>` };
+}
+function rvRecords(r) {
+  const L = [];
+  if (r.weather) L.push(rvLi('🥶', 'Kältester Tag', longDay(r.weather.cold.d), rvT(r.weather.cold.t)));
+  if (r.weather) L.push(rvLi('🥵', 'Wärmster Tag', longDay(r.weather.warm.d), rvT(r.weather.warm.t)));
+  if (r.pv) L.push(rvLi('☀️', 'Bester Sonnentag', longDay(r.pv.best.d), `${fmt(r.pv.best.kwh, 1)} kWh`));
+  if (r.hp && r.hp.top_day) L.push(rvLi('🔥', 'Höchster Wärmepumpen-Strom', longDay(r.hp.top_day.d), `${rvK(r.hp.top_day.e)} kWh`));
+  if (r.hp && r.hp.best_day) L.push(rvLi('🏆', 'Effizientester Wärmepumpen-Tag', longDay(r.hp.best_day.d), `COP ${fmt(r.hp.best_day.cop, 1)}`));
+  if (r.plugs) L.push(rvLi('🔌', 'Rekordtag der Geräte', longDay(r.plugs.max_day.d), `${fmt(r.plugs.max_day.kwh, 1)} kWh`));
+  if (r.spot && r.spot.min) L.push(rvLi('💚', 'Billigster Börsenstrom', rvTs(r.spot.min.ts), `${sphCt(r.spot.min.ct)} ct`));
+  if (r.spot && r.spot.max) L.push(rvLi('💸', 'Teuerster Börsenstrom', rvTs(r.spot.max.ts), `${sphCt(r.spot.max.ct)} ct`));
+  if (r.windows && r.windows.top) L.push(rvLi('🪟', 'Meistgelüfteter Raum', esc(r.windows.top.room), `${fmt(r.windows.top.opens)}×`));
+  if (L.length < 3) return null;
+  return { k: 'records', a: '#ff6ec7', html: `<div class="rv-em">🏅</div><div class="rv-k">Rekorde</div><div class="rv-h">Die Tage, die herausstachen</div><ul class="rv-list">${L.join('')}</ul>` };
+}
+function rvOutro(r) {
+  const L = [], P = r.prev || {};
+  if (r.house) L.push(rvLi('🏠', 'Strom im Haus', '', `${rvK(r.house.kwh)} kWh`));
+  if (r.hp && r.hp.heat_kwh != null) L.push(rvLi('🔥', 'Wärme der Wärmepumpe', r.hp.cop != null ? `Jahresarbeitszahl ${fmt(r.hp.cop, 2)}` : '', `${rvK(r.hp.heat_kwh)} kWh`));
+  if (r.pv) L.push(rvLi('☀️', 'Sonnenstrom', r.pv.autarky != null ? `Autarkie ${fmt(r.pv.autarky * 100, 0)} %` : '', `${rvK(r.pv.pv_kwh)} kWh`));
+  if (r.pv && r.pv.saved_eur != null) L.push(rvLi('💶', 'Von der Sonne gespart', '', rvEur(r.pv.saved_eur)));
+  if (r.spot) L.push(rvLi('📈', 'Ø Börsenstrom brutto', `${fmt(r.spot.neg_h || 0)} h Börsenpreis unter null`, `${sphCt(r.spot.avg)} ct`));
+  if (r.family && r.family.n) L.push(rvLi('📋', 'Familien-Board', r.family.stars ? `${fmt(r.family.stars)} ⭐ gesammelt` : '', `${fmt(r.family.n)} erledigt`));
+  if (r.weather) L.push(rvLi('🌡️', 'Ø Außentemperatur', `${fmt(r.weather.frost_days)} ${r.weather.frost_days === 1 ? 'Frosttag' : 'Frosttage'}${r.weather.from && r.weather.from > r.from ? ` · ab ${hcsDM(r.weather.from)}` : ''}`, rvT(r.weather.mean)));
+  const C = [];
+  if (r.house && r.house.src === 'meter' && rvPrevOk(r, 'pv') && P.pv.load_kwh) C.push(['Strom im Haus', rvCmp(r.house.kwh, P.pv.load_kwh, r)]);
+  if (rvPrevOk(r, 'hp')) C.push(['Wärmepumpen-Strom', rvCmp(r.hp.elec_kwh, P.hp.elec_kwh, r)]);
+  if (rvPrevOk(r, 'pv')) C.push(['Sonnenstrom', rvCmp(r.pv.pv_kwh, P.pv.pv_kwh, r, { good: true })]);
+  if (rvPrevOk(r, 'spot') && P.spot.avg != null) C.push(['Börsenpreis', rvCmp(r.spot.avg, P.spot.avg, r, { more: 'teurer', less: 'günstiger' })]);
+  if (rvPrevOk(r, 'weather') && P.weather.hgt) C.push(['Heizgradtage', rvCmp(r.weather.hgt, P.weather.hgt, r, { more: 'kälter', less: 'milder', neutral: true })]);
+  for (let i = C.length - 1; i >= 0; i--) if (!C[i][1]) C.splice(i, 1);
+  return { k: 'outro', a: '#3ba9ff', html: `<div class="rv-em">✨</div><div class="rv-k">${r.year} in Kürze</div><div class="rv-h">${r.running ? 'Dein Jahr bis heute' : 'Das war dein Jahr'}</div>` +
+    `<ul class="rv-list">${L.join('')}</ul>` +
+    (C.length ? `<div class="rv-sub">Gegenüber ${r.year - 1}${r.running ? ` (1. Januar bis ${rvLong(r.prev.to)})` : ''}</div><ul class="rv-list">${C.map(([k, v]) => `<li><span class="t">${k}</span>${v}</li>`).join('')}</ul>`
+      : `<div class="rv-note">Für einen Vergleich mit ${r.year - 1} fehlen Daten – die App zeichnete damals noch nicht das ganze Jahr auf.</div>`) +
+    `<div class="rv-note">Strom, Wärme und Sonne aus den Zählern deiner Geräte (keine geeichten Zähler), Börsenpreise netto (EPEX Spot über aWATTar), ` +
+    `CO₂ nach dem Netzmix-Modell der App (rund 380 g/kWh, nach Monat und Uhrzeit), Heizgradtage 20/15 aus dem Außenfühler der Wärmepumpe. ` +
+    `Kosten zum Arbeitspreis von ${fmt(r.price * 100, 0)} ct/kWh, ohne Grundgebühr.${r.demo ? ' <b>Demo-Daten.</b>' : ''}</div>` +
+    rvYearChips(r) + `<button class="rv-go" data-rvgo="0">Nochmal von vorn</button><button class="rv-go sec" data-rvgo="close">Schließen</button>` };
+}
+function rvSlides(r) {
+  const S = [rvIntro(r)];
+  if (r.house) S.push(rvHouse(r));
+  if (r.plugs || (r.appliances || []).length) S.push(rvDevices(r));
+  if (r.hp) S.push(rvHp(r));
+  if (r.weather) S.push(rvWeather(r));
+  if (r.pv) S.push(rvSun(r));
+  if (r.spot) S.push(rvSpot(r));
+  if (r.windows) S.push(rvWindows(r));
+  if (r.family && r.family.n) S.push(rvFamily(r));
+  const rec = rvRecords(r); if (rec) S.push(rec);
+  S.push(rvOutro(r));
+  return S;
+}
+function rvRender() {
+  const tr = $('rv-track'); if (!tr) return;
+  const y = RV.year, r = RV.data[y];
+  const yr = $('rv-yr'); if (yr) yr.textContent = r ? (r.running ? `${r.year} · bis ${hcsDM(r.to)}` : String(r.year)) : String(y);
+  const empty = r && !['house', 'plugs', 'hp', 'pv', 'spot', 'windows'].some(k => r[k]) && !(r.appliances || []).length && !(r.family && r.family.n);
+  if (!r || empty) {
+    const err = RV.errs[y];
+    const msg = empty ? `Für ${r.year} sind noch keine Daten gespeichert.`
+      : STATE.demo ? 'Der Jahresrückblick braucht die Bridge – in dieser Vorschau gibt es ihn nicht.'
+        : err ? (/^HTTP 404/.test(err.message || '') ? 'Die Bridge kennt den Jahresrückblick noch nicht – bitte die Bridge auf dem Mac neu starten.'
+          : /^HTTP /.test(err.message || '') ? 'Der Jahresrückblick konnte nicht geladen werden.' : 'Nur mit laufender Bridge verfügbar.') : '';
+    tr.innerHTML = `<section class="rv-s rv-load" style="--a:#7c5cff"><div class="rv-in"><div class="rv-em">${msg ? '🤷' : '🎉'}</div>` +
+      `<div class="rv-h">${msg ? esc(msg) : `Dein Jahr ${y} wird zusammengerechnet …`}</div>` +
+      (msg && !STATE.demo && !empty ? '<button class="rv-go sec" data-rvr>Nochmal versuchen</button>' : '') + (empty ? rvYearChips(r) : '') +
+      (msg ? '<button class="rv-go sec" data-rvgo="close">Schließen</button>' : '') + '</div></section>';
+    $('rv-prog').innerHTML = ''; $('rv-pos').textContent = '';
+    RV.n = 1; RV.idx = 0; rvNavState();
+    return;
+  }
+  const S = rvSlides(r);
+  tr.innerHTML = S.map((s, i) => `<section class="rv-s" data-k="${s.k}" style="--a:${s.a}" role="group" aria-roledescription="Seite" aria-label="${i + 1} von ${S.length}"><div class="rv-in">${s.html}</div></section>`).join('');
+  $('rv-prog').innerHTML = S.map((s, i) => `<i data-rvi="${i}" title="Seite ${i + 1}"></i>`).join('');
+  RV.n = S.length; RV.idx = Math.min(RV.idx, S.length - 1);
+  tr.scrollLeft = RV.idx * tr.clientWidth;
+  rvSetIdx(RV.idx);
+}
+function rvNavState() {
+  const p = $('rv-prev'), n = $('rv-next');
+  if (p) p.disabled = RV.idx <= 0;
+  if (n) n.disabled = RV.idx >= RV.n - 1;
+}
+function rvSetIdx(i) {
+  RV.idx = i;
+  document.querySelectorAll('#rv-prog i').forEach((e, j) => { e.classList.toggle('done', j < i); e.classList.toggle('on', j === i); });
+  const pos = $('rv-pos'); if (pos) pos.textContent = RV.n > 1 ? `${i + 1} / ${RV.n}` : '';
+  rvNavState();
+  const sl = document.querySelectorAll('#rv-track .rv-s')[i];
+  rvCount(sl);
+  if (sl && sl.dataset.k === 'outro' && !RV.party) { RV.party = true; confetti('rain'); }
+}
+function rvGo(i) {
+  const tr = $('rv-track'); if (!tr) return;
+  i = Math.max(0, Math.min(RV.n - 1, i));
+  tr.scrollTo({ left: i * tr.clientWidth, behavior: confettiReduced() ? 'auto' : 'smooth' });
+  rvSetIdx(i);
+}
+function rvCount(sl) {
+  if (!sl || sl._counted) return;
+  sl._counted = true;
+  const els = [...sl.querySelectorAll('[data-n]')];
+  if (!els.length || confettiReduced()) return;
+  const t0 = performance.now(), dur = 900;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), k = 1 - Math.pow(1 - p, 3);
+    els.forEach(e => { e.textContent = fmt(+e.dataset.n * k, +e.dataset.d); });
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function rvSetYear(y) {
+  if (!y || y === RV.year) return;
+  RV.year = y; RV.idx = 0; RV.party = false;
+  try { history.replaceState(null, '', '#rueckblick' + (y !== rvDefaultYear() ? '-' + y : '')); } catch (e) {}
+  rvRender();
+  rvLoad(y).then(() => { if (RV.year === y && rvOpen()) rvRender(); }, () => { if (RV.year === y && rvOpen()) rvRender(); });
+}
+function openReview(year) {
+  const ov = $('rv'); if (!ov) return;
+  const y = year || rvDefaultYear();
+  if (ov.hidden) { RV.idx = 0; RV.party = false; }
+  else if (RV.year !== y) { RV.idx = 0; RV.party = false; }
+  RV.year = y;
+  ov.hidden = false;
+  document.body.classList.add('rv-open');
+  try {
+    const h = '#rueckblick' + (y !== rvDefaultYear() ? '-' + y : '');
+    if (location.hash !== h) history.replaceState(null, '', h);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#070c17');
+  } catch (e) {}
+  rvRender();
+  if (!STATE.demo) rvLoad(y).then(() => { if (RV.year === y && rvOpen()) rvRender(); }, () => { if (RV.year === y && rvOpen()) rvRender(); });
+  setTimeout(() => { const c = $('rv-close'); if (c) try { c.focus({ preventScroll: true }); } catch (e) {} }, 50);
+}
+function closeReview() {
+  const ov = $('rv'); if (!ov || ov.hidden) return;
+  ov.hidden = true;
+  document.body.classList.remove('rv-open');
+  try {
+    if (/^#rueckblick/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#0b1220');
+  } catch (e) {}
+}
+// Übersicht (December and January) and Verbrauch → Verlauf
+function renderReviewEntry() {
+  const cur = new Date().getFullYear();
+  const ys = $('rv-years');
+  if (ys) ys.innerHTML = (RV.years || [cur, cur - 1]).slice(0, 6).map(y => `<button data-rvy="${y}">${y}${y === cur ? ' · bis heute' : ''}</button>`).join('');
+  const d = new Date(), y = rvDefaultYear(), season = d.getMonth() === 11 || d.getMonth() === 0;
+  let gone = false;
+  try { gone = localStorage.getItem(RV_HIDE_LS) === String(y); } catch (e) {}
+  const un = $('rv-unhide'); if (un) un.hidden = !(season && gone && !STATE.demo);   // bring the overview card back
+  const t = $('rv-teaser'); if (!t) return;
+  if (t._undoUntil && Date.now() < t._undoUntil) return;      // "Ausgeblendet … Rückgängig" is showing
+  const show = season && !gone && !STATE.demo;
+  t.hidden = !show;
+  if (!show) return;
+  const r = RV.data[y];
+  if (!r && !RV.busy[y] && Date.now() - (RV.fail[y] || 0) > 600000) rvLoad(y).then(() => renderReviewEntry(), () => {});
+  const n = [];
+  if (r && r.house) n.push([rvK(r.house.kwh) + ' kWh', 'Strom']);
+  if (r && r.pv) n.push([rvK(r.pv.pv_kwh) + ' kWh', 'Sonne']);
+  if (r && r.hp && r.hp.heat_kwh != null) n.push([rvK(r.hp.heat_kwh) + ' kWh', 'Wärme']);
+  if (r && n.length < 3 && r.spot) n.push([sphCt(r.spot.avg) + ' ct', 'Ø Börse']);
+  t.innerHTML = `<div class="rvt-h"><span>🎉 Dein Energiejahr ${y}</span><button class="rvt-x" data-rvx aria-label="Für ${y} ausblenden">✕</button></div>` +
+    (n.length ? `<div class="rvt-n">${n.slice(0, 3).map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>`
+      : '<div class="note" style="margin:8px 0 10px">Strom, Wärme, Sonne und Börsenpreise deines Jahres – als Geschichte zum Durchwischen.</div>') +
+    `<div class="rvt-go">Jahresrückblick ansehen ›</div>`;
+}
+function initReview() {
+  const ov = $('rv'); if (!ov) return;
+  $('rv-close').addEventListener('click', closeReview);
+  $('rv-prev').addEventListener('click', () => rvGo(RV.idx - 1));
+  $('rv-next').addEventListener('click', () => rvGo(RV.idx + 1));
+  $('rv-prog').addEventListener('click', e => { const i = e.target.closest('[data-rvi]'); if (i) rvGo(+i.dataset.rvi); });
+  const tr = $('rv-track');
+  let raf = 0;
+  tr.addEventListener('scroll', () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if (i !== RV.idx && i >= 0 && i < RV.n) rvSetIdx(i); });
+  }, { passive: true });
+  ov.addEventListener('click', e => {
+    const y = e.target.closest('[data-rvy]'); if (y) { rvSetYear(+y.dataset.rvy); return; }
+    const g = e.target.closest('[data-rvgo]'); if (g) { if (g.dataset.rvgo === 'close') closeReview(); else rvGo(+g.dataset.rvgo); return; }
+    if (e.target.closest('[data-rvr]')) { const yy = RV.year; rvLoad(yy, true).then(() => { if (RV.year === yy) rvRender(); }, () => { if (RV.year === yy) rvRender(); }); rvRender(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (!rvOpen()) return;
+    if (e.key === 'Escape') closeReview();
+    else if (e.key === 'ArrowRight') { e.preventDefault(); rvGo(RV.idx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); rvGo(RV.idx - 1); }
+  });
+  window.addEventListener('resize', () => { if (rvOpen()) $('rv-track').scrollLeft = RV.idx * $('rv-track').clientWidth; });
+  const t = $('rv-teaser');
+  if (t) t.addEventListener('click', e => {
+    if (e.target.closest('[data-rvx]')) {          // hide for this year – but say where it lives, with an undo
+      try { localStorage.setItem(RV_HIDE_LS, String(rvDefaultYear())); } catch (err) {}
+      t.innerHTML = `<div class="note" style="display:flex;align-items:center;gap:10px;margin:0"><span style="flex:1">Ausgeblendet. ` +
+        `Den Jahresrückblick findest du jederzeit unter <b>Verbrauch → 📊 Verlauf</b> (Karte 🎉 Jahresrückblick).</span>` +
+        `<button class="btn sec" data-rvundo style="width:auto;margin:0;padding:6px 12px">Rückgängig</button></div>`;
+      t._undoUntil = Date.now() + 9000;
+      clearTimeout(t._undoT);
+      t._undoT = setTimeout(() => { t._undoUntil = 0; renderReviewEntry(); }, 9000);
+      renderReviewEntry();
+      return;
+    }
+    if (e.target.closest('[data-rvundo]')) {
+      clearTimeout(t._undoT); t._undoUntil = 0;
+      try { localStorage.removeItem(RV_HIDE_LS); } catch (err) {}
+      renderReviewEntry();
+      return;
+    }
+    openReview(rvDefaultYear());
+  });
+  const rc = $('rv-card');
+  if (rc) rc.addEventListener('click', e => {
+    if (!e.target.closest('[data-rvunhide]')) return;
+    e.preventDefault();
+    try { localStorage.removeItem(RV_HIDE_LS); } catch (err) {}
+    renderReviewEntry();
+    const ts = $('toast');
+    if (ts) { ts.innerHTML = 'Die Karte „Dein Energiejahr“ steht wieder auf der <b>Übersicht</b>.'; ts.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { ts.hidden = true; }, 5000); }
+  });
+  const ys = $('rv-years'); if (ys) ys.addEventListener('click', e => { const b = e.target.closest('[data-rvy]'); if (b) openReview(+b.dataset.rvy); });
+  const fromHash = () => {
+    const m = /^#rueckblick(?:-(\d{4}))?$/.exec(location.hash || '');
+    if (m) openReview(m[1] ? +m[1] : null); else if (rvOpen()) closeReview();
+  };
+  window.addEventListener('hashchange', fromHash);
+  if (/^#rueckblick/.test(location.hash || '')) setTimeout(fromHash, 300);
 }
 
 // ---- Übersicht → 🔌 Steckdosen live -------------------------------------------
