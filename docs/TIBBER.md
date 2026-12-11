@@ -53,14 +53,25 @@ aWATTar) plus deinem eingetragenen **Aufschlag** und der **MwSt.** – siehe
 
 ## Börsenpreis-Verlauf (ab v255)
 
-Tab **Tarif**, Karte **📈 Börsenpreis-Verlauf**: die gespeicherten Day-Ahead-Preise (EPEX Spot über aWATTar, netto)
+Tab **Tarif**, Karte **📈 Börsenpreis-Verlauf**: die gespeicherten Day-Ahead-Preise (EPEX Spot über aWATTar)
 für eine **Woche** (jeder Preis, seit Oktober 2025 an der Börse auch viertelstündlich), einen **Monat** oder ein
 **Jahr** (je Tag Mittelwert und Spanne billigste–teuerste Stunde, im Jahr dazu die Monatsmittel), mit ◀ ▶, Datum und
 → heute zum Blättern. Darunter die **Farbkarte** (jeder Tag × jede Stunde, gleiche Farbskala für alle Zeiträume),
-**ein typischer Tag** (im Jahr Sommer gegen Winter) und Kennzahlen: Ø Preis (mit Aufschlag und MwSt. als
-Verbraucherpreis), billigste/teuerste Stunde, Stunden mit negativem Preis und unter 5 ct, Ø Tagesspanne,
-Wochenende gegen Werktag und der Vergleich mit dem Zeitraum davor. Alles zeitgewichtet (eine Viertelstunde zählt ein
-Viertel). Die gewählte Ansicht merkt sich jedes Gerät selbst.
+**ein typischer Tag** (im Jahr Sommer gegen Winter) und Kennzahlen: Ø Preis, billigste/teuerste Stunde, Anteil der
+Stunden unter deinem Festpreis, Stunden mit negativem Börsenpreis, Ø Tagesspanne, Wochenende gegen Werktag und der
+Vergleich mit dem Zeitraum davor. Alles zeitgewichtet (eine Viertelstunde zählt ein Viertel). Die gewählte Ansicht
+merkt sich jedes Gerät selbst.
+
+**Brutto und netto (ab v259):** Gespeichert wird der reine Börsenpreis (netto). Die App zeigt überall **brutto** =
+netto × (1 + MwSt.) + Aufschlag – ungefähr, was eine kWh mit dynamischem Tarif kostet. MwSt. und Aufschlag kommen aus
+dem Setup („Dynamischer Börsentarif“); mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Tibber-Preisen
+(Median über die Stunden, in denen beide Preise bekannt sind; Tibber-Preis − Börsenpreis × (1 + MwSt.)), sonst gilt
+der Wert aus dem Setup. **Netto** steht nur dort in Klammern, wo es etwas sagt: beim Mittelwert, beim Preis jetzt,
+in der Wochen-Ansicht beim Antippen, bei negativen Preisen (negativ wird nur der Börsenpreis; bei PV-Anlagen ab dem
+25.02.2025 entfällt in solchen Stunden die Einspeisevergütung, meist erst mit Smart Meter) und beim Vergleich mit
+dem Zeitraum davor (netto ändert sich prozentual stärker, Aufschlag und Steuern bleiben). Die Farbskala bleibt an
+den Börsenpreis gebunden, die Legende zeigt die Bruttowerte. Der Jahresrückblick rechnet vergangene Jahre mit dem
+heutigen Aufschlag.
 
 **Sammeln:** Die Bridge speicherte die Preise schon vorher (Tabelle `spot_prices`), holte sie aber nur, während die App
 offen war – so entstanden Lücken. Ab v255 läuft ein **Sammler in der Bridge**: beim Start und dann alle **3 Stunden**
@@ -74,8 +85,11 @@ Route: `GET /api/spot/history?days=7|30|365&end=YYYY-MM-DD` (ohne `end` bis heut
 Preis wird auf den ersten Zeitraum mit Daten geschoben). Antwort: `daily` (`d`, `avg`, `min`, `max`, `min_ts`,
 `max_ts`, `neg_h`, `cov_h`), `profile` (24 Stundenmittel), `stats`, `prev` (Zeitraum davor), für 7/30 Tage `slots`
 `[ts, ct]`, für 30/365 Tage `grid` (Tag × 24 Stunden), für ein Jahr `months` und `split` (`sommer` = April–September,
-`winter`), dazu `first_day`, `collecting`, `backfilling`, `last_error`, `surcharge_ct`, `vat`. Zwischengespeichert:
-mit heute 15 min, sonst 6 h.
+`winter`), dazu `first_day`, `collecting`, `backfilling`, `last_error`, `surcharge_ct`, `vat` und `gross_basis`
+(`setup` oder `tibber`); `stats.hist` zählt die Stunden je 1-ct-Band des Nettopreises (`lo` = erstes Band, `h` =
+Stunden), damit die App die Stunden unter jedem Bruttopreis zählen kann. Zwischengespeichert: mit heute 15 min,
+sonst 6 h. `GET /api/spot` liefert je Preis zusätzlich `net_ct` (bei Tibber der gespeicherte Börsenpreis derselben
+Stunde, wenn vorhanden).
 
 ## Technik
 

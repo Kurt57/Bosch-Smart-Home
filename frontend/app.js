@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v258';   // short tag shown always-on in the header
-const APP_VERSION = 'v258 · 2026-12-11 · 📺 Apple TV: versteckte Seite 🔧 Technik – Wärmepumpe und Sonne im Detail. Erreichbar auf der ersten Seite ganz rechts (aus der Spalte mit Radio, Räumen und Terminen nach rechts wischen, „Technik ›“ anklicken) oder mit der Karte ganz unten. Links die Wärmepumpe: Strom, Wärme, COP und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung und Speicher, der COP auf einer Skala neben dem Datenblatt und dem Praxis-Bereich (70–85 % davon), die Kurve von heute mit Heizen, Warmwasser, Abtauen und Heizstab, die Zahlen von heute und seit Inbetriebnahme (Arbeitszahl neben dem Fraunhofer-Feldtest). Rechts die Sonne: PV, Haus, Netz und Batterie jetzt, die Strings mit Spannung und Strom, die Kurve von heute mit Hausverbrauch und Ladestand, Ertrag, Eigenverbrauch, Autarkie, Batterie und Wechselrichter. Auf dem Familien-Board am Fernseher stehen jetzt auch Symbol und Fälligkeit (überfällig in Orange). Bridge neu starten und die TV-App in Xcode neu bauen (▶︎ Run). ' +
+const APP_BUILD = 'v259';   // short tag shown always-on in the header
+const APP_VERSION = 'v259 · 2026-12-11 · 💶 Börsenpreise überall brutto: Börsenpreis + MwSt. + dein Aufschlag aus dem Setup – also ungefähr, was eine kWh mit dynamischem Tarif kostet (mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Preisen). Netto, der reine Börsenpreis, steht nur noch in Klammern, wo er etwas sagt: beim Mittelwert, beim Preis jetzt, beim Antippen in der Woche, bei negativen Preisen und beim Vergleich mit dem Zeitraum davor. Gilt für den Börsenpreis-Verlauf (Kurven, Farbkarte, typischer Tag, Kennzahlen) und den Jahresrückblick. Neu dabei: wie viel Prozent der Stunden brutto günstiger waren als dein Festpreis. 🎉 Jahresrückblick wiederfinden: nach ✕ auf der Übersicht steht kurz, wo er liegt (Verbrauch → 📊 Verlauf), mit „Rückgängig“; in der Karte dort holt ein Link die Übersichtskarte zurück. Bridge neu starten. ' +
+  'v258 · 2026-12-11 · 📺 Apple TV: versteckte Seite 🔧 Technik – Wärmepumpe und Sonne im Detail. Erreichbar auf der ersten Seite ganz rechts (aus der Spalte mit Radio, Räumen und Terminen nach rechts wischen, „Technik ›“ anklicken) oder mit der Karte ganz unten. Links die Wärmepumpe: Strom, Wärme, COP und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung und Speicher, der COP auf einer Skala neben dem Datenblatt und dem Praxis-Bereich (70–85 % davon), die Kurve von heute mit Heizen, Warmwasser, Abtauen und Heizstab, die Zahlen von heute und seit Inbetriebnahme (Arbeitszahl neben dem Fraunhofer-Feldtest). Rechts die Sonne: PV, Haus, Netz und Batterie jetzt, die Strings mit Spannung und Strom, die Kurve von heute mit Hausverbrauch und Ladestand, Ertrag, Eigenverbrauch, Autarkie, Batterie und Wechselrichter. Auf dem Familien-Board am Fernseher stehen jetzt auch Symbol und Fälligkeit (überfällig in Orange). Bridge neu starten und die TV-App in Xcode neu bauen (▶︎ Run). ' +
   'v257 · 2026-12-11 · 📋 Familien-Board neu gemacht: auf dem Handy Reiter mit Zahlen und Wischen zwischen den Spalten, auf dem iPad drei Spalten nebeneinander; Karten mit Symbol (sucht sich die App aus dem Titel), Personen, Fälligkeit (überfällig rot, heute orange), Wiederholung und Sternen. Schnell-Eingabe versteht „morgen“, „Freitag“, „18.12.“, „jede Woche“, „jeden Samstag“, „⭐2“ und „@Name“ – was erkannt wurde, steht darunter; ↻ Vorschläge legen oft Erledigtes wieder an. Ziehen & Ablegen (Finger kurz halten, auf dem Handy über einen Reiter oder an den Rand), nach jedem Schritt „Rückgängig“. Wiederkehrende Aufgaben (täglich, werktags, wöchentlich, alle 2 Wochen, monatlich) kommen nach dem Erledigen von selbst wieder, was noch nicht dran ist, liegt unter „Später“. Sterne für Aufgaben der Kinder gehen aufs Sternekonto der Kinder-Routine. Oben „🏆 Diese Woche“: wer wie viel geschafft hat. Neu im Jahresrückblick: die Seite 📋 Familien-Board. Bridge neu starten. ' +
   'v256 · 2026-12-11 · Neu: 🎉 Jahresrückblick – dein Energiejahr als Geschichte zum Durchwischen: Strom im Haus mit Kosten, Monaten und wohin er ging (Wärmepumpe, gemessene Geräte, Rest), deine größten Verbraucher und Haushaltsgeräte, die Wärmepumpe mit Jahresarbeitszahl neben dem Fraunhofer-Feldtest, Heizstab, kältestem und bestem Tag, das Wetter mit Monatsmitteln und Heizgradtagen, die Sonne mit Autarkie, Ersparnis und CO₂, der Börsenpreis mit negativen Stunden und Monaten, Fenster & Lüften je Monat und Raum, die Rekorde und eine Zusammenfassung. Im laufenden Jahr mit denselben Tagen des Vorjahrs verglichen – nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. Öffnen: im Dezember und Januar auf der Übersicht (✕ blendet die Karte für dieses Jahr aus), das ganze Jahr unter Verbrauch → Verlauf (alle Jahre mit Daten) oder mit #rueckblick am Ende der Adresse. Bridge neu starten. ' +
   'v255 · 2026-12-11 · Neu: 📈 Börsenpreis-Verlauf (Tarif): die gespeicherten Day-Ahead-Preise für eine Woche (jeder Preis), einen Monat oder ein Jahr (je Tag Mittel und Spanne, Monatsmittel) zum Durchblättern, Farbkarte jeder Tag × jede Stunde, ein typischer Tag (Sommer gegen Winter), Kennzahlen – Ø Preis auch mit Aufschlag und MwSt., billigste/teuerste Stunde, negative Stunden, Tagesspanne, Wochenende gegen Werktag – und der Vergleich mit dem Zeitraum davor. Die Bridge sammelt die Preise jetzt selbst alle 3 Stunden, auch ohne geöffnete App, und füllt fehlende Tage der letzten zwei Jahre auf (mit Börsentarif oder Tibber). Wärmepumpe live: hinter „Wirkungsgrad jetzt (COP)“ steht, was das Datenblatt bei genau dieser Außen- und Vorlauftemperatur verspricht, was in der Praxis üblich ist (70–85 %) und wie dein Wert jetzt und über die letzte Stunde abschneidet; die Jahresarbeitszahl steht neben dem Fraunhofer-Feldtest. „Geräte schalten“ (Übersicht) ist eingeklappt – antippen klappt auf, jedes Gerät merkt es sich. ' +
@@ -621,8 +622,10 @@ const INFO = {
     'liegt sie darunter und die Räume blieben kalt, anheben. Bleibt nur einzelne Räume zu kühl, ist das ein Fall für den hydraulischen Abgleich, nicht für die Kurve.',
   'spot-hist': () => 'Die <b>Börsenpreise</b> (Day-Ahead-Auktion der EPEX Spot, über aWATTar) <b>speichert die Bridge</b>: Sie holt sie alle 3 Stunden selbst – ' +
     'auch wenn die App nicht offen ist – und füllt fehlende Tage der letzten zwei Jahre auf (Voraussetzung: Börsentarif oder Tibber im Setup). ' +
-    'Netto-Preise der Börse, also ohne Netzentgelte, Steuern und Umlagen; mit deinem Aufschlag und der MwSt. ergibt sich, was ein dynamischer Tarif kostet.<br><br>' +
-    '<b>Woche</b>: jeder Preis (stündlich, seit Oktober 2025 an der Börse auch viertelstündlich), grün unter null. ' +
+    'Gezeigt wird alles <b>brutto</b>: Börsenpreis × (1 + MwSt.) + dein Aufschlag aus dem Setup (mit Tibber aus deinen echten Preisen geschätzt) – ' +
+    'ungefähr, was eine kWh mit dynamischem Tarif kostet. <b>Netto</b> (in Klammern) ist der reine Börsenpreis ohne Netzentgelte, Steuern und Umlagen: ' +
+    'den nennen Nachrichten, nur er wird negativ, und an ihm hängt bei PV-Anlagen ab dem 25.02.2025 (meist erst mit Smart Meter), ob es in einer Stunde Einspeisevergütung gibt.<br><br>' +
+    '<b>Woche</b>: jeder Preis (stündlich, seit Oktober 2025 an der Börse auch viertelstündlich), unten ein grüner Streifen, wo der Börsenpreis unter null lag. ' +
     '<b>Monat</b> und <b>Jahr</b>: je Tag der Mittelwert (Linie) und die Spanne von der billigsten bis zur teuersten Stunde (Fläche), im Jahr dazu die Monatsmittel (weiß). ' +
     'Die <b>Farbkarte</b> zeigt jeden Tag (waagerecht) und jede Stunde (senkrecht, 0 Uhr oben): grün billig, rot/violett teuer – so werden Sonnenmittage, ' +
     'windige Tage und teure Winterabende sichtbar. <b>Ein typischer Tag</b> mittelt jede Stunde, im Jahr getrennt nach Sommer und Winter.<br><br>' +
@@ -633,9 +636,10 @@ const INFO = {
     '<b>Vergleich mit dem Vorjahr</b>: im laufenden Jahr mit denselben Tagen des Vorjahrs (1. Januar bis heute vor einem Jahr), sonst mit dem ganzen Vorjahr – ' +
     'und nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. <b>Heizgradtage</b> (20/15) zeigen, wie kalt ein Jahr war: je Tag mit weniger als 15 °C ' +
     'im Mittel die Differenz zu 20 °C. Strom je Heizgradtag macht die Wärmepumpe über verschieden kalte Jahre vergleichbar.<br><br>' +
-    'Grundlage: die Zähler von Wärmepumpe, Wechselrichter, Smart Meter und Steckdosen (keine geeichten Zähler), Börsenpreise netto (EPEX Spot über aWATTar), ' +
+    'Grundlage: die Zähler von Wärmepumpe, Wechselrichter, Smart Meter und Steckdosen (keine geeichten Zähler), Börsenpreise brutto (EPEX Spot über aWATTar, mit MwSt. und deinem heutigen Aufschlag; netto in Klammern), ' +
     'CO₂ nach dem Netzmix-Modell der App. Kosten zum Arbeitspreis aus den Einstellungen, ohne Grundgebühr. Im Dezember und Januar erscheint der Rückblick auch auf der Übersicht ' +
-    '(mit ✕ für dieses Jahr ausblenden). Direkt öffnen: Adresse mit <b>#rueckblick</b> am Ende.',
+    '(mit ✕ für dieses Jahr ausblenden – zurückholen mit dem Link unter den Jahren). Jederzeit wieder öffnen: <b>Verbrauch → 📊 Verlauf</b>, Karte 🎉 Jahresrückblick, ' +
+    'oder die Adresse mit <b>#rueckblick</b> am Ende.',
   'hp-cop': () => 'Der <b>COP</b> (Wirkungsgrad) sagt, wie viel Wärme die Wärmepumpe aus einer Kilowattstunde Strom macht. ' +
     '<b>Jetzt</b> ist er aus den Zählern der letzten Abfrage (5 Minuten) gerechnet, <b>letzte Stunde</b> aus der Stunde davor – der ist ruhiger, ' +
     'weil die Zähler der Anlage in Schritten zählen und einzelne Abfragen Anlauf oder Abtauen erwischen.<br><br>' +
@@ -844,8 +848,10 @@ const INFO = {
     'Tarif-Tab – Preiskurve, beste Zeiten, Live-Ampel, Smart-Timer – deine <b>echten stündlichen Tarifpreise</b> ' +
     '(all-in inkl. Netz, Abgaben, MwSt.) statt der Börse-plus-Aufschlag-Schätzung. Der Token bleibt lokal auf der ' +
     'Bridge (in <code>config.json</code>, nie im Code/Chat).',
-  spot: () => 'Stündlicher <b>Börsenpreis</b> (EPEX Day-Ahead über aWATTar) als <b>Verbraucherpreis</b> ' +
-    '= Börse × (1 + MwSt.) + Aufschlag. <span style="color:#4be0b0">Grün</span> = günstig, ' +
+  spot: () => 'Stündlicher <b>Börsenpreis</b> (EPEX Day-Ahead über aWATTar), überall <b>brutto</b> gezeigt – also das, ' +
+    'was eine kWh mit dynamischem Tarif ungefähr kostet: Börse × (1 + MwSt.) + Aufschlag (Netzentgelte, Umlagen, Steuern, Marge; ' +
+    'einstellbar im Setup). In Klammern steht der reine Börsenpreis (<b>netto</b>) – den nennen Nachrichten, und nur er wird negativ. ' +
+    '<span style="color:#4be0b0">Grün</span> = günstig, ' +
     '<span style="color:#ef6c4d">rot</span> = teuer. Die senkrechte Linie ist <b>jetzt</b>. Morgen erscheint ' +
     'nachmittags nach der Börsen-Auktion. Verschiebe flexible Lasten in die grünen Stunden.',
   finance: () => 'Rechnet deine <b>Investition</b> (PV/Speicher) als <b>Kredit</b> mit Zins durch: in den ersten ' +
@@ -1698,7 +1704,7 @@ function applyDemo(mode) {
     let m = 8 + 6 * Math.exp(-((h - 8) ** 2) / 5) + 8 * Math.exp(-((h - 19) ** 2) / 8)
       - 4 * Math.exp(-((h - 13) ** 2) / 9) - 3 * Math.exp(-((h - 3) ** 2) / 12) + 1.2 * Math.sin(i / 2);
     m = Math.max(-2, m);
-    prices.push({ ts, market_ct: Math.round(m * 10) / 10, consumer_ct: Math.round((m * (1 + sv / 100) + sc) * 100) / 100 });
+    prices.push({ ts, market_ct: Math.round(m * 10) / 10, net_ct: Math.round(m * 10) / 10, consumer_ct: Math.round((m * (1 + sv / 100) + sc) * 100) / 100 });
   }
   // synthetic 12×24 market-price grid (ct/kWh, pre-tax) so the "lohnt sich?" card
   // has seasonal shape in demo: winter dearer, midday cheap (PV/wind), peaks am/pm.
@@ -2432,6 +2438,56 @@ function sphRgb(ct) {
 }
 const sphCol = ct => `rgb(${sphRgb(ct).join(',')})`;
 const sphCt = (v, d = 1) => (v < 0 ? '−' : '') + fmt(Math.abs(v), d);      // a real minus
+// Exchange prices arrive net (the bare day-ahead price); the app shows them
+// GROSS everywhere: net × (1 + VAT) + surcharge – about what a kWh costs on a
+// dynamic tariff. Net only appears in brackets where it says something (the
+// average, negative prices, the change against the period before).
+function spotGross(o) {
+  const num = (v, d) => (v != null && v !== '' && isFinite(+v) ? +v : d);
+  const vat = num(o && o.vat, 19), sc = num(o && o.surcharge_ct, 15), k = 1 + vat / 100;
+  const G = v => (v == null || !isFinite(v) ? null : Math.round((v * k + sc) * 100) / 100);
+  G.k = k; G.vat = vat; G.sc = sc; G.basis = (o && (o.gross_basis || o.basis)) || 'setup';
+  G.net = b => (b - sc) / k;                       // gross → net (colours, thresholds)
+  return G;
+}
+function spotGrossFormula(G) {
+  return `Börsenpreis + ${fmt(G.vat, 0)} % MwSt. + ${fmt(G.sc, 1)} ct Aufschlag` +
+    (G.basis === 'tibber' ? ' (aus deinen Tibber-Preisen geschätzt)' : '');
+}
+const sphColG = (b, G) => sphCol(G.net(b));        // one colour scale, whatever the surcharge
+// hours whose gross price lay below `grossCt`, from the bridge's 1-ct net bands
+function spotHoursBelow(hist, grossCt, G) {
+  if (!hist || !Array.isArray(hist.h) || grossCt == null || !isFinite(grossCt)) return null;
+  const t = G.net(grossCt);
+  let s = 0;
+  hist.h.forEach((h, i) => { const b = hist.lo + i; if (b + 1 <= t) s += h; else if (b < t) s += h * (t - b); });
+  return s;
+}
+// the statistics of a window (bridge: _spot_stats) turned gross; avg_net keeps the net mean
+function spotGrossStats(st, G) {
+  if (!st) return st;
+  const day = x => (x ? { ...x, avg: G(x.avg) } : x), pt = x => (x ? { ...x, ct: G(x.ct), net: x.ct } : x);
+  return { ...st, avg: G(st.avg), avg_net: st.avg, min: pt(st.min), max: pt(st.max),
+    cheap_day: day(st.cheap_day), dear_day: day(st.dear_day),
+    spread: st.spread == null ? st.spread : Math.round(st.spread * G.k * 100) / 100,
+    weekend: G(st.weekend), weekday: G(st.weekday) };
+}
+// a gross copy of a /api/spot/history answer (kept with it); slots keep the net price third
+function sphGrossView(r) {
+  if (!r) return r;
+  if (r._gross) return r._gross;
+  const G = spotGross(r);
+  const out = { ...r, _G: G,
+    daily: (r.daily || []).map(d => (d.avg == null ? d : { ...d, avg: G(d.avg), min: G(d.min), max: G(d.max) })),
+    profile: (r.profile || []).map(G),
+    slots: r.slots ? r.slots.map(p => [p[0], G(p[1]), p[1]]) : r.slots,
+    grid: r.grid ? r.grid.map(row => (row ? row.map(G) : row)) : r.grid,
+    split: r.split ? { sommer: (r.split.sommer || []).map(G), winter: (r.split.winter || []).map(G) } : r.split,
+    months: r.months ? r.months.map(M => ({ ...M, avg: G(M.avg) })) : r.months,
+    stats: spotGrossStats(r.stats, G), prev: r.prev ? spotGrossStats(r.prev, G) : r.prev };
+  try { Object.defineProperty(r, '_gross', { value: out, enumerable: false }); } catch (e) {}
+  return out;
+}
 const SPH_MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 function sphYScale(lo, hi) {
   const YB = Math.min(0, Math.floor(lo / 5) * 5), YT = Math.max(10, Math.ceil(hi / 5) * 5);
@@ -2466,18 +2522,21 @@ function sphMainChart(r) {
       if (i < 7) { const d = hcsAddDays(r.since_d, i), we = [0, 6].includes(new Date(d + 'T12:00').getDay());
         g += `<text class="axis" x="${(x + plotW / 14).toFixed(1)}" y="${h - 8}" text-anchor="middle"${we ? ' style="font-weight:700"' : ''}>${longDay(d).slice(0, 5)}</text>`; }
     }
-    // the step line, split at gaps; below zero in green
+    // the step line (gross), split at gaps; a green ribbon along the bottom
+    // where the bare exchange price (net, third value) was below zero
     let path = '', neg = '';
     sl.forEach((p, i) => {
       const nx = i + 1 < sl.length && sl[i + 1][0] - p[0] <= 3600 ? sl[i + 1][0] : p[0] + (i ? Math.min(3600, p[0] - sl[i - 1][0]) : 3600);
       const gap = !i || p[0] - sl[i - 1][0] > 3600;
       path += `${gap ? 'M' : 'L'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)} L${X(nx).toFixed(1)} ${Y(p[1]).toFixed(1)} `;
-      if (p[1] < 0) neg += `<rect x="${X(p[0]).toFixed(1)}" y="${Y(0).toFixed(1)}" width="${Math.max(0.8, X(nx) - X(p[0])).toFixed(1)}" height="${(Y(p[1]) - Y(0)).toFixed(1)}" fill="#4be0b0" opacity=".55"/>`;
+      if ((p.length > 2 ? p[2] : p[1]) < 0) neg += `<rect x="${X(p[0]).toFixed(1)}" y="${(base - 5).toFixed(1)}" width="${Math.max(0.8, X(nx) - X(p[0])).toFixed(1)}" height="5" fill="#4be0b0"/>`;
     });
     inner = neg + (path ? `<path d="${path}" fill="none" stroke="#ffb64d" stroke-width="1.8" stroke-linejoin="round"/>` : '');
     const now = Date.now() / 1000;
     if (now > t0 && now < t1) inner += `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${top}" y2="${base}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`;
-    tsMeta = { t0, t1, padL, padR, h, series: [{ name: 'Börse', color: '#ffb64d', unit: ' ct', pts: sl }] };
+    const ser = [{ name: 'brutto', color: '#ffb64d', unit: ' ct', pts: sl.map(p => [p[0], p[1]]) }];
+    if (sl.some(p => p.length > 2)) ser.push({ name: 'netto', color: '#8a93a3', unit: ' ct', pts: sl.map(p => [p[0], p.length > 2 ? p[2] : p[1]]) });
+    tsMeta = { t0, t1, padL, padR, h, series: ser };
   } else {
     const n = D.length, ok = D.filter(d => d.avg != null);
     const S = sphYScale(Math.min(0, ...ok.map(d => d.min)), Math.max(10, ...ok.map(d => d.max)));
@@ -2524,7 +2583,7 @@ function sphMainChart(r) {
       if (d.avg == null) return `<b>${day}</b><div class="note">keine Preise gespeichert</div>`;
       const hh = ts => new Date(ts * 1000).getHours();
       return `<b>${day}</b><div class="note" style="margin-top:2px">Ø <b>${sphCt(d.avg)} ct</b> · billigste Stunde ${sphCt(d.min)} ct (${hh(d.min_ts)} Uhr) · teuerste ${sphCt(d.max)} ct (${hh(d.max_ts)} Uhr)` +
-        (d.neg_h > 0 ? ` · <span style="color:#4be0b0">${fmt(d.neg_h, d.neg_h < 10 ? 1 : 0)} h unter 0</span>` : '') + '</div>';
+        (d.neg_h > 0 ? ` · <span style="color:#4be0b0">${fmt(d.neg_h, d.neg_h < 10 ? 1 : 0)} h Börsenpreis unter 0</span>` : '') + '</div>';
     });
     meta = { kind: 'area', n, pad: padL, padR, h, tips };
   }
@@ -2535,6 +2594,7 @@ function sphMainChart(r) {
 // at the screen's resolution, one sharp rectangle per hour (no blurry scaling)
 function sphHeatDraw(r) {
   const cv = $('sph-heat-cv'); if (!cv || !r.grid) return;
+  const G = r._G || spotGross(r);
   const n = r.grid.length, dpr = Math.min(3, window.devicePixelRatio || 1);
   const W = Math.max(n, Math.round((cv.clientWidth || 330) * dpr)), H = Math.round((cv.clientHeight || 150) * dpr);
   cv.width = W; cv.height = H;
@@ -2546,7 +2606,7 @@ function sphHeatDraw(r) {
     for (let y = 0; y < 24; y++) {
       const v = row[y]; if (v == null) continue;
       const y0 = Math.round(y * H / 24), y1 = Math.round((y + 1) * H / 24);
-      ctx.fillStyle = sphCol(v);
+      ctx.fillStyle = sphColG(v, G);
       ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
     }
   });
@@ -2557,7 +2617,8 @@ function sphHeatHtml(r) {
   let xl = '';
   if (r.days === 365) (r.daily || []).forEach((d, i) => { if (d.d.slice(8) === '01' && i < n - 12) xl += `<span style="left:${(i / n * 100).toFixed(2)}%">${SPH_MON[+d.d.slice(5, 7) - 1]}</span>`; });
   else (r.daily || []).forEach((d, i) => { if (i % 7 === 0 && i < n - 4) xl += `<span style="left:${(i / n * 100).toFixed(2)}%">${hcsDM(d.d)}</span>`; });
-  const lg = [[-3, '<0'], [0, '0'], [6, '6'], [10, '10'], [15, '15'], [22, '≥22 ct']];
+  const G = r._G || spotGross(r), gc = v => sphCt(G(v), 0);   // the colour stops, in gross ct
+  const lg = [[-3, '<' + gc(0)], [0, gc(0)], [6, gc(6)], [10, gc(10)], [15, gc(15)], [22, '≥' + gc(22) + ' ct']];
   return `<div class="sph-heat"><div class="sph-hy"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>` +
     `<div class="sph-hc"><canvas id="sph-heat-cv" width="${n}" height="24" aria-label="Preis je Tag und Stunde"></canvas><div class="sph-hx">${xl}</div></div></div>` +
     `<div class="sph-scale"><i style="background:linear-gradient(90deg,${SPH_STOPS.map(s => `rgb(${s[1].join(',')})`).join(',')})"></i>` +
@@ -2588,7 +2649,7 @@ function sphProfileChart(r) {
   return svg(h, g + inner, { kind: 'area', n: 24, pad: padL, padR, h, tips }) + leg;
 }
 function paintSpotHist() {
-  const days = SPH.days, end = sphEnd(), r = SPH.data[sphKey(days, end)];
+  const days = SPH.days, end = sphEnd(), r = sphGrossView(SPH.data[sphKey(days, end)]);
   document.querySelectorAll('#sph-span button').forEach(b => b.classList.toggle('on', +b.dataset.sph === days));
   const nav = $('sph-nav'); if (nav) nav.innerHTML = sphNavHtml(days, end);
   const chart = $('sph-chart'), kp = $('sph-kpis'), heat = $('sph-heat'), prof = $('sph-prof'), cmp = $('sph-cmp'), note = $('sph-note'), head = $('sph-head');
@@ -2600,7 +2661,8 @@ function paintSpotHist() {
     return;
   }
   dim.forEach(el => { if (el) el.classList.remove('ld'); });
-  const st = r.stats || {}, pv = r.prev, has = st.avg != null;
+  // everything below is GROSS (sphGrossView); st.avg_net / pv.avg_net keep the bare exchange price
+  const G = r._G, st = r.stats || {}, pv = r.prev, has = st.avg != null;
   const hh = $('sph-heat-h'), ph = $('sph-prof-h');
   if (hh) hh.hidden = !(has && r.grid);
   if (ph) ph.hidden = !has;
@@ -2611,20 +2673,24 @@ function paintSpotHist() {
     return;
   }
   chart.innerHTML = sphMainChart(r);
-  const cons = v => v * (1 + (r.vat || 0) / 100) + (r.surcharge_ct || 0);
-  if (head) head.innerHTML = `Ø <b>${sphCt(st.avg)} ct</b>`;
+  if (head) head.innerHTML = `Ø <b>${sphCt(st.avg)} ct</b> brutto`;
   const hhs = ts => new Date(ts * 1000).getHours();
   const dShort = ts => `${longDay(ymdLocal(new Date(ts * 1000)))}${days === 365 ? String(new Date(ts * 1000).getFullYear()).slice(2) : ''}`;
+  const pctOf = (a, b) => (a != null && b != null && Math.abs(b) > 0.5 ? (a - b) / Math.abs(b) * 100 : null);
   const tiles = [];
-  tiles.push(`<div><b>${sphCt(st.avg)} ct</b><small>Börsenpreis im Mittel (netto)${r.surcharge_ct ? ` · für dich ≈ ${fmt(cons(st.avg), 1)} ct mit Aufschlag und MwSt.` : ''}</small></div>`);
-  if (st.min && st.max) tiles.push(`<div><b>${sphCt(st.min.ct)} bis ${sphCt(st.max.ct)}</b><small>billigste bis teuerste Stunde (ct) · ${dShort(st.min.ts)}, ${hhs(st.min.ts)} Uhr / ${dShort(st.max.ts)}, ${hhs(st.max.ts)} Uhr</small></div>`);
-  if (st.neg_h != null) tiles.push(`<div><b style="color:${st.neg_h > 0 ? '#4be0b0' : 'inherit'}">${fmt(st.neg_h, 0)} h</b><small>mit negativem Preis · ${fmt(st.cheap_h, 0)} h unter 5 ct</small></div>`);
-  if (st.spread != null) tiles.push(`<div><b>${fmt(st.spread, 1)} ct</b><small>Ø Tagesspanne billigste ↔ teuerste Stunde – so viel bringt Verschieben</small></div>`);
-  if (st.weekend != null) tiles.push(`<div><b>${sphCt(st.weekend)} / ${sphCt(st.weekday)}</b><small>Ø Wochenende / Werktag (ct)</small></div>`);
-  let dPct = null;
-  if (pv && pv.avg != null && pv.cov_days >= 0.5 * days && st.cov_days >= 0.5 * days && Math.abs(pv.avg) > 0.5) {
-    dPct = (st.avg - pv.avg) / Math.abs(pv.avg) * 100;
-    tiles.push(`<div><b style="color:${dPct <= -3 ? '#4be0b0' : dPct >= 3 ? '#ff6b8a' : 'inherit'}">${dPct >= 0 ? '+' : '−'}${fmt(Math.abs(dPct), 0)} %</b><small>ggü. ${esc(SPH_PREV[days][1])} (Ø ${sphCt(pv.avg)} ct)</small></div>`);
+  tiles.push(`<div><b>${sphCt(st.avg)} ct</b><small>im Mittel brutto – reiner Börsenpreis (netto) ${sphCt(st.avg_net)} ct</small></div>`);
+  if (st.min && st.max) tiles.push(`<div><b>${sphCt(st.min.ct)} bis ${sphCt(st.max.ct)}</b><small>billigste bis teuerste Stunde (ct brutto) · ${dShort(st.min.ts)}, ${hhs(st.min.ts)} Uhr / ${dShort(st.max.ts)}, ${hhs(st.max.ts)} Uhr</small></div>`);
+  const fixCt = STATE.price > 0 ? STATE.price * 100 : null;
+  const below = spotHoursBelow(st.hist, fixCt, G);
+  if (below != null && st.hours > 0) tiles.push(`<div><b>${fmt(below / st.hours * 100, 0)} %</b><small>der Stunden brutto günstiger als dein Festpreis (${fmt(fixCt, 1)} ct) · ${fmt(below, 0)} h</small></div>`);
+  if (st.neg_h != null) tiles.push(`<div><b style="color:${st.neg_h > 0 ? '#4be0b0' : 'inherit'}">${fmt(st.neg_h, 0)} h</b><small>mit negativem Börsenpreis (netto unter 0)${below == null && st.cheap_h != null ? ` · ${fmt(st.cheap_h, 0)} h netto unter 5 ct` : ''}</small></div>`);
+  if (st.spread != null) tiles.push(`<div><b>${fmt(st.spread, 1)} ct</b><small>Ø Tagesspanne billigste ↔ teuerste Stunde (brutto) – so viel bringt Verschieben je kWh</small></div>`);
+  if (st.weekend != null) tiles.push(`<div><b>${sphCt(st.weekend)} / ${sphCt(st.weekday)}</b><small>Ø Wochenende / Werktag (ct brutto)</small></div>`);
+  let dPct = null, nPct = null;
+  if (pv && pv.avg != null && pv.cov_days >= 0.5 * days && st.cov_days >= 0.5 * days) {
+    dPct = pctOf(st.avg, pv.avg);
+    nPct = pctOf(st.avg_net, pv.avg_net);
+    if (dPct != null) tiles.push(`<div><b style="color:${dPct <= -3 ? '#4be0b0' : dPct >= 3 ? '#ff6b8a' : 'inherit'}">${dPct >= 0 ? '+' : '−'}${fmt(Math.abs(dPct), 0)} %</b><small>ggü. ${esc(SPH_PREV[days][1])} (Ø ${sphCt(pv.avg)} ct brutto${nPct != null ? `; netto ${nPct >= 0 ? '+' : '−'}${fmt(Math.abs(nPct), 0)} %` : ''})</small></div>`);
   }
   if (kp) kp.innerHTML = `<div class="hc-kpis">${tiles.join('')}</div>`;
   if (heat) { heat.innerHTML = sphHeatHtml(r); sphHeatDraw(r); }
@@ -2636,7 +2702,8 @@ function paintSpotHist() {
       const ms = r.months.filter(M => M.days >= 20), lo = ms.reduce((a, b) => (b.avg < a.avg ? b : a), ms[0]), hi = ms.reduce((a, b) => (b.avg > a.avg ? b : a), ms[0]);
       if (lo && hi) t.push(`Günstigster Monat: <b>${SPH_MON[+lo.m.slice(5) - 1]} ${lo.m.slice(0, 4)}</b> (Ø ${sphCt(lo.avg)} ct), teuerster: <b>${SPH_MON[+hi.m.slice(5) - 1]} ${hi.m.slice(0, 4)}</b> (Ø ${sphCt(hi.avg)} ct).`);
     }
-    if (dPct != null) t.push(`Im Mittel ${Math.abs(dPct) < 3 ? 'etwa so teuer wie' : `<b>${fmt(Math.abs(dPct), 0)} % ${dPct < 0 ? 'günstiger' : 'teurer'}</b> als`} in ${esc(SPH_PREV[days][1])} (${hcsDM(pv.since_d)}${days === 365 ? pv.since_d.slice(0, 4) : ''} – ${hcsDM(pv.end)}${days === 365 ? pv.end.slice(0, 4) : ''}).`);
+    if (dPct != null) t.push(`Im Mittel ${Math.abs(dPct) < 3 ? 'etwa so teuer wie' : `<b>${fmt(Math.abs(dPct), 0)} % ${dPct < 0 ? 'günstiger' : 'teurer'}</b> als`} in ${esc(SPH_PREV[days][1])} (${hcsDM(pv.since_d)}${days === 365 ? pv.since_d.slice(0, 4) : ''} – ${hcsDM(pv.end)}${days === 365 ? pv.end.slice(0, 4) : ''})` +
+      (nPct != null && Math.abs(nPct - dPct) >= 3 ? ` – der reine Börsenpreis ${Math.abs(nPct) < 3 ? 'blieb etwa gleich' : `${nPct < 0 ? 'fiel' : 'stieg'} um ${fmt(Math.abs(nPct), 0)} %`}, Aufschlag und Steuern bleiben gleich` : '') + '.');
     cmp.innerHTML = t.join(' ');
   }
   if (note) {
@@ -2647,21 +2714,25 @@ function paintSpotHist() {
   }
 }
 function sphSrcNote(r) {
-  return ` Day-Ahead-Preise der Strombörse (EPEX Spot, ${r.market === 'at' ? 'Österreich' : 'Deutschland'}) über aWATTar, netto – ohne Netzentgelte, Steuern und Umlagen. ` +
-    (r.demo ? '<b>Demo-Daten.</b>' : r.collecting ? `Die Bridge holt sie alle 3 Stunden selbst (auch ohne geöffnete App) und füllt fehlende Tage der letzten zwei Jahre auf.${r.backfilling ? ' <b>Lädt gerade ältere Preise nach …</b>' : ''}`
+  const G = r._G || spotGross(r);
+  return ` <b>Alle Preise brutto</b> = ${esc(spotGrossFormula(G))} – ungefähr, was eine kWh mit einem dynamischen Tarif kostet ` +
+    `(Aufschlag und MwSt. im Setup unter „⚡ Dynamischer Börsentarif“). <b>Netto</b> heißt der reine Day-Ahead-Preis der Strombörse ` +
+    `(EPEX Spot, ${r.market === 'at' ? 'Österreich' : 'Deutschland'}, über aWATTar) ohne Netzentgelte, Steuern und Umlagen – den nennen Nachrichten, und negativ wird nur er. ` +
+    (r.demo ? '<b>Demo-Daten.</b>' : r.collecting ? `Die Bridge holt die Preise alle 3 Stunden selbst (auch ohne geöffnete App) und füllt fehlende Tage der letzten zwei Jahre auf.${r.backfilling ? ' <b>Lädt gerade ältere Preise nach …</b>' : ''}`
       : 'Gesammelt wird, sobald im Setup der Börsentarif oder Tibber eingerichtet ist.') +
     (r.last_error && !r.demo ? ` <span style="color:#ff6b8a">Letzter Abruf fehlgeschlagen: ${esc(String(r.last_error).slice(0, 120))}</span>` : '');
 }
 function sphHeatTap(e) {
   const cv = e.target.closest && e.target.closest('#sph-heat-cv'); if (!cv) return;
-  const r = SPH.data[sphKey(SPH.days, sphEnd())]; if (!r || !r.grid) return;
+  const r = sphGrossView(SPH.data[sphKey(SPH.days, sphEnd())]); if (!r || !r.grid) return;
+  const G = r._G;
   const rect = cv.getBoundingClientRect(); if (!rect.width) return;
   const x = Math.min(r.grid.length - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * r.grid.length)));
   const y = Math.min(23, Math.max(0, Math.floor((e.clientY - rect.top) / rect.height * 24)));
   const d = (r.daily || [])[x], v = r.grid[x] ? r.grid[x][y] : null;
   const t = $('toast'); if (!t || !d) return;
   t.innerHTML = `<b>${longDay(d.d)} ${d.d.slice(0, 4)}, ${y}–${y + 1} Uhr</b><div class="note" style="margin-top:2px">` +
-    (v == null ? 'kein Preis gespeichert' : `<span style="color:${sphCol(v)}">■</span> <b>${sphCt(v)} ct</b>${d.avg != null ? ` · Tagesmittel ${sphCt(d.avg)} ct` : ''}`) + '</div>';
+    (v == null ? 'kein Preis gespeichert' : `<span style="color:${sphColG(v, G)}">■</span> <b>${sphCt(v)} ct</b> brutto (netto ${sphCt(G.net(v))})${d.avg != null ? ` · Tagesmittel ${sphCt(d.avg)} ct` : ''}`) + '</div>';
   t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; }, 6000);
 }
 
@@ -2694,6 +2765,14 @@ function spotChart(prices, nowTs) {
   return svg(h, `<text class="axis" x="2" y="${top + 4}">${fmt(hi, 0)}ct</text>` +
     `<text class="axis" x="2" y="${base}">${fmt(Math.max(0, minV), 0)}</text>` + zero + bars + nowLine + labels);
 }
+// the bare exchange price (net) of a live price row: the bridge sends net_ct
+// (Tibber rows: the stored exchange price of that hour, if any)
+function spotNetOf(p) {
+  if (!p) return null;
+  if (p.net_ct != null) return p.net_ct;
+  const sp = STATE.spot;
+  return sp && sp.source !== 'tibber' && p.market_ct != null ? p.market_ct : null;
+}
 // Live verdict for the CURRENT hour: is now a good moment to run flexible
 // loads? Combines the price tercile (from the day-ahead window) with the grid
 // CO₂ tercile (from the model's hourly curve).
@@ -2719,7 +2798,7 @@ function renderNowSignal(nowP, lo, hi) {
   banner.innerHTML =
     `<div style="display:flex;align-items:center;gap:12px">` +
     `<div style="font-size:30px;line-height:1">${icon}</div>` +
-    `<div style="flex:1"><div style="font-size:16px;font-weight:700;color:${col}">Jetzt: ${fmt(nowP.consumer_ct, 1)} ct/kWh · ${priceWord}` +
+    `<div style="flex:1"><div style="font-size:16px;font-weight:700;color:${col}">Jetzt: ${fmt(nowP.consumer_ct, 1)} ct/kWh brutto${spotNetOf(nowP) != null ? ` <span style="font-weight:500;font-size:13px;opacity:.8">(netto ${sphCt(spotNetOf(nowP))})</span>` : ''} · ${priceWord}` +
     (co2Word ? ` · ${fmt(coNow, 0)} g CO₂ · ${co2Word}` : '') + `</div>` +
     `<div class="note" style="margin-top:2px">${verdict}</div></div></div>`;
 }
@@ -2773,8 +2852,8 @@ function renderBorse() {
     { color: '#4be0b0', label: 'günstig' }, { color: '#f6b93b', label: 'mittel' },
     { color: '#ef6c4d', label: 'teuer' }]);
   const srcLabel = sp.source === 'tibber'
-    ? `Quelle: <b>Tibber</b>${sp.home ? ' (' + esc(sp.home) + ')' : ''} – deine echten Tarifpreise (all-in)`
-    : `Quelle: <b>Börse</b> (EPEX/aWATTar) + Aufschlag`;
+    ? `Quelle: <b>Tibber</b>${sp.home ? ' (' + esc(sp.home) + ')' : ''} – deine echten Tarifpreise, brutto (alles drin)`
+    : `Alle Preise <b>brutto</b>: ${esc(spotGrossFormula(spotGross(sp)))} (Setup) – Börse über EPEX/aWATTar`;
   $('borse-note').innerHTML = `${srcLabel}. Spanne heute/morgen <b>${fmt(lo, 1)}–${fmt(hi, 1)} ct</b>, Ø ${fmt(avg, 1)} ct` +
     (sp.demo ? ' · <b>Demo</b>' : (sp.last_error ? ' · <span style="color:#ff6b8a">Abruf-Fehler</span>' : '')) + '.';
   renderNowSignal(nowP, lo, hi);
@@ -16681,6 +16760,7 @@ function rvLoad(year, force) {
       const r = await api(`/api/review?year=${year}`);
       if (!r || !r.ok) { RV.fail[year] = Date.now(); return null; }
       r._t = Date.now();
+      rvSpotGross(r);
       RV.data[year] = r;
       if (r.year !== year) RV.data[r.year] = r;       // no data for the year asked → the bridge answers this one
       if (Array.isArray(r.years) && r.years.length) RV.years = r.years;
@@ -16689,6 +16769,15 @@ function rvLoad(year, force) {
     } catch (e) { RV.fail[year] = Date.now(); RV.errs[year] = e; throw e; }
     finally { delete RV.busy[year]; }
   })());
+}
+// the exchange price comes net from the bridge; the review shows it gross like
+// the rest of the app (today's VAT and surcharge), avg_net keeps the net mean
+function rvSpotGross(r) {
+  if (!r || !r.spot || r._spotG) return;
+  const G = spotGross(r.spot_gross || {});
+  r.spot = { ...spotGrossStats(r.spot, G), months: (r.spot.months || []).map(m => ({ ...m, avg: G(m.avg), avg_net: m.avg })) };
+  if (r.prev && r.prev.spot) r.prev.spot = { ...r.prev.spot, avg: G(r.prev.spot.avg), avg_net: r.prev.spot.avg };
+  try { Object.defineProperty(r, '_spotG', { value: G, enumerable: false }); } catch (e) {}
 }
 // numbers that count up when their page comes into view
 const rvN = (v, d = 0) => `<span data-n="${v}" data-d="${d}">${fmt(v, d)}</span>`;
@@ -16762,7 +16851,7 @@ function rvIntro(r) {
   if (r.house) T.push(rvTile(rvN(r.house.kwh) + ' kWh', 'Strom im Haus'));
   if (r.pv) T.push(rvTile(rvN(r.pv.pv_kwh) + ' kWh', 'Sonnenstrom'));
   if (r.hp && r.hp.heat_kwh != null) T.push(rvTile(rvN(r.hp.heat_kwh) + ' kWh', 'Wärme von der Wärmepumpe'));
-  if (r.spot && r.spot.avg != null) T.push(rvTile(sphCt(r.spot.avg) + ' ct', 'Ø Börsenpreis je kWh'));
+  if (r.spot && r.spot.avg != null) T.push(rvTile(sphCt(r.spot.avg) + ' ct', 'Ø Börsenstrom je kWh (brutto)'));
   const since = r.first_day && r.first_day > r.from ? `<div class="rv-note">Die App zeichnet seit dem ${rvLong(r.first_day)} ${r.first_day.slice(0, 4)} auf – was davor war, fehlt.</div>` : '';
   return { k: 'intro', a: '#7c5cff', html: `<div class="rv-em">🎉</div><div class="rv-k">Jahresrückblick</div>` +
     `<div class="rv-h">Dein Energiejahr ${r.year}</div>` +
@@ -16901,7 +16990,7 @@ function rvSun(r) {
     (best ? rvLi('📅', `Sonnigster Monat: ${RV_MONL[+best.m.slice(5) - 1]}`, '', `${rvK(best.pv)} kWh`) : '') + '</ul>' };
 }
 function rvSpot(r) {
-  const S = r.spot, P = r.prev || {}, ok = rvPrevOk(r, 'spot');
+  const S = r.spot, P = r.prev || {}, ok = rvPrevOk(r, 'spot'), G = r._spotG || spotGross(r.spot_gross || {});
   const mons = new Map((S.months || []).map(m => [m.m, m]));
   const ms = (S.months || []).filter(m => m.avg != null);
   const lo = ms.length ? ms.reduce((a, b) => (b.avg < a.avg ? b : a)) : null, hi = ms.length ? ms.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
@@ -16910,14 +16999,19 @@ function rvSpot(r) {
   if (S.max) L.push(rvLi('💸', 'Teuerste Stunde', rvTs(S.max.ts), `${sphCt(S.max.ct)} ct`));
   if (S.cheap_day) L.push(rvLi('📉', `Günstigster Tag: ${longDay(S.cheap_day.d)}`, '', `Ø ${sphCt(S.cheap_day.avg)} ct`));
   if (S.dear_day) L.push(rvLi('📈', `Teuerster Tag: ${longDay(S.dear_day.d)}`, '', `Ø ${sphCt(S.dear_day.avg)} ct`));
+  const fixCt = STATE.price > 0 ? STATE.price * 100 : null, below = spotHoursBelow(S.hist, fixCt, G);
+  const nPct = ok && P.spot.avg_net != null && Math.abs(P.spot.avg_net) > 0.5 && S.avg_net != null ? (S.avg_net - P.spot.avg_net) / Math.abs(P.spot.avg_net) * 100 : null;
   return { k: 'spot', a: '#4be0b0', html: `<div class="rv-em">📈</div><div class="rv-k">Börsenstrompreis</div>` +
     `<div class="rv-big" style="color:#8ff5d2">${(S.avg < 0 ? '−' : '') + rvN(Math.abs(S.avg), 1)}<small>ct/kWh</small></div>` +
-    `<div class="rv-lbl">kostete Strom im Mittel an der Börse (Day-Ahead, netto – ohne Netzentgelte, Steuern und Umlagen)${S.from && S.from > r.from ? `, gespeichert ab ${rvLong(S.from)}` : ''}.</div>` +
+    `<div class="rv-lbl">kostete eine kWh im Mittel mit einem dynamischen Tarif – brutto, also ${esc(spotGrossFormula(G))}. ` +
+    `Der reine Börsenpreis (netto) lag bei <b>${sphCt(S.avg_net)} ct</b>${S.from && S.from > r.from ? `; gespeichert ab ${rvLong(S.from)}` : ''}.</div>` +
     (ok && P.spot.avg != null ? rvCmp(S.avg, P.spot.avg, r, { more: 'teurer', less: 'günstiger' }) : '') +
-    `<div class="rv-tiles">${rvTile(rvN(S.neg_h || 0) + ' h', 'mit negativem Preis')}${rvTile(rvN(S.cheap_h || 0) + ' h', 'unter 5 ct')}` +
-    (S.spread != null ? rvTile(fmt(S.spread, 1) + ' ct', 'Ø Tagesspanne – so viel brachte Verschieben je kWh') : '') +
-    (S.weekend != null ? rvTile(`${sphCt(S.weekend)} / ${sphCt(S.weekday)}`, 'Ø Wochenende / Werktag (ct)') : '') + '</div>' +
-    rvBars(r, [{ name: 'Ø Börsenpreis', color: v => sphCol(v), get: m => (mons.get(m) || {}).avg, fmt: v => `${sphCt(v)} ct` }], { unit: 'ct', from: S.from }) +
+    (nPct != null && Math.abs(nPct) >= 3 ? `<div class="rv-lbl" style="margin-top:4px">Netto ${nPct < 0 ? 'fiel' : 'stieg'} der Börsenpreis um ${fmt(Math.abs(nPct), 0)} % – beide Jahre hier mit dem heutigen Aufschlag gerechnet.</div>` : '') +
+    `<div class="rv-tiles">${below != null && S.hours > 0 ? rvTile(rvN(below / S.hours * 100) + ' %', `der Stunden brutto günstiger als dein Festpreis (${fmt(fixCt, 1)} ct)`) : rvTile(rvN(S.cheap_h || 0) + ' h', 'netto unter 5 ct')}` +
+    rvTile(rvN(S.neg_h || 0) + ' h', 'mit negativem Börsenpreis (netto unter 0)') +
+    (S.spread != null ? rvTile(fmt(S.spread, 1) + ' ct', 'Ø Tagesspanne brutto – so viel brachte Verschieben je kWh') : '') +
+    (S.weekend != null ? rvTile(`${sphCt(S.weekend)} / ${sphCt(S.weekday)}`, 'Ø Wochenende / Werktag (ct brutto)') : '') + '</div>' +
+    rvBars(r, [{ name: 'Ø Börsenstrom brutto', color: v => sphColG(v, G), get: m => (mons.get(m) || {}).avg, fmt: v => `${sphCt(v)} ct` }], { unit: 'ct', from: S.from }) +
     (lo && hi && lo !== hi ? `<div class="rv-lbl" style="margin-top:6px">Günstigster Monat: <b>${RV_MONL[+lo.m.slice(5) - 1]}</b> (Ø ${sphCt(lo.avg)} ct), teuerster: <b>${RV_MONL[+hi.m.slice(5) - 1]}</b> (Ø ${sphCt(hi.avg)} ct).</div>` : '') +
     `<ul class="rv-list">${L.join('')}</ul>` };
 }
@@ -16978,7 +17072,7 @@ function rvOutro(r) {
   if (r.hp && r.hp.heat_kwh != null) L.push(rvLi('🔥', 'Wärme der Wärmepumpe', r.hp.cop != null ? `Jahresarbeitszahl ${fmt(r.hp.cop, 2)}` : '', `${rvK(r.hp.heat_kwh)} kWh`));
   if (r.pv) L.push(rvLi('☀️', 'Sonnenstrom', r.pv.autarky != null ? `Autarkie ${fmt(r.pv.autarky * 100, 0)} %` : '', `${rvK(r.pv.pv_kwh)} kWh`));
   if (r.pv && r.pv.saved_eur != null) L.push(rvLi('💶', 'Von der Sonne gespart', '', rvEur(r.pv.saved_eur)));
-  if (r.spot) L.push(rvLi('📈', 'Ø Börsenpreis', `${fmt(r.spot.neg_h || 0)} h unter null`, `${sphCt(r.spot.avg)} ct`));
+  if (r.spot) L.push(rvLi('📈', 'Ø Börsenstrom brutto', `${fmt(r.spot.neg_h || 0)} h Börsenpreis unter null`, `${sphCt(r.spot.avg)} ct`));
   if (r.family && r.family.n) L.push(rvLi('📋', 'Familien-Board', r.family.stars ? `${fmt(r.family.stars)} ⭐ gesammelt` : '', `${fmt(r.family.n)} erledigt`));
   if (r.weather) L.push(rvLi('🌡️', 'Ø Außentemperatur', `${fmt(r.weather.frost_days)} ${r.weather.frost_days === 1 ? 'Frosttag' : 'Frosttage'}${r.weather.from && r.weather.from > r.from ? ` · ab ${hcsDM(r.weather.from)}` : ''}`, rvT(r.weather.mean)));
   const C = [];
@@ -17108,11 +17202,13 @@ function renderReviewEntry() {
   const cur = new Date().getFullYear();
   const ys = $('rv-years');
   if (ys) ys.innerHTML = (RV.years || [cur, cur - 1]).slice(0, 6).map(y => `<button data-rvy="${y}">${y}${y === cur ? ' · bis heute' : ''}</button>`).join('');
-  const t = $('rv-teaser'); if (!t) return;
-  const d = new Date(), y = rvDefaultYear();
+  const d = new Date(), y = rvDefaultYear(), season = d.getMonth() === 11 || d.getMonth() === 0;
   let gone = false;
   try { gone = localStorage.getItem(RV_HIDE_LS) === String(y); } catch (e) {}
-  const show = (d.getMonth() === 11 || d.getMonth() === 0) && !gone && !STATE.demo;
+  const un = $('rv-unhide'); if (un) un.hidden = !(season && gone && !STATE.demo);   // bring the overview card back
+  const t = $('rv-teaser'); if (!t) return;
+  if (t._undoUntil && Date.now() < t._undoUntil) return;      // "Ausgeblendet … Rückgängig" is showing
+  const show = season && !gone && !STATE.demo;
   t.hidden = !show;
   if (!show) return;
   const r = RV.data[y];
@@ -17153,8 +17249,33 @@ function initReview() {
   window.addEventListener('resize', () => { if (rvOpen()) $('rv-track').scrollLeft = RV.idx * $('rv-track').clientWidth; });
   const t = $('rv-teaser');
   if (t) t.addEventListener('click', e => {
-    if (e.target.closest('[data-rvx]')) { try { localStorage.setItem(RV_HIDE_LS, String(rvDefaultYear())); } catch (err) {} t.hidden = true; return; }
+    if (e.target.closest('[data-rvx]')) {          // hide for this year – but say where it lives, with an undo
+      try { localStorage.setItem(RV_HIDE_LS, String(rvDefaultYear())); } catch (err) {}
+      t.innerHTML = `<div class="note" style="display:flex;align-items:center;gap:10px;margin:0"><span style="flex:1">Ausgeblendet. ` +
+        `Den Jahresrückblick findest du jederzeit unter <b>Verbrauch → 📊 Verlauf</b> (Karte 🎉 Jahresrückblick).</span>` +
+        `<button class="btn sec" data-rvundo style="width:auto;margin:0;padding:6px 12px">Rückgängig</button></div>`;
+      t._undoUntil = Date.now() + 9000;
+      clearTimeout(t._undoT);
+      t._undoT = setTimeout(() => { t._undoUntil = 0; renderReviewEntry(); }, 9000);
+      renderReviewEntry();
+      return;
+    }
+    if (e.target.closest('[data-rvundo]')) {
+      clearTimeout(t._undoT); t._undoUntil = 0;
+      try { localStorage.removeItem(RV_HIDE_LS); } catch (err) {}
+      renderReviewEntry();
+      return;
+    }
     openReview(rvDefaultYear());
+  });
+  const rc = $('rv-card');
+  if (rc) rc.addEventListener('click', e => {
+    if (!e.target.closest('[data-rvunhide]')) return;
+    e.preventDefault();
+    try { localStorage.removeItem(RV_HIDE_LS); } catch (err) {}
+    renderReviewEntry();
+    const ts = $('toast');
+    if (ts) { ts.innerHTML = 'Die Karte „Dein Energiejahr“ steht wieder auf der <b>Übersicht</b>.'; ts.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { ts.hidden = true; }, 5000); }
   });
   const ys = $('rv-years'); if (ys) ys.addEventListener('click', e => { const b = e.target.closest('[data-rvy]'); if (b) openReview(+b.dataset.rvy); });
   const fromHash = () => {

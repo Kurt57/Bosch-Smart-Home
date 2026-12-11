@@ -13442,6 +13442,50 @@ def _spot_agg(slots: list, d0, ndays: int) -> dict:
     return {"days": [(d0 + timedelta(days=i), day.get(d0 + timedelta(days=i))) for i in range(ndays)]}
 
 
+SPOT_HIST_LO, SPOT_HIST_HI = -100, 500   # ct/kWh: rarer prices go into the end bands
+
+
+def spot_hist_bins(slots: list) -> dict | None:
+    """Hours per 1-ct band of the net exchange price: {"lo": first band, "h":
+    [hours, …]} – band i holds lo+i ≤ ct < lo+i+1. Lets the app count the hours
+    below any gross price, e.g. below the user's fixed price."""
+    hb: dict = {}
+    for _, ct, w in slots:
+        k = min(SPOT_HIST_HI, max(SPOT_HIST_LO, math.floor(ct)))
+        hb[k] = hb.get(k, 0.0) + w
+    if not hb:
+        return None
+    lo, hi = min(hb), max(hb)
+    return {"lo": lo, "h": [round(hb.get(k, 0.0) / 3600.0, 2) for k in range(lo, hi + 1)]}
+
+
+def tibber_surcharge(tib_rows: list, market_rows: list, vat: float) -> float | None:
+    """What a kWh on Tibber costs on top of the exchange price with VAT – grid
+    fees, levies, taxes and Tibber's share – as the median over the hours both
+    lists know (quarter hours averaged to hours). None with fewer than 6 such
+    hours or an implausible result."""
+    def by_hour(rows, key):
+        out: dict = {}
+        for r in rows or []:
+            try:
+                h = int(r["ts"]) // 3600 * 3600
+                v = float(r[key])
+            except (KeyError, TypeError, ValueError):
+                continue
+            a = out.setdefault(h, [0.0, 0])
+            a[0] += v
+            a[1] += 1
+        return {h: s / n for h, (s, n) in out.items() if n}
+    mk, tb = by_hour(market_rows, "market_ct"), by_hour(tib_rows, "total_ct")
+    k = 1 + (vat or 0) / 100.0
+    diffs = sorted(tb[h] - mk[h] * k for h in tb if h in mk)
+    if len(diffs) < 6:
+        return None
+    m = len(diffs) // 2
+    med = diffs[m] if len(diffs) % 2 else (diffs[m - 1] + diffs[m]) / 2
+    return round(med, 1) if -5 <= med <= 80 else None
+
+
 def _spot_stats(days: list, slots: list) -> dict:
     w_all = sum(w for _, _, w in slots)
     full = [(d, a) for d, a in days if a and a[1] >= 20 * 3600]
@@ -13454,6 +13498,7 @@ def _spot_stats(days: list, slots: list) -> dict:
         st["max"] = {"ct": round(hi[1], 2), "ts": hi[0]}
         st["neg_h"] = round(sum(w for _, ct, w in slots if ct < 0) / 3600.0, 1)
         st["cheap_h"] = round(sum(w for _, ct, w in slots if ct < 5) / 3600.0, 1)
+        st["hist"] = spot_hist_bins(slots)
     if full:
         av = [(d, a[0] / a[1]) for d, a in full]
         c, x = min(av, key=lambda v: v[1]), max(av, key=lambda v: v[1])
@@ -14907,8 +14952,6 @@ class Handler(BaseHTTPRequestHandler):
             end = today
         demo = self.ctx.mode == "demo"
         cfg = self.cfg
-        vat = float(cfg.get("spot_vat", 19.0) or 0)
-        surch = float(cfg.get("spot_surcharge_ct", 15.0) or 0)
         if demo:
             first = int(time.time()) - SPOT_KEEP_DAYS * 86400
             get = (lambda a, b: [{"ts": t, "market_ct": c} for t, c in spot.demo_range(a, b + 1)]) if spot else (lambda a, b: [])
@@ -14919,10 +14962,38 @@ class Handler(BaseHTTPRequestHandler):
         res = self.ctx.calc_get(("spothist", days, end), 900 if end == today else 6 * 3600,
                                 lambda: compute_spot_history(get, days, end, first_ts=first))
         tib = bool(cfg.get("tibber_token"))
+        g = self._spot_gross()
         return {"demo": demo, "collecting": demo or self.ctx.spot_wanted(), "backfilling": self.ctx.spot_backfilling,
                 "last_error": None if demo else self.ctx.spot_last_error, "market": cfg.get("spot_market", "de"),
-                "surcharge_ct": 0 if tib and not cfg.get("spot_enabled") else surch, "vat": vat,
+                "surcharge_ct": g["surcharge_ct"], "vat": g["vat"], "gross_basis": g["basis"],
                 "tibber": tib, **res}
+
+    def _spot_gross(self) -> dict:
+        """How a net exchange price becomes what a kWh costs on a dynamic tariff
+        (the app shows that gross price everywhere): net × (1 + VAT) + surcharge.
+        With Tibber connected the surcharge is read off the real Tibber prices
+        (tibber_surcharge, cached 15 min), else it is the one from the Setup."""
+        cfg = self.cfg
+        out = {"vat": float(cfg.get("spot_vat", 19.0) or 0),
+               "surcharge_ct": float(cfg.get("spot_surcharge_ct", 15.0) or 0), "basis": "setup"}
+        if self.ctx.mode == "demo" or not cfg.get("tibber_token"):
+            return out
+
+        def estimate():
+            tib = self.ctx.tibber_prices() or {}
+            rows = [r for r in tib.get("prices") or [] if isinstance(r, dict) and r.get("ts") is not None]
+            if not rows:
+                return None
+            ts = [int(r["ts"]) for r in rows]
+            return tibber_surcharge(rows, self.store.spot_range(min(ts) - 3600, max(ts) + 3600), out["vat"])
+        try:
+            est = self.ctx.calc_get(("spotgross", out["vat"]), 900, estimate)
+        except Exception as exc:
+            print(f"[spot] Tibber-Aufschlag: {exc}", file=sys.stderr)
+            est = None
+        if est is not None:
+            out.update(surcharge_ct=est, basis="tibber")
+        return out
 
     def _review(self, qs) -> dict:
         """/api/review?year=YYYY – the Jahresrückblick (compute_review), cached:
@@ -14962,7 +15033,9 @@ class Handler(BaseHTTPRequestHandler):
             fam = kanban_year(self.store, self._settings_load(), res["year"])
         except Exception:
             fam = None
-        return {"demo": self.ctx.mode == "demo", **res, "family": fam}
+        # exchange prices are stored net; the app shows them gross (with today's VAT and surcharge)
+        return {"demo": self.ctx.mode == "demo", **res, "family": fam,
+                "spot_gross": self._spot_gross() if res.get("spot") else None}
 
     def _spot_payload(self) -> dict:
         """Hourly consumer prices for the Börse tab. Uses the user's REAL Tibber
@@ -14986,9 +15059,25 @@ class Handler(BaseHTTPRequestHandler):
             return g, [round(sum(g[m]) / 24, 3) for m in range(12)]
 
         def tibber_rows():
-            return [{"ts": r["ts"], "market_ct": r["total_ct"],
-                     "consumer_ct": r["total_ct"], "level": r.get("level")}
-                    for r in (tib.get("prices") or []) if r.get("total_ct") is not None]
+            rows = [r for r in (tib.get("prices") or []) if r.get("total_ct") is not None]
+            # the net exchange price of the same hour, where stored (shown in brackets)
+            net: dict = {}
+            if rows:
+                ts = [int(r["ts"]) for r in rows]
+                try:
+                    mk = ([{"ts": t, "market_ct": c} for t, c in spot.demo_range(min(ts) - 3600, max(ts) + 3600)]
+                          if demo else self.store.spot_range(min(ts) - 3600, max(ts) + 3600)) if spot else []
+                except Exception:
+                    mk = []
+                for m in mk:
+                    a = net.setdefault(int(m["ts"]) // 3600 * 3600, [0.0, 0])
+                    a[0] += float(m["market_ct"])
+                    a[1] += 1
+            def net_of(t):
+                a = net.get(int(t) // 3600 * 3600)
+                return round(a[0] / a[1], 2) if a and a[1] else None
+            return [{"ts": r["ts"], "market_ct": r["total_ct"], "net_ct": net_of(r["ts"]),
+                     "consumer_ct": r["total_ct"], "level": r.get("level")} for r in rows]
 
         def tibber_payload(is_demo):
             prices = tibber_rows()
@@ -14996,7 +15085,7 @@ class Handler(BaseHTTPRequestHandler):
             # grid at the all-in Tibber level (surcharge/VAT already included → 0)
             grid, month_avg = leveled_grid(annual)
             return {"enabled": True, "demo": is_demo, "source": "tibber", "home": tib.get("home"),
-                    "market": "tibber", "surcharge_ct": 0, "vat": 0, "prices": prices,
+                    "market": "tibber", "surcharge_ct": 0, "vat": 0, "gross_basis": "tibber", "prices": prices,
                     "annual_consumer_ct": annual, "annual_basis": "tibber",
                     "month_hour_ct": grid, "month_avg_ct": month_avg, "backfilling": False,
                     "last_error": self.ctx.tibber_last_error}
@@ -15007,9 +15096,9 @@ class Handler(BaseHTTPRequestHandler):
                 return tibber_payload(True)
             grid, month_avg = leveled_grid(typical)
             rows = spot.demo_prices(48) if spot else []
-            prices = [{"ts": ts, "market_ct": mc, "consumer_ct": consumer(mc)} for ts, mc in rows]
+            prices = [{"ts": ts, "market_ct": mc, "net_ct": mc, "consumer_ct": consumer(mc)} for ts, mc in rows]
             return {"enabled": True, "demo": True, "source": "spot", "market": "demo",
-                    "surcharge_ct": surch, "vat": vat, "prices": prices,
+                    "surcharge_ct": surch, "vat": vat, "gross_basis": "setup", "prices": prices,
                     "hist_market_ct": typical, "hist_hours": 8760, "typical_market_ct": typical,
                     "annual_consumer_ct": consumer(typical), "annual_basis": "history",
                     "month_hour_ct": grid, "month_avg_ct": month_avg, "backfilling": False,
@@ -15035,7 +15124,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self.ctx.spot_last_error = str(exc)
         rows = self.store.spot_range(now - 2 * 3600, now + 48 * 3600)
-        prices = [{"ts": r["ts"], "market_ct": round(r["market_ct"], 2),
+        prices = [{"ts": r["ts"], "market_ct": round(r["market_ct"], 2), "net_ct": round(r["market_ct"], 2),
                    "consumer_ct": consumer(r["market_ct"])} for r in rows]
         # realistic annual average from accumulated history, plus a seasonal
         # month×hour grid for a load-weighted cost.
@@ -15047,7 +15136,7 @@ class Handler(BaseHTTPRequestHandler):
         enough = st["hours"] >= 72 and st["avg_market_ct"] is not None
         annual_mkt = st["avg_market_ct"] if enough else typical
         return {"enabled": True, "demo": False, "source": "spot", "market": cfg.get("spot_market", "de"),
-                "surcharge_ct": surch, "vat": vat, "prices": prices,
+                "surcharge_ct": surch, "vat": vat, "gross_basis": "setup", "prices": prices,
                 "hist_market_ct": round(st["avg_market_ct"], 3) if st["avg_market_ct"] is not None else None,
                 "hist_hours": st["hours"], "typical_market_ct": typical,
                 "annual_consumer_ct": consumer(annual_mkt),

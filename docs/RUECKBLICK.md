@@ -7,9 +7,11 @@ Für das laufende Jahr reicht er bis heute, für vergangene Jahre über das ganz
 ## Öffnen
 
 * **Übersicht** – im **Dezember und Januar** erscheint eine Karte „Dein Energiejahr …“ mit drei
-  Zahlen (im Januar für das Jahr davor). Mit **✕** blendest du sie für dieses Jahr auf diesem Gerät aus.
-* **Verbrauch → 📊 Verlauf** – Karte „🎉 Jahresrückblick“ mit einem Knopf je Jahr, für das die App
-  Daten hat. Diese Karte gibt es das ganze Jahr über.
+  Zahlen (im Januar für das Jahr davor). Mit **✕** blendest du sie für dieses Jahr auf diesem Gerät aus;
+  ab v259 steht danach ein paar Sekunden „Ausgeblendet … Verbrauch → 📊 Verlauf“ mit **Rückgängig**.
+* **Verbrauch → 📊 Verlauf** – Karte „🎉 Jahresrückblick“ (weiter unten) mit einem Knopf je Jahr, für das
+  die App Daten hat. Diese Karte gibt es das ganze Jahr über. Ist die Übersichtskarte ausgeblendet, steht
+  hier der Link „Karte „Dein Energiejahr“ wieder auf der Übersicht zeigen“.
 * **Direkt**: Adresse mit `#rueckblick` am Ende (das aktuelle Jahr, im Januar das Vorjahr) oder
   `#rueckblick-2025` für ein bestimmtes Jahr.
 
@@ -31,7 +33,7 @@ die Monatsbalken beginnen mit dem ersten Monat mit Daten.
 | 🔥 **Wärmepumpe** | **Jahresarbeitszahl** neben dem Fraunhofer-Feldtest (Ø 3,4, Spanne 2,6–4,9), Strom und Wärme, Heizstab-Anteil, Starts, Monatsbalken Wärme/Strom (antippen: COP des Monats), kältester Tag, Strom-Rekordtag, bester Tag (höchster COP an einem Tag mit mindestens 3 kWh Strom) | Zähler der Wärmepumpe (wie Wärme → Jahre), wo die Bridge nicht lief: importierte HomeCom-Tage |
 | 🌡️ **Wetter** | Ø Außentemperatur, kältester und wärmster Tag, Frost- und Heiztage, **Monatsmittel** als Farbfelder, **Heizgradtage** | Außenfühler der Wärmepumpe (ein Mittel je Tag) |
 | ☀️ **Sonne** | Sonnenstrom, Autarkie, Eigenverbrauch, gespart, eingespeist, Sonnenanteil der Wärmepumpe, vermiedenes CO₂, Monatsbalken (antippen: Autarkie des Monats), bester Tag, höchste Leistung, sonnigster Monat | Wechselrichter + Smart Meter, dieselbe Rechnung wie PV → Meine Anlage |
-| 📈 **Börsenstrompreis** | Ø Day-Ahead-Preis (netto), Stunden mit negativem Preis und unter 5 ct, Ø Tagesspanne, Wochenende gegen Werktag, Monatsbalken, billigste/teuerste Stunde und Tag | die gespeicherten Preise (siehe [TIBBER.md](TIBBER.md#börsenpreis-verlauf-ab-v255)) |
+| 📈 **Börsenstrompreis** | Ø Preis brutto (netto daneben), Anteil der Stunden unter deinem Festpreis, Stunden mit negativem Börsenpreis, Ø Tagesspanne, Wochenende gegen Werktag, Monatsbalken, billigste/teuerste Stunde und Tag | die gespeicherten Preise (siehe [TIBBER.md](TIBBER.md#börsenpreis-verlauf-ab-v255)) |
 | 🪟 **Fenster & Lüften** | wie oft ein Fenster geöffnet wurde, Ø Minuten je Lüften, Stunden offen, Türöffnungen, Öffnungen je Monat, Räume mit Öffnungen und Stunden | das Fenster-Protokoll der Bridge (jede Änderung der offenen Fenster) |
 | 📋 **Familien-Board** | wie viele Aufgaben die Familie erledigt hat, pro Woche, wer am meisten (mit gesammelten ⭐), je Monat, die häufigsten Aufgaben | das Protokoll des [Familien-Boards](DASHBOARD.md#familien-board-kanban) (ab v257; auch was später geleert wurde) |
 | 🏅 **Rekorde** | die Tage, die herausstachen – aus allen Seiten (ab drei Einträgen) | – |
@@ -53,8 +55,10 @@ die Monatsbalken beginnen mit dem ersten Monat mit Daten.
 
 * Die Zähler von Wärmepumpe, Wechselrichter, Smart Meter und Steckdosen sind **keine geeichten
   Zähler**; für die Abrechnung zählt der Stromzähler des Netzbetreibers.
-* **Kosten** zum Arbeitspreis aus den Einstellungen, **ohne Grundgebühr**; der Börsenpreis ist
-  **netto** (ohne Netzentgelte, Steuern und Umlagen).
+* **Kosten** zum Arbeitspreis aus den Einstellungen, **ohne Grundgebühr**; der Börsenpreis steht ab v259
+  **brutto** da (Börsenpreis × (1 + MwSt.) + Aufschlag, beide Jahre mit dem heutigen Aufschlag), der reine
+  Börsenpreis (netto, ohne Netzentgelte, Steuern und Umlagen) in Klammern. Die Bridge liefert dafür `spot_gross`
+  (`vat`, `surcharge_ct`, `basis`).
 * **CO₂** nach dem Netzmix-Modell der App (rund 380 g/kWh, nach Monat und Uhrzeit gewichtet mit der
   Erzeugung der Anlage) – eine Schätzung, kein Messwert.
 * Die Fenster-Seite zählt eine Öffnung, wenn ein Raum zur Liste der offenen Fenster dazukommt; was
