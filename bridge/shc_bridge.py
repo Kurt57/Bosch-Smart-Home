@@ -19724,7 +19724,7 @@ def tv_tech_pv(fr: dict | None, fc_text: str | None, now: float, hp_w=None) -> d
     if load is not None:
         P = _pv_parts(live)                   # as the main page: who supplies the house right now
         own = round(100 * min(1.0, (P["pv_house"] + P["batt_house"]) / load)) if load > 50 else None
-        bits = [f"Wärmepumpe {_kw(hp_w)}" if hp_w and hp_w > 40 else "",
+        bits = [f"WP {_kw(hp_w)}" if hp_w and hp_w > 40 else "",       # short: the tile has two lines
                 "" if own is None else "alles aus dem Netz" if own <= 0
                 else "ganz aus Sonne & Batterie" if own >= 100 else f"{own} % aus Sonne & Batterie"]
         tiles.append({"id": "home", "icon": "🏠", "label": "Haus", "value": _kw(load),
