@@ -33,6 +33,7 @@ die Monatsbalken beginnen mit dem ersten Monat mit Daten.
 | ☀️ **Sonne** | Sonnenstrom, Autarkie, Eigenverbrauch, gespart, eingespeist, Sonnenanteil der Wärmepumpe, vermiedenes CO₂, Monatsbalken (antippen: Autarkie des Monats), bester Tag, höchste Leistung, sonnigster Monat | Wechselrichter + Smart Meter, dieselbe Rechnung wie PV → Meine Anlage |
 | 📈 **Börsenstrompreis** | Ø Day-Ahead-Preis (netto), Stunden mit negativem Preis und unter 5 ct, Ø Tagesspanne, Wochenende gegen Werktag, Monatsbalken, billigste/teuerste Stunde und Tag | die gespeicherten Preise (siehe [TIBBER.md](TIBBER.md#börsenpreis-verlauf-ab-v255)) |
 | 🪟 **Fenster & Lüften** | wie oft ein Fenster geöffnet wurde, Ø Minuten je Lüften, Stunden offen, Türöffnungen, Öffnungen je Monat, Räume mit Öffnungen und Stunden | das Fenster-Protokoll der Bridge (jede Änderung der offenen Fenster) |
+| 📋 **Familien-Board** | wie viele Aufgaben die Familie erledigt hat, pro Woche, wer am meisten (mit gesammelten ⭐), je Monat, die häufigsten Aufgaben | das Protokoll des [Familien-Boards](DASHBOARD.md#familien-board-kanban) (ab v257; auch was später geleert wurde) |
 | 🏅 **Rekorde** | die Tage, die herausstachen – aus allen Seiten (ab drei Einträgen) | – |
 | ✨ **Zusammenfassung** | das Jahr in sechs Zeilen, der Vergleich mit dem Vorjahr, woher die Zahlen kommen | – |
 
@@ -67,8 +68,9 @@ die Monatsbalken beginnen mit dem ersten Monat mit Daten.
 * `GET /api/review?year=2026` – rechnet alles auf dem Mac aus der lokalen Datenbank; nichts geht ins
   Internet. Ohne `year` oder für ein Jahr ohne Daten: das aktuelle Jahr. Antwort u. a. `years`
   (alle Jahre mit Daten), `running`, `from`/`to`, je Teil `house`, `plugs`, `hp`, `weather`, `pv`,
-  `spot`, `windows`, `appliances` (oder `null`) und `prev` mit den Summen des Vergleichszeitraums.
+  `spot`, `windows`, `appliances`, `family` (oder `null`) und `prev` mit den Summen des Vergleichszeitraums.
 * Zwischengespeichert: das laufende Jahr 30 Minuten, ein abgeschlossenes 12 Stunden (die App
-  ebenso). In der Testumgebung dauerte ein ganzes Jahr mit Demo-Daten zwei bis drei Sekunden.
+  ebenso); nur `family` rechnet die Bridge jedes Mal frisch (das geht schnell). In der Testumgebung
+  dauerte ein ganzes Jahr mit Demo-Daten zwei bis drei Sekunden.
 * Nach dem Update **die Bridge neu starten** – sonst meldet der Rückblick, dass die Bridge ihn noch
   nicht kennt.

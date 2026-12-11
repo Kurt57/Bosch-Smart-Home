@@ -655,13 +655,22 @@
   /* Familien-Board – full screen like the Wohn-Dashboard, in its colours */
   #board{position:fixed; inset:0; z-index:260; background:var(--k-bg); color:var(--k-ink); overflow-y:auto;
     padding:0 20px calc(22px + var(--safe-b)); -webkit-overflow-scrolling:touch; letter-spacing:-.01em}
-  #board-top{display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:2; padding:calc(16px + var(--safe-t)) 0 12px;
+  #board-top{display:flex; flex-wrap:wrap; align-items:center; gap:10px; position:sticky; top:0; z-index:4; padding:calc(16px + var(--safe-t)) 0 12px;
     background:var(--k-topbg); backdrop-filter:var(--k-blur); -webkit-backdrop-filter:var(--k-blur)}
-  #board-top > div:first-child{margin-right:auto; min-width:0}
+  #board-top > div:first-child{margin-right:auto; min-width:0; flex:1}
   #board-h{font-size:30px; font-weight:800; letter-spacing:-.5px; line-height:1.1}
   #board .k-sub{font-size:14px; color:var(--k-sub); margin-top:3px}
-  #board-top button{flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; font-size:17px;
+  #board-top > button{flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; font-size:17px;
     background:var(--k-card2); color:var(--k-ink)}
+  #board-tabs{display:none; flex-basis:100%; gap:6px; margin-top:2px}
+  #board-tabs button{flex:1; min-width:0; padding:9px 4px; border-radius:12px; border:1px solid var(--k-sep); background:var(--k-card);
+    color:var(--k-ink); font:600 14px -apple-system,system-ui,sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; -webkit-tap-highlight-color:transparent}
+  #board-tabs button b{display:inline-block; min-width:20px; padding:1px 6px; margin-left:3px; border-radius:10px; background:var(--k-card2);
+    font-size:12.5px; box-sizing:border-box}
+  #board-tabs button.on{background:var(--kb-blue); border-color:transparent; color:#fff}
+  #board-tabs button.on b{background:rgba(255,255,255,.25)}
+  #board-tabs button.drop{box-shadow:0 0 0 3px var(--kb-blue-bd)}
   #board-who{display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 10px}
   #board-who:empty{display:none}
   #board-note:empty{display:none}
@@ -669,59 +678,175 @@
   .bd-chip{border:1px solid var(--k-sep); background:var(--k-card); color:var(--k-ink); border-radius:999px; padding:8px 14px;
     font:600 15px -apple-system,system-ui,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent}
   .bd-chip.on{background:var(--kb-blue); border-color:transparent; color:#fff}
+  .bd-chip > b{display:inline-block; min-width:18px; margin-left:3px; padding:0 6px; border-radius:9px; font-size:12.5px; background:var(--k-card2);
+    color:var(--k-sub); box-sizing:border-box; text-align:center}
+  .bd-chip.on > b{background:rgba(255,255,255,.25); color:#fff}
+  #board-stats{display:flex; gap:6px 8px; flex-wrap:wrap; align-items:center; margin:-2px 0 12px; font-size:14px; color:var(--k-sub)}
+  #board-stats:empty{display:none}
+  #board-stats .st-h{font-weight:700; color:var(--k-ink); margin-right:2px}
+  #board-stats .st{display:inline-flex; gap:5px; align-items:center; padding:4px 10px; border-radius:999px; background:var(--k-card);
+    border:1px solid var(--k-sep); color:var(--k-ink); font-weight:600}
+  #board-stats .st b{font-variant-numeric:tabular-nums}
+  #board-stats .st small{color:var(--kb-sun); font-weight:700; font-size:12.5px}
+  #board-stats .st.top{border-color:var(--kb-amber-bd); background:var(--kb-amber-bg)}
+  #board-stats .st.top::before{content:'👑'; font-size:13px}
+  #board-stats .st-n{font-size:13px}
   #board-cols{display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; align-items:start}
-  .bd-col{border-radius:22px; padding:14px; background:var(--k-card); box-shadow:var(--k-shadow); border:1px solid var(--k-sep)}
+  .bd-col{border-radius:22px; padding:14px; background:var(--k-card); box-shadow:var(--k-shadow); border:1px solid var(--k-sep); min-width:0}
+  .bd-col.drop{box-shadow:0 0 0 3px var(--kb-blue-bd)}
   .bd-ch{display:flex; align-items:center; justify-content:space-between; font-size:20px; font-weight:800; margin:2px 4px 12px}
   .bd-n{min-width:28px; height:28px; padding:0 6px; box-sizing:border-box; border-radius:14px; display:grid; place-items:center;
     font-size:15px; background:var(--k-card2); color:var(--k-sub)}
-  .bd-card{border-radius:16px; background:var(--k-card2); margin:0 0 10px}
+  .bd-list{min-height:8px}
+  .bd-card{display:flex; align-items:center; border-radius:16px; background:var(--k-card2); margin:0 0 8px;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
+  .bd-card.late{box-shadow:inset 4px 0 0 var(--kb-red)}
   .bd-card.flash{animation:bdFlash 1.4s ease-out}
   @keyframes bdFlash{0%{box-shadow:0 0 0 3px var(--kb-blue)} 100%{box-shadow:0 0 0 3px transparent}}
-  .bd-main{display:block; width:100%; text-align:left; border:none; background:none; color:var(--k-ink); padding:12px 14px 4px;
-    cursor:pointer; font:600 18px/1.3 -apple-system,system-ui,sans-serif; -webkit-tap-highlight-color:transparent}
-  .bd-tt{overflow-wrap:anywhere}
+  .bd-main{flex:1; min-width:0; display:flex; gap:10px; align-items:flex-start; text-align:left; border:none; background:none;
+    color:var(--k-ink); padding:12px 6px 12px 12px; cursor:pointer; font:600 17px/1.3 -apple-system,system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none}
+  .bd-em{flex:none; width:30px; font-size:23px; line-height:1.15; text-align:center}
+  .bd-tx{flex:1; min-width:0}
+  .bd-tt{display:block; overflow-wrap:anywhere}
   .bd-col[data-col="done"] .bd-tt{text-decoration:line-through; color:var(--k-sub)}
-  .bd-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
-  .bd-av{font-size:13px; font-weight:600; padding:3px 9px; border-radius:999px; background:var(--kb-blue-bg); color:var(--kb-blue)}
+  .bd-col[data-col="done"] .bd-em{opacity:.5}
+  .bd-meta{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px}
+  .bd-av{font-size:12.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--kb-blue-bg); color:var(--kb-blue)}
+  .bd-due,.bd-tag{font-size:12.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--k-card); color:var(--k-sub)}
+  .bd-due.late{background:var(--kb-red-bg); color:var(--kb-red)}
+  .bd-due.today{background:var(--kb-amber-bg); color:var(--kb-amber)}
+  .bd-due.soon{background:var(--kb-blue-bg); color:var(--kb-blue)}
+  .bd-tag{font-weight:600}
+  .bd-tag.star{color:var(--kb-sun)}
   .bd-when{font-size:12.5px; color:var(--k-sub); align-self:center}
-  .bd-acts{display:flex; gap:6px; padding:6px 10px 10px; align-items:center}
-  .bd-acts i{flex:1}
-  .bd-acts button{min-width:44px; height:40px; border-radius:12px; border:none; cursor:pointer; font-size:16px; font-weight:700;
-    background:var(--k-card); color:var(--k-ink); -webkit-tap-highlight-color:transparent}
-  .bd-acts button:active{transform:scale(.94)}
-  .bd-acts button:disabled{opacity:.28; cursor:default; transform:none}
-  .bd-acts button[data-act="done"]{background:var(--kb-green-bg); color:var(--kb-green)}
-  .bd-acts button[data-act="doing"]{background:var(--kb-amber-bg); color:var(--kb-amber)}
+  .bd-acts{flex:none; display:flex; gap:6px; align-items:center; padding:8px 10px 8px 2px}
+  .bd-b{width:44px; height:44px; border-radius:50%; border:none; cursor:pointer; font-size:18px; font-weight:800; display:grid; place-items:center;
+    background:var(--k-card); color:var(--k-ink); -webkit-tap-highlight-color:transparent; padding:0}
+  .bd-b.ck{background:var(--kb-green-bg); color:var(--kb-green); box-shadow:inset 0 0 0 2px var(--kb-green-bd)}
+  .bd-b.go{width:36px; height:36px; font-size:13px; background:var(--kb-amber-bg); color:var(--kb-amber)}
+  .bd-b.back{width:36px; height:36px; font-size:13px}
+  .bd-b.re{width:40px; height:40px}
+  .bd-b:active{transform:scale(.9)}
   .bd-empty{padding:18px 8px; text-align:center; color:var(--k-sub); font-size:15px}
-  .bd-add{display:flex; gap:8px; margin-top:2px}
+  .bd-list .bd-card:not(.bd-src) ~ .bd-empty,.bd-list .bd-ph ~ .bd-empty{display:none}
+  .bd-later{margin:10px 0 0; border-top:1px solid var(--k-sep); padding-top:8px}
+  .bd-later summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px; color:var(--k-sub); font-weight:700; font-size:14.5px; padding:4px 4px 8px}
+  .bd-later summary::-webkit-details-marker{display:none}
+  .bd-later summary b{min-width:20px; padding:1px 7px; border-radius:10px; background:var(--k-card2); font-size:12.5px; text-align:center; box-sizing:border-box}
+  .bd-later summary small{margin-left:auto; font-weight:500; font-size:12px}
+  .bd-later[open] summary{color:var(--k-ink)}
+  .bd-later .bd-card{opacity:.72}
+  /* drag & drop */
+  body.bd-dragging,body.bd-dragging *{-webkit-user-select:none; user-select:none; cursor:grabbing !important}
+  .bd-ghost{position:fixed; z-index:20; margin:0; pointer-events:none; background:var(--k-card); border:1px solid var(--k-sep);
+    box-shadow:0 18px 44px rgba(0,0,0,.45); opacity:.97; will-change:transform}
+  .bd-src{display:none}
+  .bd-ph{border:2px dashed var(--kb-blue-bd); border-radius:16px; background:var(--kb-blue-bg); margin:0 0 8px; box-sizing:border-box}
+  /* quick add */
+  .bd-addbox{margin:0 0 12px}
+  .bd-add{display:flex; gap:8px}
   .bd-add input{flex:1; min-width:0; width:auto; padding:12px 14px; border-radius:14px; border:1px solid var(--k-sep);
     background:var(--k-card2); color:var(--k-ink); font-size:16px}
   .bd-add button{flex:none; width:50px; border-radius:14px; border:none; background:var(--kb-blue); color:#fff; font-size:22px; cursor:pointer}
+  .bd-parse{font-size:13px; color:var(--k-sub); margin:7px 4px 0; line-height:1.6}
+  .bd-parse:empty{display:none}
+  .bd-parse b{color:var(--k-ink)}
+  .bd-parse .pv{display:inline-block; padding:0 8px; border-radius:999px; background:var(--kb-blue-bg); color:var(--kb-blue); font-weight:600; margin:0 0 0 4px}
+  .bd-sugg{display:flex; gap:6px; overflow-x:auto; margin:8px 0 0; padding-bottom:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .bd-sugg::-webkit-scrollbar{display:none}
+  .bd-sugg:empty,.bd-addbox.has-text .bd-sugg{display:none}
+  .bd-sugg button{flex:none; border:1px dashed var(--k-sep); background:none; color:var(--k-sub); border-radius:999px; padding:6px 11px;
+    font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; white-space:nowrap}
   .bd-clear{width:100%; margin-top:2px; padding:10px; border-radius:12px; border:1px solid var(--k-sep); background:none;
     color:var(--k-sub); font-size:14px; cursor:pointer}
-  #board-sheet{position:fixed; inset:0; z-index:5; background:rgba(0,0,0,.55); display:flex; align-items:flex-end;
+  /* undo */
+  #board-snack{position:fixed; left:50%; bottom:calc(18px + var(--safe-b)); transform:translateX(-50%); z-index:8; box-sizing:border-box;
+    width:max-content; max-width:min(600px, calc(100vw - 24px)); display:flex; align-items:center; gap:12px; padding:10px 10px 10px 16px;
+    border-radius:16px; background:#1c1c1e; color:#fff; box-shadow:0 12px 34px rgba(0,0,0,.45); font-size:14.5px; line-height:1.35}
+  #board-snack[hidden]{display:none}
+  #board-snack.in{animation:bdSnack .22s ease-out}
+  #board-snack .sn-t{min-width:0}
+  #board-snack button{flex:none; border:none; background:rgba(255,255,255,.12); color:#64d2ff; border-radius:10px; padding:8px 11px;
+    font:700 14px -apple-system,system-ui,sans-serif; cursor:pointer}
+  @keyframes bdSnack{from{transform:translate(-50%, 14px); opacity:0}}
+  /* phones: one column at a time – tabs on top, swipe sideways */
+  @media (max-width:739px){
+    #board-tabs{display:flex}
+    #board-cols{display:block}
+    .bd-col{display:none; padding:12px; border-radius:20px}
+    .bd-col.on{display:block}
+    .bd-col .bd-ch{display:none}
+    .bd-col.in-r{animation:bdInR .22s ease-out}
+    .bd-col.in-l{animation:bdInL .22s ease-out}
+    #board-h{font-size:26px}
+    /* one row each, scrolls sideways – the first task stays high on the screen */
+    #board-who,#board-stats{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+      margin-left:-20px; margin-right:-20px; padding-left:20px; padding-right:20px}
+    #board-who::-webkit-scrollbar,#board-stats::-webkit-scrollbar{display:none}
+    #board-who .bd-chip,#board-stats > *{flex:none; white-space:nowrap}
+    #board-who .bd-chip{padding:7px 12px; font-size:14.5px}
+  }
+  @media (max-width:430px){ #board-tabs i{display:none} }
+  #board-tabs i{font-style:normal}
+  @media (min-width:740px){ #board-cols{grid-template-columns:repeat(3, minmax(0, 1fr))} }
+  @keyframes bdInR{from{transform:translateX(28px); opacity:.35}}
+  @keyframes bdInL{from{transform:translateX(-28px); opacity:.35}}
+  @media (prefers-reduced-motion: reduce){ .bd-col.in-r,.bd-col.in-l,#board-snack.in{animation:none} }
+  #board-sheet{position:fixed; inset:0; z-index:9; background:rgba(0,0,0,.55); display:flex; align-items:flex-end;
     justify-content:center; padding:16px 16px calc(16px + var(--safe-b))}
   #board-sheet[hidden]{display:none}
   @media (min-width:700px){ #board-sheet{align-items:center} }
-  .bs-box{width:100%; max-width:540px; box-sizing:border-box; border-radius:22px; padding:16px 18px 18px; background:var(--k-card);
-    color:var(--k-ink); border:1px solid var(--k-sep); box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .bs-box{width:100%; max-width:560px; box-sizing:border-box; border-radius:22px; padding:16px 18px 18px; background:var(--k-card);
+    color:var(--k-ink); border:1px solid var(--k-sep); box-shadow:0 20px 60px rgba(0,0,0,.45);
+    max-height:calc(100vh - 32px - var(--safe-b) - var(--safe-t)); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
   .bs-head{display:flex; align-items:center; justify-content:space-between; font-size:19px; margin-bottom:8px}
   .bs-head button{width:36px; height:36px; border-radius:50%; border:none; background:var(--k-card2); color:var(--k-ink); cursor:pointer}
-  .bs-box label,.bs-lbl{display:block; font-size:13px; color:var(--k-sub); margin:10px 0 6px}
+  .bs-box label:not(.bd-chip),.bs-lbl{display:block; font-size:13px; color:var(--k-sub); margin:12px 0 6px}
   .bs-lbl small{font-size:12px}
-  #bs-title{width:100%; box-sizing:border-box; padding:12px 14px; border-radius:14px; border:1px solid var(--k-sep);
+  .bs-hint{font-size:12.5px; color:var(--k-sub); margin-top:6px}
+  .bs-hint:empty{display:none}
+  .bs-trow{display:flex; gap:8px; align-items:stretch}
+  .bs-emo{flex:none; width:58px; border-radius:14px; border:1px solid var(--k-sep); background:var(--k-card2); font-size:27px; cursor:pointer; color:var(--k-ink)}
+  .bs-emo[aria-expanded="true"]{border-color:var(--kb-blue); background:var(--kb-blue-bg)}
+  .bs-emos{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .bs-emos[hidden]{display:none}
+  .bs-emos button{width:42px; height:42px; border-radius:11px; border:1px solid var(--k-sep); background:var(--k-card2); font-size:21px; cursor:pointer; padding:0}
+  .bs-emos button.on{border-color:var(--kb-blue); background:var(--kb-blue-bg)}
+  .bs-emos button.none{width:auto; padding:0 12px; font:600 13px -apple-system,system-ui,sans-serif; color:var(--k-sub)}
+  #bs-title{flex:1; min-width:0; width:100%; box-sizing:border-box; padding:12px 14px; border-radius:14px; border:1px solid var(--k-sep);
     background:var(--k-card2); color:var(--k-ink); font:600 18px/1.35 -apple-system,system-ui,sans-serif; resize:vertical}
   .bd-chips{display:flex; gap:8px; flex-wrap:wrap}
+  .bs-date{position:relative; display:inline-flex; align-items:center; gap:4px; overflow:hidden}
+  .bs-date input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; border:none; padding:0}
+  .bs-stars{display:flex; gap:2px; align-items:center}
+  .bs-stars button{width:44px; height:44px; border:none; background:none; font-size:27px; cursor:pointer; padding:0; filter:grayscale(1); opacity:.3}
+  .bs-stars button.on{filter:none; opacity:1}
+  .bs-stars button[data-st="0"]{width:auto; min-width:44px; margin-right:6px; border-radius:12px; border:1px solid var(--k-sep); font:700 15px -apple-system,system-ui,sans-serif;
+    color:var(--k-sub); filter:none; opacity:1; background:var(--k-card2)}
+  .bs-stars button[data-st="0"].on{background:var(--kb-blue); border-color:transparent; color:#fff}
   .bs-seg{display:flex; gap:6px}
   .bs-seg button{flex:1; padding:10px 4px; border-radius:12px; border:1px solid var(--k-sep); background:var(--k-card2);
     color:var(--k-ink); font:600 14px -apple-system,system-ui,sans-serif; cursor:pointer}
   .bs-seg button.on{background:var(--kb-blue); border-color:transparent; color:#fff}
-  .bs-row{display:flex; gap:10px; margin-top:16px}
+  .bs-ord{margin-top:8px}
+  .bs-ord button{font-size:13.5px; color:var(--k-sub)}
+  /* „Löschen / Fertig“ stay in reach while the sheet scrolls */
+  .bs-row{display:flex; gap:10px; position:sticky; bottom:-18px; z-index:1; margin:14px -18px -18px; padding:12px 18px 18px;
+    background:var(--k-card); border-top:1px solid var(--k-sep)}
+  #bs-note:empty{display:none}
+  #bs-note{margin-top:10px; color:var(--kb-amber)}
+  .bs-box .bd-chips{gap:6px}
+  .bs-box .bd-chip{padding:7px 12px; font-size:14.5px}
   .bs-btn{flex:1; padding:13px; border-radius:14px; border:none; font:700 16px -apple-system,system-ui,sans-serif; cursor:pointer}
   .bs-btn.del{flex:0 0 auto; background:var(--kb-red-bg); color:var(--kb-red)}
   .bs-btn.ok{background:var(--kb-blue); color:#fff}
   /* Wohn-Dashboard: the board in brief */
   #kiosk-board-card:not(:empty){margin:16px 0}
+  .kb-e{margin-right:6px}
+  .kb-due{display:inline-block; font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; margin-left:6px; vertical-align:1px}
+  .kb-due.late{background:var(--kb-red-bg); color:var(--kb-red)}
+  .kb-due.today{background:var(--kb-amber-bg); color:var(--kb-amber)}
   .kb-card{border-radius:22px; padding:16px 20px; background:var(--k-card); box-shadow:var(--k-shadow); border:1px solid var(--k-sep);
     cursor:pointer; -webkit-tap-highlight-color:transparent}
   .kb-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:20px; font-weight:800}
@@ -3300,21 +3425,37 @@
     <div><div id="board-h">📋 Familien-Board</div><div class="k-sub" id="board-sub"></div></div>
     <button id="board-theme" aria-label="Hell/Dunkel">🌙</button>
     <button id="board-exit" aria-label="Schließen">✕</button>
+    <div id="board-tabs" role="tablist" aria-label="Spalte"></div>
   </div>
   <div id="board-who" role="group" aria-label="Nur die Aufgaben von …"></div>
+  <div id="board-stats" aria-label="Diese Woche erledigt"></div>
   <div class="k-sub" id="board-note" role="status"></div>
   <div id="board-cols"></div>
+  <div id="board-snack" hidden role="status" aria-live="polite"></div>
   <div id="board-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="bs-h">
     <div class="bs-box">
       <div class="bs-head"><b id="bs-h">Aufgabe bearbeiten</b><button id="bs-x" aria-label="Schließen">✕</button></div>
       <label for="bs-title">Titel</label>
-      <textarea id="bs-title" rows="2" maxlength="120" autocomplete="off"></textarea>
+      <div class="bs-trow"><button id="bs-emo" class="bs-emo" aria-label="Symbol wählen" aria-expanded="false"></button>
+        <textarea id="bs-title" rows="2" maxlength="120" autocomplete="off"></textarea></div>
+      <div id="bs-emos" class="bs-emos" hidden></div>
       <div class="bs-lbl">Für wen? <small>(mehrere möglich)</small></div>
       <div id="bs-who" class="bd-chips"></div>
+      <div class="bs-lbl">Fällig</div>
+      <div id="bs-due" class="bd-chips"></div>
+      <div class="bs-lbl">Wiederholen</div>
+      <div id="bs-rep" class="bd-chips"></div>
+      <div class="bs-hint" id="bs-rep-note"></div>
+      <div id="bs-stars-row" hidden>
+        <div class="bs-lbl">Sterne <small>(aufs Sternekonto, sobald erledigt)</small></div>
+        <div id="bs-stars" class="bs-stars"></div>
+        <div class="bs-hint" id="bs-stars-note"></div>
+      </div>
       <div class="bs-lbl">Spalte</div>
       <div id="bs-col" class="bs-seg"></div>
-      <div class="bs-row"><button id="bs-del" class="bs-btn del">🗑 Löschen</button><button id="bs-save" class="bs-btn ok">✓ Fertig</button></div>
+      <div class="bs-seg bs-ord"><button data-ord="top">⤒ Ganz nach oben</button><button data-ord="bottom">⤓ Ganz nach unten</button></div>
       <div class="k-sub" id="bs-note"></div>
+      <div class="bs-row"><button id="bs-del" class="bs-btn del">🗑 Löschen</button><button id="bs-save" class="bs-btn ok">✓ Fertig</button></div>
     </div>
   </div>
 </div>

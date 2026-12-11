@@ -1794,6 +1794,12 @@ class Store:
                 "INSERT INTO kv(key,value) VALUES(?,?)"
                 " ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
 
+    def kv_add(self, key: str, value: str) -> bool:
+        """Stores `value` only while `key` has none (True when it did)."""
+        with self.lock, self.conn:
+            return self.conn.execute("INSERT INTO kv(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
+                                     (key, value)).rowcount > 0
+
     def kv_del(self, key: str):
         with self.lock, self.conn:
             self.conn.execute("DELETE FROM kv WHERE key=?", (key,))
@@ -14916,7 +14922,11 @@ class Handler(BaseHTTPRequestHandler):
                                       "open_h": round(days * sum(r[2] for r in rooms)), "rooms": len(rooms), "from": d0,
                                       "top": {"room": lst[0]["room"], "opens": lst[0]["opens"], "h": round(lst[0]["h"])},
                                       "list": lst, "months": mon}}
-        return {"demo": self.ctx.mode == "demo", **res}
+        try:                                       # the Familien-Board's year (cheap, never cached)
+            fam = kanban_year(self.store, self._settings_load(), res["year"])
+        except Exception:
+            fam = None
+        return {"demo": self.ctx.mode == "demo", **res, "family": fam}
 
     def _spot_payload(self) -> dict:
         """Hourly consumer prices for the Börse tab. Uses the user's REAL Tibber
@@ -18100,7 +18110,7 @@ def routine_stars_view(store: "Store", st: dict | None, now: float | None = None
         why, t = e.get("why"), titles.get(e.get("rid") or "", "Routine")
         text = {"fertig": f"{t} geschafft", "erster": f"{t}: zuerst fertig – Extra-Stern",
                 "start": "Übernommen: geschaffte Routinen der letzten 7 Tage",
-                "set": "Stand neu gesetzt"}.get(why, "von Hand")
+                "set": "Stand neu gesetzt", "board": "📋 Familien-Board"}.get(why, "von Hand")
         if e.get("note"):
             text = e["note"] if why == "hand" else f"{text} – {e['note']}"
         log.append({"id": e.get("id"), "ts": e.get("ts"), "kid": k["id"], "name": k["name"], "emoji": k["emoji"],
@@ -18169,14 +18179,23 @@ def routine_stars_edit(store: "Store", st: dict | None, body: dict, now: float |
 # live only there); the order inside a column is the priority. Every change is
 # one operation applied here under a lock, so the phones and the wall iPad
 # never overwrite each other. Done tasks leave the board after 30 days.
+# A task can also have a due day, repeat (done → the next one is on the board
+# with its next day), be worth stars (on the routine's star account of the
+# children it is for) and carry an emoji. What was done goes into a log (who,
+# when) for the week on the board and the Jahresrückblick.
 # --------------------------------------------------------------------------- #
 KANBAN_KEY = "kanban"                   # kv: {"tasks": {id: task}, "cols": {col: [id, …]}, "rev": n}
+KANBAN_LOG_KEY = "kanban_log"           # kv: {"log": [{id, ts, title, who, stars, star_who, emoji}, …]}
 KANBAN_LOCK = threading.Lock()
 KANBAN_COLS = ("todo", "doing", "done")
 KANBAN_COL_DE = {"todo": "Zu tun", "doing": "In Arbeit", "done": "Erledigt"}
 KANBAN_MAX = 300                        # tasks on the board
 KANBAN_TITLE_MAX = 120
 KANBAN_DONE_KEEP_S = 30 * 86400
+KANBAN_LOG_MAX = 5000                   # done tasks remembered (who, when) …
+KANBAN_LOG_KEEP_S = 800 * 86400         # … for about two years
+KANBAN_STARS_MAX = 5
+KANBAN_REP = {"d": "täglich", "wd": "werktags", "w": "wöchentlich", "2w": "alle 2 Wochen", "m": "monatlich"}
 FAMILY_MAX = 8
 
 
@@ -18210,6 +18229,99 @@ def family_members(st: dict | None) -> list:
     return out
 
 
+def kanban_star_kids(st: dict | None) -> set:
+    """Family members that are a child of the Kinder-Routine – the same id and
+    the same name, so a reordered routine never books on the wrong child: the
+    stars of their board tasks go on that child's star account."""
+    try:
+        raw = json.loads((st or {}).get("bhe_routine") or "{}")
+    except (TypeError, ValueError):
+        raw = {}
+    if not isinstance(raw, dict) or not raw.get("kids"):
+        return set()                                  # no children set up (not even the defaults count)
+    rk = {k["id"]: k["name"].strip().lower() for k in routine_config(st)["kids"]}
+    return {m["id"] for m in family_members(st) if rk.get(m["id"]) == m["name"].strip().lower()}
+
+
+def kanban_next_due(rep: str, due: str | None, today: str) -> str:
+    """The next day of a repeating task after `today`: the series goes on from
+    its due day (weekly on a Friday stays on Fridays, done late or early)."""
+    from calendar import monthrange
+    t = datetime.strptime(today, "%Y-%m-%d").date()
+    d = datetime.strptime(due, "%Y-%m-%d").date() if due else t
+    if rep == "wd":                                   # Monday to Friday
+        n = max(d, t) + timedelta(days=1)
+        while n.weekday() >= 5:
+            n += timedelta(days=1)
+        return n.isoformat()
+    if rep == "m":                                    # the same day of the month (the 31st: the month's last)
+        k = 1
+        while True:
+            m0 = d.month - 1 + k
+            y, m = d.year + m0 // 12, m0 % 12 + 1
+            n = d.replace(year=y, month=m, day=min(d.day, monthrange(y, m)[1]))
+            if n > t:
+                return n.isoformat()
+            k += 1
+    step = {"d": 1, "w": 7, "2w": 14}.get(rep, 1)
+    n = d + timedelta(days=step)
+    if n <= t:
+        n = d + timedelta(days=((t - d).days // step + 1) * step)
+    return n.isoformat()
+
+
+def _kanban_due(v) -> str | None:
+    s = str(v or "").strip()
+    if not s:
+        return None
+    try:
+        d = datetime.strptime(s[:10], "%Y-%m-%d")
+    except ValueError:
+        raise ValueError("Datum bitte als JJJJ-MM-TT.")
+    if not 2000 <= d.year <= 2100:
+        raise ValueError("Dieses Datum geht nicht.")
+    return d.strftime("%Y-%m-%d")
+
+
+def _kanban_set_fields(task: dict, src: dict, now: float):
+    """Due day, repeat, stars, emoji – only what `src` names; empty removes it."""
+    if "due" in src:
+        d = _kanban_due(src.get("due"))
+        if d:
+            task["due"] = d
+        else:
+            task.pop("due", None)
+    if "rep" in src:
+        r = str(src.get("rep") or "")
+        if r and r not in KANBAN_REP:
+            raise ValueError("Wie oft wiederholen?")
+        if r:
+            task["rep"] = r
+        else:
+            task.pop("rep", None)
+    if "stars" in src:
+        try:
+            n = int(src.get("stars") or 0)
+        except (TypeError, ValueError):
+            raise ValueError("Wie viele Sterne? (0 bis 5)")
+        if not 0 <= n <= KANBAN_STARS_MAX:
+            raise ValueError("Wie viele Sterne? (0 bis 5)")
+        if n:
+            task["stars"] = n
+        else:
+            task.pop("stars", None)
+    if "emoji" in src:
+        e = "".join(str(src.get("emoji") or "").split())[:8]
+        if e and re.search(r"[A-Za-z0-9<>&\"']", e):
+            raise ValueError("Als Symbol bitte ein Emoji.")
+        if e:
+            task["emoji"] = e
+        else:
+            task.pop("emoji", None)
+    if task.get("rep") and not task.get("due"):
+        task["due"] = datetime.fromtimestamp(now).strftime("%Y-%m-%d")    # a series needs a day to go on from
+
+
 def _kanban_load(store: "Store", now: float) -> dict:
     """The board, cleaned: every task in exactly one column, old done tasks gone."""
     d = _kv_json(store, KANBAN_KEY)
@@ -18236,26 +18348,156 @@ def _kanban_load(store: "Store", now: float) -> dict:
     return {"tasks": tasks, "cols": clean, "rev": int(d.get("rev") or 0)}
 
 
+def _kanban_log(store: "Store") -> list:
+    if store.kv_get(KANBAN_LOG_KEY) is None:
+        # before v257 nothing remembered who got what done: once, the tasks still
+        # under „Erledigt“ (the last 30 days) start the log
+        b = _kanban_load(store, time.time())
+        seed = [{"id": tid, "ts": int(float(t["done_ts"])), "title": t["title"], "who": list(t.get("who") or []),
+                 "stars": 0, "star_who": [], **({"emoji": t["emoji"]} if t.get("emoji") else {})}
+                for tid in b["cols"]["done"] for t in [b["tasks"][tid]] if t.get("done_ts")]
+        store.kv_add(KANBAN_LOG_KEY, json.dumps({"log": sorted(seed, key=lambda e: e["ts"])}))
+    d = _kv_json(store, KANBAN_LOG_KEY)
+    log = d.get("log") if isinstance(d.get("log"), list) else []
+    return [e for e in log if isinstance(e, dict) and e.get("ts") and e.get("title")]
+
+
+def _kanban_log_save(store: "Store", log: list, now: float):
+    cut = now - KANBAN_LOG_KEEP_S
+    log = [e for e in log if float(e.get("ts") or 0) >= cut][-KANBAN_LOG_MAX:]
+    store.kv_set(KANBAN_LOG_KEY, json.dumps({"log": log}))
+
+
+def _kanban_complete(store: "Store", st: dict | None, task: dict, tasks: dict, cols: dict, log: list, now: float) -> dict:
+    """A task went to Erledigt: stars for the children it is for, the log, and
+    the next one of a series on the board. What happened, for the app."""
+    out = {}
+    n = int(task.get("stars") or 0)
+    kids = kanban_star_kids(st) if n else set()
+    got, ids = [], []
+    if n and kids:
+        with ROUTINE_LOCK:
+            stars = _routine_stars(store, now)
+            for w in task.get("who") or []:
+                if w in kids:
+                    bid = _stars_book(stars, w, n, "board", now, note=task["title"][:60])
+                    if bid:
+                        ids.append(bid)
+                        got.append(w)
+            if ids:
+                store.kv_set(ROUTINE_STARS_KEY, json.dumps(stars))
+    if ids:
+        task["star_ids"] = ids
+        out["stars"], out["star_who"] = n, got
+    else:
+        task.pop("star_ids", None)
+    log.append({"id": task["id"], "ts": int(task.get("done_ts") or now), "title": task["title"],
+                "who": list(task.get("who") or []), "stars": n if got else 0, "star_who": got,
+                **({"emoji": task["emoji"]} if task.get("emoji") else {})})
+    if task.get("rep"):
+        today = datetime.fromtimestamp(now).strftime("%Y-%m-%d")
+        nid = os.urandom(5).hex()
+        nxt = {"id": nid, "title": task["title"], "who": list(task.get("who") or []), "ts": int(now),
+               "due": kanban_next_due(task["rep"], task.get("due"), today), "rep": task["rep"], "prev": task["id"]}
+        for k in ("stars", "emoji"):
+            if task.get(k):
+                nxt[k] = task[k]
+        if len(tasks) < KANBAN_MAX:
+            tasks[nid] = nxt
+            cols["todo"].append(nid)
+            task["next_id"] = nid
+            out["next_due"] = nxt["due"]
+    return out
+
+
+def _kanban_uncomplete(store: "Store", task: dict, tasks: dict, cols: dict, log: list, now: float):
+    """Back out of Erledigt (or undone): the stars, the log entry and the next
+    one of the series (while it is still open) go again."""
+    ids = task.pop("star_ids", None) or []
+    if ids:
+        with ROUTINE_LOCK:
+            stars = _routine_stars(store, now)
+            if [b for b in ids if _stars_undo(stars, b)]:
+                store.kv_set(ROUTINE_STARS_KEY, json.dumps(stars))
+    for i in range(len(log) - 1, -1, -1):
+        if log[i].get("id") == task["id"] and int(log[i].get("ts") or 0) == int(task.get("done_ts") or -1):
+            del log[i]
+            break
+    nid = task.pop("next_id", None)
+    if nid and nid in tasks:
+        for c in ("todo", "doing"):
+            if nid in cols[c]:
+                cols[c].remove(nid)
+                tasks.pop(nid, None)
+                break
+
+
+def _kanban_week_start(now: float) -> float:
+    nd = datetime.fromtimestamp(now)
+    d0 = nd.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=nd.weekday())
+    return d0.timestamp()
+
+
 def kanban_view(store: "Store", st: dict | None, now: float | None = None) -> dict:
-    """The board for the app: the columns in order, with the family."""
+    """The board for the app: the columns in order, with the family, this
+    week's done tasks per person and what was done often lately (quick add)."""
     now = float(now or time.time())
     d = _kanban_load(store, now)
     members = family_members(st)
     ids = {m["id"] for m in members}
+    kids = kanban_star_kids(st)
 
     def out(t):
         r = {"id": t["id"], "title": t["title"], "who": [w for w in t.get("who") or [] if w in ids],
              "ts": t.get("ts")}
-        if t.get("done_ts"):
-            r["done_ts"] = t["done_ts"]
+        for k in ("done_ts", "due", "rep", "stars", "emoji"):
+            if t.get(k):
+                r[k] = t[k]
+        if t.get("star_ids"):
+            r["stars_got"] = len(t["star_ids"]) * int(t.get("stars") or 0)
         return r
-    return {"ok": True, "rev": d["rev"], "members": members, "names": KANBAN_COL_DE,
-            "cols": {c: [out(d["tasks"][t]) for t in d["cols"][c]] for c in KANBAN_COLS}}
+    log = _kanban_log(store)
+    d0 = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    w0 = _kanban_week_start(now)
+    week, week_stars, today, week_n = {}, {}, 0, 0
+    for e in log:
+        ts = float(e.get("ts") or 0)
+        if ts >= d0:
+            today += 1
+        if ts >= w0:
+            week_n += 1
+            for w in e.get("who") or []:
+                if w in ids:
+                    week[w] = week.get(w, 0) + 1
+            for w in e.get("star_who") or []:
+                if w in ids:
+                    week_stars[w] = week_stars.get(w, 0) + int(e.get("stars") or 0)
+    # quick add: done often in the last 60 days and not open now
+    open_t = {d["tasks"][t]["title"].lower() for c in ("todo", "doing") for t in d["cols"][c]}
+    rec: dict = {}
+    for e in log:
+        if float(e.get("ts") or 0) < now - 60 * 86400:
+            continue
+        k = e["title"].strip().lower()
+        if k in open_t:
+            continue
+        r = rec.setdefault(k, {"title": e["title"], "n": 0, "ts": 0})
+        r["n"] += 1
+        if float(e["ts"]) >= r["ts"]:
+            r.update(ts=float(e["ts"]), title=e["title"], who=[w for w in e.get("who") or [] if w in ids],
+                     emoji=e.get("emoji") or "")
+    recent = [{k: v for k, v in r.items() if k != "ts"} for r in sorted(rec.values(), key=lambda r: (-r["n"], -r["ts"]))[:8]]
+    return {"ok": True, "rev": d["rev"], "members": [{**m, **({"kid": True} if m["id"] in kids else {})} for m in members],
+            "names": KANBAN_COL_DE, "today": datetime.fromtimestamp(now).strftime("%Y-%m-%d"),
+            "cols": {c: [out(d["tasks"][t]) for t in d["cols"][c]] for c in KANBAN_COLS},
+            "stats": {"today": today, "week": week, "week_stars": week_stars, "week_n": week_n},
+            "recent": recent}
 
 
 def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None = None) -> dict:
-    """One change: add, edit (title), assign (who), move (to a column and/or
-    before/after another task, or to its top/bottom), delete, clear_done."""
+    """One change: add, edit (title, due, repeat, stars, emoji), assign (who),
+    move (to a column and/or before/after another task, or to its top/bottom),
+    delete, restore (undo a delete), clear_done."""
     now = float(now or time.time())
     act = str(body.get("action") or "")
     members = {m["id"] for m in family_members(st)}
@@ -18274,9 +18516,17 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
                 out.append(w)
         return out
 
+    info = {}
     with KANBAN_LOCK:
         d = _kanban_load(store, now)
         tasks, cols = d["tasks"], d["cols"]
+        log = None
+
+        def the_log():
+            nonlocal log
+            if log is None:
+                log = _kanban_log(store)
+            return log
 
         def where(tid):
             for c in KANBAN_COLS:
@@ -18284,22 +18534,42 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
                     return c
             raise ValueError("Diese Aufgabe gibt es nicht mehr – das Board ist neu geladen.")
         tid, new_id = str(body.get("id") or ""), None
-        if act == "add":
+        if act in ("add", "restore"):
             if len(tasks) >= KANBAN_MAX:
                 raise ValueError(f"Höchstens {KANBAN_MAX} Aufgaben – erst „Erledigte leeren“.")
+            src = body.get("task") if act == "restore" and isinstance(body.get("task"), dict) else body
             col = body.get("col") if body.get("col") in KANBAN_COLS else "todo"
-            new_id = os.urandom(5).hex()
-            tasks[new_id] = {"id": new_id, "title": title_of(body.get("title")), "who": who_of(body.get("who")),
-                             "ts": int(now)}
+            new_id = re.sub(r"[^0-9a-f]", "", str(src.get("id") or ""))[:10] if act == "restore" else ""
+            if not new_id or new_id in tasks:
+                new_id = os.urandom(5).hex()
+            t = {"id": new_id, "title": title_of(src.get("title")), "who": who_of(src.get("who")), "ts": int(now)}
+            if act == "restore":
+                try:
+                    t["ts"] = int(src.get("ts") or now)
+                except (TypeError, ValueError):
+                    pass
+            _kanban_set_fields(t, {k: src[k] for k in ("due", "rep", "stars", "emoji") if k in src}, now)
+            tasks[new_id] = t
             if col == "done":
-                tasks[new_id]["done_ts"] = int(now)
-            if body.get("pos") == "top":
+                try:
+                    t["done_ts"] = int(src.get("done_ts") or now) if act == "restore" else int(now)
+                except (TypeError, ValueError):
+                    t["done_ts"] = int(now)
+            try:
+                idx = int(body.get("index"))
+            except (TypeError, ValueError):
+                idx = None
+            if idx is not None:
+                cols[col].insert(max(0, min(idx, len(cols[col]))), new_id)
+            elif body.get("pos") == "top":
                 cols[col].insert(0, new_id)
             else:
                 cols[col].append(new_id)
         elif act == "edit":
             where(tid)
-            tasks[tid]["title"] = title_of(body.get("title"))
+            if "title" in body:
+                tasks[tid]["title"] = title_of(body.get("title"))
+            _kanban_set_fields(tasks[tid], {k: body[k] for k in ("due", "rep", "stars", "emoji") if k in body}, now)
         elif act == "assign":
             where(tid)
             tasks[tid]["who"] = who_of(body.get("who"))
@@ -18326,7 +18596,11 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
             if to != c:
                 if to == "done":
                     tasks[tid]["done_ts"] = int(now)
+                    info["done"] = _kanban_complete(store, st, tasks[tid], tasks, cols, the_log(), now)
                 else:
+                    if c == "done":
+                        _kanban_uncomplete(store, tasks[tid], tasks, cols, the_log(), now)
+                        info["reopened"] = True
                     tasks[tid].pop("done_ts", None)
         elif act == "delete":
             c = where(tid)
@@ -18340,28 +18614,97 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
             raise ValueError("Unbekannte Aktion.")
         d["rev"] += 1
         store.kv_set(KANBAN_KEY, json.dumps({"tasks": tasks, "cols": cols, "rev": d["rev"]}))
+        if log is not None:
+            _kanban_log_save(store, log, now)
     out = kanban_view(store, st, now)
     if new_id:
         out["id"] = new_id
+    out.update(info)
     return out
 
 
+def kanban_later(t: dict, today: str) -> bool:
+    """The next one of a series that is not due yet (later than tomorrow) –
+    the board keeps it folded away under „Später“, the dashboards leave it out."""
+    if not (t.get("rep") and t.get("due")):
+        return False
+    tm = (datetime.strptime(today, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+    return t["due"] > tm
+
+
+def kanban_due_text(due: str | None, today: str) -> str | None:
+    """„überfällig“, „heute“, „morgen“, a weekday this week, else Fr 18.12."""
+    if not due:
+        return None
+    if due < today:
+        return "überfällig"
+    if due == today:
+        return "heute"
+    t = datetime.strptime(today, "%Y-%m-%d")
+    d = datetime.strptime(due, "%Y-%m-%d")
+    days = (d - t).days
+    wd = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")[d.weekday()]
+    if days == 1:
+        return "morgen"
+    if days < 7:
+        return wd
+    return f"{wd[:2]} {d.strftime('%d.%m.')}"
+
+
 def kanban_tv(store: "Store", st: dict | None, now: float | None = None) -> dict | None:
-    """For the Apple TV (read only): what is in progress and next, with who."""
+    """For the Apple TV (read only): what is in progress and next, with who –
+    what is due first, without the series that are not due yet."""
     v = kanban_view(store, st, now)
     mem = {m["id"]: m for m in v["members"]}
     nd = datetime.fromtimestamp(float(now or time.time()))
     d0 = nd.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    today = v["today"]
 
     def row(t):
-        return {"id": t["id"], "title": t["title"],
-                "who": [f"{mem[w]['emoji']} {mem[w]['name']}" for w in t["who"] if w in mem]}
-    todo, doing = v["cols"]["todo"], v["cols"]["doing"]
+        r = {"id": t["id"], "title": t["title"],
+             "who": [f"{mem[w]['emoji']} {mem[w]['name']}" for w in t["who"] if w in mem]}
+        if t.get("emoji"):
+            r["emoji"] = t["emoji"]
+        due = kanban_due_text(t.get("due"), today)
+        if due:
+            r["due"], r["late"] = due, t["due"] < today
+        return r
+    rank = lambda t: 0 if (t.get("due") and t["due"] <= today) else 1
+    todo = sorted([t for t in v["cols"]["todo"] if not kanban_later(t, today)], key=rank)
+    doing = v["cols"]["doing"]
     if not todo and not doing:
         return None
     return {"doing": [row(t) for t in doing[:6]], "todo": [row(t) for t in todo[:6]],
             "doing_n": len(doing), "todo_n": len(todo),
             "done_today": sum(1 for t in v["cols"]["done"] if float(t.get("done_ts") or 0) >= d0)}
+
+
+def kanban_year(store: "Store", st: dict | None, year: int) -> dict | None:
+    """The family's board year for the Jahresrückblick: done tasks, per person
+    (with stars), the most frequent ones and the months."""
+    log = [e for e in _kanban_log(store) if datetime.fromtimestamp(float(e["ts"])).year == year]
+    if not log:
+        return None
+    mem = {m["id"]: m for m in family_members(st)}
+    per, stars, titles, months = {}, {}, {}, {}
+    for e in log:
+        k = e["title"].strip().lower()
+        t = titles.setdefault(k, {"title": e["title"], "n": 0, "emoji": e.get("emoji") or ""})
+        t["n"] += 1
+        m = datetime.fromtimestamp(float(e["ts"])).strftime("%Y-%m")
+        months[m] = months.get(m, 0) + 1
+        for w in e.get("who") or []:
+            if w in mem:
+                per[w] = per.get(w, 0) + 1
+        for w in e.get("star_who") or []:
+            if w in mem:
+                stars[w] = stars.get(w, 0) + int(e.get("stars") or 0)
+    people = sorted(({"name": mem[w]["name"], "emoji": mem[w]["emoji"], "n": n, "stars": stars.get(w, 0)}
+                     for w, n in per.items()), key=lambda p: (-p["n"], -p["stars"], p["name"]))
+    return {"n": len(log), "from": datetime.fromtimestamp(min(float(e["ts"]) for e in log)).strftime("%Y-%m-%d"),
+            "people": people, "stars": sum(stars.values()),
+            "top": sorted(titles.values(), key=lambda t: (-t["n"], t["title"]))[:3],
+            "months": [{"m": k, "n": v} for k, v in sorted(months.items())]}
 
 
 # --------------------------------------------------------------------------- #

@@ -25,7 +25,7 @@ die neue Stelle).
 | **Setup** | **🔌 Verbindungen** (Status, Controller finden & koppeln, Wärmepumpe (HomeCom) – am Mac ohne Code-Kopieren mit dem Login-Helfer `install-homecom-login-macos.command`, mit Anmeldedauer und Grund, falls Bosch abmeldet –, PV-Anlage (Fronius), Stromzähler & Smart Meter, Haushaltsstrom, AEG/Electrolux, Home Assistant, Stromtarif, Börsentarif, Tibber), **📺 Wohn-Dashboard** (öffnen, Einstellungen, **💡 LED-Leiste**, Kinder-Routine, Sterne, Familien-Board, Kalender, Stundenplan, Müllabfuhr, Fußball, Nachrichten, Radio, Musik), **⚙️ System** (Anzeige, Geräte umbenennen, CSV-Export, Wärmepumpen-Historie importieren, Erreichbarkeit & Fernzugriff, Startzeit, **Bridge aktualisieren** – manuell oder automatisch –, Info, Diagnose) |
 
 Das **Wohn-Dashboard** (Hinweis-Kacheln, Kalender, Müllabfuhr AWB Köln, Musik-Kacheln für YouTube Music,
-**Kinder-Routine** morgens/abends mit Countdown und Sternekonto, **Familien-Board** als Kanban):
+**Kinder-Routine** morgens/abends mit Countdown und Sternekonto, **Familien-Board** als Kanban mit Fälligkeiten, Wiederholungen, Sternen und Ziehen & Ablegen):
 **[docs/DASHBOARD.md](docs/DASHBOARD.md)**, als Apple-TV-App: **[docs/APPLETV.md](docs/APPLETV.md)**.
 Eine **LED-Leiste** zeigt dieselben Hinweise in Farbe – Govee über die Cloud (Segmente einzeln) oder lokal im
 WLAN (eine Farbe), oder **WLED** (jede LED einzeln); die Leiste wird in Felder geteilt, jedes Feld zeigt ein Signal

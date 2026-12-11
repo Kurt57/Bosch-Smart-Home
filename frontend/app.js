@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v256';   // short tag shown always-on in the header
-const APP_VERSION = 'v256 · 2026-12-11 · Neu: 🎉 Jahresrückblick – dein Energiejahr als Geschichte zum Durchwischen: Strom im Haus mit Kosten, Monaten und wohin er ging (Wärmepumpe, gemessene Geräte, Rest), deine größten Verbraucher und Haushaltsgeräte, die Wärmepumpe mit Jahresarbeitszahl neben dem Fraunhofer-Feldtest, Heizstab, kältestem und bestem Tag, das Wetter mit Monatsmitteln und Heizgradtagen, die Sonne mit Autarkie, Ersparnis und CO₂, der Börsenpreis mit negativen Stunden und Monaten, Fenster & Lüften je Monat und Raum, die Rekorde und eine Zusammenfassung. Im laufenden Jahr mit denselben Tagen des Vorjahrs verglichen – nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. Öffnen: im Dezember und Januar auf der Übersicht (✕ blendet die Karte für dieses Jahr aus), das ganze Jahr unter Verbrauch → Verlauf (alle Jahre mit Daten) oder mit #rueckblick am Ende der Adresse. Bridge neu starten. ' +
+const APP_BUILD = 'v257';   // short tag shown always-on in the header
+const APP_VERSION = 'v257 · 2026-12-11 · 📋 Familien-Board neu gemacht: auf dem Handy Reiter mit Zahlen und Wischen zwischen den Spalten, auf dem iPad drei Spalten nebeneinander; Karten mit Symbol (sucht sich die App aus dem Titel), Personen, Fälligkeit (überfällig rot, heute orange), Wiederholung und Sternen. Schnell-Eingabe versteht „morgen“, „Freitag“, „18.12.“, „jede Woche“, „jeden Samstag“, „⭐2“ und „@Name“ – was erkannt wurde, steht darunter; ↻ Vorschläge legen oft Erledigtes wieder an. Ziehen & Ablegen (Finger kurz halten, auf dem Handy über einen Reiter oder an den Rand), nach jedem Schritt „Rückgängig“. Wiederkehrende Aufgaben (täglich, werktags, wöchentlich, alle 2 Wochen, monatlich) kommen nach dem Erledigen von selbst wieder, was noch nicht dran ist, liegt unter „Später“. Sterne für Aufgaben der Kinder gehen aufs Sternekonto der Kinder-Routine. Oben „🏆 Diese Woche“: wer wie viel geschafft hat. Neu im Jahresrückblick: die Seite 📋 Familien-Board. Bridge neu starten. ' +
+  'v256 · 2026-12-11 · Neu: 🎉 Jahresrückblick – dein Energiejahr als Geschichte zum Durchwischen: Strom im Haus mit Kosten, Monaten und wohin er ging (Wärmepumpe, gemessene Geräte, Rest), deine größten Verbraucher und Haushaltsgeräte, die Wärmepumpe mit Jahresarbeitszahl neben dem Fraunhofer-Feldtest, Heizstab, kältestem und bestem Tag, das Wetter mit Monatsmitteln und Heizgradtagen, die Sonne mit Autarkie, Ersparnis und CO₂, der Börsenpreis mit negativen Stunden und Monaten, Fenster & Lüften je Monat und Raum, die Rekorde und eine Zusammenfassung. Im laufenden Jahr mit denselben Tagen des Vorjahrs verglichen – nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. Öffnen: im Dezember und Januar auf der Übersicht (✕ blendet die Karte für dieses Jahr aus), das ganze Jahr unter Verbrauch → Verlauf (alle Jahre mit Daten) oder mit #rueckblick am Ende der Adresse. Bridge neu starten. ' +
   'v255 · 2026-12-11 · Neu: 📈 Börsenpreis-Verlauf (Tarif): die gespeicherten Day-Ahead-Preise für eine Woche (jeder Preis), einen Monat oder ein Jahr (je Tag Mittel und Spanne, Monatsmittel) zum Durchblättern, Farbkarte jeder Tag × jede Stunde, ein typischer Tag (Sommer gegen Winter), Kennzahlen – Ø Preis auch mit Aufschlag und MwSt., billigste/teuerste Stunde, negative Stunden, Tagesspanne, Wochenende gegen Werktag – und der Vergleich mit dem Zeitraum davor. Die Bridge sammelt die Preise jetzt selbst alle 3 Stunden, auch ohne geöffnete App, und füllt fehlende Tage der letzten zwei Jahre auf (mit Börsentarif oder Tibber). Wärmepumpe live: hinter „Wirkungsgrad jetzt (COP)“ steht, was das Datenblatt bei genau dieser Außen- und Vorlauftemperatur verspricht, was in der Praxis üblich ist (70–85 %) und wie dein Wert jetzt und über die letzte Stunde abschneidet; die Jahresarbeitszahl steht neben dem Fraunhofer-Feldtest. „Geräte schalten“ (Übersicht) ist eingeklappt – antippen klappt auf, jedes Gerät merkt es sich. ' +
   'v254 · 2026-12-10 · Neu: 📸 Heizkurve – Momentaufnahme (Wärme → Heizkurve): welchen Vorlauf die Wärmepumpe bei welcher Außentemperatur wirklich gefahren hat – für einen Tag zum Durchblättern (◀ ▶, Datum antippen, → heute) oder für 3, 7, 14 Tage oder ein Jahr. Jeder Messwert beim Heizen ein Punkt (7/14 Tage: Stundenmittel, Jahr: Tagesmittel), nach Uhrzeit eingefärbt; die gefahrene Kurve als typischer Vorlauf je Grad Außentemperatur, dazu Bedarf, Geräte-Kurve und der Zeitraum davor zum Einblenden. Kennzahlen: Ø Vorlauf und Außentemperatur, Abstand zum Bedarf, Heizstunden, Spreizung und der Vergleich mit dem Zeitraum davor bei gleicher Außentemperatur – so zeigt sich nach einer Änderung an der Heizkurve, wie viel Kelvin sie wirklich gebracht hat. Antippen eines Punkts zeigt Uhrzeit oder Datum. ' +
   'v253 · 2026-12-06 · LED-Leiste: Szenen bei Ereignissen – statt der Felder spielt die Leiste bei einem Ereignis eine fertige Szene, die auf der Leiste selbst läuft (flüssig, ohne Dauerfunk, auch wenn der Mac schläft): Govee-Szenen und eure eigenen DIY-Szenen aus der Govee-Home-App (über die Cloud, auch für Leisten, die sonst lokal laufen) oder WLED-Presets. Regeln wie „Fenster offen → Achtung rot“ oder „Überschuss ab 50 % → Feuerwerk“, die oberste zutreffende gewinnt, eine Szene läuft mindestens die eingestellte Zeit; danach kommen die Felder zurück. Szenen werden je Modell geladen, Leisten anderer Modelle zeigen weiter ihre Felder. „Szenen laden“ direkt nach „Speichern“ wartet auf das Speichern. ' +
@@ -627,7 +628,7 @@ const INFO = {
     '<b>Tagesspanne</b>: wie weit billigste und teuerste Stunde eines Tages im Mittel auseinanderliegen – grob das, was Verschieben von Waschmaschine, ' +
     'Warmwasser oder Autoladen je kWh bringt. Antippen von Diagramm oder Farbkarte zeigt den Tag bzw. die Stunde.',
   'review': () => 'Der <b>Jahresrückblick</b> fasst ein Kalenderjahr zusammen – das laufende bis heute oder ein vergangenes – als Geschichte zum Durchwischen: ' +
-    'Strom im Haus, deine Geräte, Wärmepumpe, Wetter, Sonne, Börsenpreise, Fenster und Rekorde. Jede Seite erscheint nur, wenn es dafür Daten gibt.<br><br>' +
+    'Strom im Haus, deine Geräte, Wärmepumpe, Wetter, Sonne, Börsenpreise, Fenster, das Familien-Board und Rekorde. Jede Seite erscheint nur, wenn es dafür Daten gibt.<br><br>' +
     '<b>Vergleich mit dem Vorjahr</b>: im laufenden Jahr mit denselben Tagen des Vorjahrs (1. Januar bis heute vor einem Jahr), sonst mit dem ganzen Vorjahr – ' +
     'und nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. <b>Heizgradtage</b> (20/15) zeigen, wie kalt ein Jahr war: je Tag mit weniger als 15 °C ' +
     'im Mittel die Differenz zu 20 °C. Strom je Heizgradtag macht die Wärmepumpe über verschieden kalte Jahre vergleichbar.<br><br>' +
@@ -4711,13 +4712,38 @@ function initRoutineSetup() {
  * Full screen like the Wohn-Dashboard (…/#board, or 📋 there). The board lives
  * in the bridge (/api/kanban): every tap is one operation there, so the wall
  * iPad and the phones never overwrite each other. A task is a title and who it
- * is for (Setup → Familie, synced as bhe_family – names only there); the order
- * in a column is the priority (▲▼). The filter (whose tasks) is per device. */
-const FAMILY_LS = 'bhe_family', BOARD_WHO_LS = 'board_who', FAMILY_MAX = 8;
+ * is for (Setup → Familie, synced as bhe_family – names only there), with an
+ * optional due day, repeat, stars for the children and an emoji; the order in
+ * a column is the priority (hold a card and drag it). Phones show one column
+ * at a time (tabs, swipe). The filter (whose tasks), the column on a phone and
+ * the „Später“ fold are per device. Done → confetti, an undo, and – for a
+ * series – the next one on the board. */
+const FAMILY_LS = 'bhe_family', BOARD_WHO_LS = 'board_who', BOARD_TAB_LS = 'board_tab', BOARD_LATER_LS = 'board_later', FAMILY_MAX = 8;
 const FAMILY_EMOJI = ['👩', '👨', '🧑', '👧', '👦', '🧒', '👶', '👵', '👴', ...ROUTINE_EMOJI];
 const BOARD_COLS = [['todo', '📝', 'Zu tun'], ['doing', '🔨', 'In Arbeit'], ['done', '✅', 'Erledigt']];
 const BOARD_EMPTY = { todo: 'Nichts zu tun 🎉', doing: 'Gerade nichts in Arbeit', done: 'Noch nichts erledigt' };
+const BOARD_REP = [['', 'Nie'], ['d', 'Täglich'], ['wd', 'Werktags'], ['w', 'Wöchentlich'], ['2w', 'Alle 2 Wochen'], ['m', 'Monatlich']];
+const BOARD_REP_TXT = { d: 'täglich', wd: 'werktags', w: 'wöchentlich', '2w': 'alle 2 Wochen', m: 'monatlich' };
+const BOARD_WD = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+// a symbol from the words of the title – stored with the task when it is added, changeable
+const BOARD_EMO = [
+  [/müll|abfall|tonne|altglas|altpapier|gelbe[nr]? sack/i, '🗑️'], [/spülmaschine|geschirr|abwasch|spülen|tisch (decken|abräumen|abwischen)/i, '🍽️'],
+  [/wäsche|waschen|bügeln|socken/i, '🧺'], [/hausaufgabe|lernen|mathe|vokabel|schule|referat|deutsch|englisch|üben für/i, '📚'],
+  [/staubsaug|saugen|putzen|wischen|staub|aufräumen|ordnung/i, '🧹'], [/einkauf|kaufen|besorgen|supermarkt|bäcker|drogerie|apotheke/i, '🛒'],
+  [/zahnarzt|arzt|impf|rezept/i, '🩺'], [/geburtstag|geschenk|party|feier/i, '🎁'], [/blume|gießen|garten|rasen|pflanze|unkraut/i, '🌱'],
+  [/hund|katze|gassi|füttern|futter|hamster|meerschwein|kaninchen|aquarium/i, '🐾'], [/fahrrad|aufpumpen/i, '🚲'],
+  [/auto|tanken|reifen|werkstatt/i, '🚗'], [/kochen|essen|backen|kuchen|frühstück|abendbrot|brotdose|pausenbrot/i, '🍳'],
+  [/brief|unterschreib|formular|paket|antrag/i, '✉️'], [/rechnung|bezahlen|überweis|steuer|taschengeld/i, '💶'],
+  [/bettwäsche|beziehen|bett /i, '🛏️'], [/badezimmer|klo|toilette|dusche/i, '🚿'], [/anrufen|telefon|nachricht|e-?mail/i, '📞'],
+  [/sport|training|schwimm|fußball|turnen|tanzen|joggen/i, '⚽'], [/musik|klavier|gitarre|flöte|geige/i, '🎵'],
+  [/reparier|werkzeug|schraube|bohren|lampe|glühbirne|batterie/i, '🔧'], [/packen|koffer|tasche|ranzen|rucksack/i, '🎒'],
+  [/lesen|buch|bücherei|bibliothek/i, '📖'], [/zähne|zahnbürste/i, '🪥'], [/friseur|haare/i, '💇'], [/oma|opa|besuch/i, '👵'],
+  [/termin/i, '📅'],
+];
+const BOARD_EMO_PICK = ['🗑️', '🍽️', '🧺', '🧹', '🛒', '📚', '🩺', '🎁', '🌱', '🐾', '🚲', '🚗', '🍳', '✉️', '💶', '🛏️', '🚿', '📞',
+  '⚽', '🎵', '🔧', '🎒', '📖', '🪥', '📅', '⭐', '❤️', '🏠'];
 let _board = null, _boardT = null, _boardBusy = 0, _boardEdit = null, _boardFlash = '', _famDirty = false;
+let _boardDrag = null, _boardNoClick = 0, _boardUndo = null, _boardSnackT = null, _boardDay = '';
 function boardOpen() { const b = $('board'); return !!(b && !b.hidden); }
 function boardWho() {
   let w = ''; try { w = localStorage.getItem(BOARD_WHO_LS) || ''; } catch (e) {}
@@ -4729,12 +4755,86 @@ function boardFind(id) {
   return null;
 }
 function boardNote(txt) { const n = $('board-note'); if (n) n.textContent = txt || ''; }
+function boardAutoEmoji(t) { for (const [re, e] of BOARD_EMO) if (re.test(t || '')) return e; return ''; }
+const boardNarrow = () => { try { return matchMedia('(max-width: 739px)').matches; } catch (e) { return false; } };
+function boardTab() {
+  let t = ''; try { t = localStorage.getItem(BOARD_TAB_LS) || ''; } catch (e) {}
+  return BOARD_COLS.some(c => c[0] === t) ? t : 'todo';
+}
+const bdToday = () => ymdLocal(new Date());
+function bdAdd(ymd, n) { const d = new Date(ymd + 'T12:00'); d.setDate(d.getDate() + n); return ymdLocal(d); }
+const bdDiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000);
+// a repeating task that is not due yet (after tomorrow): folded away under „Später“
+function boardLater(t, c) { return c === 'todo' && !!t.rep && !!t.due && t.due > bdAdd(bdToday(), 1); }
+function boardDue(due) {                                  // {cls, txt} for a due day
+  if (!due) return null;
+  const td = bdToday(), n = bdDiff(td, due);
+  if (n < 0) return { cls: 'late', txt: 'überfällig', tip: longDay(due) };
+  if (n === 0) return { cls: 'today', txt: 'heute' };
+  if (n === 1) return { cls: 'soon', txt: 'morgen' };
+  const wd = new Date(due + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long' });
+  return { cls: '', txt: n < 7 ? wd : longDay(due) };
+}
+function boardNextWd(name, td) {                          // the next such weekday – today counts
+  const want = BOARD_WD.indexOf(String(name).toLowerCase()), d = new Date(td + 'T12:00');
+  return bdAdd(td, (want - d.getDay() + 7) % 7);
+}
+/* Quick add understands a few words at the end: „morgen“, „Freitag“, „18.12.“,
+ * „jede Woche“, „täglich“, „⭐2“ – and „@Name“ anywhere. Only at the end, so
+ * „Für morgen Brote schmieren“ stays as it is. */
+function boardParse(s, mem) {
+  const td = bdToday(), o = { who: [], due: '', rep: '', stars: 0 };
+  let t = ' ' + String(s || '') + ' ';
+  t = t.replace(/(\s)@([^\s@]+)/g, (m, sp, n) => {
+    const k = n.toLowerCase(), x = mem.find(p => p.name.toLowerCase() === k) || mem.find(p => p.name.toLowerCase().startsWith(k));
+    if (!x) return m;
+    if (!o.who.includes(x.id)) o.who.push(x.id);
+    return sp;
+  }).replace(/\s+/g, ' ').trim();
+  const WD = '(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)';
+  const R = [
+    [/\s(?:jeden\s+tag|täglich)$/i, () => { o.rep = o.rep || 'd'; }],
+    [/\s(?:werktags|jeden\s+werktag)$/i, () => { o.rep = o.rep || 'wd'; }],
+    [/\s(?:alle\s+(?:2|zwei)\s+wochen|zweiwöchentlich)$/i, () => { o.rep = o.rep || '2w'; }],
+    [/\s(?:wöchentlich|jede\s+woche)$/i, () => { o.rep = o.rep || 'w'; }],
+    [/\s(?:monatlich|jeden\s+monat)$/i, () => { o.rep = o.rep || 'm'; }],
+    [new RegExp('\\sjeden\\s+' + WD + '$', 'i'), m => { o.rep = o.rep || 'w'; o.due = o.due || boardNextWd(m[1], td); }],
+    [/\s(?:(?:bis|am|für)\s+)?(heute|morgen|übermorgen)$/i, m => { const w = m[1].toLowerCase(); o.due = o.due || bdAdd(td, w === 'heute' ? 0 : w === 'morgen' ? 1 : 2); }],
+    [new RegExp('\\s(?:(?:bis|am)\\s+)?' + WD + '$', 'i'), m => { o.due = o.due || boardNextWd(m[1], td); }],
+    [/\s(?:(?:bis|am)\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?$/, m => {
+      const y0 = +td.slice(0, 4), dd = +m[1], mm = +m[2];
+      let y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : y0;
+      const ok = (yy) => { const d = new Date(yy, mm - 1, dd, 12); return d.getMonth() === mm - 1 && d.getDate() === dd ? ymdLocal(d) : ''; };
+      let v = ok(y);
+      if (!v) return false;
+      if (!m[3] && v < td) v = ok(y + 1) || v;              // 03.01. in December: next year
+      o.due = o.due || v;
+    }],
+    [/\s(?:⭐️?\s*([1-5])|([1-5])\s*⭐️?|([1-5])\s*sterne?|\*([1-5]))$/i, m => { o.stars = o.stars || +(m[1] || m[2] || m[3] || m[4]); }],
+  ];
+  for (let guard = 0; guard < 10; guard++) {
+    const u = ' ' + t;
+    const hit = R.some(([re, fn]) => { const m = re.exec(u); if (!m || fn(m) === false) return false; t = u.slice(0, m.index).trim(); return true; });
+    if (!hit) break;
+  }
+  o.title = t;
+  return o;
+}
+function boardParseHtml(P) {
+  const bits = [];
+  if (P.due) { const d = boardDue(P.due); bits.push(`📅 ${esc(d ? d.txt : P.due)}`); }
+  P.who.forEach(id => { const m = boardMember(id); if (m) bits.push(`${esc(m.emoji)} ${esc(m.name)}`); });
+  if (P.stars) bits.push(`⭐ ${P.stars}`);
+  if (P.rep) bits.push(`🔁 ${BOARD_REP_TXT[P.rep]}`);
+  return bits.length ? `→ <b>${esc(P.title || '…')}</b> ${bits.map(b => `<span class="pv">${b}</span>`).join('')}`
+    : 'Tipp: am Ende „morgen“, „Freitag“, „18.12.“, „jede Woche“ oder „⭐2“ – und „@Name“ für wen.';
+}
 async function boardLoad() {
   if (_boardBusy) return;
   let r = null; try { r = await api('/api/kanban'); } catch (e) { /* not from the bridge */ }
   if (!r || !r.ok) { boardNote('Das Board liegt in der Bridge – bitte die Seite über die Bridge öffnen.'); return; }
   if (_boardBusy) return;                                   // a tap was faster
-  const changed = !_board || r.rev !== _board.rev || JSON.stringify(r.members) !== JSON.stringify(_board.members);
+  const changed = !_board || r.rev !== _board.rev || JSON.stringify(r.members) !== JSON.stringify(_board.members) || _boardDay !== bdToday();
   _board = r;
   if (changed) renderBoard();
   renderKioskBoard();
@@ -4759,57 +4859,166 @@ function boardWhen(ts) {
   return today ? 'heute ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
     : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 }
-function boardCardHtml(t, c, prev, next) {
+function boardCardHtml(t, c) {
   const who = (t.who || []).map(boardMember).filter(Boolean);
-  const chips = who.map(m => `<span class="bd-av">${esc(m.emoji)} ${esc(m.name)}</span>`).join('');
-  const when = c === 'done' && t.done_ts ? `<span class="bd-when">✓ ${esc(boardWhen(t.done_ts))}</span>` : '';
-  const b = (act, label, aria, dis) => `<button data-act="${act}" aria-label="${aria}" title="${aria}"${dis ? ' disabled' : ''}>${label}</button>`;
-  const moves = c === 'todo' ? b('doing', '▶', 'Anfangen – nach In Arbeit') + b('done', '✓', 'Erledigt')
-    : c === 'doing' ? b('todo', '◀', 'Zurück nach Zu tun') + b('done', '✓', 'Erledigt')
-    : b('todo', '↺', 'Wieder öffnen – nach Zu tun');
-  return `<div class="bd-card${_boardFlash === t.id ? ' flash' : ''}" data-id="${esc(t.id)}" data-prev="${prev ? esc(prev.id) : ''}" ` +
-    `data-next="${next ? esc(next.id) : ''}"><button class="bd-main" data-act="edit" aria-label="${esc(t.title)} – bearbeiten">` +
-    `<span class="bd-tt">${esc(t.title)}</span>${chips || when ? `<span class="bd-meta">${chips}${when}</span>` : ''}</button>` +
-    `<div class="bd-acts">${b('up', '▲', 'Höher – wichtiger', !prev)}${b('down', '▼', 'Tiefer', !next)}<i></i>${moves}</div></div>`;
+  const em = t.emoji || boardAutoEmoji(t.title), due = c !== 'done' ? boardDue(t.due) : null;
+  const meta = who.map(m => `<span class="bd-av">${esc(m.emoji)} ${esc(m.name)}</span>`);
+  if (due) meta.push(`<span class="bd-due ${due.cls}"${due.tip ? ` title="fällig ${esc(due.tip)}"` : ''}>📅 ${esc(due.txt)}</span>`);
+  if (t.rep && c !== 'done') meta.push(`<span class="bd-tag">🔁 ${BOARD_REP_TXT[t.rep] || ''}</span>`);
+  if (c === 'done' && t.stars_got) meta.push(`<span class="bd-tag star">⭐ +${t.stars_got}</span>`);
+  else if (t.stars && c !== 'done') meta.push(`<span class="bd-tag star">⭐ ${t.stars}</span>`);
+  if (c === 'done' && t.done_ts) meta.push(`<span class="bd-when">✓ ${esc(boardWhen(t.done_ts))}</span>`);
+  const b = (act, label, aria, cls) => `<button class="bd-b ${cls}" data-act="${act}" aria-label="${aria}" title="${aria}">${label}</button>`;
+  const acts = c === 'todo' ? b('doing', '▶', 'Anfangen – nach „In Arbeit“', 'go') + b('done', '✓', 'Erledigt', 'ck')
+    : c === 'doing' ? b('todo', '◀', 'Zurück nach „Zu tun“', 'back') + b('done', '✓', 'Erledigt', 'ck')
+    : b('todo', '↺', 'Wieder öffnen – zurück nach „Zu tun“', 're');
+  return `<div class="bd-card${due && due.cls === 'late' ? ' late' : ''}${_boardFlash === t.id ? ' flash' : ''}" data-id="${esc(t.id)}">` +
+    `<button class="bd-main" data-act="edit" aria-label="${esc(t.title)} – bearbeiten">` +
+    `<span class="bd-em" aria-hidden="true">${em ? esc(em) : '•'}</span><span class="bd-tx"><span class="bd-tt">${esc(t.title)}</span>` +
+    (meta.length ? `<span class="bd-meta">${meta.join('')}</span>` : '') + `</span></button><div class="bd-acts">${acts}</div></div>`;
+}
+function boardSetTab(c, dir) {
+  try { localStorage.setItem(BOARD_TAB_LS, c); } catch (e) {}
+  document.querySelectorAll('#board-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === c; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('#board-cols .bd-col').forEach(s => {
+    const on = s.dataset.col === c;
+    s.classList.remove('in-l', 'in-r');
+    s.classList.toggle('on', on);
+    if (on && dir && !confettiReduced()) { void s.offsetWidth; s.classList.add(dir === 'l' ? 'in-l' : 'in-r'); }
+  });
 }
 function renderBoard() {
   const box = $('board-cols'); if (!box || !_board) return;
-  const who = boardWho(), mem = _board.members || [], vis = t => !who || (t.who || []).includes(who);
+  if (_boardDrag) { _boardDrag.dirty = true; return; }     // after the drop
+  _boardDay = bdToday();
+  const who = boardWho(), mem = _board.members || [], vis = t => !who || (t.who || []).includes(who), tab = boardTab();
+  const open = id => ['todo', 'doing'].reduce((a, c) => a + (_board.cols[c] || []).filter(t => !boardLater(t, c) && (!id || (t.who || []).includes(id))).length, 0);
   const wb = $('board-who');
-  if (wb) wb.innerHTML = mem.length ? `<button class="bd-chip${who ? '' : ' on'}" data-who="" aria-pressed="${!who}">Alle</button>` +
-    mem.map(m => `<button class="bd-chip${who === m.id ? ' on' : ''}" data-who="${esc(m.id)}" aria-pressed="${who === m.id}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('') : '';
-  // keep what is being typed into "Neue Aufgabe" across the redraw
+  if (wb) wb.innerHTML = mem.length ? `<button class="bd-chip${who ? '' : ' on'}" data-who="" aria-pressed="${!who}">Alle <b>${open('')}</b></button>` +
+    mem.map(m => `<button class="bd-chip${who === m.id ? ' on' : ''}" data-who="${esc(m.id)}" aria-pressed="${who === m.id}">${esc(m.emoji)} ${esc(m.name)} <b>${open(m.id)}</b></button>`).join('') : '';
+  // this week: who got what done (and the stars for it)
+  const S = _board.stats || {}, st = $('board-stats');
+  if (st) {
+    const wk = mem.filter(m => (S.week || {})[m.id]).sort((a, b) => S.week[b.id] - S.week[a.id]);
+    const best = wk.length > 1 && S.week[wk[0].id] > S.week[wk[1].id] ? wk[0].id : '';
+    st.innerHTML = (S.week_n || S.today) ? `<span class="st-h">🏆 Diese Woche</span>` + wk.map(m => `<span class="st${m.id === best ? ' top' : ''}">${esc(m.emoji)} ${esc(m.name)} <b>${S.week[m.id]}</b>` +
+      ((S.week_stars || {})[m.id] ? `<small>⭐ ${S.week_stars[m.id]}</small>` : '') + '</span>').join('') +
+      `<span class="st-n">${S.today ? `heute ${S.today} erledigt · ` : ''}${S.week_n || 0} in der Woche</span>` : '';
+  }
+  const later = (() => { try { return localStorage.getItem(BOARD_LATER_LS) === '1'; } catch (e) { return false; } })();
+  // keep what is being typed into „Neue Aufgabe“ across the redraw
   const ni = $('bd-new'), typed = ni ? ni.value : '', focused = ni && document.activeElement === ni;
+  const counts = {};
   box.innerHTML = BOARD_COLS.map(([c, ico, name]) => {
     const all = _board.cols[c] || [], list = all.filter(vis);
-    const cards = list.map((t, i) => boardCardHtml(t, c, list[i - 1], list[i + 1])).join('');
-    return `<section class="bd-col" data-col="${c}"><div class="bd-ch"><span>${ico} ${name}</span><b class="bd-n">${list.length}</b></div>` +
-      `<div class="bd-list">${cards || `<div class="bd-empty">${BOARD_EMPTY[c]}</div>`}</div>` +
-      (c === 'todo' ? `<form class="bd-add" autocomplete="off"><input id="bd-new" maxlength="120" placeholder="${who ? 'Neue Aufgabe für ' + esc(boardMember(who).name) : 'Neue Aufgabe'} …" ` +
-        `enterkeyhint="done" aria-label="Neue Aufgabe"><button aria-label="Hinzufügen">＋</button></form>` : '') +
-      (c === 'done' && all.length ? `<button class="bd-clear" data-act="clear">Erledigte leeren (${all.length})</button>` : '') + '</section>';
+    const now = list.filter(t => !boardLater(t, c)), lat = list.filter(t => boardLater(t, c));
+    counts[c] = now.length;
+    let h = `<section class="bd-col${tab === c ? ' on' : ''}" data-col="${c}" aria-label="${name}"><div class="bd-ch"><span>${ico} ${name}</span><b class="bd-n">${now.length}</b></div>`;
+    if (c === 'todo') {
+      const rec = (_board.recent || []).slice(0, 6);
+      h += `<div class="bd-addbox${typed ? ' has-text' : ''}"><form class="bd-add" autocomplete="off"><input id="bd-new" maxlength="160" ` +
+        `placeholder="${who ? 'Neue Aufgabe für ' + esc(boardMember(who).name) : 'Neue Aufgabe'} …" enterkeyhint="done" aria-label="Neue Aufgabe" aria-describedby="bd-parse">` +
+        `<button aria-label="Hinzufügen">＋</button></form><div class="bd-parse" id="bd-parse"></div>` +
+        `<div class="bd-sugg" aria-label="Nochmal hinzufügen">${rec.map((x, i) => `<button type="button" data-sugg="${i}" title="Nochmal: ${esc(x.title)}">↻ ${esc((x.emoji ? x.emoji + ' ' : '') + x.title)}</button>`).join('')}</div></div>`;
+    }
+    h += `<div class="bd-list" data-col="${c}">${now.map(t => boardCardHtml(t, c)).join('')}<div class="bd-empty">${BOARD_EMPTY[c]}</div></div>`;
+    if (lat.length) h += `<details class="bd-later"${later ? ' open' : ''}><summary>📅 Später <b>${lat.length}</b><small>wiederkehrend, noch nicht dran</small></summary>` +
+      `<div class="bd-list" data-col="todo" data-later="1">${lat.map(t => boardCardHtml(t, c)).join('')}</div></details>`;
+    if (c === 'done' && all.length) h += `<button class="bd-clear" data-act="clear">Erledigte leeren (${all.length})</button>`;
+    return h + '</section>';
   }).join('');
-  const n2 = $('bd-new'); if (n2 && typed) n2.value = typed; if (n2 && focused) n2.focus();
+  const tb = $('board-tabs');
+  if (tb) tb.innerHTML = BOARD_COLS.map(([c, ico, name]) => `<button role="tab" data-tab="${c}" class="${tab === c ? 'on' : ''}" aria-selected="${tab === c}"><i aria-hidden="true">${ico} </i>${name} <b>${counts[c]}</b></button>`).join('');
+  const n2 = $('bd-new');
+  if (n2 && typed) { n2.value = typed; boardTyping(); }
+  if (n2 && focused) n2.focus();
   const n = c => (_board.cols[c] || []).length, sub = $('board-sub');
-  if (sub) sub.textContent = `${n('todo')} zu tun · ${n('doing')} in Arbeit · ${n('done')} erledigt` +
+  if (sub) sub.textContent = `${counts.todo} zu tun · ${n('doing')} in Arbeit · ${n('done')} erledigt` +
     (who ? ` · nur ${boardMember(who).emoji} ${boardMember(who).name}` : '') + (mem.length ? '' : ' · Familie im Setup eintragen');
   _boardFlash = '';
 }
-// the editor: title, who, column; delete
+function boardTyping() {
+  const ni = $('bd-new'), p = $('bd-parse'), box = ni && ni.closest('.bd-addbox'); if (!ni || !p) return;
+  const v = ni.value.trim();
+  if (box) box.classList.toggle('has-text', !!v);
+  p.innerHTML = v ? boardParseHtml(boardParse(v, (_board && _board.members) || [])) : '';
+}
+async function boardAdd(title, extra = {}) {
+  const who = boardWho();
+  const r = await boardDo({ action: 'add', title, who: who ? [who] : [], emoji: boardAutoEmoji(title), pos: 'top', ...extra });
+  if (r) { _boardFlash = r.id; renderBoard(); if (boardNarrow() && boardTab() !== 'todo') boardSetTab('todo'); }
+  return r;
+}
+// a move with an undo: back to where it was
+async function boardMoveTo(id, col, opt = {}) {
+  const f = boardFind(id); if (!f) return null;
+  const from = f.col, list = _board.cols[from], i = list.findIndex(x => x.id === id);
+  const after = i > 0 ? list[i - 1].id : '', before = i + 1 < list.length ? list[i + 1].id : '', title = f.task.title;
+  _boardFlash = id;
+  const body = { action: 'move', id, col };
+  if (opt.before) body.before = opt.before; else if (opt.after) body.after = opt.after; else if (opt.pos) body.pos = opt.pos;
+  const r = await boardDo(body);
+  if (!r || col === from) return r;
+  const back = () => { _boardFlash = id; return boardDo({ action: 'move', id, col: from, ...(before ? { before } : after ? { after } : { pos: 'top' }) }); };
+  if (col === 'done') {
+    confetti('burst');
+    const D = r.done || {}, bits = [];
+    if (D.stars && (D.star_who || []).length) bits.push(`⭐ +${D.stars} für ${D.star_who.map(w => esc((boardMember(w) || {}).name || '')).join(' und ')}`);
+    if (D.next_due) { const d = boardDue(D.next_due); bits.push(`🔁 wieder ${d && d.txt !== 'morgen' ? 'am ' : ''}${esc(d ? d.txt : D.next_due)}`); }
+    boardSnack(`✓ <b>${esc(title)}</b> erledigt${bits.length ? ' · ' + bits.join(' · ') : ''}`, back);
+  } else boardSnack(`<b>${esc(title)}</b> → ${BOARD_COLS.find(x => x[0] === col)[2]}`, back);
+  return r;
+}
+function boardSnack(html, undo) {
+  const s = $('board-snack'); if (!s) return;
+  clearTimeout(_boardSnackT);
+  _boardUndo = undo || null;
+  s.innerHTML = `<span class="sn-t">${html}</span>` + (undo ? '<button data-undo>Rückgängig</button>' : '');
+  s.hidden = false;
+  s.classList.remove('in'); void s.offsetWidth; s.classList.add('in');
+  _boardSnackT = setTimeout(() => { s.hidden = true; _boardUndo = null; }, undo ? 7000 : 4000);
+}
+// the editor: emoji, title, who, due day, repeat, stars, column, order; delete
 function boardSheetOpen(id) {
   const f = boardFind(id); if (!f) return;
-  _boardEdit = { id, col: f.col, who: [...(f.task.who || [])] };
-  $('bs-title').value = f.task.title;
+  const t = f.task;
+  _boardEdit = { id, col: f.col, who: [...(t.who || [])], due: t.due || '', rep: t.rep || '', stars: t.stars || 0,
+    emoji: t.emoji || '', auto: !t.emoji, emo: false };
+  $('bs-title').value = t.title;
   const n = $('bs-note'); if (n) n.textContent = '';
   renderBoardSheet();
   $('board-sheet').hidden = false;
 }
 function renderBoardSheet() {
   const E = _boardEdit; if (!E || !_board) return;
-  const mem = _board.members || [];
+  const mem = _board.members || [], td = bdToday();
+  const em = E.emoji || boardAutoEmoji($('bs-title').value);
+  $('bs-emo').textContent = em || '＋';
+  $('bs-emo').setAttribute('aria-expanded', E.emo);
+  const pk = $('bs-emos');
+  pk.hidden = !E.emo;
+  if (E.emo) pk.innerHTML = BOARD_EMO_PICK.map(e => `<button data-emo="${e}" class="${e === em ? 'on' : ''}" aria-label="Symbol ${e}">${e}</button>`).join('') +
+    `<button data-emo="" class="none${!E.emoji ? ' on' : ''}" title="Automatisch aus dem Titel">Auto</button>`;
   $('bs-who').innerHTML = mem.length ? mem.map(m => `<button class="bd-chip${E.who.includes(m.id) ? ' on' : ''}" data-who="${esc(m.id)}" ` +
     `aria-pressed="${E.who.includes(m.id)}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('')
     : '<span class="k-sub">Noch niemand eingetragen – in der App unter Setup → 📋 Familien-Board.</span>';
+  const dues = [['', 'Ohne'], [td, 'Heute'], [bdAdd(td, 1), 'Morgen'], [boardNextWd('samstag', bdAdd(td, 1)), 'Wochenende']];
+  const custom = E.due && !dues.some(d => d[0] === E.due);
+  $('bs-due').innerHTML = dues.map(([v, l]) => `<button class="bd-chip${E.due === v ? ' on' : ''}" data-due="${v}" aria-pressed="${E.due === v}">${l}</button>`).join('') +
+    `<label class="bd-chip bs-date${custom ? ' on' : ''}">📅 <span>${custom ? esc(longDay(E.due)) : 'Datum'}</span><input type="date" id="bs-date" value="${esc(E.due)}" aria-label="Datum wählen"></label>`;
+  $('bs-rep').innerHTML = BOARD_REP.map(([v, l]) => `<button class="bd-chip${E.rep === v ? ' on' : ''}" data-rep="${v}" aria-pressed="${E.rep === v}">${l}</button>`).join('');
+  const rn = $('bs-rep-note');
+  if (rn) rn.textContent = E.rep ? `Erledigt → kommt ${BOARD_REP_TXT[E.rep]} wieder${E.due ? '' : ' (ab heute)'}. Bis es dran ist, steht es unter „Später“.` : '';
+  const kids = mem.filter(m => m.kid), row = $('bs-stars-row');
+  if (row) {
+    row.hidden = !kids.length;
+    const forKid = E.who.some(w => (boardMember(w) || {}).kid);
+    $('bs-stars').innerHTML = `<button data-st="0" class="${E.stars ? '' : 'on'}" aria-label="Keine Sterne">0</button>` +
+      [1, 2, 3, 4, 5].map(i => `<button data-st="${i}" class="${i <= E.stars ? 'on' : ''}" aria-label="${i} ${i === 1 ? 'Stern' : 'Sterne'}">⭐</button>`).join('');
+    const sn = $('bs-stars-note');
+    if (sn) sn.textContent = !E.stars ? '' : forKid ? `Erledigt → ${E.stars} ⭐ für ${E.who.map(boardMember).filter(m => m && m.kid).map(m => m.name).join(' und ')}.`
+      : `Sterne gibt es nur für Kinder mit Sternekonto (${kids.map(m => m.name).join(', ')}) – hier ist keins dabei.`;
+  }
   $('bs-col').innerHTML = BOARD_COLS.map(([c, ico, name]) => `<button class="${E.col === c ? 'on' : ''}" data-col="${c}" aria-pressed="${E.col === c}">${ico} ${name}</button>`).join('');
 }
 function boardSheetClose() { const s = $('board-sheet'); if (s) s.hidden = true; _boardEdit = null; }
@@ -4819,11 +5028,119 @@ async function boardSheetSave() {
   if (!f) { boardSheetClose(); boardNote('Diese Aufgabe gibt es nicht mehr.'); return; }
   const title = ($('bs-title').value || '').replace(/\s+/g, ' ').trim();
   if (!title) { $('bs-note').textContent = '⚠︎ Bitte einen Titel eingeben.'; return; }
+  const t = f.task, ed = {};
+  if (title !== t.title) ed.title = title;
+  const emo = E.emoji || (E.auto && title !== t.title ? boardAutoEmoji(title) : E.emoji);
+  if ((emo || '') !== (t.emoji || '')) ed.emoji = emo || '';
+  if ((E.due || '') !== (t.due || '')) ed.due = E.due || '';
+  if ((E.rep || '') !== (t.rep || '')) ed.rep = E.rep || '';
+  if ((E.stars || 0) !== (t.stars || 0)) ed.stars = E.stars || 0;
   _boardFlash = E.id;
-  if (title !== f.task.title && !(await boardDo({ action: 'edit', id: E.id, title }))) return;
-  if (JSON.stringify(E.who) !== JSON.stringify(f.task.who || []) && !(await boardDo({ action: 'assign', id: E.id, who: E.who }))) return;
-  if (E.col !== f.col) { _boardFlash = E.id; if (!(await boardDo({ action: 'move', id: E.id, col: E.col }))) return; if (E.col === 'done') confetti('burst'); }
+  if (Object.keys(ed).length && !(await boardDo({ action: 'edit', id: E.id, ...ed }))) return;
+  if (JSON.stringify(E.who) !== JSON.stringify(t.who || []) && !(await boardDo({ action: 'assign', id: E.id, who: E.who }))) return;
+  const col = E.col;
   boardSheetClose();
+  if (col !== f.col) await boardMoveTo(E.id, col);
+}
+async function boardSheetDelete() {
+  const E = _boardEdit, f = E && boardFind(E.id); if (!f) { boardSheetClose(); return; }
+  const idx = (_board.cols[f.col] || []).findIndex(x => x.id === E.id), snap = { ...f.task }, col = f.col;
+  if (!(await boardDo({ action: 'delete', id: E.id }))) return;
+  boardSheetClose();
+  boardSnack(`🗑 <b>${esc(snap.title)}</b> gelöscht`, () => boardDo({ action: 'restore', task: snap, col, index: idx }));
+}
+/* ---- drag & drop: hold a card (finger ~0.3 s, mouse: just drag), move it to
+ * another place or column, let go. On a phone the tabs take it to another
+ * column (hold it over one), and so do the screen edges. */
+function boardDragStart(p, x, y) {
+  const el = p.el, list = el.parentElement; if (!list || !document.body.contains(el)) return;
+  const r = el.getBoundingClientRect();
+  const g = el.cloneNode(true);
+  g.classList.add('bd-ghost'); g.classList.remove('flash');
+  g.style.width = r.width + 'px'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+  $('board').appendChild(g);
+  const ph = document.createElement('div'); ph.className = 'bd-ph'; ph.style.height = r.height + 'px';
+  list.insertBefore(ph, el); el.classList.add('bd-src');
+  const sib = (e, dir) => { let s = e[dir]; while (s && !(s.classList.contains('bd-card') && !s.classList.contains('bd-src'))) s = s[dir]; return s; };
+  const p0 = sib(ph, 'previousElementSibling'), n0 = sib(ph, 'nextElementSibling');
+  _boardDrag = { pid: p.pid, id: el.dataset.id, el, g, ph, x0: r.left, y0: r.top, dx: x - r.left, dy: y - r.top, from: list.dataset.col,
+    prev0: p0 ? p0.dataset.id : '', next0: n0 ? n0.dataset.id : '', x, y, hk: '', ht: 0, sib };
+  try { $('board-cols').setPointerCapture(p.pid); } catch (e) {}
+  document.body.classList.add('bd-dragging');
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  boardDragMove(x, y);
+  _boardDrag.raf = requestAnimationFrame(boardDragTick);
+}
+function boardDragHover(key, ms, fn) {                    // do `fn` once the finger stays on `key` for `ms`
+  const D = _boardDrag, now = performance.now();
+  if (D.hk !== key) { D.hk = key; D.ht = now; return; }
+  if (key && now - D.ht > ms) { D.hk = ''; fn(); }
+}
+function boardDragMove(x, y) {
+  const D = _boardDrag; if (!D) return;
+  D.x = x; D.y = y;
+  D.g.style.transform = `translate(${(x - D.dx - D.x0).toFixed(1)}px, ${(y - D.dy - D.y0).toFixed(1)}px) rotate(1.5deg) scale(1.03)`;
+  const t = document.elementFromPoint(x, y);
+  const tab = t && t.closest('#board-tabs [data-tab]');
+  document.querySelectorAll('#board-tabs .drop').forEach(b => { if (b !== tab) b.classList.remove('drop'); });
+  if (tab) {
+    tab.classList.add('drop');
+    if (tab.dataset.tab !== boardTab()) boardDragHover('tab:' + tab.dataset.tab, 380, () => { boardSetTab(tab.dataset.tab); boardDragMove(D.x, D.y); });
+    return;
+  }
+  if (D.hk.startsWith('tab:')) D.hk = '';
+  let col = t && t.closest('.bd-col');
+  if (!col && t && !t.closest('#board-top, #board-sheet, #board-snack')) {
+    // below or beside a column (a phone shows one: below it is empty space) – that column, at the end
+    col = [...document.querySelectorAll('#board-cols .bd-col')].find(c => {
+      if (boardNarrow()) return c.classList.contains('on');
+      const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top;
+    }) || null;
+  }
+  if (!col || (boardNarrow() && !col.classList.contains('on'))) return;
+  const list = (col.contains(t) && t.closest('.bd-list')) || col.querySelector('.bd-list:not([data-later])');
+  if (!list) return;
+  const cards = [...list.querySelectorAll(':scope > .bd-card:not(.bd-src)')];
+  let ref = null;
+  for (const c of cards) { const r = c.getBoundingClientRect(); if (y < r.top + r.height / 2) { ref = c; break; } }
+  if (ref) { if (D.ph.parentElement !== list || D.sib(D.ph, 'nextElementSibling') !== ref) list.insertBefore(D.ph, ref); }
+  else {                                                 // below every card of the list
+    const kids = [...list.children], rest = D.ph.parentElement === list ? kids.slice(kids.indexOf(D.ph) + 1) : null;
+    if (!rest || rest.some(e => e.classList.contains('bd-card') && !e.classList.contains('bd-src'))) list.insertBefore(D.ph, list.querySelector(':scope > .bd-empty'));
+  }
+  document.querySelectorAll('#board-cols .bd-col.drop').forEach(c => { if (c !== col) c.classList.remove('drop'); });
+  col.classList.add('drop');
+}
+function boardDragTick() {
+  const D = _boardDrag; if (!D) return;
+  const b = $('board'), top = ($('board-top') || b).getBoundingClientRect().bottom, H = innerHeight;
+  let v = 0;
+  if (D.y > top && D.y < top + 56) v = -Math.ceil((top + 56 - D.y) / 5);
+  else if (D.y > H - 70) v = Math.ceil((D.y - (H - 70)) / 5);
+  if (v) { const s0 = b.scrollTop; b.scrollTop += v; if (b.scrollTop !== s0) boardDragMove(D.x, D.y); }
+  if (boardNarrow()) {                                   // phone: the screen edges lead to the next column
+    const i = BOARD_COLS.findIndex(c => c[0] === boardTab()), j = D.x < 26 ? i - 1 : D.x > innerWidth - 26 ? i + 1 : -9;
+    if (j >= 0 && j < BOARD_COLS.length) boardDragHover('edge:' + j, 480, () => { boardSetTab(BOARD_COLS[j][0], j > i ? 'r' : 'l'); boardDragMove(D.x, D.y); });
+    else if (D.hk.startsWith('edge:')) D.hk = '';
+  }
+  D.raf = requestAnimationFrame(boardDragTick);
+}
+async function boardDragEnd(cancelled) {
+  const D = _boardDrag; if (!D) return;
+  cancelAnimationFrame(D.raf);
+  _boardDrag = null; _boardNoClick = Date.now();
+  try { $('board-cols').releasePointerCapture(D.pid); } catch (e) {}
+  document.body.classList.remove('bd-dragging');
+  document.querySelectorAll('#board-cols .bd-col.drop, #board-tabs .drop').forEach(e => e.classList.remove('drop'));
+  D.g.remove();
+  const list = D.ph.parentElement;
+  const prev = D.sib(D.ph, 'previousElementSibling'), next = D.sib(D.ph, 'nextElementSibling');
+  const col = list ? list.dataset.col : D.from;
+  if (!cancelled && list) list.insertBefore(D.el, D.ph);  // where it was let go – the bridge confirms it
+  D.ph.remove(); D.el.classList.remove('bd-src');
+  const same = cancelled || !list || (col === D.from && (prev ? prev.dataset.id : '') === D.prev0 && (next ? next.dataset.id : '') === D.next0);
+  if (same) { if (D.dirty) renderBoard(); return; }
+  await boardMoveTo(D.id, col, next ? { before: next.dataset.id } : prev ? { after: prev.dataset.id } : {});
 }
 function applyBoardTheme(t) {
   const b = $('board'); if (b) b.setAttribute('data-ktheme', t);
@@ -4842,7 +5159,10 @@ function openBoard() {
 }
 function closeBoard() {
   const b = $('board'); if (b) b.hidden = true;
+  if (_boardDrag) boardDragEnd(true);
   boardSheetClose();
+  const sn = $('board-snack'); if (sn) sn.hidden = true;
+  _boardUndo = null;
   clearInterval(_boardT); _boardT = null;
   try {
     if (location.hash === '#board') history.replaceState(null, '', kioskOpen() ? '#dash' : location.pathname + location.search);
@@ -4852,13 +5172,20 @@ function closeBoard() {
   if (kioskOpen()) renderKioskBoard();
   plugsStart();
 }
-// Wohn-Dashboard: what is in progress and next – a tap opens the board
+// Wohn-Dashboard: what is in progress and next (what is due first) – a tap opens the board
 function renderKioskBoard() {
   const el = $('kiosk-board-card'); if (!el) return;
-  const B = _board, doing = (B && B.cols.doing) || [], todo = (B && B.cols.todo) || [];
+  const B = _board, td = bdToday(), doing = (B && B.cols.doing) || [];
+  const rank = t => (t.due && t.due <= td ? 0 : 1);
+  const todo = ((B && B.cols.todo) || []).filter(t => !boardLater(t, 'todo')).map((t, i) => [t, i])
+    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
   if (!doing.length && !todo.length) { if (el.innerHTML) el.innerHTML = ''; return; }
-  const row = t => `<div class="kb-row"><span class="kb-t">${esc(t.title)}</span><span class="kb-w">` +
-    (t.who || []).map(boardMember).filter(Boolean).map(m => esc(m.emoji)).join('') + '</span></div>';
+  const row = t => {
+    const d = boardDue(t.due), em = t.emoji || boardAutoEmoji(t.title);
+    return `<div class="kb-row"><span class="kb-t">${em ? `<span class="kb-e">${esc(em)}</span>` : ''}${esc(t.title)}` +
+      (d && (d.cls === 'late' || d.cls === 'today') ? ` <span class="kb-due ${d.cls}">${esc(d.txt)}</span>` : '') + '</span><span class="kb-w">' +
+      (t.who || []).map(boardMember).filter(Boolean).map(m => esc(m.emoji)).join('') + '</span></div>';
+  };
   const h = `<div class="kb-card" role="button" tabindex="0" aria-label="Familien-Board öffnen"><div class="kb-head"><span>📋 Familien-Board</span>` +
     `<small>${todo.length} zu tun · ${doing.length} in Arbeit ›</small></div>` +
     (doing.length ? `<div class="kb-sec">🔨 In Arbeit</div>${doing.slice(0, 4).map(row).join('')}` : '') +
@@ -4905,36 +5232,90 @@ async function familySave() {
 function initBoard() {
   const cols = $('board-cols'); if (cols) {
     cols.addEventListener('click', async e => {
+      if (Date.now() - _boardNoClick < 450) return;              // the end of a drag is no tap
+      const sg = e.target.closest('[data-sugg]');
+      if (sg) { const x = ((_board && _board.recent) || [])[+sg.dataset.sugg]; if (x && !_boardBusy) await boardAdd(x.title, { who: x.who || [], emoji: x.emoji || boardAutoEmoji(x.title) }); return; }
       const b = e.target.closest('button'); if (!b || b.disabled || _boardBusy) return;
       const act = b.dataset.act;
       if (act === 'clear') {
-        if (confirm('Alle erledigten Aufgaben vom Board nehmen?')) await boardDo({ action: 'clear_done' });
+        if (confirm('Alle erledigten Aufgaben vom Board nehmen? (Die Wochen- und Jahreszahlen bleiben.)')) await boardDo({ action: 'clear_done' });
         return;
       }
       const card = b.closest('.bd-card'); if (!card || !act) return;
       const id = card.dataset.id;
       if (act === 'edit') { boardSheetOpen(id); return; }
-      _boardFlash = id;
-      if (act === 'up') await boardDo({ action: 'move', id, before: card.dataset.prev });
-      else if (act === 'down') await boardDo({ action: 'move', id, after: card.dataset.next });
-      else if (BOARD_COLS.some(([c]) => c === act)) { if (await boardDo({ action: 'move', id, col: act }) && act === 'done') confetti('burst'); }
+      if (BOARD_COLS.some(([c]) => c === act)) await boardMoveTo(id, act);
     });
     cols.addEventListener('submit', async e => {
       e.preventDefault();
-      const inp = e.target.querySelector('input'), title = ((inp && inp.value) || '').trim(); if (!title || _boardBusy) return;
-      const who = boardWho();
-      inp.value = '';
-      const r = await boardDo({ action: 'add', title, who: who ? [who] : [] });
+      const inp = e.target.querySelector('input'), raw = ((inp && inp.value) || '').trim(); if (!raw || _boardBusy) return;
+      const P = boardParse(raw, (_board && _board.members) || []), title = P.title || raw, extra = {};
+      if (P.who.length) extra.who = P.who;
+      if (P.due) extra.due = P.due;
+      if (P.rep) extra.rep = P.rep;
+      if (P.stars) extra.stars = P.stars;
+      inp.value = ''; boardTyping();
+      const r = await boardAdd(title, extra);
       const ni = $('bd-new');
-      if (!r) { if (ni && !ni.value) ni.value = title; return; }
-      _boardFlash = r.id; renderBoard();
-      const n3 = $('bd-new'); if (n3) n3.focus();
+      if (!r) { if (ni && !ni.value) { ni.value = raw; boardTyping(); } return; }
+      if (ni) ni.focus();
     });
+    cols.addEventListener('input', e => { if (e.target.id === 'bd-new') boardTyping(); });
+    cols.addEventListener('toggle', e => {
+      if (e.target.classList && e.target.classList.contains('bd-later')) try { localStorage.setItem(BOARD_LATER_LS, e.target.open ? '1' : '0'); } catch (err) {}
+    }, true);
+    // drag & drop (see boardDragStart)
+    let P = null;
+    const cancel = () => { if (P && P.timer) clearTimeout(P.timer); P = null; };
+    cols.addEventListener('pointerdown', e => {
+      if (_boardDrag || _boardBusy || e.button > 0 || !e.isPrimary) return;
+      const el = e.target.closest('.bd-card'); if (!el || e.target.closest('.bd-acts')) return;
+      P = { x: e.clientX, y: e.clientY, el, type: e.pointerType, pid: e.pointerId };
+      if (e.pointerType !== 'mouse') { const p = P; P.timer = setTimeout(() => { if (P === p) { P = null; boardDragStart(p, p.x2 || p.x, p.y2 || p.y); } }, 320); }
+    });
+    document.addEventListener('pointermove', e => {
+      if (_boardDrag) { if (e.pointerId === _boardDrag.pid) { e.preventDefault(); boardDragMove(e.clientX, e.clientY); } return; }
+      if (!P || e.pointerId !== P.pid) return;
+      const d = Math.hypot(e.clientX - P.x, e.clientY - P.y);
+      if (P.type === 'mouse') { if (d > 6) { const p = P; P = null; boardDragStart(p, e.clientX, e.clientY); } }
+      else if (d > 10) cancel();                                 // a scroll or a swipe
+      else { P.x2 = e.clientX; P.y2 = e.clientY; }
+    }, { passive: false });
+    const up = e => {
+      if (_boardDrag && e.pointerId === _boardDrag.pid) { boardDragEnd(e.type === 'pointercancel'); return; }
+      if (P && e.pointerId === P.pid) cancel();
+    };
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+    document.addEventListener('touchmove', e => { if (_boardDrag) e.preventDefault(); }, { passive: false });   // iOS: no scrolling while holding a card
+    cols.addEventListener('contextmenu', e => { if (_boardDrag || P) e.preventDefault(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && _boardDrag) boardDragEnd(true); });
+    // phones: swipe to the next / previous column
+    let sw = null;
+    cols.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    cols.addEventListener('touchend', e => {
+      const s = sw; sw = null;
+      if (!s || _boardDrag || Date.now() - _boardNoClick < 450 || !boardNarrow() || e.target.closest('input, textarea, .bd-sugg')) return;
+      const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+      if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      const i = BOARD_COLS.findIndex(c => c[0] === boardTab()), j = i + (dx < 0 ? 1 : -1);
+      if (j >= 0 && j < BOARD_COLS.length) boardSetTab(BOARD_COLS[j][0], dx < 0 ? 'r' : 'l');
+    }, { passive: true });
   }
+  const tb = $('board-tabs'); if (tb) tb.addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]'); if (!b || _boardDrag) return;
+    const i = BOARD_COLS.findIndex(c => c[0] === boardTab()), j = BOARD_COLS.findIndex(c => c[0] === b.dataset.tab);
+    if (i !== j) boardSetTab(b.dataset.tab, j > i ? 'r' : 'l');
+  });
   const wb = $('board-who'); if (wb) wb.addEventListener('click', e => {
     const b = e.target.closest('[data-who]'); if (!b) return;
     try { localStorage.setItem(BOARD_WHO_LS, b.dataset.who); } catch (err) {}
     renderBoard();
+  });
+  const sn = $('board-snack'); if (sn) sn.addEventListener('click', async e => {
+    if (!e.target.closest('[data-undo]')) return;
+    const u = _boardUndo; _boardUndo = null; clearTimeout(_boardSnackT); sn.hidden = true;
+    if (u) await u();
   });
   const ex = $('board-exit'); if (ex) ex.addEventListener('click', closeBoard);
   const th = $('board-theme'); if (th) th.addEventListener('click', () => {
@@ -4945,18 +5326,32 @@ function initBoard() {
   const sh = $('board-sheet'); if (sh) {
     sh.addEventListener('click', e => {
       if (e.target === sh || e.target.closest('#bs-x')) { boardSheetClose(); return; }
+      const E = _boardEdit; if (!E) return;
       const w = e.target.closest('#bs-who [data-who]');
-      if (w && _boardEdit) { const id = w.dataset.who, L = _boardEdit.who; _boardEdit.who = L.includes(id) ? L.filter(x => x !== id) : L.concat([id]); renderBoardSheet(); return; }
+      if (w) { const id = w.dataset.who, L = E.who; E.who = L.includes(id) ? L.filter(x => x !== id) : L.concat([id]); renderBoardSheet(); return; }
       const c = e.target.closest('#bs-col [data-col]');
-      if (c && _boardEdit) { _boardEdit.col = c.dataset.col; renderBoardSheet(); }
+      if (c) { E.col = c.dataset.col; renderBoardSheet(); return; }
+      const d = e.target.closest('#bs-due [data-due]');
+      if (d) { E.due = d.dataset.due; renderBoardSheet(); return; }
+      const r = e.target.closest('#bs-rep [data-rep]');
+      if (r) { E.rep = r.dataset.rep; if (E.rep && !E.due) E.due = bdToday(); renderBoardSheet(); return; }
+      const s = e.target.closest('#bs-stars [data-st]');
+      if (s) { const n = +s.dataset.st; E.stars = n === E.stars && n > 0 ? n - 1 : n; renderBoardSheet(); return; }
+      if (e.target.closest('#bs-emo')) { E.emo = !E.emo; renderBoardSheet(); return; }
+      const m = e.target.closest('#bs-emos [data-emo]');
+      if (m) { E.emoji = m.dataset.emo; E.auto = !E.emoji; E.emo = false; renderBoardSheet(); return; }
+      const o = e.target.closest('[data-ord]');
+      if (o) { const id = E.id, f = boardFind(id); boardSheetClose(); if (f) { _boardFlash = id; boardDo({ action: 'move', id, col: f.col, pos: o.dataset.ord }); } }
+    });
+    sh.addEventListener('change', e => {
+      if (e.target.id === 'bs-date' && _boardEdit) { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v)) { _boardEdit.due = v; renderBoardSheet(); } }
     });
     const sv = $('bs-save'); if (sv) sv.addEventListener('click', boardSheetSave);
-    const dl = $('bs-del'); if (dl) dl.addEventListener('click', async () => {
-      const E = _boardEdit, f = E && boardFind(E.id); if (!f) { boardSheetClose(); return; }
-      if (!confirm(`„${f.task.title}“ löschen?`)) return;
-      if (await boardDo({ action: 'delete', id: E.id })) boardSheetClose();
-    });
-    const ti = $('bs-title'); if (ti) ti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); boardSheetSave(); } });
+    const dl = $('bs-del'); if (dl) dl.addEventListener('click', boardSheetDelete);
+    const ti = $('bs-title'); if (ti) {
+      ti.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); boardSheetSave(); } });
+      ti.addEventListener('input', () => { if (_boardEdit && _boardEdit.auto) { const b = $('bs-emo'); if (b) b.textContent = boardAutoEmoji(ti.value) || '＋'; } });
+    }
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && _boardEdit) boardSheetClose(); });
   const kb = $('kiosk-board'); if (kb) kb.addEventListener('click', openBoard);
@@ -16370,7 +16765,7 @@ function rvIntro(r) {
   const since = r.first_day && r.first_day > r.from ? `<div class="rv-note">Die App zeichnet seit dem ${rvLong(r.first_day)} ${r.first_day.slice(0, 4)} auf – was davor war, fehlt.</div>` : '';
   return { k: 'intro', a: '#7c5cff', html: `<div class="rv-em">🎉</div><div class="rv-k">Jahresrückblick</div>` +
     `<div class="rv-h">Dein Energiejahr ${r.year}</div>` +
-    `<div class="rv-lbl">${r.running ? `1. Januar bis ${rvLong(r.to)} – das Jahr läuft noch, verglichen wird mit denselben Tagen ${r.year - 1}.` : `1. Januar bis 31. Dezember ${r.year}.`} Wisch nach links: Strom, Wärme, Sonne, Preise und deine Rekorde.</div>` +
+    `<div class="rv-lbl">${r.running ? `1. Januar bis ${rvLong(r.to)} – das Jahr läuft noch, verglichen wird mit denselben Tagen ${r.year - 1}.` : `1. Januar bis 31. Dezember ${r.year}.`} Wisch nach links: Strom, Wärme, Sonne, Preise${r.family && r.family.n ? ', das Familien-Board' : ''} und deine Rekorde.</div>` +
     (T.length ? `<div class="rv-tiles">${T.join('')}</div>` : '') + since + rvYearChips(r) +
     `<button class="rv-go" data-rvgo="1">Los geht’s ›</button>` };
 }
@@ -16542,6 +16937,26 @@ function rvWindows(r) {
       `<span class="t">${esc(x.room)}<small>${fmt(x.h, x.h >= 10 ? 0 : 1)} h offen${x.opens ? ` · Ø ${fmt(x.h * 60 / x.opens, 0)} min je Lüften` : ''}</small></span><span class="v">${fmt(x.opens)}×</span></div>` +
       `<div class="rv-bar"><i style="width:${(x.opens / mx * 100).toFixed(1)}%; background:#64d2ff"></i></div></li>`).join('') + '</ul>' : '') };
 }
+// the Familien-Board's year: who got what done (stars of the children's account)
+function rvFamily(r) {
+  const F = r.family, P = F.people || [], mx = Math.max(1, ...P.map(p => p.n)), top = F.top || [];
+  const t = [];
+  if (P.length > 1 && P[0].n > P[1].n) t.push(rvTile(`${esc(P[0].emoji)} ${esc(P[0].name)}`, `hat am meisten erledigt: ${fmt(P[0].n)} ${P[0].n === 1 ? 'Aufgabe' : 'Aufgaben'}`));
+  if (F.stars) t.push(rvTile(rvN(F.stars) + ' ⭐', 'Sterne fürs Board gesammelt'));
+  if (top[0] && top[0].n > 1) t.push(rvTile(`${top[0].emoji ? esc(top[0].emoji) + ' ' : ''}${fmt(top[0].n)}×`, `am häufigsten: ${esc(top[0].title)}`));
+  const mons = new Map((F.months || []).map(m => [m.m, m.n]));
+  const d = Math.max(1, rvDays(F.from, r.to));
+  return { k: 'family', a: '#ffb340', html: `<div class="rv-em">📋</div><div class="rv-k">Familien-Board</div><div class="rv-big">${rvN(F.n)}<small>✓</small></div>` +
+    `<div class="rv-lbl">${F.n === 1 ? 'Aufgabe habt ihr' : 'Aufgaben habt ihr zusammen'} erledigt${d >= 14 ? ` – rund <b>${fmt(F.n / d * 7, F.n / d * 7 >= 10 ? 0 : 1)} pro Woche</b>` : ''}` +
+    `${F.from > r.from ? ` (ab ${rvLong(F.from)})` : ''}.</div>` +
+    (t.length ? `<div class="rv-tiles">${t.join('')}</div>` : '') +
+    (P.length ? `<div class="rv-sub">Wer hat was geschafft</div><ul class="rv-list">` + P.map(p => `<li style="display:block"><div style="display:flex; gap:10px; align-items:baseline">` +
+      `<span class="t">${esc(p.emoji)} ${esc(p.name)}${p.stars ? `<small>${fmt(p.stars)} ⭐ gesammelt</small>` : ''}</span><span class="v">${fmt(p.n)} ✓</span></div>` +
+      `<div class="rv-bar"><i style="width:${(p.n / mx * 100).toFixed(1)}%; background:#ffb340"></i></div></li>`).join('') + '</ul>' : '') +
+    (mons.size >= 2 ? `<div class="rv-sub">Erledigt je Monat</div>` + rvBars(r, [{ name: 'erledigt', color: '#ffb340', get: m => mons.has(m) ? mons.get(m) : null, fmt: v => `${fmt(v)} ✓` }], { h: 140, from: F.from }) : '') +
+    (top.length > 1 ? `<div class="rv-sub">Am häufigsten erledigt</div><ul class="rv-list">${top.map(x => rvLi(esc(x.emoji || boardAutoEmoji(x.title) || '✓'), esc(x.title), '', `${fmt(x.n)}×`)).join('')}</ul>` : '') +
+    `<div class="rv-note">Gezählt wird, was auf dem Board nach „Erledigt“ kam – auch wenn es danach geleert wurde. Wiederholte Aufgaben zählen jedes Mal.</div>` };
+}
 function rvRecords(r) {
   const L = [];
   if (r.weather) L.push(rvLi('🥶', 'Kältester Tag', longDay(r.weather.cold.d), rvT(r.weather.cold.t)));
@@ -16563,6 +16978,7 @@ function rvOutro(r) {
   if (r.pv) L.push(rvLi('☀️', 'Sonnenstrom', r.pv.autarky != null ? `Autarkie ${fmt(r.pv.autarky * 100, 0)} %` : '', `${rvK(r.pv.pv_kwh)} kWh`));
   if (r.pv && r.pv.saved_eur != null) L.push(rvLi('💶', 'Von der Sonne gespart', '', rvEur(r.pv.saved_eur)));
   if (r.spot) L.push(rvLi('📈', 'Ø Börsenpreis', `${fmt(r.spot.neg_h || 0)} h unter null`, `${sphCt(r.spot.avg)} ct`));
+  if (r.family && r.family.n) L.push(rvLi('📋', 'Familien-Board', r.family.stars ? `${fmt(r.family.stars)} ⭐ gesammelt` : '', `${fmt(r.family.n)} erledigt`));
   if (r.weather) L.push(rvLi('🌡️', 'Ø Außentemperatur', `${fmt(r.weather.frost_days)} ${r.weather.frost_days === 1 ? 'Frosttag' : 'Frosttage'}${r.weather.from && r.weather.from > r.from ? ` · ab ${hcsDM(r.weather.from)}` : ''}`, rvT(r.weather.mean)));
   const C = [];
   if (r.house && r.house.src === 'meter' && rvPrevOk(r, 'pv') && P.pv.load_kwh) C.push(['Strom im Haus', rvCmp(r.house.kwh, P.pv.load_kwh, r)]);
@@ -16589,6 +17005,7 @@ function rvSlides(r) {
   if (r.pv) S.push(rvSun(r));
   if (r.spot) S.push(rvSpot(r));
   if (r.windows) S.push(rvWindows(r));
+  if (r.family && r.family.n) S.push(rvFamily(r));
   const rec = rvRecords(r); if (rec) S.push(rec);
   S.push(rvOutro(r));
   return S;
@@ -16597,7 +17014,7 @@ function rvRender() {
   const tr = $('rv-track'); if (!tr) return;
   const y = RV.year, r = RV.data[y];
   const yr = $('rv-yr'); if (yr) yr.textContent = r ? (r.running ? `${r.year} · bis ${hcsDM(r.to)}` : String(r.year)) : String(y);
-  const empty = r && !['house', 'plugs', 'hp', 'pv', 'spot', 'windows'].some(k => r[k]) && !(r.appliances || []).length;
+  const empty = r && !['house', 'plugs', 'hp', 'pv', 'spot', 'windows'].some(k => r[k]) && !(r.appliances || []).length && !(r.family && r.family.n);
   if (!r || empty) {
     const err = RV.errs[y];
     const msg = empty ? `Für ${r.year} sind noch keine Daten gespeichert.`
