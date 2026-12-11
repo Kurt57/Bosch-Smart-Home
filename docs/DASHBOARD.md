@@ -231,7 +231,8 @@ fertige **Szene** spielen (Govee-/DIY-Szene oder WLED-Preset). Einrichten unter 
 
 ## Apple TV
 
-Das Wohn-Dashboard gibt es auch als eigene **Apple-TV-App** (Ordner `appletv/`, Daten über `GET /api/tv`) –
+Das Wohn-Dashboard gibt es auch als eigene **Apple-TV-App** (Ordner `appletv/`, Daten über `GET /api/tv`, die
+versteckte Seite **🔧 Technik** mit Wärmepumpe und Sonne im Detail über `GET /api/tv/tech`) –
 Installation mit Xcode und alles Weitere in **[APPLETV.md](APPLETV.md)**. Ohne App: iPad oder Mac per
 AirPlay-Bildschirmsynchronisierung aufs Apple TV spiegeln.
 

@@ -83,15 +83,46 @@ geschafft hat, bekommt Konfetti und einen ⭐, wer zuerst fertig ist, einen zus�
 App unter Setup → *⭐ Sterne der Kinder*.
 
 **Familien-Board 📋:** Gibt es offene Aufgaben, steht unterhalb der ersten Seite (nach der Kinder-Routine) eine
-Karte mit dem, was gerade **in Arbeit** ist und was **als Nächstes** kommt, jeweils mit den Personen („🦊 Name“) und
-„… zu tun · … in Arbeit · heute … erledigt“. Auf dem Fernseher nur zum Anschauen – geändert wird in der App oder auf
-dem Wand-iPad (…/#board).
+Karte mit dem, was gerade **in Arbeit** ist und was **als Nächstes** kommt, jeweils mit Symbol, Personen („🦊 Name“)
+und Fälligkeit („📅 heute“, „📅 Freitag“, überfällig als „⏰ überfällig“ in Orange; Fälliges steht oben, Wiederholungen,
+die noch nicht dran sind, fehlen) und „… zu tun · … in Arbeit · heute … erledigt“. Auf dem Fernseher nur zum
+Anschauen – geändert wird in der App oder auf dem Wand-iPad (…/#board).
+
+**Technik 🔧 (versteckte Seite):** Wärmepumpe und Sonne im Detail, auf einer eigenen Seite. Zwei Wege dorthin:
+auf der ersten Seite aus der Spalte mit Radio, Räumen und Terminen **nach rechts wischen** – am rechten Rand leuchtet
+„🔧 Technik ›“ auf (sonst ist dort nur ein feiner Strich), ein Klick öffnet die Seite –, oder ganz unten nach
+„Sonne & Wetter“ die Karte **Technik** anklicken. Zurück mit **‹ Zurück** oben links oder der Zurück-Taste (Menü) der
+Fernbedienung. Die Seite holt alle 20 Sekunden `GET /api/tv/tech`.
+
+- **Wärmepumpe** (links): was sie gerade macht (🔥 Heizen, 🚿 Warmwasser, ❄️ Abtauen, ⏸️ Pause), Strom, Wärme, COP
+  und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung (mit dem abgeleiteten Durchfluss) und Speicher. Darunter
+  **„Wirkungsgrad jetzt (COP)“** wie in der App: eine Skala mit dem Datenblattwert (◆) bei derselben Außen- und
+  Vorlauftemperatur, dem Bereich, den echte Anlagen meist erreichen (grün, 70–85 % davon), und deinem Wert jetzt (▲)
+  und über die letzte Stunde (●), dazu die Einordnung („78 % – gut, üblich“) und die Hinweise (Warmwasser, geschätzter
+  Vorlauf, Abtauen). Die Datenblattpunkte kommen aus der App (Wärmepumpe → Arbeitszahl: Datenblatt vs. Praxis),
+  sonst die der Compress 6800i AW 7 OR-S. Dann die **Kurve von heute** (Wärme und Strom, je 10 Minuten) mit einem
+  Band darunter: Heizen, Warmwasser, Abtauen, Heizstab; **Heute** (Strom mit Kosten, Wärme, Arbeitszahl, Laufzeit,
+  Starts mit Ø Laufzeit – orange unter 15 Minuten –, Abtauen, Heizstab, höchste Leistung) und **Seit
+  Inbetriebnahme** (Arbeitszahl neben dem Fraunhofer-Feldtest Ø 3,4, Betriebsstunden, Verdichter-Starts, Strom
+  mit Heizstab-Anteil, Wärme). Meldet sich die Wärmepumpe länger als 25 Minuten nicht, fehlen die Live-Werte, die
+  Tageswerte bleiben.
+- **Sonne** (rechts): PV jetzt (mit Anteil an der Spitzenleistung in kWp), Haus (mit Wärmepumpe und wie viel davon
+  aus Sonne & Batterie kommt), Netz, Batterie; die **Strings** mit Leistung, Spannung, Strom und heutigem Ertrag;
+  die **Kurve von heute** (Sonne, Hausverbrauch, Ladestand gestrichelt); **Heute** (Ertrag mit Prognose, Spitze mit
+  Uhrzeit, Eigenverbrauch, Autarkie, Einspeisung, Netzbezug, gespart, Wärmepumpe mit Sonne); **Batterie** (Modell,
+  Kapazität, Ladestand mit kWh, Temperatur, heute geladen/entladen, Spanne des Ladestands, Modus) und
+  **Wechselrichter** (Name, kWp, Zustand, Netzspannung und -frequenz, Gesamtertrag je kWp, Smart Meter).
+
+Ohne Wärmepumpe oder ohne Wechselrichter fehlt die jeweilige Hälfte. Adressen und Seriennummern stehen dort nicht.
+Braucht die Bridge ab v258 und die neu gebaute App (Xcode → ▶︎ Run); eine ältere Bridge meldet auf der Seite
+„bitte die Bridge aktualisieren“.
 
 **Platz auf dem Fernseher – erste Seite und „weiter unten“:** Die erste Seite ist genau so hoch wie der Bildschirm
 (nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Räume und – wenn noch Platz
 ist – die nächsten Termine, ganz unten ein **Laufband** mit Fußball-Ergebnissen, den nächsten Spielen und
 Schlagzeilen. Alles Weitere liegt darunter – **nach unten wischen**: die Kinder-Routine (während sie läuft), alle
-Termine (mit den Fußballspielen), die Nachrichten und ganz unten **Sonne & Wetter** (siehe unten). Jede dieser Karten leuchtet auf, wenn der Fokus auf ihr liegt,
+Termine (mit den Fußballspielen), die Nachrichten, **Sonne & Wetter** (siehe unten) und als letzte Karte der Weg zur
+Seite **Technik** (siehe oben). Jede dieser Karten leuchtet auf, wenn der Fokus auf ihr liegt,
 und die Seite rollt mit; nach oben wischen führt zurück.
 
 **Fußball ⚽ und Nachrichten 📰:** Mannschaften (Vereine und Nationalmannschaften) und Nachrichten-Feeds stellst du in

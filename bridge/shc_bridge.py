@@ -14611,6 +14611,42 @@ class Handler(BaseHTTPRequestHandler):
             return out
         return self.ctx.calc_get(("tvlite",) if lite else ("tv",), 20, build)
 
+    def _tv_tech(self) -> dict:
+        """The hidden Technik page of the Apple TV app – heat pump and PV system
+        in detail (see compute_tv_tech). Cached 20 s; the heat-pump analytics
+        are the app's own (90 days, the app's price), so they are usually warm."""
+        def build():
+            now = time.time()
+            st = self._settings_load()
+            hp = self._hp_live()
+            an = day = None
+            if hp.get("connected"):
+                price = 0.35
+                for cand in (st.get("bhe_price"), self.cfg.get("price_per_kwh", 0.35)):
+                    try:
+                        price = round(float(cand), 4)
+                        break
+                    except (TypeError, ValueError):
+                        continue
+                try:
+                    an = self.ctx.core("hpanalytics", 90, price)
+                except Exception as exc:
+                    print(f"[tv] tech analytics: {exc}", file=sys.stderr)
+            try:
+                day = self.ctx.calc_get(("hpday", "today"), 45,
+                                        lambda: compute_hp_day(self.store, None, self._hp_live()))
+            except Exception as exc:
+                print(f"[tv] tech day: {exc}", file=sys.stderr)
+            fr = self._fronius_payload()
+            fc = None
+            try:      # the forecast the main page shows anyway (cached there)
+                wx = self._tv_payload().get("weather") or {}
+                fc = next((d.get("pv") for d in wx.get("days") or [] if d.get("label") == "Heute"), None) or None
+            except Exception:
+                fc = None
+            return compute_tv_tech(hp, an, day, st, fr, fc, now, demo=self.ctx.mode == "demo")
+        return self.ctx.calc_get(("tvtech",), 20, build)
+
     def _tv_consumers_preview(self) -> dict:
         """For Setup → Wohn-Dashboard: everything measured right now (devices and
         the rest from 1 W, not pooled) and the thresholds in force – the app marks
@@ -16525,6 +16561,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._led_payload())
             if path == "/api/tv/consumers":
                 return self._send_json(self._tv_consumers_preview())
+            if path == "/api/tv/tech":
+                return self._send_json(self._tv_tech())
             if path == "/api/plugs/live":
                 return self._send_json(self._plugs_live())
             if path == "/api/music/meta":
@@ -19371,6 +19409,458 @@ def _pv_parts(f: dict) -> dict:
     return {"pv": pv, "load": load, "ch": ch, "dis": dis, "imp": imp, "exp": exp, "pv_house": pv_house,
             "pv_batt": pv_batt, "pv_grid": pv_grid, "grid_batt": grid_batt, "grid_house": grid_house,
             "batt_house": batt_house}
+
+
+# --------------------------------------------------------------------------- #
+# Apple TV: the hidden „Technik“ page (/api/tv/tech) – the heat pump and the PV
+# system in detail: live values, the COP next to the datasheet, today's curves,
+# the strings, the battery, the inverter. Worded for the TV like /api/tv; the
+# curves as fractions of the day (x 0 … 1), so the app only has to draw them.
+# No address, serial or host in here – the page is on the living-room TV.
+# --------------------------------------------------------------------------- #
+# share of the datasheet → words, tone, advice (the thresholds of the app's COP card)
+TV_COP_BANDS = (
+    (1.10, "über dem Datenblatt", "cold",
+     "Kommt bei kurzen Messfenstern vor (Zählerschritte, Wärme aus dem Estrich) – über längere Zeit eher nicht."),
+    (0.85, "sehr gut", "good", "Nah am Prüfstand."),
+    (0.70, "gut, üblich", "good", "So viel erreicht eine gut eingestellte echte Anlage."),
+    (0.60, "eher schwach", "warn", "Zeigt sich das öfter, lohnt der Anlagen-Check in der App."),
+    (0.0, "deutlich darunter", "bad", "Kurz normal beim Anlauf oder Abtauen – dauerhaft ein Hinweis auf einen Fehler."),
+)
+TV_HP_STATE = {"heating": ("Heizen", "🔥", "heat"), "water": ("Warmwasser", "🚿", "heat"),
+               "defrost": ("Abtauen", "❄️", "cold"), "cooling": ("Kühlen", "🧊", "cold"),
+               "idle": ("Pause", "⏸️", "muted"), "stale": ("keine aktuellen Daten", "⚠️", "warn")}
+TV_BAND_LABEL = {"heating": "Heizen", "water": "Warmwasser", "defrost": "Abtauen", "cooling": "Kühlen",
+                 "heater": "Heizstab"}
+TV_TECH_BUCKET_S = 600                  # the day's curves: one point per 10 minutes
+TV_HP_STALE_S = 1500                    # as on the main page: no poll for 25 min = no current data
+
+
+def tv_cop_band(q: float) -> tuple:
+    return next((b for b in TV_COP_BANDS if q >= b[0]), TV_COP_BANDS[-1])
+
+
+def _tv_hm(minutes) -> str:
+    m = int(round(float(minutes or 0)))
+    if m < 60:
+        return f"{m} min"
+    return f"{m // 60} h" + (f" {m % 60} min" if m % 60 else "")
+
+
+def _tv_temp(v, d: int = 1) -> str:
+    return f"{_tv_num(v, d)} °C"
+
+
+def _tv_clock(ts) -> str:
+    return datetime.fromtimestamp(float(ts)).strftime("%H:%M")
+
+
+def _tv_hp_spec(st: dict | None) -> dict:
+    """The datasheet points the app uses (synced as bhe_hp_spec), else the default."""
+    try:
+        sp = json.loads((st or {}).get("bhe_hp_spec") or "null")
+        pts = [(float(p[0]), float(p[1]), float(p[2])) for p in (sp or {}).get("pts") or []
+               if isinstance(p, (list, tuple)) and len(p) >= 3]
+        pts = [p for p in pts if -30 <= p[0] <= 35 and 20 <= p[1] <= 75 and 1.0 <= p[2] <= 9.0]
+        if pts:
+            return {"name": str(sp.get("name") or "").strip()[:60] or None, "pts": pts[:12]}
+    except (TypeError, ValueError, AttributeError):
+        pass
+    return dict(HP_SPEC_DEFAULT)
+
+
+def tv_cop_judge(live: dict, spec: dict) -> dict | None:
+    """The live COP next to the datasheet at the same outdoor and flow
+    temperature – „jetzt“ (5 min, while the compressor runs) and the last hour
+    (when it ran through in one mode) – as the app's Wärmepumpe-live card."""
+    try:
+        model, _ = hp_cop_model(spec["pts"])
+    except Exception:
+        return None
+    run = (live.get("modulation") or 0) > 0
+    dhw = _is_dhw_mode(live.get("mode"))
+    items = []
+    if live.get("cop_live") and run and live.get("outdoor_c") is not None and live.get("cop_flow_c") is not None:
+        items.append({"id": "now", "label": "Jetzt", "cop": float(live["cop_live"]), "to": float(live["outdoor_c"]),
+                      "tf": float(live["cop_flow_c"]), "est": bool(live.get("cop_flow_src")), "dhw": dhw})
+    R = live.get("cop_recent") or {}
+    if (R.get("cop") and R.get("outdoor_c") is not None and R.get("flow_c") is not None
+            and (R.get("run_share") or 0) >= 0.8 and R.get("mode") in ("heating", "dhw")
+            and not (R.get("unc") is not None and R["unc"] > 0.2)):
+        items.append({"id": "hour", "label": "Letzte Stunde", "cop": float(R["cop"]), "to": float(R["outdoor_c"]),
+                      "tf": float(R["flow_c"]), "est": bool(R.get("flow_est")), "dhw": R.get("mode") == "dhw"})
+    if not items:
+        return None
+    for it in items:
+        it["ds"] = float(model(it["to"], it["tf"]))
+        it["q"] = it["cop"] / it["ds"]
+    m = items[0]                              # the scale's band: „jetzt“ while it runs
+
+    def cond(it):
+        return (f"{_tv_num(round(it['to']))} °C außen, {_tv_num(it['tf'])} °C{'*' if it['est'] else ''} "
+                + ("Warmwasser-Vorlauf" if it["dhw"] else "Vorlauf"))
+    marks = []
+    for it in items:
+        band = tv_cop_band(it["q"])
+        differs = it is not m and (abs(it["ds"] - m["ds"]) >= 0.2 or it["dhw"] != m["dhw"])
+        marks.append({"id": it["id"], "label": it["label"], "cop": round(it["cop"], 2), "tone": band[2],
+                      "value": _tv_num(it["cop"], 2), "text": f"{round(it['q'] * 100)} % – {band[1]}",
+                      "sub": f"Datenblatt dort {_tv_num(it['ds'], 1)} bei {cond(it)}" if differs else None})
+    ref = next((x for x in items if x["id"] == "hour"), m)          # the steadier value gives the advice
+    notes = []
+    if len(items) == 1 and m["id"] == "now":
+        notes.append("Ein 5-Minuten-Wert schwankt mit Anlauf, Abtauen und Zählerschritten – "
+                     "aussagekräftig wird er über eine Stunde Dauerlauf.")
+    if any(x["dhw"] for x in items):
+        notes.append("Warmwasser braucht mehr Vorlauf als Heizen – ein niedrigerer COP ist dabei normal "
+                     "und steckt im Datenblattwert schon drin.")
+    if any(x["est"] for x in items):
+        notes.append("* Vorlauf geschätzt: beim Speicherladen misst der Fühler den Heizkreis, "
+                     "deshalb Speicher bzw. Rücklauf plus ein paar Kelvin.")
+    if -3 <= m["to"] <= 6 and any(x["q"] < 0.85 for x in items):
+        notes.append("Bei −3 bis +6 °C außen taut die Wärmepumpe regelmäßig ab – das drückt die Werte etwas.")
+    hi = max(5.0, float(math.ceil(max([x["cop"] for x in items] + [m["ds"]]) * 1.12)))
+    return {"lo": 1.0, "hi": hi, "ds": round(m["ds"], 2), "band_lo": round(m["ds"] * 0.70, 2),
+            "band_hi": round(m["ds"] * 0.85, 2), "marks": marks, "tone": tv_cop_band(ref["q"])[2],
+            "head": (f"Datenblatt bei {cond(m)}: {_tv_num(m['ds'], 1)} · in der Praxis üblich "
+                     f"{_tv_num(m['ds'] * 0.70, 1)}–{_tv_num(m['ds'] * 0.85, 1)} (70–85 % davon)"),
+            "advice": tv_cop_band(ref["q"])[3], "notes": notes}
+
+
+def _tv_day_frac(ts: float, d0: float) -> float:
+    return round(max(0.0, min(1.0, (float(ts) - d0) / 86400.0)), 4)
+
+
+def _tv_buckets(points: list, d0: float, keys: dict, until: float) -> tuple:
+    """[(ts, {key: value})] → 10-minute means from 0:00 up to `until`:
+    (x of every bucket's middle, {key: [mean × factor or None]})."""
+    n = int(max(0.0, min(86399.0, until - d0)) // TV_TECH_BUCKET_S) + 1
+    acc = {k: [[0.0, 0] for _ in range(n)] for k in keys}
+    for ts, vals in points:
+        i = int((float(ts) - d0) // TV_TECH_BUCKET_S)
+        if not 0 <= i < n:
+            continue
+        for k in keys:
+            v = vals.get(k)
+            if v is not None:
+                acc[k][i][0] += float(v)
+                acc[k][i][1] += 1
+    xs = [_tv_day_frac(d0 + (i + 0.5) * TV_TECH_BUCKET_S, d0) for i in range(n)]
+    return xs, {k: [round(s / c * keys[k], 3) if c else None for s, c in acc[k]] for k in keys}
+
+
+def _tv_nice_max(v: float) -> float:
+    for m in (0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50):
+        if v <= m:
+            return float(m)
+    return float(math.ceil(v / 10.0) * 10)
+
+
+def _tv_chart_axes(d0: float, now: float, ymax: float, unit: str) -> dict:
+    step = 0.25 if ymax <= 0.5 else 0.5 if ymax <= 1 else 1 if ymax <= 4 else 2 if ymax <= 8 else 5 if ymax <= 20 else 10
+    ys, i = [], 1
+    while step * i <= ymax + 1e-9:
+        v = step * i
+        ys.append({"v": float(v), "label": f"{_tv_num(v, 0 if v == int(v) else 2 if step < 0.5 else 1)} {unit}"})
+        i += 1
+    return {"max": float(ymax), "unit": unit, "yticks": ys,
+            "ticks": [{"x": round(h / 24, 4), "label": f"{h} Uhr"} for h in (0, 6, 12, 18, 24)],
+            "now": _tv_day_frac(now, d0) if 0 <= now - d0 < 86400 else None}
+
+
+def tv_tech_hp(live: dict, an: dict | None, day: dict | None, spec: dict, now: float) -> dict | None:
+    """The heat-pump half of the Technik page (None without a heat pump)."""
+    live = live or {}
+    day = day if (day or {}).get("is_today", True) else None
+    if not (live.get("connected") or live.get("power_w") is not None or (day or {}).get("raw")):
+        return None
+    an = an or {}
+    al = an.get("live") or {}
+    L = {**live, **{k: al[k] for k in ("cop_flow_c", "cop_flow_src", "cop_recent", "dhw_c") if al.get(k) is not None}}
+    stale = bool(L.get("last_error") or (L.get("last_poll") and now - float(L["last_poll"]) > TV_HP_STALE_S)
+                 or L.get("power_w") is None)
+    p, h, mod = L.get("power_w"), L.get("heat_w"), L.get("modulation")
+    run = not stale and ((mod or 0) > 0 or (p or 0) > 150)
+    segs = (day or {}).get("segments") or []
+    cur = segs[-1]["state"] if segs and now - float(segs[-1].get("end") or 0) < 1200 else None
+    if stale:
+        cur = "stale"
+    elif not run:
+        cur = "idle"
+    elif cur in (None, "idle"):
+        cur = "water" if _is_dhw_mode(L.get("mode")) else "heating"
+    state = TV_HP_STATE.get(cur) or TV_HP_STATE["idle"]
+    K = (day or {}).get("kpis") or {}
+    tiles, temps, cop = [], [], None
+    if not stale:
+        tiles = [{"id": "p", "icon": "⚡", "label": "Strom jetzt", "value": _kw(p),
+                  "sub": (f"Modulation {_tv_num(mod)} %" if mod is not None else "läuft") if run else "Verdichter steht",
+                  "tone": "plain" if run else "muted"},
+                 {"id": "h", "icon": "🔥", "label": "Wärme jetzt", "value": _kw(h) if h is not None else "–",
+                  "sub": f"{state[1]} {state[0]}", "tone": "heat" if run and (h or 0) > 50 else "muted"}]
+        cop = tv_cop_judge(L, spec)
+        R = L.get("cop_recent") or {}
+        if L.get("cop_live") and run:
+            tiles.append({"id": "cop", "icon": "📈", "label": "COP jetzt", "value": _tv_num(L["cop_live"], 2),
+                          "sub": f"letzte Stunde {_tv_num(R['cop'], 2)}" if R.get("cop") else "Wärme ÷ Strom, 5 Minuten",
+                          "tone": cop["marks"][0]["tone"] if cop else "plain"})
+        elif K.get("cop"):
+            tiles.append({"id": "cop", "icon": "📈", "label": "COP heute", "value": _tv_num(K["cop"], 2),
+                          "sub": "Verdichter steht gerade", "tone": "muted"})
+        sup, ret = L.get("supply_c"), L.get("return_c")
+        dhw = run and _is_dhw_mode(L.get("mode"))
+        if sup is not None:
+            est = dhw and L.get("cop_flow_src") and L.get("cop_flow_c") is not None
+            temps.append({"id": "sup", "label": "Vorlauf", "value": _tv_temp(sup),
+                          "sub": f"Warmwasser ≈ {_tv_temp(L['cop_flow_c'], 0)}*" if est else None})
+        if ret is not None:
+            temps.append({"id": "ret", "label": "Rücklauf", "value": _tv_temp(ret)})
+        if sup is not None and ret is not None and run and not dhw and sup >= ret:
+            fl = (an.get("flow") or {}).get("now") or {}
+            temps.append({"id": "dt", "label": "Spreizung", "value": f"{_tv_num(sup - ret, 1)} K",
+                          "sub": f"≈ {_tv_num(fl['l_min'], 0)} l/min Durchfluss" if fl.get("l_min") else None})
+        if L.get("dhw_c") is not None:
+            temps.append({"id": "dhw", "label": "Warmwasser", "value": _tv_temp(L["dhw_c"], 0), "sub": "im Speicher"})
+        if L.get("outdoor_c") is not None:
+            tiles.append({"id": "out", "icon": "🌡️", "label": "Außen", "value": _tv_temp(L["outdoor_c"]),
+                          "sub": f"Ø heute {_tv_temp(K['avg_outdoor'])}" if K.get("avg_outdoor") is not None else None,
+                          "tone": "cold" if L["outdoor_c"] < 3 else "plain"})
+    chart = None
+    raw = (day or {}).get("raw") or []
+    if raw:
+        d0 = float(day.get("start") or raw[0]["t"])
+        xs, ser = _tv_buckets([(r["t"], {"p": r.get("p"), "h": r.get("h")}) for r in raw if r.get("t")], d0,
+                              {"p": 1.0, "h": 1.0}, min(now, d0 + 86399))
+        top = max([v for v in ser["p"] + ser["h"] if v is not None] or [1.0])
+        bands = [{"a": _tv_day_frac(s["start"], d0), "b": _tv_day_frac(s["end"], d0), "k": s["state"]}
+                 for s in segs if s.get("state") in TV_BAND_LABEL and s["end"] > s["start"]]
+        bands += [{"a": _tv_day_frac(x["start"], d0), "b": _tv_day_frac(x["end"], d0), "k": "heater"}
+                  for x in day.get("heater") or [] if x["end"] > x["start"]]
+        chart = {"x": xs, "series": [
+                     {"id": "h", "label": "Wärme", "color": "heat", "v": ser["h"], "fill": True},
+                     {"id": "p", "label": "Strom", "color": "hp", "v": ser["p"], "fill": True}],
+                 "bands": bands[:600],
+                 "legend": [{"id": k, "label": TV_BAND_LABEL[k], "color": k} for k in TV_BAND_LABEL
+                            if any(b["k"] == k for b in bands)],
+                 **_tv_chart_axes(d0, now, _tv_nice_max(top * 1.08), "kW")}
+    today = []
+    T = an.get("today") or {}
+    e_day = K.get("elec_kwh") if K.get("elec_kwh") is not None else T.get("elec_kwh")
+    h_day = K.get("heat_kwh") if K.get("heat_kwh") is not None else T.get("heat_kwh")
+    if e_day is not None:
+        today.append({"id": "e", "label": "Strom", "value": f"{_tv_num(e_day, 1)} kWh",
+                      "sub": f"≈ {_tv_num(T['cost'], 2)} €" if T.get("cost") is not None else None})
+    if h_day is not None:
+        today.append({"id": "h", "label": "Wärme", "value": f"{_tv_num(h_day, 1)} kWh"})
+    if e_day and h_day and e_day >= 0.05:
+        today.append({"id": "cop", "label": "Arbeitszahl", "value": _tv_num(h_day / e_day, 2),
+                      "sub": "Wärme ÷ Strom seit 0 Uhr"})
+    if K.get("runtime_min") is not None:
+        parts = [f"Heizen {_tv_hm(K['heating_min'])}" if K.get("heating_min") else "",
+                 f"Warmwasser {_tv_hm(K['water_min'])}" if K.get("water_min") else ""]
+        today.append({"id": "run", "label": "Laufzeit", "value": _tv_hm(K["runtime_min"]),
+                      "sub": " · ".join(x for x in parts if x) or None})
+    if K.get("starts") is not None:
+        mps = K.get("min_per_start")          # short runs wear the compressor (the app's check: under 15 min)
+        today.append({"id": "starts", "label": "Starts", "value": _tv_num(K["starts"]),
+                      "sub": f"Ø {_tv_hm(mps)} je Lauf" if mps else
+                      "kein neuer Start seit 0 Uhr" if not K["starts"] and K.get("runtime_min") else None,
+                      "tone": "warn" if mps is not None and K["starts"] >= 3 and mps < 15 else None})
+    if K.get("defrost_count"):
+        today.append({"id": "defrost", "label": "Abtauen", "value": f"{_tv_num(K['defrost_count'])}×",
+                      "sub": f"zusammen {_tv_hm(K.get('defrost_min'))}"})
+    if K.get("heater_min") is not None:
+        today.append({"id": "heater", "label": "Heizstab", "value": _tv_hm(K["heater_min"]) if K["heater_min"] else "aus",
+                      "tone": "warn" if K["heater_min"] else "good"})
+    if K.get("max_power_kw") is not None:
+        today.append({"id": "max", "label": "Höchste Leistung", "value": f"{_tv_num(K['max_power_kw'], 1)} kW",
+                      "sub": f"Ø Modulation {_tv_num(K['avg_mod'])} %" if K.get("avg_mod") is not None else None})
+    life = []
+    cl = L.get("cop_lifetime")
+    if cl:
+        pos = (("unter der Feldtest-Spanne", "bad") if cl < 2.6 else ("im unteren Bereich", "warn") if cl < 3.0
+               else ("im üblichen Bereich", "good") if cl <= 3.8 else ("besser als die meisten", "good"))
+        life.append({"id": "jaz", "label": "Arbeitszahl gesamt", "value": _tv_num(cl, 2), "tone": pos[1],
+                     "sub": f"Feldtest Luft-WP im Bestand Ø 3,4 (2,6–4,9) – {pos[0]}"})
+    if L.get("working_h"):
+        life.append({"id": "hours", "label": "Betriebsstunden", "value": f"{_tv_num(L['working_h'])} h"})
+    if L.get("starts"):
+        per = (L.get("working_h") or 0) / L["starts"]
+        life.append({"id": "lstarts", "label": "Verdichter-Starts", "value": _tv_num(L["starts"]),
+                     "sub": f"Ø {_tv_hm(per * 60)} je Start" if per else None})
+    if L.get("energy_kwh"):
+        eh = L.get("eheater_kwh")
+        life.append({"id": "lel", "label": "Strom gesamt", "value": f"{_tv_num(L['energy_kwh'])} kWh",
+                     "sub": f"davon Heizstab {_tv_num(eh)} kWh ({_tv_pct(eh / L['energy_kwh'])})" if eh else None})
+    if L.get("heat_kwh"):
+        life.append({"id": "lheat", "label": "Wärme gesamt", "value": f"{_tv_num(L['heat_kwh'])} kWh"})
+    note = None
+    if stale:
+        note = ("Die Wärmepumpe meldet sich gerade nicht" +
+                (f" (zuletzt {_tv_clock(L['last_poll'])} Uhr)" if L.get("last_poll") else "") +
+                " – die Tageswerte stammen aus dem Verlauf.")
+    return {"title": "Wärmepumpe", "model": spec.get("name") or None, "state": state[0], "icon": state[1],
+            "tone": state[2], "stand": _tv_clock(L["last_poll"]) if L.get("last_poll") else None, "note": note,
+            "tiles": tiles, "temps": temps, "cop": cop, "chart": chart, "today": today, "life": life}
+
+
+def tv_tech_pv(fr: dict | None, fc_text: str | None, now: float, hp_w=None) -> dict | None:
+    """The PV half of the Technik page (None without a connected inverter)."""
+    if not fr or not fr.get("connected"):
+        return None
+    live = fr.get("live") or {}
+    det = fr.get("details") or {}
+    ident = fr.get("identity") or {}
+    T = fr.get("today") or {}
+    td = T.get("today") or {}
+    kwp = float(ident.get("pv_power_w") or 0) / 1000.0
+    pv, load, grid, batt, soc = (live.get(k) for k in ("pv_w", "load_w", "grid_w", "batt_w", "soc"))
+    tiles = []
+    if pv is not None:
+        tiles.append({"id": "pv", "icon": "☀️", "label": "PV jetzt", "value": _kw(pv),
+                      "sub": f"{_tv_pct(min(1.0, pv / 1000.0 / kwp))} von {_tv_num(kwp, 1)} kWp" if kwp else None,
+                      "bar": round(max(0.0, min(1.0, pv / 1000.0 / kwp)), 3) if kwp else None,
+                      "tone": "good" if pv > 50 else "muted"})
+    if load is not None:
+        P = _pv_parts(live)                   # as the main page: who supplies the house right now
+        own = round(100 * min(1.0, (P["pv_house"] + P["batt_house"]) / load)) if load > 50 else None
+        bits = [f"Wärmepumpe {_kw(hp_w)}" if hp_w and hp_w > 40 else "",
+                "" if own is None else "alles aus dem Netz" if own <= 0
+                else "ganz aus Sonne & Batterie" if own >= 100 else f"{own} % aus Sonne & Batterie"]
+        tiles.append({"id": "home", "icon": "🏠", "label": "Haus", "value": _kw(load),
+                      "sub": " · ".join(x for x in bits if x) or None, "tone": "plain"})
+    if grid is not None:
+        tiles.append({"id": "grid", "icon": "🔌", "label": "Netz", "value": _kw(abs(grid)),
+                      "sub": "Bezug" if grid > 30 else "Einspeisung" if grid < -30 else "ausgeglichen",
+                      "tone": "warn" if grid > 30 else "good" if grid < -30 else "muted"})
+    if soc is not None:
+        b = batt or 0
+        tiles.append({"id": "batt", "icon": "🔋", "label": "Batterie", "value": f"{_tv_num(soc)} %",
+                      "pct": round(max(0.0, min(1.0, soc / 100.0)), 3),
+                      "sub": ("lädt " + _kw(-b)) if b < -30 else ("entlädt " + _kw(b)) if b > 30 else "ruht",
+                      "tone": "good" if b < -30 else "warn" if b > 30 else "muted"})
+    invs = det.get("inverters") or {}
+    strings = []
+    for iid, inv in sorted(invs.items(), key=lambda kv: str(kv[0])):
+        for s in inv.get("strings") or []:
+            n = s.get("n")
+            if s.get("p_w") is None:
+                continue
+            made = td.get(f"mpp{n}_kwh") if len(invs) == 1 else None
+            bits = [f"{_tv_num(s['u_v'])} V" if s.get("u_v") is not None else "",
+                    f"{_tv_num(s['i_a'], 1)} A" if s.get("i_a") is not None else "",
+                    f"heute {_tv_num(made, 1)} kWh" if made is not None else ""]
+            strings.append({"id": f"{iid}-{n}", "label": f"String {n}" if len(invs) == 1 else f"WR {iid} · String {n}",
+                            "value": _kw(s["p_w"]), "sub": " · ".join(x for x in bits if x) or None,
+                            "w": max(0.0, float(s["p_w"]))})
+    top = max([s["w"] for s in strings] + [1.0])
+    for s in strings:
+        s["frac"] = round(s.pop("w") / top, 3)
+    chart = None
+    series = [r for r in T.get("series") or [] if r.get("t")]
+    if series:
+        d0 = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        pts = [(r["t"], {"pv": r.get("pv_w"), "load": r.get("load_w"), "soc": r.get("soc")}) for r in series]
+        xs, ser = _tv_buckets(pts, d0, {"pv": 0.001, "load": 0.001, "soc": 1.0}, now)
+        top = max([v for v in ser["pv"] + ser["load"] if v is not None] or [1.0])
+        S = [{"id": "pv", "label": "Sonne", "color": "sun", "v": ser["pv"], "fill": True},
+             {"id": "load", "label": "Haus", "color": "house", "v": ser["load"], "fill": False}]
+        if any(v is not None for v in ser["soc"]):
+            S.append({"id": "soc", "label": "Batterie %", "color": "green", "v": ser["soc"], "fill": False, "axis": "pct"})
+        chart = {"x": xs, "series": S, "bands": [], "legend": [],
+                 **_tv_chart_axes(d0, now, _tv_nice_max(top * 1.08), "kW")}
+    today = []
+    if td.get("pv_kwh") is not None:
+        today.append({"id": "pv", "label": "Ertrag", "value": f"{_tv_num(td['pv_kwh'], 1)} kWh",
+                      "sub": f"Prognose {fc_text}" if fc_text else None})
+    if td.get("peak_pv_w"):
+        best = max((r for r in series if r.get("pv_w") is not None), key=lambda r: r["pv_w"], default=None)
+        today.append({"id": "peak", "label": "Spitze", "value": _kw(td["peak_pv_w"]),
+                      "sub": f"gegen {_tv_clock(best['t'])} Uhr" if best and best["pv_w"] > 0 else None})
+    if td.get("self_rate") is not None:
+        today.append({"id": "self", "label": "Eigenverbrauch", "value": _tv_pct(td["self_rate"]),
+                      "sub": "der Sonne im Haus oder in der Batterie"})
+    if td.get("autarky") is not None:
+        today.append({"id": "aut", "label": "Autarkie", "value": _tv_pct(td["autarky"]),
+                      "sub": "des Hauses ohne Netz"})
+    if td.get("exp_kwh") is not None:
+        today.append({"id": "exp", "label": "Eingespeist", "value": f"{_tv_num(td['exp_kwh'], 1)} kWh"})
+    if td.get("imp_kwh") is not None:
+        today.append({"id": "imp", "label": "Netzbezug", "value": f"{_tv_num(td['imp_kwh'], 1)} kWh"})
+    if td.get("saved_eur") is not None:
+        today.append({"id": "eur", "label": "Gespart", "value": f"{_tv_num(td['saved_eur'], 2)} €", "tone": "good"})
+    tot = T.get("totals") or {}
+    if tot.get("hp_kwh"):
+        sun = float(tot.get("hp_sun_kwh") or 0)
+        today.append({"id": "hpsun", "label": "Wärmepumpe mit Sonne", "value": f"{_tv_num(sun, 1)} kWh",
+                      "sub": f"von {_tv_num(tot['hp_kwh'], 1)} kWh ({_tv_pct(min(1.0, sun / tot['hp_kwh']))})"})
+    battery = []
+    sto = det.get("storage") or {}
+    if sto or soc is not None:
+        cap = sto.get("capacity_wh") or sto.get("max_capacity_wh")
+        if sto.get("model"):
+            sub = [f"{_tv_num(cap / 1000.0, 1)} kWh" if cap else "", f"{sto['modules']} Module" if sto.get("modules") else ""]
+            battery.append({"id": "model", "label": "Speicher", "value": str(sto["model"])[:40],
+                            "sub": " · ".join(x for x in sub if x) or None})
+        if soc is not None:
+            battery.append({"id": "soc", "label": "Ladestand", "value": f"{_tv_num(soc)} %",
+                            "sub": f"≈ {_tv_num(cap * soc / 100000.0, 1)} kWh drin" if cap else None})
+        if sto.get("temp_c") is not None:
+            battery.append({"id": "temp", "label": "Temperatur", "value": _tv_temp(sto["temp_c"]),
+                            "tone": "cold" if sto["temp_c"] < 5 else "warn" if sto["temp_c"] > 40 else None})
+        if td.get("ch_kwh") is not None:
+            battery.append({"id": "chg", "label": "Heute geladen", "value": f"{_tv_num(td['ch_kwh'], 1)} kWh",
+                            "sub": f"entladen {_tv_num(td.get('dis_kwh') or 0, 1)} kWh"})
+        if td.get("soc_min") is not None and td.get("soc_max") is not None:
+            battery.append({"id": "range", "label": "Ladestand heute",
+                            "value": f"{_tv_num(td['soc_min'])}–{_tv_num(td['soc_max'])} %"})
+        if live.get("battery_mode_de"):
+            battery.append({"id": "mode", "label": "Modus", "value": str(live["battery_mode_de"])[:30]})
+    inverter = []
+    inv1 = next(iter(v for _, v in sorted(invs.items(), key=lambda kv: str(kv[0]))), None) or {}
+    name = str(ident.get("name") or ident.get("type") or "").strip()[:40]
+    if name:
+        inverter.append({"id": "name", "label": "Wechselrichter", "value": name,
+                         "sub": f"{_tv_num(kwp, 1)} kWp" if kwp else None})
+    sde = str(inv1.get("state_de") or "").strip()[:30]
+    if sde:
+        inverter.append({"id": "state", "label": "Zustand", "value": sde,
+                         "tone": "good" if sde == "in Betrieb" else "bad" if sde == "Fehler" else "muted"})
+    if inv1.get("uac_v") is not None:
+        inverter.append({"id": "ac", "label": "Netzspannung", "value": f"{_tv_num(inv1['uac_v'], 1)} V",
+                         "sub": f"{_tv_num(inv1['fac_hz'], 2)} Hz" if inv1.get("fac_hz") is not None else None})
+    tw = sum(float(v.get("total_wh") or 0) for v in invs.values()) or live.get("e_total_wh")
+    if tw:
+        inverter.append({"id": "total", "label": "Gesamtertrag", "value": f"{_tv_num(tw / 1000.0)} kWh",
+                         "sub": f"≈ {_tv_num(tw / 1000.0 / kwp)} kWh je kWp" if kwp else None})
+    met = next(iter(det.get("meters") or []), None) or {}
+    if met.get("model"):
+        inverter.append({"id": "meter", "label": "Smart Meter", "value": str(met["model"])[:40],
+                         "sub": str(met.get("location_de") or "")[:40] or None})
+    return {"title": "Sonne", "model": " · ".join(x for x in (name, f"{_tv_num(kwp, 1)} kWp" if kwp else "") if x) or None,
+            "state": sde or None, "tone": "good" if sde == "in Betrieb" else "bad" if sde == "Fehler" else "muted",
+            "tiles": tiles, "strings": strings, "chart": chart,
+            "today": today, "battery": battery, "inverter": inverter}
+
+
+def compute_tv_tech(hp_live: dict | None, hp_an: dict | None, hp_day: dict | None, st: dict | None,
+                    fr: dict | None, fc_text: str | None = None, now: float | None = None,
+                    demo: bool = False) -> dict:
+    """/api/tv/tech – see above. Each half on its own: one failing leaves the other."""
+    now = float(now or time.time())
+    hp = pv = None
+    try:
+        hp = tv_tech_hp(hp_live or {}, hp_an, hp_day, _tv_hp_spec(st), now)
+    except Exception as exc:
+        print(f"[tv] tech hp: {exc}", file=sys.stderr)
+    try:
+        pv = tv_tech_pv(fr, fc_text, now, hp_w=(hp_live or {}).get("power_w") if hp else None)
+    except Exception as exc:
+        print(f"[tv] tech pv: {exc}", file=sys.stderr)
+    return {"ok": True, "ts": int(now), "stand": _tv_clock(now), "demo": bool(demo),
+            "hp": hp, "pv": pv,
+            "empty": None if (hp or pv) else "Weder Wärmepumpe noch Wechselrichter verbunden – "
+                                             "einrichten in der App unter Setup."}
 
 
 def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: dict | None,

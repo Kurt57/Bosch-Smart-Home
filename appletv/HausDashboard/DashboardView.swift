@@ -317,6 +317,9 @@ struct DashboardView: View {
     var confettiTick = 0
     /// clicks on the birthday banner – confetti again
     @State private var partyTaps = 0
+    /// the hidden Technik page (heat pump and PV system in detail)
+    @State private var showTech = false
+    @Environment(\.tvTheme) private var theme
 
     /// 0 … 1: how much of the house the sun covers right now (warms the light).
     private var warmth: Double {
@@ -379,7 +382,8 @@ struct DashboardView: View {
                                      },
                                      timer: { routine, start in
                                          Task { await model.routineTimer(routine: routine, start: start) }
-                                     })
+                                     },
+                                     openTech: { showTech = true })
                         .padding(.bottom, 40)
                     }
                 }
@@ -389,6 +393,11 @@ struct DashboardView: View {
         .background(AmbientBackground(warmth: warmth, party: model.payload?.party != nil).ignoresSafeArea())
         .overlay(ConfettiLayer(partyID: model.payload?.party?.title, tick: confettiTick + partyTaps,
                                celebrate: finishedKids))
+        .fullScreenCover(isPresented: $showTech) {
+            TechView(close: { showTech = false })
+                .environment(\.tvTheme, theme)
+                .preferredColorScheme(.dark)
+        }
     }
 
     @ViewBuilder private var page: some View {
@@ -423,20 +432,27 @@ struct DashboardView: View {
                         TileSection(title: "Heute", tiles: payload.today ?? [], big: false, note: nil)
                     }
                     .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-                    // the column under the gear: everything the remote can select lives here,
-                    // so swiping down from the top right always lands on it
-                    VStack(alignment: .leading, spacing: 22) {
-                        if !(payload.radio ?? []).isEmpty || radio.playingID != nil {
-                            // on a birthday the banner has the header: what plays sits here then
-                            RadioBar(stations: payload.radio ?? [], radio: radio, showsTitle: payload.party != nil)
+                    HStack(alignment: .top, spacing: 4) {
+                        // the column under the gear: everything the remote can select lives here,
+                        // so swiping down from the top right always lands on it
+                        VStack(alignment: .leading, spacing: 22) {
+                            if !(payload.radio ?? []).isEmpty || radio.playingID != nil {
+                                // on a birthday the banner has the header: what plays sits here then
+                                RadioBar(stations: payload.radio ?? [], radio: radio, showsTitle: payload.party != nil)
+                            }
+                            // the rooms always stay up here; the routine (a few hours a day) is below
+                            RoomsView(rooms: payload.rooms ?? [])
+                            EventsView(events: payload.events ?? [])
                         }
-                        // the rooms always stay up here; the routine (a few hours a day) is below
-                        RoomsView(rooms: payload.rooms ?? [])
-                        EventsView(events: payload.events ?? [])
+                        .frame(width: 620, alignment: .topLeading)
+                        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                        .focusSection()
+                        // hidden: swipe right from that column – „Technik ›“ (heat pump and sun
+                        // in detail). Centred, so swiping down from the gear still lands on the column.
+                        TechEdge(open: { showTech = true })
+                            .frame(width: 14, height: 300)
+                            .frame(maxHeight: .infinity)
                     }
-                    .frame(width: 620, alignment: .topLeading)
-                    .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-                    .focusSection()
                 }
                 // min + max height: the columns take the room that is left and never
                 // grow past it (that used to push the whole page up and off the TV)
@@ -467,6 +483,7 @@ private struct MoreSections: View {
     let payload: TVPayload
     let toggle: (String, String, String) -> Void          // routine, kid, item
     let timer: (String, Bool) -> Void                     // routine, start (false: stop)
+    var openTech: () -> Void = {}                         // the hidden Technik page
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
@@ -498,6 +515,8 @@ private struct MoreSections: View {
                     WeatherCard(weather: weather)
                 }
             }
+            // the very last card: heat pump and PV system in detail
+            TechEntryCard(open: openTech)
         }
     }
 }
@@ -544,6 +563,12 @@ private struct BoardColumn: View {
     let more: Int
     let empty: String
 
+    /// "🍽️ Spülmaschine ausräumen" – with the task's own emoji (bridge ab v257)
+    private func boardTitle(_ task: TVBoardTask) -> String {
+        guard let emoji = task.emoji, !emoji.isEmpty else { return task.title }
+        return emoji + " " + task.title
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
@@ -556,14 +581,23 @@ private struct BoardColumn: View {
             }
             ForEach(tasks) { task in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(task.title)
+                    Text(boardTitle(task))
                         .font(.system(size: 24, weight: .semibold))
                         .lineLimit(2)
-                    if let who = task.who, !who.isEmpty {
-                        Text(who.joined(separator: " · "))
-                            .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(Palette.house)
-                            .lineLimit(1)
+                    if !(task.who ?? []).isEmpty || !(task.due ?? "").isEmpty {
+                        HStack(spacing: 12) {
+                            if let due = task.due, !due.isEmpty {
+                                Text((task.late == true ? "⏰ " : "📅 ") + due)
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(task.late == true ? Palette.warn : Color.secondary)
+                            }
+                            if let who = task.who, !who.isEmpty {
+                                Text(who.joined(separator: " · "))
+                                    .font(.system(size: 17, weight: .medium))
+                                    .foregroundStyle(Palette.house)
+                            }
+                        }
+                        .lineLimit(1)
                     }
                 }
                 .padding(.vertical, 2)
@@ -2322,6 +2356,854 @@ enum ConfettiPainter {
                        with: .color(color))
             } else {                    // paper square
                 c.fill(Path(CGRect(x: -w / 2, y: -h * 0.31, width: w, height: h * 0.62)), with: .color(color))
+            }
+        }
+    }
+}
+
+// MARK: - Technik (the hidden page)
+
+/// Colour of a value on the Technik page: the dashboard's tones plus "bad".
+private func techTone(_ tone: String?) -> Color {
+    tone == "bad" ? Color(red: 1.0, green: 0.42, blue: 0.47) : toneColor(tone)
+}
+
+/// Colours of the curves and of the state ribbon.
+private func techColor(_ key: String) -> Color {
+    switch key {
+    case "heat", "heating": return Color(red: 1.0, green: 0.58, blue: 0.26)
+    case "hp": return Palette.cold
+    case "sun": return Palette.sun
+    case "house": return Palette.house
+    case "green": return Palette.green
+    case "water": return Color(red: 0.42, green: 0.58, blue: 1.0)
+    case "defrost": return Color.white.opacity(0.85)
+    case "cooling": return Palette.cold
+    case "heater": return Color(red: 1.0, green: 0.36, blue: 0.42)
+    default: return Color.white.opacity(0.6)
+    }
+}
+
+/// The way in from the first screen, at the right edge: swipe right from the
+/// column with the radio, the rooms and the dates – „Technik ›“ lights up;
+/// a click opens the page. Otherwise only a faint line shows it is there.
+private struct TechEdge: View {
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            Text("Technik")
+        }
+        .buttonStyle(TechEdgeStyle())
+        .focusEffectDisabled()
+        .accessibilityLabel("Technik – Wärmepumpe und Sonne im Detail")
+    }
+}
+
+private struct TechEdgeStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        TechEdgeBody(pressed: configuration.isPressed)
+    }
+}
+
+private struct TechEdgeBody: View {
+    let pressed: Bool
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        Capsule()
+            .fill(Color.white.opacity(isFocused ? 0.65 : 0.10))
+            .frame(width: isFocused ? 6 : 4, height: isFocused ? 220 : 90)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .overlay(alignment: .trailing) {
+                if isFocused {
+                    HStack(spacing: 12) {
+                        Text("🔧")
+                            .font(.system(size: 30))
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Technik")
+                                .font(.system(size: 26, weight: .bold))
+                            Text("Wärmepumpe & Sonne")
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(.secondary)
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 22, weight: .bold))
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .glassCard(30)
+                    .shadow(color: Color.black.opacity(0.35), radius: 14, y: 6)
+                    .fixedSize()
+                    .offset(x: -16)
+                    .transition(.opacity)
+                }
+            }
+            .scaleEffect(pressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.2), value: isFocused)
+    }
+}
+
+/// The way in at the very end of the page (below the weather).
+private struct TechEntryCard: View {
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 18) {
+                Text("🔧")
+                    .font(.system(size: 36))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Technik")
+                        .font(.system(size: 28, weight: .bold))
+                    Text("Wärmepumpe und Sonne im Detail – COP neben dem Datenblatt, Kurven von heute, Strings und Batterie")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 12)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+        }
+        .buttonStyle(TechCardStyle())
+        .focusEffectDisabled()
+    }
+}
+
+/// A clickable card: lights up like the other cards when the remote is on it.
+private struct TechCardStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        TechCardStyleBody(configuration: configuration)
+    }
+}
+
+private struct TechCardStyleBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        configuration.label
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(Color.white.opacity(isFocused ? 0.6 : 0), lineWidth: 3))
+            .scaleEffect(configuration.isPressed ? 0.98 : (isFocused ? 1.015 : 1))
+            .shadow(color: Color.black.opacity(isFocused ? 0.35 : 0), radius: 18, y: 8)
+            .animation(.easeOut(duration: 0.2), value: isFocused)
+    }
+}
+
+/// „‹ Zurück“ on the Technik page.
+private struct TechPillStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        TechPillBody(configuration: configuration)
+    }
+}
+
+private struct TechPillBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        configuration.label
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .background(Capsule().fill(Color.white.opacity(isFocused ? 0.22 : 0.07)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(isFocused ? 0.5 : 0), lineWidth: 2))
+            .scaleEffect(configuration.isPressed ? 0.95 : (isFocused ? 1.04 : 1))
+            .animation(.easeOut(duration: 0.15), value: isFocused)
+    }
+}
+
+/// Heat pump and PV system in detail – reached from the first screen's right
+/// edge or from the card at the very end. Left the heat pump (live values, the
+/// COP next to the datasheet, today's curve, the day's and the lifetime
+/// numbers), right the sun (live, the strings, today's curve, battery,
+/// inverter). ◀︎ Menu or „Zurück“ returns to the dashboard.
+struct TechView: View {
+    var close: () -> Void
+    @StateObject private var tech = TechModel()
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 26) {
+                TechTopBar(tech: tech.payload, error: tech.error, close: close)
+                if let t = tech.payload {
+                    if t.hp == nil && t.pv == nil {
+                        Text(t.empty ?? "Keine Werte von Wärmepumpe oder Wechselrichter.")
+                            .font(.system(size: 30, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 40)
+                    } else {
+                        HStack(alignment: .top, spacing: 36) {
+                            if let hp = t.hp {
+                                TechHPColumn(hp: hp)
+                                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                                    .focusSection()
+                            }
+                            if let pv = t.pv {
+                                TechPVColumn(pv: pv)
+                                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                                    .focusSection()
+                            }
+                        }
+                        // numbers roll to their new value on every refresh
+                        .animation(.easeInOut(duration: 0.6), value: t.ts ?? 0)
+                    }
+                } else {
+                    Text(tech.error ?? "Lade die Werte von Wärmepumpe und Wechselrichter …")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 40)
+                }
+            }
+            .padding(.bottom, 40)
+        }
+        .scrollClipDisabled()
+        .background(AmbientBackground(warmth: 0).ignoresSafeArea())
+        .onAppear { tech.start() }
+        .onDisappear { tech.stop() }
+        .onExitCommand(perform: close)
+    }
+}
+
+private struct TechTopBar: View {
+    let tech: TVTech?
+    let error: String?
+    let close: () -> Void
+
+    private var statusLine: String {
+        if let e = error {
+            return "⚠︎ " + e
+        }
+        if let s = tech?.stand { return "Stand " + s + " · alle 20 Sekunden neu" }
+        return ""
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 28) {
+            Button(action: close) {
+                Label("Zurück", systemImage: "chevron.left")
+                    .font(.system(size: 24, weight: .semibold))
+            }
+            .buttonStyle(TechPillStyle())
+            .focusEffectDisabled()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("🔧 Technik")
+                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                Text("Wärmepumpe und Sonne im Detail")
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 20)
+            VStack(alignment: .trailing, spacing: 8) {
+                if tech?.demo == true {
+                    Chip(text: "Demo-Daten")
+                }
+                Text(statusLine)
+                    .font(.system(size: 20))
+                    .foregroundStyle(error == nil ? Color.secondary : Color.orange)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.trailing)
+            }
+        }
+    }
+}
+
+/// A card's frame on the Technik page.
+private struct TechCardBody<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            content
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
+    }
+}
+
+private struct TechCardTitle: View {
+    let text: String
+    var trailing: String? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            SectionTitle(text: text)
+            Spacer(minLength: 8)
+            if let trailing, !trailing.isEmpty {
+                Text(trailing)
+                    .font(.system(size: 18))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Name, model and what it does right now.
+private struct TechHead: View {
+    let icon: String
+    let title: String
+    let model: String?
+    let state: String?
+    let stateIcon: String?
+    let stateTone: String?
+    let stand: String?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            Text(icon)
+                .font(.system(size: 42))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 34, weight: .bold))
+                if let model, !model.isEmpty {
+                    Text(model)
+                        .font(.system(size: 19))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            Spacer(minLength: 12)
+            VStack(alignment: .trailing, spacing: 6) {
+                if let state, !state.isEmpty {
+                    Text([stateIcon ?? "", state].filter { !$0.isEmpty }.joined(separator: " "))
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(techTone(stateTone))
+                        .lineLimit(1)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(techTone(stateTone).opacity(0.16)))
+                }
+                if let stand, !stand.isEmpty {
+                    Text("gemessen " + stand + " Uhr")
+                        .font(.system(size: 17))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+/// The live values: four small tiles in a row.
+private struct TechTiles: View {
+    let tiles: [TVTile]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 185), spacing: 14, alignment: .top)],
+                  alignment: .leading, spacing: 14) {
+            ForEach(tiles) { tile in
+                TechTile(tile: tile)
+            }
+        }
+    }
+}
+
+private struct TechTile: View {
+    let tile: TVTile
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(tileLabel(tile))
+                .font(.system(size: 18))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            HStack(alignment: .center, spacing: 8) {
+                Text(tile.value)
+                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .foregroundStyle(techTone(tile.tone))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+                if let p = tile.pct {
+                    Ring(fraction: p, color: Palette.green)
+                        .frame(width: 24, height: 24)
+                }
+            }
+            if let b = tile.bar {
+                GaugeBar(fraction: b, color: Palette.sun)
+                    .frame(height: 6)
+                    .padding(.vertical, 2)
+            }
+            if let sub = tile.sub, !sub.isEmpty {
+                Text(sub)
+                    .font(.system(size: 17))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.06)))
+    }
+}
+
+/// Values with a label in a grid (two to four per row).
+private struct TechFacts: View {
+    let facts: [TVFact]
+    var minWidth: CGFloat = 245
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minWidth), spacing: 18, alignment: .topLeading)],
+                  alignment: .leading, spacing: 16) {
+            ForEach(facts) { fact in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(fact.label)
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(fact.value)
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundStyle(techTone(fact.tone))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
+                    if let sub = fact.sub, !sub.isEmpty {
+                        Text(sub)
+                            .font(.system(size: 17))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+    }
+}
+
+/// „Wirkungsgrad jetzt“: the scale, the datasheet line, the measured values
+/// with their share of the datasheet, the advice and the fine print.
+private struct TechCopView: View {
+    let cop: TVCopScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TechCopScale(cop: cop)
+                .frame(height: 96)
+            Text(cop.head)
+                .font(.system(size: 21))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(cop.marks) { mark in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(mark.id == "now" ? "▲" : "●")
+                            .font(.system(size: 20))
+                            .foregroundStyle(techTone(mark.tone))
+                        Text(mark.label)
+                            .font(.system(size: 24, weight: .medium))
+                        Text(mark.value)
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .contentTransition(.numericText())
+                        Text("= " + mark.text)
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(techTone(mark.tone))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    if let sub = mark.sub, !sub.isEmpty {
+                        Text(sub)
+                            .font(.system(size: 18))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            if let advice = cop.advice, !advice.isEmpty {
+                Text(advice)
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(techTone(cop.tone))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(Array((cop.notes ?? []).enumerated()), id: \.offset) { _, note in
+                Text(note)
+                    .font(.system(size: 17))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The scale from 1 up: the band real systems reach (green, „Praxis“), the
+/// datasheet (◆) and the measured values (▲ now, ● the last hour).
+private struct TechCopScale: View {
+    let cop: TVCopScale
+
+    var body: some View {
+        Canvas { ctx, size in
+            let pl: CGFloat = 16
+            let pr: CGFloat = 16
+            let y = size.height * 0.5
+            let span = max(0.5, cop.hi - cop.lo)
+            func xAt(_ v: Double) -> CGFloat {
+                let c = min(cop.hi, max(cop.lo, v))
+                return pl + CGFloat((c - cop.lo) / span) * (size.width - pl - pr)
+            }
+            var track = Path()
+            track.move(to: CGPoint(x: pl, y: y))
+            track.addLine(to: CGPoint(x: size.width - pr, y: y))
+            ctx.stroke(track, with: .color(Color.white.opacity(0.25)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            var v = ceil(cop.lo)
+            while v <= cop.hi + 0.001 {
+                let x = xAt(v)
+                var tick = Path()
+                tick.move(to: CGPoint(x: x, y: y - 6))
+                tick.addLine(to: CGPoint(x: x, y: y + 6))
+                ctx.stroke(tick, with: .color(Color.white.opacity(0.35)), lineWidth: 2)
+                ctx.draw(Text(String(Int(v))).font(.system(size: 17)).foregroundColor(.secondary),
+                         at: CGPoint(x: x, y: size.height - 9))
+                v += 1
+            }
+            // what real systems reach: 70–85 % of the datasheet
+            let b0 = xAt(cop.bandLo)
+            let b1 = xAt(cop.bandHi)
+            ctx.fill(Path(roundedRect: CGRect(x: b0, y: y - 12, width: max(3, b1 - b0), height: 24), cornerRadius: 8),
+                     with: .color(Palette.green.opacity(0.30)))
+            ctx.draw(Text("Praxis").font(.system(size: 17, weight: .semibold)).foregroundColor(Palette.green),
+                     at: CGPoint(x: (b0 + b1) / 2, y: y - 30))
+            // the datasheet
+            let xd = xAt(cop.ds)
+            var diamond = Path()
+            diamond.move(to: CGPoint(x: xd, y: y - 12))
+            diamond.addLine(to: CGPoint(x: xd + 10, y: y))
+            diamond.addLine(to: CGPoint(x: xd, y: y + 12))
+            diamond.addLine(to: CGPoint(x: xd - 10, y: y))
+            diamond.closeSubpath()
+            ctx.fill(diamond, with: .color(Color.white.opacity(0.8)))
+            let right = xd > size.width - 120
+            ctx.draw(Text("Datenblatt").font(.system(size: 17)).foregroundColor(.secondary),
+                     at: CGPoint(x: right ? xd - 12 : xd + 12, y: y - 30),
+                     anchor: right ? .trailing : .leading)
+            // the measured values (the hour first, „now“ on top)
+            for mark in cop.marks.reversed() {
+                let x = xAt(mark.cop)
+                let color = techTone(mark.tone)
+                if mark.id == "now" {
+                    var tri = Path()
+                    tri.move(to: CGPoint(x: x, y: y + 3))
+                    tri.addLine(to: CGPoint(x: x - 11, y: y + 21))
+                    tri.addLine(to: CGPoint(x: x + 11, y: y + 21))
+                    tri.closeSubpath()
+                    ctx.fill(tri, with: .color(color))
+                    ctx.stroke(tri, with: .color(Color.black.opacity(0.45)), lineWidth: 1.5)
+                } else {
+                    let dot = Path(ellipseIn: CGRect(x: x - 9, y: y - 9, width: 18, height: 18))
+                    ctx.fill(dot, with: .color(color))
+                    ctx.stroke(dot, with: .color(Color.black.opacity(0.45)), lineWidth: 2)
+                }
+            }
+        }
+    }
+}
+
+/// A day's curves: filled areas (heat, electricity, sun), lines (house,
+/// battery % on its own 0–100 scale), the states of the heat pump as a ribbon
+/// below, the hours and a dashed line at „now“.
+private struct TechChartView: View {
+    let chart: TVChart
+    var height: CGFloat = 250
+
+    var body: some View {
+        Canvas { ctx, size in
+            let left: CGFloat = 74
+            let right: CGFloat = 14
+            let top: CGFloat = 12
+            let ribbon: CGFloat = (chart.bands ?? []).isEmpty ? 0 : 16
+            let bottom: CGFloat = 30 + (ribbon > 0 ? ribbon + 8 : 0)
+            let w = max(1, size.width - left - right)
+            let h = max(1, size.height - top - bottom)
+            let ymax = max(0.0001, chart.ymax)
+            func xAt(_ f: Double) -> CGFloat {
+                left + CGFloat(min(1, max(0, f))) * w
+            }
+            func yAt(_ v: Double, pct: Bool) -> CGFloat {
+                let r = pct ? v / 100.0 : v / ymax
+                return top + h - CGFloat(min(1.02, max(0, r))) * h
+            }
+            // grid and the values on the left
+            for tick in chart.yticks ?? [] {
+                let y = yAt(tick.v, pct: false)
+                var grid = Path()
+                grid.move(to: CGPoint(x: left, y: y))
+                grid.addLine(to: CGPoint(x: left + w, y: y))
+                ctx.stroke(grid, with: .color(Color.white.opacity(0.10)), lineWidth: 1)
+                ctx.draw(Text(tick.label).font(.system(size: 15)).foregroundColor(.secondary),
+                         at: CGPoint(x: left - 10, y: y), anchor: .trailing)
+            }
+            var base = Path()
+            base.move(to: CGPoint(x: left, y: top + h))
+            base.addLine(to: CGPoint(x: left + w, y: top + h))
+            ctx.stroke(base, with: .color(Color.white.opacity(0.25)), lineWidth: 1.5)
+            // consecutive points with a value (a gap breaks the curve)
+            func runs(_ s: TVChartSeries) -> [[CGPoint]] {
+                var out: [[CGPoint]] = []
+                var cur: [CGPoint] = []
+                let pct = s.axis == "pct"
+                let n = min(chart.x.count, s.v.count)
+                for i in 0..<n {
+                    if let v = s.v[i] {
+                        cur.append(CGPoint(x: xAt(chart.x[i]), y: yAt(v, pct: pct)))
+                    } else if !cur.isEmpty {
+                        out.append(cur)
+                        cur = []
+                    }
+                }
+                if !cur.isEmpty { out.append(cur) }
+                return out
+            }
+            for s in chart.series where s.fill == true {
+                let color = techColor(s.color)
+                for run in runs(s) where run.count > 1 {
+                    var area = Path()
+                    area.move(to: CGPoint(x: run[0].x, y: top + h))
+                    for p in run { area.addLine(to: p) }
+                    area.addLine(to: CGPoint(x: run[run.count - 1].x, y: top + h))
+                    area.closeSubpath()
+                    ctx.fill(area, with: .color(color.opacity(0.28)))
+                }
+            }
+            for s in chart.series {
+                let color = techColor(s.color)
+                let dashed = s.axis == "pct"
+                for run in runs(s) where run.count > 1 {
+                    var line = Path()
+                    line.addLines(run)
+                    ctx.stroke(line, with: .color(color),
+                               style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round,
+                                                  dash: dashed ? [8, 6] : []))
+                }
+            }
+            // the heat pump's states as a ribbon
+            if ribbon > 0 {
+                let ry = top + h + 8
+                ctx.fill(Path(roundedRect: CGRect(x: left, y: ry, width: w, height: ribbon), cornerRadius: 4),
+                         with: .color(Color.white.opacity(0.06)))
+                for band in chart.bands ?? [] {
+                    let x0 = xAt(band.a)
+                    let x1 = xAt(band.b)
+                    ctx.fill(Path(CGRect(x: x0, y: ry, width: max(2, x1 - x0), height: ribbon)),
+                             with: .color(techColor(band.k)))
+                }
+            }
+            // the hours
+            for tick in chart.ticks ?? [] {
+                let anchor: UnitPoint = tick.x <= 0.001 ? .leading : (tick.x >= 0.999 ? .trailing : .center)
+                ctx.draw(Text(tick.label).font(.system(size: 15)).foregroundColor(.secondary),
+                         at: CGPoint(x: xAt(tick.x), y: size.height - 10), anchor: anchor)
+            }
+            // now
+            if let now = chart.now {
+                let x = xAt(now)
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: top))
+                line.addLine(to: CGPoint(x: x, y: top + h))
+                ctx.stroke(line, with: .color(Color.white.opacity(0.55)),
+                           style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// What the colours of a chart mean.
+private struct TechLegend: View {
+    let chart: TVChart
+
+    var body: some View {
+        HStack(spacing: 22) {
+            ForEach(chart.series) { s in
+                HStack(spacing: 8) {
+                    if s.fill == true {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(techColor(s.color).opacity(0.75))
+                            .frame(width: 18, height: 12)
+                    } else {
+                        Capsule()
+                            .fill(techColor(s.color))
+                            .frame(width: 20, height: 4)
+                    }
+                    Text(s.label)
+                        .font(.system(size: 17))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            ForEach(chart.legend ?? []) { item in
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(techColor(item.color))
+                        .frame(width: 12, height: 12)
+                    Text(item.label)
+                        .font(.system(size: 17))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+/// The PV strings (module fields) – power now, voltage, current, today.
+private struct TechStrings: View {
+    let strings: [TVTechString]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(strings) { s in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(s.label)
+                            .font(.system(size: 22, weight: .semibold))
+                        Spacer(minLength: 8)
+                        Text(s.value)
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .foregroundStyle(Palette.sun)
+                            .contentTransition(.numericText())
+                    }
+                    GaugeBar(fraction: s.frac, color: Palette.sun)
+                        .frame(height: 8)
+                    if let sub = s.sub, !sub.isEmpty {
+                        Text(sub)
+                            .font(.system(size: 17))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct TechHPColumn: View {
+    let hp: TVTechHP
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            FocusCard {
+                TechCardBody {
+                    TechHead(icon: "♨️", title: hp.title, model: hp.model, state: hp.state,
+                             stateIcon: hp.icon, stateTone: hp.tone, stand: hp.stand)
+                    if !hp.tiles.isEmpty {
+                        TechTiles(tiles: hp.tiles)
+                    }
+                    if !hp.temps.isEmpty {
+                        TechFacts(facts: hp.temps, minWidth: 185)
+                    }
+                    if let note = hp.note, !note.isEmpty {
+                        Text(note)
+                            .font(.system(size: 19))
+                            .foregroundStyle(Palette.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            if let cop = hp.cop {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Wirkungsgrad jetzt (COP)")
+                        TechCopView(cop: cop)
+                    }
+                }
+            }
+            if let chart = hp.chart {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Verlauf heute")
+                        TechChartView(chart: chart)
+                        TechLegend(chart: chart)
+                    }
+                }
+            }
+            if !hp.today.isEmpty {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Heute")
+                        TechFacts(facts: hp.today)
+                    }
+                }
+            }
+            if !hp.life.isEmpty {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Seit Inbetriebnahme")
+                        TechFacts(facts: hp.life)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct TechPVColumn: View {
+    let pv: TVTechPV
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            FocusCard {
+                TechCardBody {
+                    TechHead(icon: "☀️", title: pv.title, model: pv.model, state: pv.state,
+                             stateIcon: nil, stateTone: pv.tone, stand: nil)
+                    if !pv.tiles.isEmpty {
+                        TechTiles(tiles: pv.tiles)
+                    }
+                }
+            }
+            if !pv.strings.isEmpty {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Strings", trailing: "die Modulfelder am Wechselrichter")
+                        TechStrings(strings: pv.strings)
+                    }
+                }
+            }
+            if let chart = pv.chart {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Verlauf heute")
+                        TechChartView(chart: chart)
+                        TechLegend(chart: chart)
+                    }
+                }
+            }
+            if !pv.today.isEmpty {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Heute")
+                        TechFacts(facts: pv.today)
+                    }
+                }
+            }
+            if !pv.battery.isEmpty {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Batterie")
+                        TechFacts(facts: pv.battery)
+                    }
+                }
+            }
+            if !pv.inverter.isEmpty {
+                FocusCard {
+                    TechCardBody {
+                        TechCardTitle(text: "Wechselrichter")
+                        TechFacts(facts: pv.inverter)
+                    }
+                }
             }
         }
     }
