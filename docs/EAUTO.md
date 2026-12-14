@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -22,8 +22,10 @@ Tabelle mit deinem **jetzigen Auto**:
 1. **🚙 Heute:** Verbrauch, Spritpreis, Versicherung, Kfz-Steuer, Wartung, ggf. die Rate und den
    **Wertverlust** deines jetzigen Autos eintragen. Wertverlust grob: (heutiger Wert − Wert in
    *n* Jahren) ÷ *n*.
-2. **📋 Kandidaten:** „➕ Kandidat hinzufügen“, Namen geben, Angebots-Art wählen (Leasing, Kredit,
-   Barkauf) und **📎 PDF oder Screenshot hinzufügen**.
+2. **📋 Kandidaten:** entweder **„📚 Aus dem Katalog“** – Modell suchen, Häkchen bei Barkauf,
+   Finanzierung oder Leasing, „hinzufügen“ (siehe [Modell-Katalog](#-modell-katalog-ab-v262)) –
+   oder **„➕ Eigener Kandidat“**: Namen geben, Angebots-Art wählen (Leasing, Kredit, Barkauf) und
+   **📎 PDF oder Screenshot hinzufügen**.
 3. Die gefundenen Werte **prüfen** und „✓ Ausgewählte übernehmen“. Nichts wird ungefragt
    eingetragen. Werte, die der Kandidat schon so hat, stehen unter „Schon so eingetragen“.
 4. Was fehlt, von Hand ergänzen. Wichtig ist vor allem die **Versicherung** für das neue Auto:
@@ -33,6 +35,92 @@ Tabelle mit deinem **jetzigen Auto**:
 
 Bis zu 8 Kandidaten. Mit „⧉ Duplizieren“ rechnest du dasselbe Auto mit anderem Angebot
 (z. B. 36 statt 48 Monate).
+
+## 📚 Modell-Katalog (ab v262)
+
+**Wo:** 📋 Kandidaten → **„📚 Aus dem Katalog“**.
+
+Der Katalog liegt als `frontend/ev-catalog.json` in der App (32 Modelle, Stand 14.12.2026):
+
+| Marke | Modelle |
+|---|---|
+| **Tesla** | Model 3 (Standard, Premium Heck, Premium Allrad, Performance), Model Y (Standard, Premium Heck, Premium Allrad, Performance) |
+| **BMW** | iX1 eDrive20 / xDrive30, i4 eDrive35 / eDrive40, i5 eDrive40 Touring, iX3 50 xDrive (Neue Klasse) |
+| **VW, Skoda, Cupra** | ID.3 Pro S, ID.4 Pro, ID.7 Tourer Pro / Pro S, Elroq 85 / 85x, Enyaq 85, Born 79 kWh |
+| **Hyundai, Kia** | Kona Elektro 64,8 kWh, Ioniq 5 84 kWh Heck, EV3 Long Range / Long Range Allrad |
+| **Renault, Mercedes, MG, BYD** | 5 E-Tech 52 kWh, CLA 250+, MG4 Urban Long Range, MG4 Long Range, Atto 2 64,8 kWh, Dolphin Surf 43,2 kWh |
+
+Je Modell stehen drin:
+* Bruttolistenpreis,
+* Akku (netto), Verbrauch und Reichweite nach WLTP,
+* AC- und DC-Ladeleistung und ob es V2H kann.
+
+Bei **Tesla** gibt es zusätzlich Angebote:
+
+| Modell | Finanzierung (Aktion bis Ende 2026) | Leasing (Vergleichsportal) |
+|---|---|---|
+| Model 3 Standard | 1,49 % Soll / **1,50 % eff.** – Beispiel: 5.900 € Anzahlung, 1. Rate 259 €, dann 58 × 299 €, Schlussrate 16.276 € | ab **449 €** privat, 48 Mon., 10.000 km/Jahr, 980 € Bereitstellung |
+| Model Y Standard | 1,99 % Soll / **2,01 % eff.** – Beispiel: 6.200 € Anzahlung, 1. Rate 311 €, dann 58 × 349 €, Schlussrate 16.796 € | ab **419 €** (Stand 13.12.2026), Paket wie oben angenommen |
+| Model Y Premium Allrad, Performance | 2,49 % Soll / **2,52 % eff.** – nur der Zins ist bekannt | – |
+
+**So geht's:**
+1. Suchen (z. B. „Model Y“, „iX1“, „ID.7“, „Škoda“) oder nach Marke filtern.
+2. Modell antippen. Es klappt auf und zeigt die Möglichkeiten: **💶 Barkauf zum Listenpreis**,
+   bei Tesla **🏦 Finanzierung** und **📝 Leasing**.
+3. Häkchen setzen. Beim Ankreuzen erscheinen die Hinweise zum Angebot.
+4. **„＋ N zum Vergleich hinzufügen“**. Jede Auswahl wird ein eigener Kandidat. Alle Felder sind
+   ausgefüllt und lassen sich danach frei ändern.
+
+**Was beim Übernehmen eingetragen wird:**
+* **Tesla:** Kaufpreis = Listenpreis + **980 € Tesla-Gebühr** („Ziel- und Behördengebühr“).
+  Überführung steht dann auf 0 €, denn die Gebühr ist schon im Preis. Die Finanzierung finanziert
+  die Gebühr mit: Das Beispiel geht nur mit 40.970 € auf.
+* **Andere Marken:** Kaufpreis = Listenpreis. Überführung und Zulassung sind nicht enthalten.
+  Trag sie aus deinem Angebot ein.
+* **Finanzierung mit Beispielrechnung** (Model 3 und Model Y Standard): Anzahlung, Laufzeit 60,
+  Rate, Schlussrate, eff. Zins. Die App rechnet 59 × die Folgerate. Die niedrigere erste Rate
+  (259 € bzw. 311 €) kennt sie nicht, dadurch liegt sie um 40 € bzw. 38 € zu hoch.
+* **Finanzierung nur mit Zins** (Model Y Premium Allrad, Performance): Laufzeit 60, ohne
+  Anzahlung und Schlussrate. Die Rate rechnet die App aus dem Zins.
+* **Leasing:** Rate, 48 Monate, 10.000 km/Jahr, 0 € Anzahlung, 980 € Bereitstellung.
+  Den Mehr-km-Preis kennt der Katalog nicht. Ohne ihn rechnet die App keine Mehr-km.
+* **Herkunft:** Oben im Kandidaten steht „📚 Aus dem Katalog“ mit Angebot, Stand und Enddatum.
+  Unter „Hinweise & Quellen“ stehen die Hinweise und die Links.
+
+**Weitere Regeln:**
+* **Abgelaufen:** Nach dem Enddatum (31.12.2026) zeigt die App die Aktion im Katalog als
+  „abgelaufen“ und lässt sie nicht mehr auswählen. Bereits übernommene Kandidaten bekommen
+  „📚 ⚠️ abgelaufen“ und einen Hinweis im Editor.
+* **Alter Katalog:** Ist der Katalog-Stand älter als 3 Monate, weist die App darauf hin.
+* **Schon übernommen:** Was schon in deiner Liste ist, steht als „✓ schon in deiner Liste“ da und
+  ist gesperrt.
+* **Plätze:** Es gibt höchstens 8 Plätze. Wählst du mehr aus als frei ist, sagt die App, wie viele
+  du wieder rausnehmen musst.
+* **Nicht dabei?** Eintippen → „＋ „…“ als eigenen Kandidaten“ legt einen leeren Kandidaten mit
+  diesem Namen an. Dazu dann das Angebot als PDF oder Screenshot hochladen.
+* **≈** heißt unsicher: Der Wert ist nicht belegt (z. B. AC 11 kW dreiphasig als Standard) oder
+  die Quellen sind uneinig (z. B. Model Y Standard DC 175 oder 225 kW).
+
+### Gibt es eine API?
+
+Nein, nicht für Preise und Angebote.
+* **Tesla:** Die [Fleet API](https://developer.tesla.com/docs/fleet-api) ist nur für eigene,
+  verbundene Fahrzeuge da. Preise, Finanzierung und Leasing liefert sie nicht.
+* **BMW, VW & Co.:** Sie bieten keine offene Schnittstelle für Listenpreise oder
+  Finanzierungsangebote an.
+* **Open EV Data** (Chargeprice) wird nicht mehr gepflegt. Aktuelle Daten gibt es nur über die
+  kostenpflichtige Chargeprice-API, und Preise stehen dort nicht drin.
+* **EEA-Daten:** Die Umweltagentur veröffentlicht WLTP-Daten der Neuzulassungen, aber ohne Preise.
+
+Darum ist der Katalog **per Websuche recherchiert** und fest eingebaut, mit Stand und Quelle je
+Modell und Angebot. Die Seiten von Tesla oder anderen Herstellern liest die App **nicht** aus
+(kein Scraper – deren Nutzungsbedingungen und Bot-Schutz sprechen dagegen). Zum Aktualisieren
+wird die JSON-Datei neu erzeugt.
+
+**Ohne Gewähr:**
+* Preise und Aktionen ändern sich oft. Vor dem Kauf im Tesla-Konfigurator bzw. beim Händler prüfen.
+* Tesla.com selbst konnte ich von hier aus nicht abrufen. Die Tesla-Werte stammen aus den
+  Quellen unten.
 
 ## Angebot als PDF oder Screenshot
 
@@ -108,6 +196,10 @@ Kauf (z. B. 48 Monate) verschieden lang laufen.
   das ist der Sprit deines jetzigen Autos.
 
 ### Kredit
+* **Laufzeit mit Schlussrate (ab v262):** Laufzeit 60 Monate = 59 Monatsraten + Schlussrate im
+  60. Monat, so wie in den Angeboten (Tesla: 1 + 58 Raten + Schlussrate). Vorher hat die App
+  eine Rate zu viel gerechnet. Liest die App „47 Raten à … + Schlussrate“ aus einem Angebot,
+  trägt sie die Laufzeit 48 ein.
 * Der **effektive Jahreszins aus dem Angebot** wird angezeigt.
 * Die App rechnet aus Rate, Laufzeit und Schlussrate nach. Passt das nicht zum Kaufpreis minus
   Anzahlung, warnt sie und rechnet mit der Rate. Häufige Gründe: Gebühren oder eine
@@ -208,7 +300,8 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
 
 | Was | Schlüssel | |
 |---|---|---|
-| Kandidaten | `bhe_ev_cands` | über die Bridge auf alle Geräte |
+| Kandidaten | `bhe_ev_cands` | über die Bridge auf alle Geräte (Katalog-Kandidaten mit `cat`: Modell, Angebot, Stand, Quellen) |
+| Modell-Katalog | `frontend/ev-catalog.json` | kommt mit der App, auch offline (Service Worker) |
 | Annahmen + jetziges Auto | `bhe_ev_cfg` | über die Bridge auf alle Geräte |
 | km/Jahr | `bhe_pv_evkm` | dasselbe Feld wie im PV-Planer |
 | l/100 km, €/l, Kfz-Steuer heute, THG | `bhe_ev_l100`, `bhe_ev_fuelp`, `bhe_ev_tax`, `bhe_ev_thg` | dieselben Felder wie in den E-Auto-Vorteilen |
@@ -234,11 +327,40 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
   * Textschrift-PDFs, Unicode-Schriften und Objekt-Streams,
   * verschlüsselte, abgeschnittene und 400 zufällig beschädigte PDFs,
   * Entpack-Bomben (begrenzt auf 16 MB je Stream und 64 MB je Dokument).
+* **Katalog (v262):**
+  * Für jedes Modell wird geprüft:
+    * Quellen und Links vorhanden,
+    * Werte im plausiblen Bereich,
+    * Akku ÷ Verbrauch passt zur WLTP-Reichweite (± 25 %).
+  * Suche, Marken-Filter, Übernahme aller drei Tesla-Möglichkeiten, Platzlimit, eigener Name und
+    Sync über die Bridge.
+  * Abgelaufene Aktion: mit Uhrzeit im Januar 2027 simuliert.
+  * Katalog nicht ladbar (404).
+  * Die Tesla-Beispielrechnungen nachgerechnet:
+    * Model 3: 1,53 % statt 1,50 %,
+    * Model Y: 2,04 % statt 2,01 %.
+    * Der kleine Rest kommt von der niedrigeren ersten Rate. Die App warnt dabei nicht.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision
   (`ev_textscan.swift`) habe ich ohne Swift geschrieben. Schlägt sie fehl, zeigt die Karte den
   Grund, und Live Text vom iPhone geht immer.
 
 ## Quellen
+
+* Modell-Katalog (abgerufen 14.12.2026, alle Links stehen auch in der App unter „Quellen & Stand“):
+  * [EV Database](https://ev-database.org/de/) – Listenpreis, Akku, Verbrauch, Reichweite aller Modelle
+  * [ADAC – Tesla Model 3](https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/tesla/model-3/1generation-facelift/347729/),
+    [Tesla-Guide – Model 3 Preise](https://tesla-guide.de/modelle/model-3/),
+    [AUTO BILD – Tesla Model Y](https://www.autobild.de/marken-modelle/tesla/model-y/),
+    [leasingkostencheck.de – Tesla-Preise](https://www.leasingkostencheck.de/tesla-leasing/preise/)
+  * [Tesla-Guide – Finanzierung oder Leasing](https://tesla-guide.de/artikel/finanzierung-leasing/) – Zinsaktion und Beispielrechnungen
+  * [mivodo – Model 3 Leasing](https://www.mivodo.com/marken/tesla-leasing/model-3/),
+    [leasingkostencheck.de – Model Y Leasing](https://www.leasingkostencheck.de/tesla-leasing/model-y/)
+  * [GoingElectric – Model Y Standard](https://www.goingelectric.de/elektroautos/tesla-model-y-standard-rwd/)
+  * [electrive – BMW iX3 (400 kW)](https://www.electrive.net/2025/06/11/bmw-verraet-weitere-details-zum-ix3/),
+    [InsideEVs – BMW iX3 Neue Klasse](https://insideevs.de/news/767818/bmw-ix3-neue-klasse-daten/)
+  * [inside-digital – Dolphin Surf](https://www.inside-digital.de/e-auto-vergleich/byd-dolphin-surf-115-kw-2/tesla-model-y-2025-maximum-range),
+    [inside-digital – MG4 Urban](https://www.inside-digital.de/e-auto-vergleich/mg-mg4-ev-urban-54-kwh/byd-dolphin)
+  * [Open EV Data (Chargeprice)](https://github.com/chargeprice/open-ev-data) – nicht mehr gepflegt
 
 * Kfz-Steuer:
   * [ADAC – Kfz-Steuer für Elektroautos](https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/kaufen/kfz-steuer-elektroautos)

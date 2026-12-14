@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v261';   // short tag shown always-on in the header
-const APP_VERSION = 'v261 · 2026-12-14 · Neu: 🚗 E-Auto-Auswahl (PV → Unter-Tab „🚗 E-Auto“): Kandidaten anlegen und das Angebot als PDF oder Screenshot anhängen – die Bridge liest den Text (PDF direkt, Screenshots auf dem Mac mit Apples Texterkennung, alles lokal), die App findet Rate, Laufzeit, Sonderzahlung, km, Mehr-/Minder-km, Zins, Schlussrate, Akku, Verbrauch und Ladeleistung und zeigt sie zum Prüfen; „Übernehmen“ trägt sie ein (oder Text einfügen, z. B. Live Text vom iPhone). Vergleichstabelle mit deinem jetzigen Auto als Maßstab: monatlich (Rate + Laden + Versicherung, Steuer, Wartung − THG) und langfristig (alles über Laufzeit bzw. Haltedauer inkl. Einmalzahlungen, Restwert, Förderung, Zinsverlust), bester Wert je Zeile grün, Abzeichen „💶 monatlich“ und „🏁 langfristig“. „Bar, Kredit oder Leasing?“ rechnet für jeden Kandidaten Angebot, Barkauf und Bankkredit nebeneinander (eff. Zins aus der Rate nachgerechnet, Leasing- und Gesamtkostenfaktor, Mehr-km-Nachzahlung). „Laden mit deiner PV“: aus deiner gemessenen Einspeisung je Viertelstunde, wann das Auto daheim ist, Phasenumschaltung (ab 1,4 kW) und Auto-Akku als Puffer – PV-Anteil je Monat, Kosten pro 100 km, Vergleich zum Sprit. Förderung 2026 (BAFA, ohne Gewähr) nach Einkommen und Kindern. THG-Prämie: Vorgabe jetzt 300 €/Jahr (2026 etwa 300–420 €); Hinweis zur Kfz-Steuer korrigiert (Erstzulassung bis Ende 2030 → steuerfrei, längstens bis Ende 2035). Die Dokumente bleiben in der Bridge, nichts geht an einen Cloud-Dienst. ' +
+const APP_BUILD = 'v262';   // short tag shown always-on in the header
+const APP_VERSION = 'v262 · 2026-12-14 · 📚 E-Auto-Modell-Katalog (PV → 🚗 E-Auto → Kandidaten → „📚 Aus dem Katalog“): 32 Modelle von Tesla, BMW, VW, Skoda, Cupra, Hyundai, Kia, Renault, Mercedes, MG und BYD mit Listenpreis, Akku, Verbrauch, Reichweite und Ladeleistung; bei Tesla dazu die aktuelle Finanzierungsaktion (Model 3 Standard 1,50 %, Model Y Standard 2,01 %, Premium Allrad und Performance 2,52 % eff., bis Ende 2026) und Leasing-Raten aus Vergleichsportalen. Suchen (z. B. „Model Y“, „iX1“, „ID.7“), nach Marke filtern, Häkchen bei Barkauf, Finanzierung oder Leasing – jede Auswahl wird ein fertig ausgefüllter Kandidat mit Stand, Quellen und Hinweisen; abgelaufene Aktionen markiert die App. Nicht dabei? Eintippen und als eigenen Kandidaten anlegen. Eine offene Preis-API der Hersteller gibt es nicht – die Werte sind recherchiert und stehen mit Quelle im Katalog. Korrektur: Kredit mit Schlussrate rechnet jetzt wie die Angebote – Laufzeit 60 Monate = 59 Raten + Schlussrate (vorher eine Rate zu viel); der Angebots-Leser zählt „47 Raten + Schlussrate“ entsprechend als Laufzeit 48. ' +
+  'v261 · 2026-12-14 · Neu: 🚗 E-Auto-Auswahl (PV → Unter-Tab „🚗 E-Auto“): Kandidaten anlegen und das Angebot als PDF oder Screenshot anhängen – die Bridge liest den Text (PDF direkt, Screenshots auf dem Mac mit Apples Texterkennung, alles lokal), die App findet Rate, Laufzeit, Sonderzahlung, km, Mehr-/Minder-km, Zins, Schlussrate, Akku, Verbrauch und Ladeleistung und zeigt sie zum Prüfen; „Übernehmen“ trägt sie ein (oder Text einfügen, z. B. Live Text vom iPhone). Vergleichstabelle mit deinem jetzigen Auto als Maßstab: monatlich (Rate + Laden + Versicherung, Steuer, Wartung − THG) und langfristig (alles über Laufzeit bzw. Haltedauer inkl. Einmalzahlungen, Restwert, Förderung, Zinsverlust), bester Wert je Zeile grün, Abzeichen „💶 monatlich“ und „🏁 langfristig“. „Bar, Kredit oder Leasing?“ rechnet für jeden Kandidaten Angebot, Barkauf und Bankkredit nebeneinander (eff. Zins aus der Rate nachgerechnet, Leasing- und Gesamtkostenfaktor, Mehr-km-Nachzahlung). „Laden mit deiner PV“: aus deiner gemessenen Einspeisung je Viertelstunde, wann das Auto daheim ist, Phasenumschaltung (ab 1,4 kW) und Auto-Akku als Puffer – PV-Anteil je Monat, Kosten pro 100 km, Vergleich zum Sprit. Förderung 2026 (BAFA, ohne Gewähr) nach Einkommen und Kindern. THG-Prämie: Vorgabe jetzt 300 €/Jahr (2026 etwa 300–420 €); Hinweis zur Kfz-Steuer korrigiert (Erstzulassung bis Ende 2030 → steuerfrei, längstens bis Ende 2035). Die Dokumente bleiben in der Bridge, nichts geht an einen Cloud-Dienst. ' +
   'v260 · 2026-12-14 · 🔌 SLS-Hauptschalter in „Lastspitzen & Dimensionierung“ (Verbrauch → 🕒 Muster): Nennstrom wählbar (25/35/40/50/63 A, synchronisiert, ohne Auswahl 35 A), dazu eine angenommene 11-kW-Wallbox (3 × 16 A), die du ausschalten kannst, sobald sie wirklich läuft und der Smart Meter sie mitmisst. Die Karte zeigt deine höchste Spitze + Wallbox in % des SLS (✓ bis 80 %, ⚠ knapp, ✗ wenn das Haus mit Wallbox minutenlang drüber gelegen hätte), wie lange es über 80 % bzw. über dem SLS gewesen wäre, wie viel Wallbox-Leistung bei deiner Spitze noch frei ist, die Grenze als rote Linie in der Lastdauerlinie und bei jeder der Top-10-Spitzen den Anteil am SLS. Neu in der Bridge: Sie speichert jede Minute den Strom je Phase (L1–L3) vom Smart Meter – der SLS schützt jede Phase einzeln, nach ein paar Tagen siehst du den höchsten Strom je Phase + 16 A Wallbox. Bridge neu starten. ' +
   'v259 · 2026-12-11 · 💶 Börsenpreise überall brutto: Börsenpreis + MwSt. + dein Aufschlag aus dem Setup – also ungefähr, was eine kWh mit dynamischem Tarif kostet (mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Preisen). Netto, der reine Börsenpreis, steht nur noch in Klammern, wo er etwas sagt: beim Mittelwert, beim Preis jetzt, beim Antippen in der Woche, bei negativen Preisen und beim Vergleich mit dem Zeitraum davor. Gilt für den Börsenpreis-Verlauf (Kurven, Farbkarte, typischer Tag, Kennzahlen) und den Jahresrückblick. Neu dabei: wie viel Prozent der Stunden brutto günstiger waren als dein Festpreis. 🎉 Jahresrückblick wiederfinden: nach ✕ auf der Übersicht steht kurz, wo er liegt (Verbrauch → 📊 Verlauf), mit „Rückgängig“; in der Karte dort holt ein Link die Übersichtskarte zurück. Bridge neu starten. ' +
   'v258 · 2026-12-11 · 📺 Apple TV: versteckte Seite 🔧 Technik – Wärmepumpe und Sonne im Detail. Erreichbar auf der ersten Seite ganz rechts (aus der Spalte mit Radio, Räumen und Terminen nach rechts wischen, „Technik ›“ anklicken) oder mit der Karte ganz unten. Links die Wärmepumpe: Strom, Wärme, COP und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung und Speicher, der COP auf einer Skala neben dem Datenblatt und dem Praxis-Bereich (70–85 % davon), die Kurve von heute mit Heizen, Warmwasser, Abtauen und Heizstab, die Zahlen von heute und seit Inbetriebnahme (Arbeitszahl neben dem Fraunhofer-Feldtest). Rechts die Sonne: PV, Haus, Netz und Batterie jetzt, die Strings mit Spannung und Strom, die Kurve von heute mit Hausverbrauch und Ladestand, Ertrag, Eigenverbrauch, Autarkie, Batterie und Wechselrichter. Auf dem Familien-Board am Fernseher stehen jetzt auch Symbol und Fälligkeit (überfällig in Orange). Bridge neu starten und die TV-App in Xcode neu bauen (▶︎ Run). ' +
@@ -789,9 +790,17 @@ const INFO = {
   evt: () => '<b>E-Auto-Auswahl:</b> Leg für jedes Auto, das infrage kommt, einen <b>Kandidaten</b> an und häng das <b>Angebot</b> an ' +
     '(PDF vom Händler oder Screenshot). Aus PDFs liest die Bridge den Text direkt; auf dem Mac erkennt sie auch Text in Screenshots ' +
     '(Apples Texterkennung, alles lokal). Gefundene Werte – Rate, Laufzeit, Sonderzahlung, km, Zins, Akku … – zeige ich dir zum ' +
-    '<b>Prüfen</b>; erst „Übernehmen“ trägt sie ein. Dann vergleicht die Tabelle die Kandidaten mit deinem <b>jetzigen Auto</b>: ' +
+    '<b>Prüfen</b>; erst „Übernehmen“ trägt sie ein. Oder du holst dir Modelle aus dem <b>📚 Katalog</b> (Tesla mit aktueller ' +
+    'Finanzierung und Leasing, BMW, VW &amp; Co.) – dann sind alle Felder schon ausgefüllt. Dann vergleicht die Tabelle die Kandidaten mit deinem <b>jetzigen Auto</b>: ' +
     '<b>monatlich</b> (was jeden Monat vom Konto geht) und <b>langfristig</b> (alles über die Zeit je Monat: Einmalzahlungen, Raten, ' +
     'Laden, Versicherung, Restwert, Förderung, Zinsverlust). Die Dokumente bleiben in der Bridge auf deinem Mac und gehen an keinen Cloud-Dienst.',
+  'evt-cat': () => '<b>Modell-Katalog:</b> Listenpreis, Akku, Verbrauch, Reichweite und Ladeleistung beliebter E-Autos – bei <b>Tesla</b> ' +
+    'zusätzlich die aktuelle <b>Finanzierungsaktion</b> (Zins, Anzahlung, Schlussrate) und günstige <b>Leasing</b>-Raten aus Vergleichsportalen. ' +
+    'Modell antippen, Häkchen setzen, „hinzufügen“: jede Auswahl wird ein fertig ausgefüllter Kandidat, den du danach frei ändern kannst. ' +
+    'Eine offene Preis-Schnittstelle (API) bieten Tesla, BMW &amp; Co. nicht an – die Werte sind per Websuche recherchiert ' +
+    '(EV Database, ADAC, AUTO BILD, Tesla-Guide, Leasing-Portale) und stehen mit <b>Stand und Quelle</b> im Katalog. ' +
+    '<b>≈</b> = unsicher (nicht belegt oder Quellen uneinig). Aktionen mit Enddatum zeigt die App danach als abgelaufen. ' +
+    'Nicht dabei? Einfach eintippen und als eigenen Kandidaten anlegen. Ohne Gewähr – vor dem Kauf im Konfigurator prüfen.',
   'evt-table': () => '<b>Monatlich gesamt</b> = Rate + Laden + Versicherung + Steuer + Wartung − THG-Prämie (− § 14a-Rabatt), je Monat. ' +
     'Einmalzahlungen (Sonderzahlung, Anzahlung, Überführung) sind hier <b>nicht</b> drin – sie stehen eine Zeile tiefer. ' +
     '<b>Langfristig / Monat</b> = alles, was über den Zeitraum rausgeht, minus was zurückkommt (Restwert, Förderung), geteilt durch die Monate. ' +
@@ -15764,7 +15773,8 @@ const EVT_CFG_DEF = {
 function evtC(cfg, k) { const v = cfg[k]; return v != null && isFinite(v) ? v : EVT_CFG_DEF[k]; }
 const EVT = { init: false, cands: [], cfg: null, open: null, sel: null, docs: [], docsOk: null, scan: false,
   scanReason: '', maxFile: 15 * 1024 * 1024, surplus: null, surplusTs: 0, surplusErr: false, sug: {}, msg: {},
-  saveT: null, R: [], model: undefined };
+  saveT: null, R: [], model: undefined,
+  cat: null, catP: null, catOpen: false, catQ: '', catBrand: '', catSel: new Set(), catExp: new Set(), catErr: '', candMsg: '' };
 
 // German number input ("42.990", "0,085", "289,-", "3.49") → number (NaN when empty/invalid)
 function evtNum(s) {
@@ -15830,12 +15840,13 @@ function evtEnv(cfg) {
 }
 
 // ---- money math ----------------------------------------------------------
-// monthly payment: principal P, monthly rate rm, n months, balloon B at the end
-function evtAnnuity(P, rm, n, B) {
+// monthly payment: principal P, monthly rate rm, n payments, balloon B due in month nB (default: with the last payment)
+function evtAnnuity(P, rm, n, B, nB) {
   if (!(n > 0)) return 0;
-  if (Math.abs(rm) < 1e-10) return (P - (B || 0)) / n;
+  const b = B || 0, tB = nB > 0 ? nB : n;
+  if (Math.abs(rm) < 1e-10) return (P - b) / n;
   const q = Math.pow(1 + rm, n);
-  return (P - (B || 0) / q) * rm / (1 - 1 / q);
+  return (P - b / Math.pow(1 + rm, tB)) * rm / (1 - 1 / q);
 }
 // remaining debt after k payments of `pay`
 function evtBalance(P, rm, pay, k) {
@@ -15844,9 +15855,9 @@ function evtBalance(P, rm, pay, k) {
   return P * q - pay * (q - 1) / rm;
 }
 // the monthly rate behind an offer (rate, term, balloon) – bisection
-function evtImpliedRate(P, pay, n, B) {
+function evtImpliedRate(P, pay, n, B, nB) {
   if (!(P > 0) || !(pay > 0) || !(n > 0)) return null;
-  const f = r => evtAnnuity(P, r, n, B) - pay;
+  const f = r => evtAnnuity(P, r, n, B, nB) - pay;
   let lo = -0.004, hi = 0.05;
   if (f(lo) > 0 || f(hi) < 0) return null;
   for (let i = 0; i < 90; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
@@ -16013,18 +16024,20 @@ function evtCalc(c, cfg, env, pv) {
     if (fin === 'kredit') {
       const P = Math.max(0, (c.price || 0) - down), n = Math.max(1, Math.round(c.months > 0 ? c.months : 48));
       balloon = c.balloon || 0;
+      // German offers: "Laufzeit 60 Monate" with a Schlussrate = 59 monthly rates + the Schlussrate in month 60
+      const nR = balloon > 0 && n > 1 ? n - 1 : n;
       let rm = c.apr != null && c.apr >= 0 ? Math.pow(1 + c.apr / 100, 1 / 12) - 1 : null, rmPlan = null;
       if (rm != null) aprSrc = 'Angebot';
       if (c.rate > 0) {
         rate = c.rate;
-        rmPlan = evtImpliedRate(P, rate, n, balloon);           // what rate, term and balloon really mean
+        rmPlan = evtImpliedRate(P, rate, nR, balloon, n);       // what rate, term and balloon really mean
         if (rmPlan != null) { aprImp = (Math.pow(1 + rmPlan, 12) - 1) * 100; if (rm == null) { rm = rmPlan; aprSrc = 'berechnet'; } }
       } else {
         if (rm == null) { rm = Math.pow(1 + env.loan / 100, 1 / 12) - 1; aprSrc = 'Annahme'; }
-        rate = Math.max(0, evtAnnuity(P, rm, n, balloon)); rateCalc = true;
+        rate = Math.max(0, evtAnnuity(P, rm, nR, balloon, n)); rateCalc = true;
       }
       if (rm != null) aprEff = (Math.pow(1 + rm, 12) - 1) * 100;
-      oneTime = down + extras; nRate = Math.min(n, T);
+      oneTime = down + extras; nRate = Math.min(nR, T);
       if (n <= T) { if (balloon > 0) flows.push([n, balloon]); }
       else { payoff = Math.max(0, evtBalance(P, rmPlan != null ? rmPlan : (rm || 0), rate, T)); flows.push([T, payoff]); }
     } else {
@@ -16150,9 +16163,10 @@ function evtParse(raw) {
   // "48 monatliche Leasingraten à 289,00 €" – term and rate in one go
   const rr = new RegExp(EVT_NB + '(\\d{1,3})\\s*(?:monatliche\\s+)?(?:leasing|finanzierungs|kredit)?raten?\\s*(?:à|á|a|zu\\s+je|zu|von|je|in\\s+höhe\\s+von)\\s*' +
     EVT_NUM_RX + '\\s*(?:€|eur)', 'i').exec(text);
+  let rrN = 0;
   if (rr) {
     const n = parseInt(rr[1], 10), v = evtNum(rr[2]);
-    if (n >= 6 && n <= 120) out.fields.months = { v: n, snip: rr[0].trim() };
+    if (n >= 6 && n <= 120) { out.fields.months = { v: n, snip: rr[0].trim() }; rrN = n; }
     if (v >= 20 && v <= 5000) out.fields.rate = { v, snip: rr[0].trim() };
   }
   EVT_FIELDS.forEach(f => {
@@ -16160,6 +16174,8 @@ function evtParse(raw) {
     const r = evtFieldValue(text, f);
     if (r) out.fields[f[0]] = r;
   });
+  // "47 Raten à … + Schlussrate" → Laufzeit 48 (the app counts the Schlussrate as the last month)
+  if (rrN && out.fields.balloon && out.fields.balloon.v > 0 && rrN < 120) out.fields.months = { v: rrN + 1, snip: out.fields.months.snip + ' + Schlussrate' };
   // "11 kW AC, 175 kW DC" – the value before its label (unless an "AC"/"DC" label stands right before it)
   const kwRx = new RegExp(EVT_N + '\\s*kw\\s*\\(?(ac|dc)\\b', 'gi');
   let km;
@@ -16274,9 +16290,13 @@ function evtAssumeHtml(cfg, env) {
 function evtCandSummary(c, r) {
   const bits = [EVT_FIN[c.fin] || 'Leasing'];
   if (c.fin === 'bar') { if (c.price > 0) bits.push(evtE(c.price)); }
-  else if (c.rate > 0 || (r && r.rate > 0)) bits.push(evtE(c.rate > 0 ? c.rate : r.rate) + (c.rate > 0 ? '' : ' (ber.)') + ' × ' + fmt(c.months || 48, 0));
+  else if (c.rate > 0 || (r && r.rate > 0)) {
+    const n = Math.max(1, Math.round(c.months > 0 ? c.months : 48)), bal = c.fin === 'kredit' && c.balloon > 0 && n > 1;
+    bits.push(evtE(c.rate > 0 ? c.rate : r.rate) + (c.rate > 0 ? '' : ' (ber.)') + ' × ' + fmt(bal ? n - 1 : n, 0) + (bal ? ' + ' + evtE(c.balloon) : ''));
+  }
   const nd = evtDocsOf(c.id).length;
   if (nd) bits.push('📎 ' + nd);
+  if (c.cat && typeof c.cat === 'object') bits.push(c.cat.validTo && String(c.cat.validTo) < evtIsoDay() ? '📚 ⚠️ abgelaufen' : '📚');
   return bits.join(' · ');
 }
 function evtRenderCands() {
@@ -16289,10 +16309,14 @@ function evtRenderCands() {
       `<span class="evt-cs" data-evs="${c.id}">${esc(evtCandSummary(c, null))}</span><span class="evt-chev">${open ? '▾' : '▸'}</span></button>` +
       (open ? `<div class="evt-ed-wrap" id="evt-ed-${c.id}">${evtEditorHtml(c)}</div>` : '') + `</div>`;
   }).join('');
-  el.innerHTML = (rows || `<div class="note" style="margin-bottom:8px">Noch keine Kandidaten. Leg einen an und häng das <b>Angebot</b> (PDF) oder einen <b>Screenshot</b> an – ich lese Rate, Laufzeit, Anzahlung &amp; Co. heraus.</div>`) +
-    (EVT.cands.length < EVT_MAX ? `<button class="btn sec" data-eva="add" style="margin-top:10px">➕ Kandidat hinzufügen</button>` : '');
+  el.innerHTML = (EVT.candMsg ? `<div class="evt-msg evt-ok" role="status">${EVT.candMsg}</div>` : '') +
+    (rows || `<div class="note" style="margin-bottom:8px">Noch keine Kandidaten. Hol dir Modelle aus dem <b>📚 Katalog</b> (Tesla mit aktueller Finanzierung und Leasing, BMW, VW &amp; Co.) ` +
+      `oder leg einen <b>eigenen</b> an und häng das <b>Angebot</b> (PDF) oder einen <b>Screenshot</b> an – ich lese Rate, Laufzeit, Anzahlung &amp; Co. heraus.</div>`) +
+    (EVT.cands.length < EVT_MAX ? `<div class="evt-addrow"><button class="btn sec" data-eva="cat" aria-expanded="${!!EVT.catOpen}">📚 Aus dem Katalog</button>` +
+      `<button class="btn sec" data-eva="add">➕ Eigener Kandidat</button></div>` : '');
   const h = $('evt-cands-head'); if (h) h.textContent = EVT.cands.length ? EVT.cands.length + ' von ' + EVT_MAX : '';
   if (EVT.open) evtRenderDocs(EVT.open);
+  evtCatRenderList();
 }
 function evtOfferFields(c) {
   const cf = k => `data-evf="${k}" data-cid="${c.id}"`;
@@ -16317,7 +16341,8 @@ function evtOfferFields(c) {
     evtF('Rate (€/Monat)', cf('rate'), c.rate, 'leer = berechnen', { d: 2 }) +
     evtF('Schlussrate (€)', cf('balloon'), c.balloon, '0', { int: 1 }) +
     evtF('Überführung + Zulassung (€)', cf('extras'), c.extras, 'z. B. 990', { int: 1 }) +
-    evtF('Förderung (€)', cf('bonus'), c.bonus, bonusPh, { int: 1 });
+    evtF('Förderung (€)', cf('bonus'), c.bonus, bonusPh, { int: 1 }) +
+    `<div class="note evt-span">Mit Schlussrate zählt die Laufzeit die Schlussrate mit: 60 Monate = 59 Monatsraten + Schlussrate im 60. Monat (so auch im Tesla-Beispiel).</div>`;
   return common +
     evtF('Kaufpreis (€)', cf('price'), c.price, 'z. B. 38.990', { int: 1 }) +
     evtF('Überführung + Zulassung (€)', cf('extras'), c.extras, 'z. B. 990', { int: 1 }) +
@@ -16330,6 +16355,7 @@ function evtEditorHtml(c) {
   const resalePh = c.fin === 'leasing' ? 'Leasing: Rückgabe' : 'Schätzung';
   return `<div class="evt-ed" data-cid="${c.id}">` +
     `<div class="evt-g"><div class="evt-f w"><label>Name</label><input type="text" ${cf('name')} maxlength="50" value="${esc(c.name || '')}" placeholder="z. B. Kompakt A"></div></div>` +
+    evtProvHtml(c) +
     `<div class="seg evt-seg" role="group" aria-label="Angebots-Art">${fin}</div>` +
     `<div class="evt-sub">📎 Angebot &amp; Screenshots</div><div id="evt-docs-${c.id}" class="evt-docs"></div>` +
     `<label class="btn sec evt-up">📎 PDF oder Screenshot hinzufügen<input class="evt-file" type="file" accept="application/pdf,image/*" multiple data-eva="file" data-cid="${c.id}"></label>` +
@@ -16769,6 +16795,244 @@ async function evtUpload(cid, files) {
   }
   evtRefresh();
 }
+// ---- 📚 Modell-Katalog (v262) ------------------------------------------------
+// ev-catalog.json kommt mit der App: Modelle mit Listenpreis, Akku, Verbrauch, Reichweite und
+// Ladeleistung, bei Tesla dazu die aktuelle Finanzierungsaktion und Leasing-Raten aus
+// Vergleichsportalen. Eine offene Preis-API der Hersteller gibt es nicht – die Werte sind per
+// Websuche recherchiert, mit Stand und Quelle je Wert. Auswahl → je Option ein fertiger Kandidat.
+const EVT_CAT_URL = './ev-catalog.json';
+const EVT_CAT_STALE_D = 90;                 // danach: Hinweis „Katalog ist älter als 3 Monate“
+const EVT_EST_LBL = { battery: 'Akku', cons: 'Verbrauch', range: 'Reichweite', acKw: 'AC-Ladeleistung', acPh: 'AC-Phasen', dcKw: 'DC-Ladeleistung' };
+const EVT_FIN_ICON = { bar: '💶', kredit: '🏦', leasing: '📝' };
+function evtIsoDay(d) {
+  const x = d || new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+function evtDe(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; }
+const evtN1 = v => Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+// "ID.7 Tourer", "Škoda" → "id 7 tourer", "skoda"
+function evtNorm(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+const evtHttps = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u);
+function evtCatPrep(j) {
+  const raw = j && typeof j === 'object' && Array.isArray(j.models) ? j : { models: [] };
+  const models = raw.models.filter(m => m && typeof m.id === 'string' && /^[a-z0-9-]{2,40}$/.test(m.id) && m.make && m.model && m.list > 0).map(m => {
+    const hay = evtNorm([m.make, m.model, m.variant, m.short, m.body].concat(Array.isArray(m.alias) ? m.alias : []).join(' '));
+    return Object.assign({}, m, { hay, hayC: hay.replace(/ /g, ''), words: hay.split(' '), price: m.list + (m.fee > 0 ? m.fee : 0),
+      offers: (Array.isArray(m.offers) ? m.offers : []).filter(o => o && EVT_FIN[o.fin] && o.fin !== 'bar') });
+  });
+  return { asOf: raw.asOf || '', note: raw.note || '', sources: raw.sources && typeof raw.sources === 'object' ? raw.sources : {},
+    models, makes: [...new Set(models.map(m => m.make))] };
+}
+function evtCatLoad() {
+  if (EVT.cat) return Promise.resolve(EVT.cat);
+  if (!EVT.catP) {
+    EVT.catP = fetch(EVT_CAT_URL, { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => (EVT.cat = evtCatPrep(j)))
+      .catch(err => { EVT.catP = null; throw err; });
+  }
+  return EVT.catP;
+}
+// every word of the search must hit: one letter = start of a word ("y" → Model Y), longer = anywhere ("id7", "drive40")
+function evtCatMatch(m, toks) {
+  return toks.every(t => t.length === 1 ? m.words.some(w => w.startsWith(t)) : m.hay.includes(t) || m.hayC.includes(t));
+}
+function evtCatFound() {
+  const C = EVT.cat; if (!C) return [];
+  const toks = evtNorm(EVT.catQ).split(' ').filter(Boolean);
+  return C.models.filter(m => (!EVT.catBrand || m.make === EVT.catBrand) && evtCatMatch(m, toks));
+}
+function evtCatDone(mid, k) { return EVT.cands.some(c => c.cat && c.cat.id === mid && c.cat.k === k); }
+// the choices for one model: cash at list price + the offers we know
+function evtCatOpts(m) {
+  const today = evtIsoDay();
+  const opts = [{ k: 'bar', fin: 'bar', label: 'Barkauf zum Listenpreis', main: evtE(m.price),
+    sub: m.fee > 0 ? `inkl. ${evtE(m.fee)} Tesla-Gebühr (Ziel- und Behördengebühr)` : 'Überführung und Zulassung kommen dazu', note: '', exp: false }];
+  m.offers.forEach((o, i) => {
+    const exp = !!(o.validTo && o.validTo < today);
+    const sub = o.fin === 'leasing'
+      ? [o.months > 0 ? o.months + ' Mon.' : null, o.kmYear > 0 ? fmt(o.kmYear, 0) + ' km/Jahr' : null,
+        o.down != null ? evtE(o.down) + ' Anzahlung' : null, o.extras > 0 ? evtE(o.extras) + ' Bereitstellung' : null]
+      : [o.months > 0 ? o.months + ' Mon.' : null, o.down > 0 ? evtE(o.down) + ' Anzahlung' : null,
+        o.balloon > 0 ? 'Schlussrate ' + evtE(o.balloon) : null, o.apr != null ? evtPct(o.apr, 2) + ' eff.' : null];
+    sub.push(o.validTo ? (exp ? '⚠️ abgelaufen am ' : 'bis ') + evtDe(o.validTo) : (o.asOf ? 'Stand ' + evtDe(o.asOf) : null));
+    opts.push({ k: 'o' + i, fin: o.fin, label: o.label || EVT_FIN[o.fin], exp, note: o.note || '',
+      main: o.rate > 0 ? evtE(o.rate) + '/Monat' : (o.apr != null ? evtPct(o.apr, 2) : ''), sub: sub.filter(Boolean).join(' · ') });
+  });
+  return opts;
+}
+function evtCatFacts(m) {
+  const est = new Set(Array.isArray(m.est) ? m.est : []), e = k => est.has(k) ? '≈' : '';
+  return [m.battery > 0 ? e('battery') + evtN1(m.battery) + ' kWh' : null,
+    m.range > 0 ? e('range') + fmt(m.range, 0) + ' km WLTP' : null,
+    m.cons > 0 ? e('cons') + evtN1(m.cons) + ' kWh/100 km' : null,
+    m.acKw > 0 ? 'AC ' + e('acKw') + evtN1(m.acKw) + ' kW' + (m.acPh === 1 ? ' (1-phasig)' : '') : null,
+    m.dcKw > 0 ? 'DC ' + e('dcKw') + fmt(m.dcKw, 0) + ' kW' : null,
+    m.v2h ? 'V2H' : null].filter(Boolean).join(' · ');
+}
+function evtCatRowHtml(m) {
+  const open = EVT.catExp.has(m.id), opts = evtCatOpts(m);
+  const nSel = opts.filter(o => EVT.catSel.has(m.id + '|' + o.k)).length, nDone = opts.filter(o => evtCatDone(m.id, o.k)).length;
+  const tags = m.offers.map(o => `<span class="evt-tag">${o.fin === 'leasing' ? 'Leasing' : 'Finanzierung'}</span>`).join('') +
+    (nSel ? `<span class="evt-tag g">${nSel} gewählt</span>` : '') + (nDone ? `<span class="evt-tag d">✓ ${nDone} in deiner Liste</span>` : '');
+  let body = '';
+  if (open) {
+    const C = EVT.cat || { sources: {} };
+    body = `<div class="evt-cv-b">` + opts.map(o => {
+      const key = m.id + '|' + o.k, done = evtCatDone(m.id, o.k), on = EVT.catSel.has(key) && !done && !o.exp, dis = done || o.exp;
+      return `<label class="evt-co${on ? ' on' : ''}${dis ? ' dis' : ''}"><input type="checkbox" data-evco="${esc(key)}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}>` +
+        `<span class="evt-co-t"><span class="evt-co-l">${EVT_FIN_ICON[o.fin] || ''} ${esc(o.label)}</span><span class="evt-co-v">${o.main}</span>` +
+        `<span class="evt-co-s">${esc(o.sub)}${done ? ' · ✓ schon in deiner Liste' : ''}</span>` +
+        (on && o.note ? `<span class="evt-co-n">${esc(o.note)}</span>` : '') + `</span></label>`;
+    }).join('') +
+      `<div class="evt-cv-x">` + (m.hint ? esc(m.hint) + ' ' : '') +
+      (Array.isArray(m.est) && m.est.length ? `≈ = unsicher (${m.est.map(k => EVT_EST_LBL[k]).filter(Boolean).join(', ')}). ` : '') +
+      (evtHttps(m.url) ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">Datenblatt ↗</a>` : '') +
+      (m.src || []).filter(s => s !== 'evdb' && C.sources[s] && evtHttps(C.sources[s].u))
+        .map(s => ` · <a href="${esc(C.sources[s].u)}" target="_blank" rel="noopener noreferrer">${esc(C.sources[s].n || 'Quelle')} ↗</a>`).join('') +
+      `</div></div>`;
+  }
+  return `<div class="evt-cv${nSel ? ' sel' : ''}" data-mid="${esc(m.id)}">` +
+    `<button class="evt-cv-h" data-eva="catexp" data-mid="${esc(m.id)}" aria-expanded="${open}">` +
+    `<span class="evt-cv-n">${esc(m.variant || m.short || '')}</span><span class="evt-cv-p">${evtE(m.price)}</span>` +
+    `<span class="evt-cv-f">${evtCatFacts(m)}</span>` + (tags ? `<span class="evt-cv-t">${tags}</span>` : '') +
+    `<span class="evt-chev">${open ? '▾' : '▸'}</span></button>${body}</div>`;
+}
+function evtCatListHtml() {
+  if (!EVT.cat) return '';
+  const list = evtCatFound(), q = EVT.catQ.trim();
+  const own = q && EVT.cands.length < EVT_MAX ? `<button class="btn sec evt-cat-new" data-eva="catnew">＋ „${esc(q.slice(0, 50))}“ als eigenen Kandidaten</button>` : '';
+  if (!list.length) return `<div class="note evt-cat-none">Nichts gefunden${q ? ` für „${esc(q)}“` : ''}${EVT.catBrand ? ' bei ' + esc(EVT.catBrand) : ''}. ` +
+    `Leg das Auto als <b>eigenen Kandidaten</b> an – Werte aus dem Angebot eintragen oder PDF/Screenshot anhängen.</div>` + own;
+  let html = '', grp = '';
+  list.forEach(m => {
+    const g = m.make + ' ' + m.model;
+    if (g !== grp) { grp = g; html += `<div class="evt-cat-g">${esc(g)}${m.body ? ` <span>· ${esc(m.body)}</span>` : ''}</div>`; }
+    html += evtCatRowHtml(m);
+  });
+  return html + (own ? `<div class="note evt-cat-own">Deine Variante ist nicht dabei?</div>` + own : '');
+}
+function evtCatFootHtml() {
+  const free = EVT_MAX - EVT.cands.length, n = EVT.catSel.size;
+  const over = n > free;
+  return `<button class="btn" data-eva="catadd"${!n || over ? ' disabled' : ''}>${n ? `＋ ${n} zum Vergleich hinzufügen` : 'Häkchen setzen, dann hinzufügen'}</button>` +
+    `<div class="note evt-cat-free">${free > 0 ? `Noch ${free} von ${EVT_MAX} Plätzen frei.` : `Alle ${EVT_MAX} Plätze belegt – lösch erst einen Kandidaten.`}` +
+    (over && free > 0 ? ` <b>${n} gewählt – nimm ${n - free} wieder raus.</b>` : '') + `</div>`;
+}
+function evtCatHtml() {
+  const C = EVT.cat;
+  const head = `<div class="evt-cat-h"><span class="info" data-info="evt-cat" role="button" aria-label="Info">i</span><b>📚 Modell-Katalog</b>` +
+    `<button class="evt-x" data-eva="catclose" aria-label="Katalog schließen">✕</button></div>`;
+  if (!C) return head + `<div class="note">${EVT.catErr ? '⚠️ Katalog nicht ladbar (' + esc(EVT.catErr) + '). <button class="evt-x" data-eva="catretry">Nochmal</button>' : 'Lade Katalog …'}</div>`;
+  const age = C.asOf ? (Date.now() - new Date(C.asOf + 'T12:00:00').getTime()) / 864e5 : 0;
+  const brands = [''].concat(C.makes).map(b => `<button data-eva="catbrand" data-v="${esc(b)}" class="${EVT.catBrand === b ? 'on' : ''}" aria-pressed="${EVT.catBrand === b}">${b ? esc(b) : 'Alle'}</button>`).join('');
+  const srcs = Object.keys(C.sources).map(k => C.sources[k]).filter(s => s && evtHttps(s.u))
+    .map(s => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.n || s.u)}</a></li>`).join('');
+  return head +
+    `<div class="note">${C.models.length} Modelle, Stand ${evtDe(C.asOf)}. Modell antippen, Häkchen bei Kauf, Finanzierung oder Leasing setzen – ` +
+    `jede Auswahl wird ein fertig ausgefüllter Kandidat. Nicht dabei? Eintippen und als eigenen Kandidaten anlegen.</div>` +
+    (age > EVT_CAT_STALE_D ? `<div class="note evt-warn">⚠️ Der Katalog ist ${fmt(Math.floor(age / 30), 0)} Monate alt – Preise und Aktionen können sich geändert haben.</div>` : '') +
+    `<details class="evt-cat-src"><summary>Quellen &amp; Stand</summary><div class="note">${esc(C.note)}</div><ul>${srcs}</ul></details>` +
+    `<input type="search" id="evt-cat-q" value="${esc(EVT.catQ)}" placeholder="Suchen – z. B. Model Y, iX1, ID.7" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Modell suchen" maxlength="60">` +
+    `<div class="mchips evt-cat-b" role="group" aria-label="Marke">${brands}</div>` +
+    `<div id="evt-cat-list"></div><div id="evt-cat-foot" class="evt-cat-foot"></div>`;
+}
+function evtCatRender() {
+  const el = $('evt-cat'); if (!el) return;
+  if (!EVT.catOpen) { el.innerHTML = ''; el.hidden = true; return; }
+  el.hidden = false; el.innerHTML = `<div class="evt-cat">${evtCatHtml()}</div>`;
+  evtCatRenderList();
+}
+function evtCatRenderList() {
+  if (!EVT.catOpen) return;
+  const l = $('evt-cat-list'), f = $('evt-cat-foot');
+  if (l) l.innerHTML = evtCatListHtml();
+  if (f) f.innerHTML = evtCatFootHtml();
+}
+function evtCatRenderRow(mid, focusSel) {
+  const m = EVT.cat && EVT.cat.models.find(x => x.id === mid), row = document.querySelector(`.evt-cv[data-mid="${mid}"]`);
+  if (!m || !row) return;
+  row.outerHTML = evtCatRowHtml(m);
+  const f = $('evt-cat-foot'); if (f) f.innerHTML = evtCatFootHtml();
+  const t = focusSel && document.querySelector(focusSel); if (t) try { t.focus({ preventScroll: true }); } catch (e) {}
+}
+async function evtCatShow() {
+  EVT.catOpen = true; EVT.catErr = ''; EVT.candMsg = '';
+  const b = document.querySelector('[data-eva="cat"]'); if (b) b.setAttribute('aria-expanded', 'true');
+  evtCatRender();
+  try { await evtCatLoad(); } catch (err) { EVT.catErr = (err && err.message) || 'Fehler'; }
+  if (!EVT.catOpen) return;
+  evtCatRender();
+  const el = $('evt-cat'); if (el) try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+}
+function evtCatHide() {
+  EVT.catOpen = false; evtCatRender();
+  const b = document.querySelector('[data-eva="cat"]'); if (b) b.setAttribute('aria-expanded', 'false');
+}
+// one catalog choice → a complete candidate (all fields stay editable)
+function evtCatToCand(m, k, C) {
+  const o = k === 'bar' ? null : m.offers[parseInt(String(k).slice(1), 10)];
+  if (k !== 'bar' && !o) return null;
+  const fin = o ? o.fin : 'bar';
+  const base = `${m.make} ${m.model} ${m.short || m.variant || ''}`.trim();
+  const suf = fin === 'kredit' ? ' · Finanzierung' : fin === 'leasing' ? ' · Leasing' : '';
+  const c = evtNewCand((base.slice(0, 50 - suf.length) + suf).trim());
+  const num = v => v != null && isFinite(v) ? Number(v) : null;
+  Object.assign(c, { fin, list: num(m.list), price: num(m.price), extras: m.fee > 0 ? 0 : null,
+    battery: num(m.battery), cons: num(m.cons), range: num(m.range), acKw: num(m.acKw) || 11, acPh: m.acPh === 1 ? 1 : 3,
+    dcKw: num(m.dcKw), v2h: !!m.v2h });
+  if (fin === 'kredit') Object.assign(c, { down: num(o.down) || 0, months: num(o.months) || 48, apr: num(o.apr),
+    rate: num(o.rate) > 0 ? num(o.rate) : null, balloon: num(o.balloon) || 0 });
+  if (fin === 'leasing') Object.assign(c, { down: num(o.down), rate: num(o.rate) > 0 ? num(o.rate) : null, months: num(o.months) || 48,
+    kmYear: num(o.kmYear), extras: num(o.extras), apr: num(o.apr), extraCt: num(o.extraCt), lessCt: num(o.lessCt) });
+  const keys = [...new Set((Array.isArray(m.src) ? m.src : []).concat(o && o.src ? [o.src] : []))].filter(s => s !== 'evdb' || !evtHttps(m.url));
+  const src = keys.map(s => C.sources[s]).filter(s => s && evtHttps(s.u)).slice(0, 6).map(s => ({ n: String(s.n || '').slice(0, 80), u: String(s.u).slice(0, 300) }));
+  if (evtHttps(m.url)) src.unshift({ n: 'EV Database – dieses Modell', u: m.url.slice(0, 300) });
+  c.cat = { id: m.id, k: String(k), label: String(o ? o.label || EVT_FIN[o.fin] : 'Barkauf zum Listenpreis').slice(0, 80),
+    asOf: (o && o.asOf) || C.asOf || '', validTo: (o && o.validTo) || null, note: String((o && o.note) || '').slice(0, 600),
+    hint: String(m.hint || '').slice(0, 300), est: (Array.isArray(m.est) ? m.est : []).filter(x => EVT_EST_LBL[x]), fee: m.fee > 0 ? m.fee : 0, src };
+  return c;
+}
+function evtCatAdd() {
+  const C = EVT.cat; if (!C) return;
+  const keys = [...EVT.catSel].filter(key => { const [mid, k] = key.split('|'); return !evtCatDone(mid, k); });
+  const free = EVT_MAX - EVT.cands.length;
+  if (!keys.length || keys.length > free) return;
+  const added = [];
+  const today = evtIsoDay();
+  keys.forEach(key => {
+    const [mid, k] = key.split('|'), m = C.models.find(x => x.id === mid); if (!m) return;
+    const o = k === 'bar' ? null : m.offers[parseInt(k.slice(1), 10)];
+    if (o && o.validTo && o.validTo < today) return;                     // expired since it was ticked
+    const c = evtCatToCand(m, k, C); if (c) { EVT.cands.push(c); added.push(c); }
+  });
+  EVT.catSel.clear();
+  if (!added.length) return;
+  EVT.sel = added[0].id; EVT.open = null;
+  EVT.candMsg = `✓ ${added.length === 1 ? '„' + esc(added[0].name) + '“' : added.length + ' Kandidaten'} aus dem Katalog übernommen – ` +
+    `Versicherung, Überführung und dein echtes Angebot ergänzen, sobald du sie hast.`;
+  evtCandsSave(); evtCatHide(); evtRenderCands(); evtRefresh();
+  const card = $('evt-cands-card'); if (card) try { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+}
+// where a catalog candidate came from – shown on top of its editor
+function evtProvHtml(c) {
+  const k = c.cat; if (!k || typeof k !== 'object') return '';
+  const exp = !!(k.validTo && String(k.validTo) < evtIsoDay());
+  const est = (Array.isArray(k.est) ? k.est : []).map(f => EVT_EST_LBL[f]).filter(Boolean);
+  const links = (Array.isArray(k.src) ? k.src : []).filter(s => s && evtHttps(s.u))
+    .map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.n || 'Quelle')}</a>`);
+  return `<div class="evt-prov${exp ? ' exp' : ''}">📚 <b>Aus dem Katalog:</b> ${esc(k.label || '')} · Stand ${esc(evtDe(k.asOf))}` +
+    (k.validTo ? (exp ? ` · <b class="evt-warn">⚠️ abgelaufen am ${esc(evtDe(k.validTo))}</b> – Konditionen neu prüfen` : ` · gilt bis ${esc(evtDe(k.validTo))}`) : '') +
+    `<details><summary>Hinweise &amp; Quellen</summary>` +
+    (k.note ? `<div>${esc(k.note)}</div>` : '') + (k.hint ? `<div>${esc(k.hint)}</div>` : '') +
+    `<div>${k.fee > 0 ? `Kaufpreis inkl. ${evtE(k.fee)} Tesla-Gebühr (Ziel- und Behördengebühr).` : 'Überführung und Zulassung sind im Listenpreis nicht enthalten – trag sie aus deinem Angebot ein.'}</div>` +
+    (est.length ? `<div>≈ unsicher (nicht belegt oder Quellen uneinig): ${est.join(', ')}.</div>` : '') +
+    (links.length ? `<div>Quellen: ${links.join(' · ')}</div>` : '') +
+    `<div>Ohne Gewähr – vor dem Kauf im Konfigurator bzw. beim Händler prüfen. Alle Felder kannst du ändern.</div></details></div>`;
+}
+
 function evtInit() {
   if (EVT.init) return; EVT.init = true;
   const sec = $('v-pv'); if (!sec) return;
@@ -16776,17 +17040,41 @@ function evtInit() {
     const t = e.target; if (!t || !t.dataset) return;
     if (t.dataset.evk && t.type !== 'checkbox' && t.tagName !== 'SELECT') evtCfgInput(t);
     else if (t.dataset.evf && t.type !== 'checkbox') evtCandInput(t);
+    else if (t.id === 'evt-cat-q') { EVT.catQ = t.value.slice(0, 60); evtCatRenderList(); }
   });
   sec.addEventListener('change', e => {
     const t = e.target; if (!t || !t.dataset) return;
     if (t.dataset.evk && (t.type === 'checkbox' || t.tagName === 'SELECT')) evtCfgInput(t);
     else if (t.dataset.evf && t.type === 'checkbox') evtCandInput(t);
     else if (t.dataset.eva === 'file' && t.files && t.files.length) { const files = [...t.files]; t.value = ''; evtUpload(t.dataset.cid, files); }
+    else if (t.dataset.evco) {
+      const key = t.dataset.evco; if (t.checked) EVT.catSel.add(key); else EVT.catSel.delete(key);
+      evtCatRenderRow(key.split('|')[0], `input[data-evco="${key}"]`);
+    }
   });
   sec.addEventListener('click', async e => {
     const b = e.target.closest('[data-eva]'); if (!b || b.tagName === 'INPUT' || !sec.contains(b)) return;
     const a = b.dataset.eva, cid = b.dataset.cid;
-    if (a === 'add') {
+    if (EVT.candMsg && /^(add|edit|dup|del|cat)$/.test(a)) { EVT.candMsg = ''; const m = document.querySelector('#evt-cands .evt-ok'); if (m) m.remove(); }
+    if (a === 'cat') { if (EVT.catOpen) evtCatHide(); else evtCatShow(); }
+    else if (a === 'catretry') evtCatShow();
+    else if (a === 'catclose') {
+      evtCatHide();
+      const c = $('evt-cands-card'); if (c) try { c.scrollIntoView({ block: 'nearest' }); } catch (err) {}
+    } else if (a === 'catbrand') {
+      EVT.catBrand = b.dataset.v || '';
+      b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      evtCatRenderList();
+    } else if (a === 'catexp') {
+      const mid = b.dataset.mid; if (EVT.catExp.has(mid)) EVT.catExp.delete(mid); else EVT.catExp.add(mid);
+      evtCatRenderRow(mid, `.evt-cv[data-mid="${mid}"] .evt-cv-h`);
+    } else if (a === 'catadd') evtCatAdd();
+    else if (a === 'catnew') {
+      const q = EVT.catQ.trim(); if (!q || EVT.cands.length >= EVT_MAX) return;
+      const c = evtNewCand(q.slice(0, 50)); EVT.cands.push(c); EVT.open = c.id; EVT.sel = c.id; EVT.catQ = '';
+      evtCandsSave(); evtCatHide(); evtRenderCands(); evtRefresh();
+      const row = document.querySelector(`.evt-cand[data-cid="${c.id}"]`); if (row) try { row.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (err) {}
+    } else if (a === 'add') {
       if (EVT.cands.length >= EVT_MAX) return;
       const c = evtNewCand('Kandidat ' + (EVT.cands.length + 1));
       EVT.cands.push(c); EVT.open = c.id; EVT.sel = c.id; evtCandsSave(); evtRenderCands(); evtRefresh();
