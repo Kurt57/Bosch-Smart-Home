@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -60,6 +60,44 @@ Daraus rechnet die App:
   Kofferraum, Anhängelast.
 
 Solange nichts eingetragen ist, stehen dort **Beispielwerte** (deutlich markiert).
+
+### ⛽ Tankbelege und 🏦 Kreditunterlagen (ab v264)
+
+Statt die Werte des jetzigen Autos einzutippen, kannst du in **„Werte deines Autos“** Unterlagen
+hochladen. Sie liegen wie die Angebote **nur in der Bridge** (SQLite) – nichts geht an einen
+Cloud-Dienst, und nichts davon kommt ins Repo.
+
+**⛽ Tankbelege** – am besten die letzten 12 Monate, bis zu 120 Dateien:
+
+* Gelesen werden **Tankkarten-Abrechnungen** mit einer Zeile je Tankung
+  (`Datum Uhrzeit Belegnr. Tankstelle Produkt Menge Liter … Netto USt Brutto`) und **einzelne
+  Quittungen** (Datum irgendwo, „Diesel 45,20 l … 81,31“, sonst „Summe“). Screenshots gehen über
+  die Texterkennung auf dem Mac.
+* Dieselbe Tankung auf zwei Belegen zählt einmal. AdBlue wird erkannt, aber nicht als Sprit
+  gezählt; Autowäsche & Co. zählen nicht.
+* Ergebnis: Anzahl Tankungen und Zeitraum, **Liter und Sprit pro Jahr** (hochgerechnet: Liter ÷
+  (Zeitraum + ein Tank-Intervall) × 365), Ø Preis je Liter (und der der letzten 90 Tage),
+  **Umsatzsteuer** darin, Liter je Monat mit **Monaten ohne Beleg**, Ø Liter je Tankung und
+  Abstand, **wo du tankst**: die häufigste Tankstelle gilt als „daheim“, Tankungen woanders sind
+  meist die längeren Fahrten.
+* **km/Jahr** = Liter pro Jahr ÷ Verbrauch × 100. Genauer mit dem **km-Stand beim ersten Beleg**
+  (z. B. aus dem Werkstatt- oder TÜV-Bericht): dann rechnet die App den **echten Verbrauch**
+  ((Liter ohne die erste Tankung) ÷ gefahrene km × 100) und km/Jahr aus den km-Ständen (heutiger
+  km-Stand = heute).
+* Abgleich mit dem **Fahrprofil** („im Profil fehlen rund … km“) und Hinweis, wenn überwiegend ein
+  anderer Kraftstoff getankt wird als eingestellt.
+* Knöpfe: **Spritpreis**, **Verbrauch** und **km/Jahr** übernehmen.
+
+**🏦 Kreditunterlagen** (Vertrag, Kontoauszug der Bank, Ablöseangebot):
+
+* Gesucht werden **Rate**, **Restlaufzeit**, **Schlussrate** und **Ablöse** (Ablösebetrag,
+  Restschuld, Saldo), dazu der Zins (nur als Info).
+* Restlaufzeit: aus „offene Raten“ (+1 Monat, wenn es eine Schlussrate gibt – die App zählt die
+  Schlussrate als letzten Monat), sonst aus dem **Vertragsende**, sonst aus **Vertragsbeginn +
+  Laufzeit** – jeweils ab dem Startmonat der Rechnung.
+* Mehrere Unterlagen: das **neueste Dokument gewinnt**, abweichende Werte stehen als
+  „⚠️ anders: …“ daneben. Nichts wird ungefragt eingetragen.
+* Ohne Ablöse im Dokument: Hinweis, bei der Bank ein Ablöseangebot anzufragen.
 
 ### 🚙 Jetziges Auto: behalten oder ersetzen?
 
@@ -426,13 +464,13 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
 | Annahmen + jetziges Auto, Fahrprofil, Gewichtung, Ausstattungs-Wichtigkeit, Selbständig-Modus, Zeitraum | `bhe_ev_cfg` | über die Bridge auf alle Geräte |
 | km/Jahr | `bhe_pv_evkm` | dasselbe Feld wie im PV-Planer |
 | l/100 km, €/l, Kfz-Steuer heute, THG | `bhe_ev_l100`, `bhe_ev_fuelp`, `bhe_ev_tax`, `bhe_ev_thg` | dieselben Felder wie in den E-Auto-Vorteilen |
-| Dokumente | Tabelle `ev_docs` | **nur in der Bridge** |
+| Dokumente | Tabelle `ev_docs` | **nur in der Bridge** (Angebote je Kandidat; `cand=cur`: Kreditunterlagen, `cand=tank`: Tankbelege) |
 
 ## API
 
 | Aufruf | Was |
 |---|---|
-| `POST /api/ev/doc?cand=<id>&name=<datei>` | Body = die Datei → `{ok, doc, encrypted, scan, scan_reason}`; 413 über 15 MB, 415 bei falschem Typ |
+| `POST /api/ev/doc?cand=<id>&name=<datei>` | Body = die Datei → `{ok, doc, encrypted, scan, scan_reason}`; 413 über 15 MB, 415 bei falschem Typ; höchstens 30 Dokumente je Kandidat, 120 für `cand=tank` |
 | `GET /api/ev/docs[?cand=<id>]` | `{docs, count, bytes, max_bytes, max_file, per_cand, scan, scan_reason}`, Text bis 60.000 Zeichen je Dokument |
 | `GET /api/ev/doc?id=<16 hex>[&dl=1]` | die Datei selbst |
 | `POST /api/ev/doc/text` `{id, text}` | Text speichern (z. B. aus Live Text) |
@@ -477,6 +515,18 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
     Neuladen, keine JS-Fehler, kein seitliches Scrollen.
   * Die Steuerlogik ist gegen die Quellen unten plausibilisiert, aber **nicht von einem
     Steuerberater geprüft**.
+* **Tank- und Kreditbelege (v264), nur mit erfundenen Daten** (Tankkarte „Beispiel Kunde“,
+  „Beispielbank AG“):
+  * Parser: Abrechnungszeile (Liter, Diesel, brutto/netto/USt, Ort, Datum), Zeile mit
+    gesperrten Buchstaben, Quittung (Super E10), AdBlue, Autowäsche, Marke vor dem Ort;
+    Kontoauszug (13 offene Raten + Schlussrate → 14 Monate), Vertrag (Beginn + Laufzeit),
+    Vertragsende; Hochrechnung und echter Verbrauch exakt nachgerechnet.
+  * Browser-Test (36 Prüfungen, 390 px): 11 Monats-Abrechnungen auf einmal → 31 Tankungen, Juni
+    als fehlend markiert, Tankstellen unterwegs, Spritpreis/Verbrauch/km übernommen;
+    Kontoauszug + Ablöseangebot → neuestes gewinnt, Abweichung markiert, übernommen, löschen,
+    Neuladen.
+  * Ein echter Tankkarten-Beleg wurde nur **lokal** gegen den Leser geprüft (2 von 2 Tankungen
+    richtig) – er ist nicht im Repo und in keinem Test.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision
   (`ev_textscan.swift`) habe ich ohne Swift geschrieben. Schlägt sie fehl, zeigt die Karte den
   Grund, und Live Text vom iPhone geht immer.

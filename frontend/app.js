@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v263';   // short tag shown always-on in the header
-const APP_VERSION = 'v263 · 2026-12-14 · 🚗 E-Auto-Auswahl wird zur Entscheidungshilfe: 🧭 Fahrprofil (Alltag, Umgebung, Langstrecke, Tempo, Mitfahrer, Gepäck, Anhänger) → km/Jahr, Kurzstrecken-Anteil und Diesel-Risiko (Partikelfilter), was das Auto können muss; jetziges Auto mit Benzin/Diesel, km-Stand, Baujahr, Reparatur-Rücklage nach km-Stand und Fahrprofil, Finanzierung (Rate, Restlaufzeit, Schlussrate, Ablöse), Verkaufswert, Sitze, Kofferraum, Anhängelast, Komfort und Ausstattung; 📎 mehrere PDFs/Screenshots auf einmal hochladen und „Alle Dokumente auf einmal auswerten“ – Werte je Datei mit Quelle, Widersprüche markiert, Leasing und Finanzierung im selben Stapel werden auf Wunsch zwei Kandidaten (Dokumente ziehen mit um); Ausstattung (20 Merkmale wie Sitzheizung, Wärmepumpe, AHK, 7 Sitze) wird im Angebot erkannt, Kofferraum, Anhängelast und Ladezeit 10–80 % auch; ⚖️ alle Alternativen inkl. „behalten“ in einer Tabelle mit Punkten, Vorteilen, Nachteilen und Abstrichen; 🏆 Fazit mit Gewichtung (Schieberegler) und Wichtigkeit je Ausstattung; Auto auswählen → Stärken/Schwächen; 💧 Liquidität & Vermögen Monat für Monat für 12–72 Monate mit Fälligkeiten (Verkauf, Ablöse, Anzahlung, Schlussraten, Anschluss-Leasing); 💼 Selbständig & Steuern (vereinfachte Schätzung, ohne Gewähr): Vorsteuer, USt-Voranmeldung, Privatnutzung 0,25 %/0,5 %/1 % oder Fahrtenbuch, Sonder-AfA 75 % für E-Autos, Verkauf des Firmenwagens mit USt und Gewinn, Einkommensteuer-Termine. ' +
+const APP_BUILD = 'v264';   // short tag shown always-on in the header
+const APP_VERSION = 'v264 · 2026-12-14 · 🚙 Jetziges Auto aus Unterlagen statt eintippen: ⛽ Tankbelege hochladen (Tankkarten-Abrechnungen mit einer Zeile je Tankung oder einzelne Quittungen, gern 12 Monate auf einmal) → Tankungen, Liter und Sprit pro Jahr, Ø Preis je Liter, Umsatzsteuer darin, Liter je Monat mit fehlenden Monaten, wo du tankst (daheim vs. unterwegs = längere Fahrten), km/Jahr aus Litern und Verbrauch – mit km-Stand beim ersten Beleg der echte Verbrauch – und Abgleich mit dem Fahrprofil; Spritpreis, Verbrauch und km/Jahr per Knopf übernehmen. 🏦 Kreditunterlagen hochladen (Vertrag, Kontoauszug, Ablöseangebot) → Rate, Restlaufzeit (aus offenen Raten, Vertragsende oder Beginn + Laufzeit), Schlussrate und Ablöse zum Prüfen und Übernehmen; das neueste Dokument gewinnt, Abweichungen werden markiert. PDF-Leser: Wörter in Einzelzeichen-Satz bleiben zusammen („Ultimate Diesel“ statt „U ltim ate D iesel“). Alles bleibt lokal in der Bridge. ' +
+  'v263 · 2026-12-14 · 🚗 E-Auto-Auswahl wird zur Entscheidungshilfe: 🧭 Fahrprofil (Alltag, Umgebung, Langstrecke, Tempo, Mitfahrer, Gepäck, Anhänger) → km/Jahr, Kurzstrecken-Anteil und Diesel-Risiko (Partikelfilter), was das Auto können muss; jetziges Auto mit Benzin/Diesel, km-Stand, Baujahr, Reparatur-Rücklage nach km-Stand und Fahrprofil, Finanzierung (Rate, Restlaufzeit, Schlussrate, Ablöse), Verkaufswert, Sitze, Kofferraum, Anhängelast, Komfort und Ausstattung; 📎 mehrere PDFs/Screenshots auf einmal hochladen und „Alle Dokumente auf einmal auswerten“ – Werte je Datei mit Quelle, Widersprüche markiert, Leasing und Finanzierung im selben Stapel werden auf Wunsch zwei Kandidaten (Dokumente ziehen mit um); Ausstattung (20 Merkmale wie Sitzheizung, Wärmepumpe, AHK, 7 Sitze) wird im Angebot erkannt, Kofferraum, Anhängelast und Ladezeit 10–80 % auch; ⚖️ alle Alternativen inkl. „behalten“ in einer Tabelle mit Punkten, Vorteilen, Nachteilen und Abstrichen; 🏆 Fazit mit Gewichtung (Schieberegler) und Wichtigkeit je Ausstattung; Auto auswählen → Stärken/Schwächen; 💧 Liquidität & Vermögen Monat für Monat für 12–72 Monate mit Fälligkeiten (Verkauf, Ablöse, Anzahlung, Schlussraten, Anschluss-Leasing); 💼 Selbständig & Steuern (vereinfachte Schätzung, ohne Gewähr): Vorsteuer, USt-Voranmeldung, Privatnutzung 0,25 %/0,5 %/1 % oder Fahrtenbuch, Sonder-AfA 75 % für E-Autos, Verkauf des Firmenwagens mit USt und Gewinn, Einkommensteuer-Termine. ' +
   'v262 · 2026-12-14 · 📚 E-Auto-Modell-Katalog (PV → 🚗 E-Auto → Kandidaten → „📚 Aus dem Katalog“): 32 Modelle von Tesla, BMW, VW, Skoda, Cupra, Hyundai, Kia, Renault, Mercedes, MG und BYD mit Listenpreis, Akku, Verbrauch, Reichweite und Ladeleistung; bei Tesla dazu die aktuelle Finanzierungsaktion (Model 3 Standard 1,50 %, Model Y Standard 2,01 %, Premium Allrad und Performance 2,52 % eff., bis Ende 2026) und Leasing-Raten aus Vergleichsportalen. Suchen (z. B. „Model Y“, „iX1“, „ID.7“), nach Marke filtern, Häkchen bei Barkauf, Finanzierung oder Leasing – jede Auswahl wird ein fertig ausgefüllter Kandidat mit Stand, Quellen und Hinweisen; abgelaufene Aktionen markiert die App. Nicht dabei? Eintippen und als eigenen Kandidaten anlegen. Eine offene Preis-API der Hersteller gibt es nicht – die Werte sind recherchiert und stehen mit Quelle im Katalog. Korrektur: Kredit mit Schlussrate rechnet jetzt wie die Angebote – Laufzeit 60 Monate = 59 Raten + Schlussrate (vorher eine Rate zu viel); der Angebots-Leser zählt „47 Raten + Schlussrate“ entsprechend als Laufzeit 48. ' +
   'v261 · 2026-12-14 · Neu: 🚗 E-Auto-Auswahl (PV → Unter-Tab „🚗 E-Auto“): Kandidaten anlegen und das Angebot als PDF oder Screenshot anhängen – die Bridge liest den Text (PDF direkt, Screenshots auf dem Mac mit Apples Texterkennung, alles lokal), die App findet Rate, Laufzeit, Sonderzahlung, km, Mehr-/Minder-km, Zins, Schlussrate, Akku, Verbrauch und Ladeleistung und zeigt sie zum Prüfen; „Übernehmen“ trägt sie ein (oder Text einfügen, z. B. Live Text vom iPhone). Vergleichstabelle mit deinem jetzigen Auto als Maßstab: monatlich (Rate + Laden + Versicherung, Steuer, Wartung − THG) und langfristig (alles über Laufzeit bzw. Haltedauer inkl. Einmalzahlungen, Restwert, Förderung, Zinsverlust), bester Wert je Zeile grün, Abzeichen „💶 monatlich“ und „🏁 langfristig“. „Bar, Kredit oder Leasing?“ rechnet für jeden Kandidaten Angebot, Barkauf und Bankkredit nebeneinander (eff. Zins aus der Rate nachgerechnet, Leasing- und Gesamtkostenfaktor, Mehr-km-Nachzahlung). „Laden mit deiner PV“: aus deiner gemessenen Einspeisung je Viertelstunde, wann das Auto daheim ist, Phasenumschaltung (ab 1,4 kW) und Auto-Akku als Puffer – PV-Anteil je Monat, Kosten pro 100 km, Vergleich zum Sprit. Förderung 2026 (BAFA, ohne Gewähr) nach Einkommen und Kindern. THG-Prämie: Vorgabe jetzt 300 €/Jahr (2026 etwa 300–420 €); Hinweis zur Kfz-Steuer korrigiert (Erstzulassung bis Ende 2030 → steuerfrei, längstens bis Ende 2035). Die Dokumente bleiben in der Bridge, nichts geht an einen Cloud-Dienst. ' +
   'v260 · 2026-12-14 · 🔌 SLS-Hauptschalter in „Lastspitzen & Dimensionierung“ (Verbrauch → 🕒 Muster): Nennstrom wählbar (25/35/40/50/63 A, synchronisiert, ohne Auswahl 35 A), dazu eine angenommene 11-kW-Wallbox (3 × 16 A), die du ausschalten kannst, sobald sie wirklich läuft und der Smart Meter sie mitmisst. Die Karte zeigt deine höchste Spitze + Wallbox in % des SLS (✓ bis 80 %, ⚠ knapp, ✗ wenn das Haus mit Wallbox minutenlang drüber gelegen hätte), wie lange es über 80 % bzw. über dem SLS gewesen wäre, wie viel Wallbox-Leistung bei deiner Spitze noch frei ist, die Grenze als rote Linie in der Lastdauerlinie und bei jeder der Top-10-Spitzen den Anteil am SLS. Neu in der Bridge: Sie speichert jede Minute den Strom je Phase (L1–L3) vom Smart Meter – der SLS schützt jede Phase einzeln, nach ein paar Tagen siehst du den höchsten Strom je Phase + 16 A Wallbox. Bridge neu starten. ' +
@@ -15813,7 +15814,7 @@ const EVT_CFG_DEF = {
   fuelEsc: 3, elecEsc: 2, hz: 48, cash: null,
   cur: { name: '', fuel: 'benzin', insur: 700, maint: 500, rate: 0, loss: 1500, odo: null, year: null, risk: null,
     debt: null, months: null, balloon: null, sale: null, book: null, blp: null, saleVat: true,
-    seats: null, trunk: null, tow: null, spaceR: null, comfortR: null },
+    seats: null, trunk: null, tow: null, spaceR: null, comfortR: null, tankOdo: null },
 };
 // ---- v263: Fahrprofil, Ausstattung, Gewichtung, Selbständig ------------------------
 // Beispielwerte, bis du dein Profil einträgst (generisch, nicht deine Daten)
@@ -16409,7 +16410,15 @@ function evtTodayHtml(cfg, env) {
     `</div><div class="note" style="margin-top:6px">Wertverlust: grob <b>(heutiger Wert − Wert in ${fmt(env.hold, 0)} Jahren) ÷ ${fmt(env.hold, 0)}</b> – ` +
     `Werte im Netz (z. B. DAT/Schwacke) oder beim Händler erfragen. Verbrauch, Sprit und Steuer sind dieselben Werte wie bei den „E-Auto-Vorteilen“ im Unter-Tab „Kosten &amp; Kauf“. ` +
     `Reparatur-Rücklage leer = Vorschlag nach km-Stand (Faustwert).</div>` +
-    `<div class="evt-sub">🏦 Finanzierung &amp; Verkauf</div><div class="evt-g">` +
+    `<div class="evt-sub">⛽ Tankbelege (Tankkarten-Abrechnungen oder Quittungen)</div>` +
+    `<div class="note" style="margin-top:0">Am besten die letzten 12 Monate – daraus: Liter und Sprit pro Jahr, Preis je Liter, km/Jahr und wo du unterwegs tankst. Bleibt nur in der Bridge.</div>` +
+    `<div class="evt-actions"><label class="btn sec evt-up">📎 Tankbelege hinzufügen<input class="evt-file" type="file" accept="application/pdf,image/*" multiple data-eva="file" data-cid="${EVT_TANK}"></label></div>` +
+    `<div class="evt-msg" id="evt-msg-${EVT_TANK}" aria-live="polite">${EVT.msg[EVT_TANK] || ''}</div><div id="evt-tank-box"></div>` +
+    `<div class="evt-g">` + evtF('km-Stand beim ersten Beleg (optional)', ck('cur.tankOdo'), cur.tankOdo, 'für den echten Verbrauch', { int: 1, w: 1 }) + `</div>` +
+    `<div class="evt-sub">🏦 Finanzierung &amp; Verkauf</div>` +
+    `<div class="note" style="margin-top:0">Statt eintippen: <b>Kreditunterlagen hochladen</b> (Vertrag, Kontoauszug der Bank, Ablöseangebot) – ich suche Rate, Restlaufzeit, Schlussrate und Ablöse.</div>` +
+    `<div class="evt-actions"><label class="btn sec evt-up">📎 Kreditunterlagen hinzufügen<input class="evt-file" type="file" accept="application/pdf,image/*" multiple data-eva="file" data-cid="${EVT_CUR_DOC}"></label></div>` +
+    `<div class="evt-msg" id="evt-msg-${EVT_CUR_DOC}" aria-live="polite">${EVT.msg[EVT_CUR_DOC] || ''}</div><div id="evt-loan-box"></div><div class="evt-g">` +
     evtF('Rate (€/Monat, falls finanziert)', ck('cur.rate'), cur.rate || null, '0', { int: 1 }) +
     evtF('Restlaufzeit (Monate)', ck('cur.months'), cur.months, 'z. B. 18', { int: 1 }) +
     evtF('Schlussrate (€)', ck('cur.balloon'), cur.balloon, '0', { int: 1 }) +
@@ -16871,6 +16880,8 @@ function evtRefresh() {
   set('evt-pv', evtPvHtml(X, rs));
   set('evt-fin', evtFinHtml(X, rs));
   set('evt-prof-out', evtProfOutHtml(X));
+  set('evt-tank-box', evtTankBoxHtml(X));
+  set('evt-loan-box', evtLoanBoxHtml(X.cfg));
   if (Z) {
     if (!Z.alts.some(a => a.key === EVT.altSel)) { const AL = evtRank(Z); EVT.altSel = (AL.find(a => a.total != null) || AL[0]).key; }
     const A = Z.alts.find(a => a.key === EVT.altSel);
@@ -17019,7 +17030,12 @@ async function evtUpload(cid, files) {
     if (r.encrypted) notes.push(`🔒 „${esc(name)}“ ist geschützt – Text nicht lesbar. Kopier ihn heraus und füg ihn unten ein.`);
     evtRenderDocs(cid);
   }
-  if (ok) await evtBatch(cid, notes);
+  if (ok && (cid === EVT_TANK || cid === EVT_CUR_DOC)) {
+    let m = `✓ ${ok} ${ok > 1 ? 'Dokumente' : 'Dokument'} hochgeladen.`;
+    if (cid === EVT_TANK) { const A = evtTankAll(); m += ` ${A.rows.length} Tankung${A.rows.length === 1 ? '' : 'en'} erkannt.`; }
+    else { const S = evtLoanSug(EVT.cfg); m += S.rows.length ? ' Bitte die gefundenen Werte prüfen.' : ''; }
+    evtMsg(cid, [m].concat(notes).join('<br>'));
+  } else if (ok) await evtBatch(cid, notes);
   else evtMsg(cid, notes.join('<br>') || '⚠️ Nichts hochgeladen.');
   evtRefresh();
 }
@@ -18306,6 +18322,290 @@ function evtSetKm(val) {
   if (o) { o.value = val == null ? '' : Math.round(val); o.dispatchEvent(new Event('input')); }
 }
 
+// ---- 🏦 Kreditunterlagen + ⛽ Tankbelege des jetzigen Autos (v264) ------------------
+// Beides liegt wie die Angebote nur in der Bridge (Pseudo-Kandidaten „cur“ und „tank“).
+const EVT_CUR_DOC = 'cur', EVT_TANK = 'tank';
+const EVT_DMY = '(\\d{1,2})[./-](\\d{1,2})[./-](\\d{4}|\\d{2})';
+function evtDmy(d, m, y) {
+  let Y = parseInt(y, 10); if (Y < 100) Y += 2000;
+  const D = parseInt(d, 10), M = parseInt(m, 10);
+  if (!(M >= 1 && M <= 12 && D >= 1 && D <= 31 && Y >= 2000 && Y <= 2100)) return null;
+  const t = new Date(Y, M - 1, D);
+  return t.getMonth() === M - 1 ? t : null;
+}
+// months from the start month (next 1st) up to and including the month of `end`
+function evtMonthsTo(end, start) {
+  const s = start || evtStart();
+  return (end.getFullYear() - s.getFullYear()) * 12 + end.getMonth() - s.getMonth() + 1;
+}
+const EVT_LOAN_F = [
+  ['debt', 'ablösebetrag|ablösesumme|ablösewert|ablöseangebot|vorzeitige\\s+ablöse|restschuld|restforderung|offener\\s+(?:saldo|betrag)|aktueller\\s+saldo|saldo', 'eur', 100, 300000],
+  ['left', 'restlaufzeit|verbleibende\\s+laufzeit|noch\\s+offene\\s+raten|anzahl\\s+(?:der\\s+)?(?:offene[nr]?|ausstehende[nr]?|restliche[nr]?)\\s+raten|offene[nr]?\\s+raten|ausstehende[nr]?\\s+raten', 'months', 1, 120],
+];
+const EVT_LOAN_END = 'vertragsende|laufzeitende|ende\\s+der\\s+laufzeit|letzte\\s+(?:monats)?rate(?:\\s+am)?|schlussrate\\s+(?:fällig\\s+)?am|fälligkeit\\s+(?:der\\s+)?schlussrate|fällig\\s+am|vertragslaufzeit\\s+bis|läuft\\s+bis|laufzeit\\s+bis';
+const EVT_LOAN_BEG = 'vertragsbeginn|laufzeitbeginn|erste\\s+rate(?:\\s+am)?|beginn\\s+der\\s+laufzeit|auszahlung(?:sdatum)?\\s+am|vertragsdatum';
+function evtLoanDate(text, labels) {
+  const rx = new RegExp('(?:' + evtUml(labels) + ')[^\\n\\d]{0,30}' + EVT_DMY, 'gi');
+  let m; while ((m = rx.exec(text))) { const d = evtDmy(m[1], m[2], m[3]); if (d) return { d, snip: m[0].replace(/\s+/g, ' ').trim().slice(0, 90) }; }
+  return null;
+}
+// Kontoauszug / Ablöseangebot / Kreditvertrag → Werte für „Finanzierung & Verkauf“
+function evtLoanParse(raw, start) {
+  const text = String(raw || '').replace(/\r\n?/g, '\n').replace(/[  \t]/g, ' ').replace(/[ ]{2,}/g, '  ').slice(0, 200000);
+  const P = evtParse(text).fields, out = {};
+  if (P.rate) out.rate = P.rate;
+  if (P.balloon && P.balloon.v > 0) out.balloon = P.balloon;
+  if (P.apr) out.apr = P.apr;
+  EVT_LOAN_F.forEach(f => { const r = evtFieldValue(text, f); if (r) out[f[0]] = r; });
+  const st = start || evtStart(), bal = !!out.balloon;
+  const end = evtLoanDate(text, EVT_LOAN_END);
+  if (out.left) {                                   // „Restlaufzeit 14 Monate“, „offene Raten: 14“
+    const n = out.left.v + (bal && /raten/i.test(out.left.snip) ? 1 : 0);
+    out.months = { v: n, snip: out.left.snip + (n !== out.left.v ? ' + Schlussrate' : '') };
+  } else if (end) {
+    const n = evtMonthsTo(end.d, st);
+    if (n >= 1 && n <= 120) out.months = { v: n, snip: end.snip };
+  } else if (P.months) {
+    const beg = evtLoanDate(text, EVT_LOAN_BEG);
+    if (beg) {
+      const done = (st.getFullYear() - beg.d.getFullYear()) * 12 + st.getMonth() - beg.d.getMonth();
+      const n = P.months.v - done;
+      if (n >= 1 && n <= 120) out.months = { v: n, snip: P.months.snip + ' · ' + beg.snip };
+    }
+  }
+  delete out.left;
+  // a plain statement without a payoff figure: rates still to pay are no substitute – leave the debt empty
+  return out;
+}
+const EVT_LOAN_LBL = { rate: 'Rate/Monat', months: 'Restlaufzeit', balloon: 'Schlussrate', debt: 'Ablöse heute', apr: 'eff. Jahreszins' };
+const EVT_LOAN_KEYS = ['rate', 'months', 'balloon', 'debt'];
+function evtLoanShow(k, v) {
+  return k === 'months' ? fmt(v, 0) + ' Mon.' : k === 'apr' ? fmt(v, 2) + ' %' : fmt(v, 0) + ' €';
+}
+// all loan documents together: the newest document wins per value
+function evtLoanSug(cfg) {
+  const docs = evtDocsOf(EVT_CUR_DOC).map((d, i) => [d, i]).sort((a, b) => (b[0].ts || 0) - (a[0].ts || 0) || b[1] - a[1]).map(x => x[0]), out = {};
+  docs.forEach(d => {
+    const r = evtLoanParse(d.text || '');
+    Object.keys(r).forEach(k => {
+      if (!out[k]) out[k] = Object.assign({ from: d.name, alt: [] }, r[k]);
+      else if (Math.abs(out[k].v - r[k].v) > 0.5) out[k].alt.push({ v: r[k].v, from: d.name });
+    });
+  });
+  const cur = cfg.cur, rows = [], same = [];
+  EVT_LOAN_KEYS.forEach(k => {
+    if (!out[k]) return;
+    const old = cur[k];
+    if (old != null && Math.abs(old - out[k].v) < 0.5) same.push(k); else rows.push(k);
+  });
+  return { sug: out, rows, same, n: docs.length, apr: out.apr };
+}
+function evtLoanBoxHtml(cfg) {
+  const docs = evtDocsOf(EVT_CUR_DOC);
+  if (EVT.docsOk === false) return `<div class="note">Unterlagen hochladen geht mit der <b>Bridge</b>${STATE.demo ? ' – in der Vorschau nicht' : ' – sie ist gerade nicht erreichbar'}. Eintragen geht immer.</div>`;
+  let h = evtCurDocList(docs);
+  if (!docs.length) return h;
+  const S = evtLoanSug(cfg);
+  if (!S.rows.length && !S.same.length) return h + `<div class="note">In den Unterlagen habe ich keine Rate, Restlaufzeit, Schlussrate oder Ablöse gefunden${docs.some(d => !d.text) ? ' (bei Screenshots: Texterkennung auf dem Mac)' : ''}. Trag die Werte oben ein.</div>`;
+  const row = k => {
+    const s = S.sug[k], alt = s.alt.length ? ` <span class="evt-warn">⚠️ anders: ${s.alt.map(a => `${evtLoanShow(k, a.v)} (${esc(a.from)})`).join(', ')}</span>` : '';
+    const old = cfg.cur[k] > 0 ? ` · bisher ${evtLoanShow(k, cfg.cur[k])}` : '';
+    return `<label class="evt-sr"><input type="checkbox" data-lk="${k}" checked><span class="evt-sl">${EVT_LOAN_LBL[k]}</span>` +
+      `<b class="evt-sv">${evtLoanShow(k, s.v)}</b><span class="evt-sn">„${esc(s.snip)}“ – ${esc(s.from)}${old}${alt}</span></label>`;
+  };
+  h += `<div class="evt-sugbox" id="evt-loansug">` +
+    (S.rows.length ? `<div class="evt-sub" style="margin-top:0">🔍 Gefunden – bitte prüfen</div>${S.rows.map(row).join('')}` +
+      `<div class="evt-actions"><button class="btn" data-eva="loanapply">✓ Ausgewählte übernehmen</button></div>` : '') +
+    (S.same.length ? `<div class="note evt-same">Schon so eingetragen: ${S.same.map(k => `${EVT_LOAN_LBL[k]} ${evtLoanShow(k, S.sug[k].v)}`).join(', ')}</div>` : '') +
+    (S.apr ? `<div class="note">Zins laut Unterlagen: ${fmt(S.apr.v, 2)} % – rechnet die App nicht extra, er steckt in Rate und Schlussrate.</div>` : '') +
+    (!S.sug.debt ? `<div class="note">💡 Keine <b>Ablöse</b> gefunden – frag bei der Bank ein Ablöseangebot an (der Restbetrag ist meist weniger als die Summe der offenen Raten, weil Zinsen wegfallen).</div>` : '') +
+    `</div>`;
+  return h;
+}
+function evtCurDocList(docs) {
+  if (!docs.length) return '';
+  return `<div class="evt-docs">` + docs.map(d => `<div class="evt-doc"><span class="evt-dn" style="flex:1;min-width:0">📄 ${esc(d.name)}</span>` +
+    `<span class="evt-dsz">${fmt((d.size || 0) / 1024, 0)} KB${d.text ? '' : ' · ohne Text'}</span>` +
+    `<button class="evt-x" data-eva="curdocdel" data-did="${esc(d.id)}" aria-label="${esc(d.name)} löschen">🗑</button></div>`).join('') + `</div>`;
+}
+
+// ⛽ Tankbelege: Tankkarten-Abrechnungen (eine Zeile je Tankung) oder einzelne Quittungen
+function evtTankProd(s) {
+  const c = String(s || '').toLowerCase().replace(/\s+/g, '');
+  if (/adblue/.test(c)) return 'adblue';
+  if (/diesel|dieselkraftstoff|\bb7|hvo/.test(c)) return 'diesel';
+  if (/autogas|\blpg/.test(c)) return 'lpg';
+  if (/super|benzin|e10|e5|ultimate10|v-?power|normalbenzin|ottokraftstoff/.test(c)) return 'benzin';
+  return null;
+}
+const EVT_TANK_PRODW = /^(?:ultimate|super|diesel|v-?power|excellium|maxx|premium|e10|e5|adblue|autogas|lpg|benzin|normal|bio|hvo|xtl|synergy)/i;
+const EVT_TANK_NUM = /-?\d{1,3}(?:\.\d{3})*,\d{2,4}|-?\d+\.\d{2,4}/g;
+function evtTankLine(rest, date) {
+  const lm = /(\d{1,3}(?:\.\d{3})*,\d{1,3}|\d{1,3}\.\d{1,3})\s*(?:liter|ltr\.?|l)(?![a-zäöü])/i.exec(rest);
+  if (!lm) return null;
+  const before = rest.slice(0, lm.index), after = rest.slice(lm.index + lm[0].length);
+  const prod = evtTankProd(before); if (!prod) return null;
+  const L = evtNum(lm[1]); if (!(L >= 1 && L <= 250)) return null;
+  const nums = (after.match(EVT_TANK_NUM) || []).map(evtNum).filter(isFinite);
+  let gross = null, net = null, vat = null;
+  if (nums.length) {
+    const g = nums[nums.length - 1];
+    if (g / L >= 0.6 && g / L <= 4) gross = g;
+    if (nums.length >= 3) {
+      const n0 = nums[nums.length - 3], v0 = nums[nums.length - 2];
+      if (gross != null && Math.abs(n0 + v0 - gross) < 0.03 && v0 > 0) { net = n0; vat = v0; }
+    }
+  }
+  const toks = before.trim().split(/\s+/).filter(Boolean);
+  while (toks.length && /^\d{3,}$/.test(toks[0])) toks.shift();          // Belegnummer
+  const place = [];
+  const up = t => t === t.toUpperCase() && /[A-ZÄÖÜ]/.test(t);
+  for (const t of toks) {                     // the station is usually in capitals, the product (often with a brand) is not
+    if (EVT_TANK_PRODW.test(t) || (place.length && place.every(up) && !up(t))) break;
+    place.push(t);
+  }
+  return { date, L, prod, gross, net, vat, place: place.join(' ').slice(0, 40) };
+}
+function evtTankRows(raw) {
+  const text = String(raw || '').replace(/\r\n?/g, '\n').replace(/[  \t]/g, ' ');
+  const rows = [], rx = new RegExp('^' + EVT_DMY + '(?:\\s+(\\d{1,2}):(\\d{2}))?\\b(.*)$');
+  let docDate = null;
+  for (const raw0 of text.split('\n')) {
+    const ln = raw0.replace(/\s+/g, ' ').trim(); if (!ln) continue;
+    const m = rx.exec(ln);
+    if (m) {
+      const d = evtDmy(m[1], m[2], m[3]);
+      if (d) {
+        if (m[4] != null) d.setHours(parseInt(m[4], 10), parseInt(m[5], 10));
+        const r = evtTankLine(m[6], d); if (r) { r.time = m[4] != null; rows.push(r); continue; }
+      }
+    }
+    if (!docDate) { const dm = new RegExp(EVT_DMY).exec(ln); if (dm) docDate = evtDmy(dm[1], dm[2], dm[3]); }
+  }
+  if (!rows.length && docDate) {                    // single receipt: „Diesel 45,23 l …“ somewhere, date anywhere
+    for (const raw0 of text.split('\n')) {
+      const r = evtTankLine(raw0.replace(/\s+/g, ' ').trim(), new Date(docDate.getTime()));
+      if (r) rows.push(r);
+    }
+    if (rows.length === 1 && rows[0].gross == null) {
+      const t = /(?:summe|gesamt(?:betrag)?|zu\s+zahlen|betrag|total)\b[^\n\d]{0,20}(\d{1,4}(?:\.\d{3})*,\d{2})/i.exec(text);
+      if (t) { const g = evtNum(t[1]); if (g / rows[0].L >= 0.6 && g / rows[0].L <= 4) rows[0].gross = g; }
+    }
+  }
+  return rows;
+}
+// all receipts, one entry per fill-up (the same fill-up on two documents counts once)
+function evtTankAll() {
+  const docs = evtDocsOf(EVT_TANK), key = docs.map(d => d.id + ':' + (d.text || '').length).join('|');
+  if (EVT.tankC && EVT.tankC.key === key) return EVT.tankC.res;
+  const seen = new Set(), rows = [], empty = [];
+  docs.forEach(d => {
+    const rs = evtTankRows(d.text || '');
+    if (!rs.length) empty.push(d.name);
+    rs.forEach(r => {
+      const k = r.date.toISOString().slice(0, 16) + '|' + r.L.toFixed(2) + '|' + (r.gross != null ? r.gross.toFixed(2) : '');
+      if (seen.has(k)) return; seen.add(k); r.doc = d.name; rows.push(r);
+    });
+  });
+  rows.sort((a, b) => a.date - b.date);
+  const res = { rows, empty, n: docs.length };
+  EVT.tankC = { key, res };
+  return res;
+}
+function evtTankStats(rows, env, cfg, now) {
+  const F = rows.filter(r => r.prod !== 'adblue');
+  if (!F.length) return null;
+  const t0 = F[0].date, t1 = F[F.length - 1].date, DAY = 864e5;
+  const span = Math.max(0, (t1 - t0) / DAY), gap = F.length > 1 ? span / (F.length - 1) : 30;
+  const days = Math.max(1, span + gap);                          // the last tank lasts about one interval
+  const L = F.reduce((s, r) => s + r.L, 0);
+  const G = F.filter(r => r.gross != null), gL = G.reduce((s, r) => s + r.L, 0), gS = G.reduce((s, r) => s + r.gross, 0);
+  const vat = F.reduce((s, r) => s + (r.vat || 0), 0), net = F.reduce((s, r) => s + (r.net || 0), 0);
+  const lY = L / days * 365, eurY = gL > 0 ? gS / gL * lY : null;
+  const cut = new Date(t1.getTime() - 90 * DAY), R = G.filter(r => r.date >= cut), rL = R.reduce((s, r) => s + r.L, 0);
+  const pRecent = rL > 0 ? R.reduce((s, r) => s + r.gross, 0) / rL : null, pAvg = gL > 0 ? gS / gL : null;
+  const months = new Map();
+  for (let d = new Date(t0.getFullYear(), t0.getMonth(), 1); d <= t1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
+    months.set(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), { L: 0, n: 0 });
+  F.forEach(r => { const k = r.date.getFullYear() + '-' + String(r.date.getMonth() + 1).padStart(2, '0'); const m = months.get(k); if (m) { m.L += r.L; m.n++; } });
+  const gaps = [...months.entries()].filter(([, m]) => !m.n).map(([k]) => k);
+  const places = new Map();
+  F.forEach(r => { const k = (r.place || '?').toUpperCase(); const p = places.get(k) || { name: r.place || '?', n: 0, L: 0, dates: [] }; p.n++; p.L += r.L; p.dates.push(r.date); places.set(k, p); });
+  const P = [...places.values()].sort((a, b) => b.n - a.n), home = P[0];
+  const away = P.slice(1);
+  const prod = F.reduce((o, r) => (o[r.prod] = (o[r.prod] || 0) + r.L, o), {});
+  const main = Object.keys(prod).sort((a, b) => prod[b] - prod[a])[0];
+  const l100 = env.l100 > 0 ? env.l100 : null;
+  const kmY = l100 ? lY / l100 * 100 : null;
+  // with a km reading at the first receipt: real consumption (the first fill-up still belongs to km before it)
+  let real = null;
+  const o0 = cfg.cur.tankOdo, o1 = cfg.cur.odo;
+  if (o0 > 0 && o1 > o0 && o1 - o0 >= 500 && F.length >= 2) {
+    const km = o1 - o0, Lr = L - F[0].L, now0 = now || new Date();
+    const yrs = Math.max(30, (now0 - t0) / DAY) / 365;
+    const c = Lr / km * 100;
+    if (c >= 2 && c <= 30) real = { km, l100: c, kmY: km / yrs };
+  }
+  return { n: F.length, t0, t1, span, gap, days, L, lY, eurY, pAvg, pRecent, vat, net, months, gaps, home, away, main, prod, kmY, real,
+    perFill: L / F.length, adblue: rows.filter(r => r.prod === 'adblue').reduce((s, r) => s + r.L, 0) };
+}
+function evtTankBoxHtml(X) {
+  const docs = evtDocsOf(EVT_TANK);
+  if (EVT.docsOk === false) return `<div class="note">Tankbelege hochladen geht mit der <b>Bridge</b>${STATE.demo ? ' – in der Vorschau nicht' : ' – sie ist gerade nicht erreichbar'}.</div>`;
+  if (!docs.length) return '';
+  const A = evtTankAll(), S = evtTankStats(A.rows, X.env, X.cfg), cfg = X.cfg;
+  let h = `<details class="evt-more"><summary>${docs.length} Beleg${docs.length > 1 ? 'e' : ''}</summary>${evtCurDocList(docs)}</details>`;
+  if (A.empty.length) h += `<div class="note">⚠️ Ohne Tankung erkannt: ${A.empty.map(esc).join(', ')}${docs.some(d => !d.text) ? ' (Screenshots: Texterkennung auf dem Mac)' : ''}.</div>`;
+  if (!S) return h;
+  const mo = d => String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  const short = S.span < 300;
+  h += `<div class="grid2" style="margin-top:8px">` +
+    evtKpi(fmt(S.n, 0), `Tankungen ${mo(S.t0)} – ${mo(S.t1)}`) +
+    evtKpi(fmt(S.lY, 0) + ' l', 'pro Jahr' + (short ? ' (hochgerechnet)' : '')) +
+    (S.eurY != null ? evtKpi(fmt(S.eurY / 12, 0) + ' €', 'Sprit pro Monat') : '') +
+    (S.kmY != null ? evtKpi('~' + fmt(Math.round((S.real ? S.real.kmY : S.kmY) / 100) * 100, 0) + ' km', S.real ? 'pro Jahr (km-Stand)' : `pro Jahr bei ${fmt(X.env.l100, 1)} l/100 km`) : '') +
+    `</div>`;
+  // liters per month – plain columns, gaps marked
+  const M = [...S.months.entries()], mx = Math.max(1, ...M.map(([, m]) => m.L));
+  h += `<div class="evt-tm" role="img" aria-label="Liter je Monat">` + M.map(([k, m]) => {
+    const [y, mm] = k.split('-');
+    return `<div class="evt-tmc${m.n ? '' : ' gap'}" title="${mm}/${y}: ${fmt(m.L, 0)} l, ${m.n}× getankt"><i style="height:${Math.max(2, m.L / mx * 100)}%"></i><span>${mm}</span></div>`;
+  }).join('') + `</div><div class="note" style="margin-top:2px">Liter je Monat – grau gestrichelt: kein Beleg</div>`;
+  const out = [];
+  out.push(`⛽ Ø ${fmt(S.perFill, 0)} l je Tankung, alle ${fmt(S.gap, 0)} Tage${S.pAvg ? ` · Ø ${fmt(S.pAvg, 3)} €/l brutto` : ''}${S.pRecent && S.pAvg && Math.abs(S.pRecent - S.pAvg) > 0.01 ? `, zuletzt (90 Tage) ${fmt(S.pRecent, 3)} €/l` : ''}.`);
+  if (S.vat > 0) out.push(`💼 Darin ${fmt(S.vat, 0)} € Umsatzsteuer (Vorsteuer, wenn das Auto über die Firma läuft) – netto ${fmt(S.net, 0)} €.`);
+  if (S.adblue > 0) out.push(`🧪 AdBlue: ${fmt(S.adblue, 0)} l (nicht im Spritverbrauch).`);
+  if (S.gaps.length) out.push(`🕳️ Kein Beleg für ${S.gaps.map(k => k.slice(5) + '/' + k.slice(0, 4)).join(', ')} – fehlt eine Abrechnung? Dann ist der Verbrauch zu niedrig.`);
+  if (short) out.push(`📅 Nur ${fmt(S.span, 0)} Tage abgedeckt – mit 12 Monaten werden Urlaub und Winter mitgezählt.`);
+  if (S.home && S.away.length) {
+    const aw = S.away.reduce((s, p) => s + p.n, 0);
+    out.push(`📍 ${fmt(S.home.n / S.n * 100, 0)} % der Tankungen an „${esc(S.home.name)}“ (wohl daheim). ${aw}× woanders: ` +
+      S.away.slice(0, 5).map(p => `${esc(p.name)} (${p.dates.map(d => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.').join(', ')})`).join(' · ') +
+      ` – das sind meist die <b>längeren Fahrten</b>.`);
+  }
+  if (S.real) out.push(`📏 Laut km-Stand: ${fmt(S.real.km, 0)} km seit dem ersten Beleg → echter Verbrauch <b>${fmt(S.real.l100, 1)} l/100 km</b>.`);
+  else out.push(`📏 Für den echten Verbrauch: <b>km-Stand beim ersten Beleg</b> eintragen (z. B. aus dem Werkstattbericht oder TÜV-Bericht); der heutige km-Stand steht oben.`);
+  const P = X.P, kmB = S.real ? S.real.kmY : S.kmY;
+  if (P && P.set && kmB) {
+    const d = kmB - P.kmY;
+    if (Math.abs(d) > Math.max(800, 0.15 * P.kmY)) out.push(`🧭 Dein Fahrprofil ergibt ${fmt(P.kmY, 0)} km/Jahr, die Belege ~${fmt(Math.round(kmB / 100) * 100, 0)} km – ` +
+      (d > 0 ? `im Profil fehlen rund ${fmt(Math.round(d / 100) * 100, 0)} km (Umgebung oder Langstrecke?).` : `das Profil ist ${fmt(Math.round(-d / 100) * 100, 0)} km zu hoch.`));
+    else out.push(`🧭 Passt zu deinem Fahrprofil (${fmt(P.kmY, 0)} km/Jahr).`);
+  }
+  if (S.main && (S.main === 'diesel') !== (cfg.cur.fuel === 'diesel')) out.push(`⚠️ Getankt wird überwiegend <b>${S.main === 'diesel' ? 'Diesel' : 'Benzin'}</b> – oben ist ${cfg.cur.fuel === 'diesel' ? 'Diesel' : 'Benzin'} eingestellt.`);
+  h += `<ul class="evt-adv">${out.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const take = [];
+  const p = S.pRecent || S.pAvg;
+  if (p && Math.abs(p - X.env.fuelP) >= 0.005) take.push(`<button class="btn sec" data-eva="tanktake" data-k="fuelP" data-v="${p.toFixed(3)}">✓ Spritpreis ${fmt(p, 3)} €/l</button>`);
+  if (S.real && Math.abs(S.real.l100 - X.env.l100) >= 0.05) take.push(`<button class="btn sec" data-eva="tanktake" data-k="l100" data-v="${S.real.l100.toFixed(1)}">✓ Verbrauch ${fmt(S.real.l100, 1)} l/100 km</button>`);
+  if (kmB && Math.abs(kmB - X.env.km) > Math.max(300, X.env.km * 0.05)) {
+    const v = Math.round(kmB / 100) * 100;
+    take.push(`<button class="btn sec" data-eva="tanktake" data-k="km" data-v="${v}">✓ ${fmt(v, 0)} km/Jahr als Fahrleistung</button>`);
+  }
+  if (take.length) h += `<div class="evt-actions">${take.join('')}</div>`;
+  return h;
+}
+
 function evtInit() {
   if (EVT.init) return; EVT.init = true;
   const sec = $('v-pv'); if (!sec) return;
@@ -18467,6 +18767,29 @@ function evtInit() {
       evtRefresh();
     } else if (a === 'gofazit') {
       const c = $('evt-fazit-card'); if (c) try { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (err) {}
+    } else if (a === 'curdocdel') {
+      const did = b.dataset.did, d = EVT.docs.find(x => x.id === did);
+      if (!d || !confirm(`„${d.name || 'Dokument'}“ löschen?`)) return;
+      try { await postJSON('/api/ev/doc/delete', { id: did }); } catch (err) {}
+      EVT.docs = EVT.docs.filter(x => x.id !== did); evtMsg(d.cand, ''); evtRefresh();
+    } else if (a === 'loanapply') {
+      const S = evtLoanSug(EVT.cfg), box = $('evt-loansug'); if (!box) return;
+      const took = [];
+      box.querySelectorAll('input[data-lk]').forEach(cb => {
+        const k = cb.dataset.lk; if (!cb.checked || !S.sug[k] || !EVT_LOAN_KEYS.includes(k)) return;
+        EVT.cfg.cur[k] = S.sug[k].v; took.push(EVT_LOAN_LBL[k]);
+      });
+      if (!took.length) return;
+      EVT.cfg.curSet = true; evtCfgSave(); evtMsg(EVT_CUR_DOC, '✓ Übernommen: ' + took.join(', ') + '.'); evtRenderForms(); evtRefresh();
+    } else if (a === 'tanktake') {
+      const k = b.dataset.k, v = parseFloat(b.dataset.v); if (!isFinite(v) || v <= 0) return;
+      if (k === 'km') evtSetKm(Math.round(v));
+      else if (k === 'fuelP' || k === 'l100') {
+        try { localStorage.setItem(EVT_LS_MAP[k](), String(v)); } catch (err) {}
+        const o = $(EVT_OLD_INPUT[k]); if (o) o.value = v;
+        EVT.cfg.curSet = true; evtCfgSave();
+      } else return;
+      evtRenderForms(); evtRefresh();
     } else if (a === 'docdel') {
       const did = b.dataset.did, d = EVT.docs.find(x => x.id === did);
       if (!confirm(`„${(d && d.name) || 'Dokument'}“ löschen?`)) return;

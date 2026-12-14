@@ -667,6 +667,31 @@ def _nums(ops, n):
 _IMG_END = re.compile(rb"\sEI(?=[\s]|$)")
 
 
+# Rough glyph widths in em (Helvetica-like) – PDFs here carry no width tables we read, and a flat
+# 0.5 em per character puts gaps into words set in single glyph runs („U ltim ate D iesel“).
+_EM_NARROW = set("iljI.,:;!|'`")
+_EM_SEMI = set("ftr()[]{}-/\\ ")
+_EM_WIDE = set("mwMW@%")
+
+
+def _em(txt: str) -> float:
+    w = 0.0
+    for ch in txt:
+        if ch in _EM_NARROW:
+            w += 0.26
+        elif ch in _EM_SEMI:
+            w += 0.32
+        elif ch in _EM_WIDE:
+            w += 0.85
+        elif ch.isupper():
+            w += 0.69
+        elif ch.isdigit():
+            w += 0.556
+        else:
+            w += 0.53
+    return w
+
+
 class _Runs:
     def __init__(self):
         self.items: list[tuple] = []     # (page, y, x, seq, text, size)
@@ -708,12 +733,12 @@ def _content(doc: _Doc, data: bytes, res, ctm, page: int, runs: _Runs, depth: in
         txt = txt.replace(" ", " ").replace("\x00", "")
         if not txt.strip():
             if txt:
-                tm = _mul([1, 0, 0, 1, len(txt) * 0.5 * fsize, 0], tm)
+                tm = _mul([1, 0, 0, 1, _em(txt) * fsize, 0], tm)
             return
         m = _mul(tm, cur)
         size = abs(fsize) * (m[2] ** 2 + m[3] ** 2) ** 0.5          # glyph height in page units
         runs.add(page, m[4], m[5], txt, size)
-        tm = _mul([1, 0, 0, 1, len(txt) * 0.5 * fsize, 0], tm)   # rough advance (no glyph widths)
+        tm = _mul([1, 0, 0, 1, _em(txt) * fsize, 0], tm)   # rough advance (estimated glyph widths)
 
     while True:
         try:
@@ -821,7 +846,7 @@ def _lines(runs: _Runs) -> str:
                             and txt[:1] not in ".,;:!?)%":
                         buf += " "
                 buf += txt
-                end_x = max(end_x or x, x + len(txt) * 0.5 * size)
+                end_x = max(end_x or x, x + _em(txt) * size)
             buf = re.sub(r"[ \t]{3,}", "  ", buf).strip()
             if buf:
                 text_lines.append(buf)

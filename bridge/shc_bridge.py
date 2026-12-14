@@ -3885,6 +3885,11 @@ def compute_hp_checkup(store: "Store", days: float = 30, design_c: float | None 
 EV_CAND_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")
 EV_DOC_ID_RE = re.compile(r"[0-9a-f]{16}")
 EV_DOC_PER_CAND = 30                     # documents per candidate
+EV_DOC_PER_TANK = 120                    # fuel receipts of today's car (pseudo-candidate "tank")
+
+
+def ev_doc_limit(cand: str) -> int:
+    return EV_DOC_PER_TANK if cand == "tank" else EV_DOC_PER_CAND
 EV_DOC_TOTAL = 300 * 1024 * 1024         # all documents together
 EV_DOC_MIMES = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg",
                 "image/webp": ".webp", "image/gif": ".gif", "image/heic": ".heic", "image/avif": ".avif"}
@@ -16891,8 +16896,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": "Nur PDFs oder Bilder (PNG, JPEG, HEIC, WebP)."}, 415)
         cnt, _ = self.store.ev_doc_usage(cand)
         _, total = self.store.ev_doc_usage()
-        if cnt >= EV_DOC_PER_CAND:
-            return self._send_json({"ok": False, "error": f"Höchstens {EV_DOC_PER_CAND} Dokumente je Kandidat."}, 400)
+        if cnt >= ev_doc_limit(cand):
+            return self._send_json({"ok": False, "error": f"Höchstens {ev_doc_limit(cand)} Dokumente je Kandidat."}, 400)
         if total + n > EV_DOC_TOTAL:
             return self._send_json({"ok": False, "error": "Der Speicher für Angebote ist voll (300 MB) – "
                                                           "lösche alte Dokumente."}, 400)
@@ -16963,8 +16968,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
         if meta["cand"] != cand:
             cnt, _ = self.store.ev_doc_usage(cand)
-            if cnt >= EV_DOC_PER_CAND:
-                return self._send_json({"ok": False, "error": f"Höchstens {EV_DOC_PER_CAND} Dokumente je Kandidat."}, 400)
+            if cnt >= ev_doc_limit(cand):
+                return self._send_json({"ok": False, "error": f"Höchstens {ev_doc_limit(cand)} Dokumente je Kandidat."}, 400)
             self.store.ev_doc_move(doc_id, cand)
         return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id)})
 
