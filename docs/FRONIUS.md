@@ -64,7 +64,9 @@ Was du danach siehst:
   Aufschlüsselung je Gerät und der Verbrauch je Stunde zeigen den Rest (Herd, Licht …) als
   gemessene Differenz zum Smart Meter. Gilt für die Zeit, für die Smart-Meter-Daten vorliegen
   (mindestens 6 Stunden im Zeitraum, sonst wie bisher). Anlaufströme unter einer Sekunde erfasst
-  keine 15-s-Abfrage.
+  keine 15-s-Abfrage. Darin der Block **🔌 SLS & Wallbox** (ab v260): deine Spitzen gegen den
+  Nennstrom des SLS-Hauptschalters, auf Wunsch mit einer angenommenen 11-kW-Wallbox, und der
+  gemessene Strom je Phase – siehe **[SLS-WALLBOX.md](SLS-WALLBOX.md)**.
 * **Wärmepumpe → Live:** wie viel des Stroms gerade von der Sonne kommt.
 * **Wohn-Dashboard (`…/#dash`):** Energiefluss und Empfehlung mit den **gemessenen** Werten
   (alle 10 Sekunden), vom Haus aus Linien zu den größten Verbrauchern (Wärmepumpe, einzeln
@@ -123,7 +125,8 @@ Was du danach siehst:
    Batterie erkannt wurden.
 
 Ab jetzt holt die Bridge **alle 15 Sekunden** den Energiefluss und **einmal pro Minute**
-Strings (Leistung und Spannung je MPP-Tracker), Smart-Meter-Zählerstände und Batterie.
+Strings (Leistung und Spannung je MPP-Tracker), Smart-Meter-Zählerstände, den **Strom je Phase**
+am Smart Meter (ab v260, für den SLS-Block) und Batterie.
 Gespeichert wird **je Minute ein Mittelwert** (Tabelle `pv_samples` in `bridge/energy.db`). Die Adresse steht in `bridge/config.json`;
 nach einem Neustart verbindet sich die Bridge von selbst wieder.
 

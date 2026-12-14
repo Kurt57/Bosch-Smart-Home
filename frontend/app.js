@@ -94,8 +94,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v259';   // short tag shown always-on in the header
-const APP_VERSION = 'v259 · 2026-12-11 · 💶 Börsenpreise überall brutto: Börsenpreis + MwSt. + dein Aufschlag aus dem Setup – also ungefähr, was eine kWh mit dynamischem Tarif kostet (mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Preisen). Netto, der reine Börsenpreis, steht nur noch in Klammern, wo er etwas sagt: beim Mittelwert, beim Preis jetzt, beim Antippen in der Woche, bei negativen Preisen und beim Vergleich mit dem Zeitraum davor. Gilt für den Börsenpreis-Verlauf (Kurven, Farbkarte, typischer Tag, Kennzahlen) und den Jahresrückblick. Neu dabei: wie viel Prozent der Stunden brutto günstiger waren als dein Festpreis. 🎉 Jahresrückblick wiederfinden: nach ✕ auf der Übersicht steht kurz, wo er liegt (Verbrauch → 📊 Verlauf), mit „Rückgängig“; in der Karte dort holt ein Link die Übersichtskarte zurück. Bridge neu starten. ' +
+const APP_BUILD = 'v260';   // short tag shown always-on in the header
+const APP_VERSION = 'v260 · 2026-12-14 · 🔌 SLS-Hauptschalter in „Lastspitzen & Dimensionierung“ (Verbrauch → 🕒 Muster): Nennstrom wählbar (25/35/40/50/63 A, synchronisiert, ohne Auswahl 35 A), dazu eine angenommene 11-kW-Wallbox (3 × 16 A), die du ausschalten kannst, sobald sie wirklich läuft und der Smart Meter sie mitmisst. Die Karte zeigt deine höchste Spitze + Wallbox in % des SLS (✓ bis 80 %, ⚠ knapp, ✗ wenn das Haus mit Wallbox minutenlang drüber gelegen hätte), wie lange es über 80 % bzw. über dem SLS gewesen wäre, wie viel Wallbox-Leistung bei deiner Spitze noch frei ist, die Grenze als rote Linie in der Lastdauerlinie und bei jeder der Top-10-Spitzen den Anteil am SLS. Neu in der Bridge: Sie speichert jede Minute den Strom je Phase (L1–L3) vom Smart Meter – der SLS schützt jede Phase einzeln, nach ein paar Tagen siehst du den höchsten Strom je Phase + 16 A Wallbox. Bridge neu starten. ' +
+  'v259 · 2026-12-11 · 💶 Börsenpreise überall brutto: Börsenpreis + MwSt. + dein Aufschlag aus dem Setup – also ungefähr, was eine kWh mit dynamischem Tarif kostet (mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Preisen). Netto, der reine Börsenpreis, steht nur noch in Klammern, wo er etwas sagt: beim Mittelwert, beim Preis jetzt, beim Antippen in der Woche, bei negativen Preisen und beim Vergleich mit dem Zeitraum davor. Gilt für den Börsenpreis-Verlauf (Kurven, Farbkarte, typischer Tag, Kennzahlen) und den Jahresrückblick. Neu dabei: wie viel Prozent der Stunden brutto günstiger waren als dein Festpreis. 🎉 Jahresrückblick wiederfinden: nach ✕ auf der Übersicht steht kurz, wo er liegt (Verbrauch → 📊 Verlauf), mit „Rückgängig“; in der Karte dort holt ein Link die Übersichtskarte zurück. Bridge neu starten. ' +
   'v258 · 2026-12-11 · 📺 Apple TV: versteckte Seite 🔧 Technik – Wärmepumpe und Sonne im Detail. Erreichbar auf der ersten Seite ganz rechts (aus der Spalte mit Radio, Räumen und Terminen nach rechts wischen, „Technik ›“ anklicken) oder mit der Karte ganz unten. Links die Wärmepumpe: Strom, Wärme, COP und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung und Speicher, der COP auf einer Skala neben dem Datenblatt und dem Praxis-Bereich (70–85 % davon), die Kurve von heute mit Heizen, Warmwasser, Abtauen und Heizstab, die Zahlen von heute und seit Inbetriebnahme (Arbeitszahl neben dem Fraunhofer-Feldtest). Rechts die Sonne: PV, Haus, Netz und Batterie jetzt, die Strings mit Spannung und Strom, die Kurve von heute mit Hausverbrauch und Ladestand, Ertrag, Eigenverbrauch, Autarkie, Batterie und Wechselrichter. Auf dem Familien-Board am Fernseher stehen jetzt auch Symbol und Fälligkeit (überfällig in Orange). Bridge neu starten und die TV-App in Xcode neu bauen (▶︎ Run). ' +
   'v257 · 2026-12-11 · 📋 Familien-Board neu gemacht: auf dem Handy Reiter mit Zahlen und Wischen zwischen den Spalten, auf dem iPad drei Spalten nebeneinander; Karten mit Symbol (sucht sich die App aus dem Titel), Personen, Fälligkeit (überfällig rot, heute orange), Wiederholung und Sternen. Schnell-Eingabe versteht „morgen“, „Freitag“, „18.12.“, „jede Woche“, „jeden Samstag“, „⭐2“ und „@Name“ – was erkannt wurde, steht darunter; ↻ Vorschläge legen oft Erledigtes wieder an. Ziehen & Ablegen (Finger kurz halten, auf dem Handy über einen Reiter oder an den Rand), nach jedem Schritt „Rückgängig“. Wiederkehrende Aufgaben (täglich, werktags, wöchentlich, alle 2 Wochen, monatlich) kommen nach dem Erledigen von selbst wieder, was noch nicht dran ist, liegt unter „Später“. Sterne für Aufgaben der Kinder gehen aufs Sternekonto der Kinder-Routine. Oben „🏆 Diese Woche“: wer wie viel geschafft hat. Neu im Jahresrückblick: die Seite 📋 Familien-Board. Bridge neu starten. ' +
   'v256 · 2026-12-11 · Neu: 🎉 Jahresrückblick – dein Energiejahr als Geschichte zum Durchwischen: Strom im Haus mit Kosten, Monaten und wohin er ging (Wärmepumpe, gemessene Geräte, Rest), deine größten Verbraucher und Haushaltsgeräte, die Wärmepumpe mit Jahresarbeitszahl neben dem Fraunhofer-Feldtest, Heizstab, kältestem und bestem Tag, das Wetter mit Monatsmitteln und Heizgradtagen, die Sonne mit Autarkie, Ersparnis und CO₂, der Börsenpreis mit negativen Stunden und Monaten, Fenster & Lüften je Monat und Raum, die Rekorde und eine Zusammenfassung. Im laufenden Jahr mit denselben Tagen des Vorjahrs verglichen – nur, wenn beide Zeiträume zu mindestens 90 % aufgezeichnet sind. Öffnen: im Dezember und Januar auf der Übersicht (✕ blendet die Karte für dieses Jahr aus), das ganze Jahr unter Verbrauch → Verlauf (alle Jahre mit Daten) oder mit #rueckblick am Ende der Adresse. Bridge neu starten. ' +
@@ -458,7 +459,13 @@ const INFO = {
     'Sobald du <b>Zählerstände</b> (Setup) hinterlegst, wird auf den <b>ganzen Haushalt</b> hochgerechnet: der ungemessene Rest wird nach dem Rhythmus deiner Messungen über die Stunden verteilt, dazu gibt es eine <b>Aufschlüsselung je Gerät</b> und den <b>Verbrauch je Stunde</b>. ' +
     '<b>Ehrlich:</b> ohne Zähler zählt nur die Summe der <b>gemessenen</b> Steckdosen + Wärmepumpe (ungemessene Großverbraucher wie Herd/Wasserkocher fehlen dann). ' +
     'Mit einem <b>Smart Meter</b> (PV-Anlage von Fronius) rechnet die Karte mit dem <b>gemessenen Verbrauch des ganzen Hauses</b> – Minutenmittel, Spitzen aus den 15-s-Abfragen – ' +
-    'und zeigt bei jeder Spitze, wie viel aus Netz, Batterie und Sonne kam.',
+    'und zeigt bei jeder Spitze, wie viel aus Netz, Batterie und Sonne kam. ' +
+    'Der Block <b>🔌 SLS &amp; Wallbox</b> legt deine Spitzen neben den Nennstrom deines SLS (Hauptschalter im Zählerschrank) – auf Wunsch mit einer angenommenen 11-kW-Wallbox obendrauf; die rote Linie in der Lastdauerlinie ist diese Grenze.',
+  sls: () => 'Der <b>SLS</b> (selektiver Hauptleitungsschutzschalter) im Zählerschrank schützt deinen Hausanschluss – <b>jede Phase einzeln</b> mit ihrem Nennstrom. ' +
+    'Bei 35 A passen gleichzeitig höchstens <b>3 × 35 A × 230 V ≈ 24,2 kW</b> ins Haus. Den Nennstrom (steht auf dem Schalter, z. B. „E 35 A“) wählst du oben. ' +
+    '<b>Wallbox (Annahme):</b> 11 kW = 3 × 16 A, stundenlang – gerechnet im ungünstigsten Fall, also während deiner höchsten Spitze. Läuft die Wallbox, misst der Smart Meter sie mit: dann „ohne“ wählen. ' +
+    'Bis 80 % ✓, bis 100 % ⚠ knapp, ✗ wenn das Haus mit Wallbox minutenlang über dem SLS gelegen hätte – ein SLS löst thermisch verzögert aus (1,05- bis 1,2-facher Nennstrom), Sekunden-Spitzen hält er. ' +
+    '<b>Je Phase:</b> höchster gemessener Strom am Netzanschluss + 16 A. Eine Abschätzung aus deinen Messdaten – ersetzt keine Elektrofachkraft.',
   balkon: () => 'Simuliert ein <b>Balkonkraftwerk/Steckersolar</b> mit <b>800 W</b> Einspeisegrenze (bis dahin darfst du selbst installieren). ' +
     'Du gibst <b>Module (kWp)</b> und <b>Speicher (kWh)</b> ein (z. B. Anker Solarbank). Die Simulation rechnet gegen dein <b>gemessenes Verbrauchsprofil</b>: ' +
     'Tagsüber deckt die PV direkt die Last, der Überschuss <b>über 800 W</b> lädt den Speicher, der ihn abends wieder als ≤800 W abgibt – so werden die ' +
@@ -12508,11 +12515,16 @@ async function renderLoadPeaks() {
   catch (e) { if (el) el.innerHTML = '<div class="note">Nur mit laufender Bridge verfügbar.</div>'; }
   finally { _lpBusy = false; }
 }
-// load-duration curve: for each % of time, the power that was exceeded
-function ldcChart(ldc, levels) {
+// load-duration curve: for each % of time, the power that was exceeded.
+// `mark` (optional): the main-switch limit {w, label, col} – drawn as a solid
+// line when it is within reach of the curve (else it would squash the chart;
+// the levels list below names it instead).
+function ldcChart(ldc, levels, mark) {
   const h = 220, padL = 42, padR = 12, top = 12, base = h - 26, n = ldc.length;
   const X = i => padL + (CW - padL - padR) * (i / (n - 1));
-  const sc = niceScale(Math.max(200, ...ldc.map(p => p.w))), yMax = sc.max;
+  const cmax = Math.max(200, ...ldc.map(p => p.w));
+  const showMark = !!(mark && mark.w > 0 && mark.w <= cmax * 2.2);
+  const sc = niceScale(showMark ? Math.max(cmax, mark.w * 1.06) : cmax), yMax = sc.max;
   const Y = w => top + (1 - Math.max(0, Math.min(yMax, w)) / yMax) * (base - top);
   const g = gridLines(h, top, base, padL, yMax, { step: sc.step, unit: 'W' });
   let up = ''; ldc.forEach((p, i) => { up += `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.w).toFixed(1)} `; });
@@ -12521,9 +12533,15 @@ function ldcChart(ldc, levels) {
   let lv = '';
   (levels || []).forEach(L => { const y = Y(L.w); lv += `<line x1="${padL}" x2="${CW - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ff6b8a" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/>` +
     `<text class="axis" x="${CW - padR}" y="${(y - 3).toFixed(1)}" text-anchor="end" fill="#ff6b8a">${L.w} W · ${fmt(L.pct_above, 0)}%</text>`; });
+  let mk = '';
+  if (showMark) {
+    const y = Y(mark.w);
+    mk = `<line class="sls-mark" x1="${padL}" x2="${CW - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${mark.col}" stroke-width="2"/>` +
+      `<text class="axis" x="${padL + 4}" y="${(y - 4).toFixed(1)}" fill="${mark.col}" font-weight="700">${esc(mark.label)}</text>`;
+  }
   let xt = ''; [0, 25, 50, 75, 100].forEach(pc => { xt += `<text class="axis" x="${X(pc).toFixed(1)}" y="${h - 6}" text-anchor="middle">${pc}%</text>`; });
   const tips = ldc.map((p, i) => `<b>${i}% der Zeit</b> lag die Last über <b>${fmt(p.w, 0)} W</b>`);
-  return svg(h, g + area + lv + xt, { kind: 'area', pad: padL, padR, n, h, tips });
+  return svg(h, g + area + lv + mk + xt, { kind: 'area', pad: padL, padR, n, h, tips });
 }
 // one row of the per-device breakdown: name · kWh · share% + a proportional bar
 function lpBreakRow(x, maxShare) {
@@ -12548,13 +12566,193 @@ function lpHourChart(hd, sm) {
     { key: 'rest', color: '#9aa4b2', label: sm ? 'übriger Verbrauch (Smart Meter)' : 'ungemessener Rest' },
   ], { unit: 'W', h: 200 });
 }
+
+// ---- Hauptschalter (SLS) + Wallbox (Annahme) against the measured peaks -----
+// The selective main circuit breaker (SLS) in the meter cabinet protects EACH
+// phase of the house connection at its rated current: 3 × 230 V × I is what the
+// whole house can draw at once (35 A ≈ 24,2 kW). An 11-kW wallbox takes 16 A on
+// every phase for hours. Until the wallbox is there (and measured by the smart
+// meter) it is an assumption the user can switch off. Both choices are synced
+// settings ('bhe_' keys), read fresh on every paint.
+const SLS_RATINGS = [25, 35, 40, 50, 63];
+const SLS_DEFAULT_A = 35;
+const SLS_U = 230;                                 // V per phase (400 V between two phases)
+const SLS_WB_A = 16;                               // 11 kW = 3 × 16 A × 230 V
+const SLS_COL = { house: COL.sh, wb: COL.ev, ok: '#4be0b0', warn: '#ffb64d', bad: '#ff6b8a' };
+function slsA() {
+  let v = NaN; try { v = parseInt(localStorage.getItem('bhe_lp_sls_a'), 10); } catch (e) {}
+  return SLS_RATINGS.includes(v) ? v : SLS_DEFAULT_A;
+}
+function slsIsSet() { try { return SLS_RATINGS.includes(parseInt(localStorage.getItem('bhe_lp_sls_a'), 10)); } catch (e) { return false; } }
+function slsWbKw() {
+  let v = null; try { v = localStorage.getItem('bhe_lp_wb_kw'); } catch (e) {}
+  return v === '0' ? 0 : 11;                       // default: the 11-kW wallbox as assumption
+}
+const kW1 = w => fmt(Math.round(w / 100) / 10, 1) + ' kW';   // 24 150 W → 24,2 kW in every browser
+// seconds a {step, s:[seconds per bin]} histogram spent above thr (linear inside a bin)
+function histAbove(h, thr) {
+  if (!h || !h.s || !h.s.length || !(h.step > 0)) return null;
+  let sec = 0;
+  h.s.forEach((s, k) => {
+    const lo = k * h.step, hi = lo + h.step;
+    if (lo >= thr) sec += s;
+    else if (hi > thr) sec += s * (hi - thr) / h.step;
+  });
+  return sec;
+}
+const histTotal = h => (h && h.s ? h.s.reduce((a, b) => a + b, 0) : 0);
+// the whole-house view: highest peak + wallbox against 3 × U × I (load spread
+// evenly over the phases), and how long the house would have been above the
+// limit with the wallbox charging all the time
+function slsCalc(r, In, wbA) {
+  const capW = 3 * SLS_U * In, wbW = 3 * SLS_U * wbA;
+  const peak = Math.max(0, r.peak_w || 0);
+  const sum = peak + wbW, util = sum / capW;
+  const thr100 = capW - wbW, thr80 = 0.8 * capW - wbW;
+  // time above from the histogram – but nothing can be above a limit the
+  // highest peak never reached (the 100-W bins would smear a little over it)
+  const above = thr => (peak > thr ? histAbove(r.load_hist, thr) : (r.load_hist ? 0 : null));
+  const s100 = above(thr100), s80 = above(thr80);
+  const lvl = (s100 || 0) > 0 ? 'bad' : util > 0.8 ? 'warn' : 'ok';
+  const houseA = peak / (3 * SLS_U);
+  return { In, wbA, capW, wbW, peak, sum, util, thr100, thr80, s100, s80, lvl, houseA,
+    roomA: Math.max(0, In - houseA), tot: histTotal(r.load_hist) };
+}
+// per phase, measured at the grid meter (what really flows through the SLS)
+function slsPhaseCalc(ph, In, wbA) {
+  if (!ph || !ph.max_a || (ph.n || 0) < 30) return null;
+  const rows = [0, 1, 2].map(p => {
+    const mx = ph.max_a[p]; if (mx == null) return null;
+    const tot = mx + wbA;
+    return { n: p + 1, max: mx, ts: (ph.max_ts || [])[p], tot, util: tot / In,
+      sec: ph.hist && ph.hist[p] ? (tot > In ? histAbove(ph.hist[p], In - wbA) : 0) : null,
+      now: ph.now_a ? ph.now_a[p] : null };
+  }).filter(Boolean);
+  return rows.length ? rows : null;
+}
+const slsLvl = (util, sec) => ((sec || 0) > 0 ? 'bad' : util > 0.8 ? 'warn' : 'ok');
+function slsDur(s) {
+  if (s == null) return '–';
+  if (s <= 0) return '0 min';
+  if (s < 60) return '< 1 min';
+  return s < 5400 ? Math.round(s / 60) + ' min' : fmt(s / 3600, 1) + ' h';
+}
+const slsWin = r => (r.hours < 36 ? `in ${fmt(r.hours, 0)} h` : `in ${fmt(r.hours / 24, 0)} Tagen`);
+// one capacity bar: house + wallbox against the limit (marker at 100 %)
+function slsBar(parts, cap) {
+  const tot = parts.reduce((a, p) => a + p.v, 0), scale = Math.max(cap, tot) || 1;
+  return `<div class="sls-bar">` + parts.filter(p => p.v > 0).map(p =>
+    `<i style="width:${(p.v / scale * 100).toFixed(2)}%;background:${p.bg}"></i>`).join('') +
+    `<b class="cap" style="left:${(cap / scale * 100).toFixed(2)}%" title="Nennstrom"></b></div>`;
+}
+const SLS_WB_BG = `repeating-linear-gradient(135deg, ${COL.ev} 0 5px, rgba(226,111,176,.5) 5px 10px)`;
+function paintSls(r) {
+  const body = $('pf-sls-body'), head = $('pf-sls-head'); if (!body) return;
+  const In = slsA(), wbKw = slsWbKw(), wbA = wbKw ? SLS_WB_A : 0;
+  const segA = $('pf-sls-a'), segW = $('pf-sls-wb');
+  if (segA) segA.querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.sls, 10) === In));
+  if (segW) segW.querySelectorAll('button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.wb, 10) === wbKw));
+  const capW = 3 * SLS_U * In;
+  if (head) head.innerHTML = `<span style="color:var(--muted)">${In} A · ${kW1(capW)}</span>`;
+  if (!r || !r.ok || !r.n) {
+    body.innerHTML = '<div class="note" style="margin:4px 0 8px">Sobald Leistungsdaten da sind, vergleiche ich hier deine Spitzen mit dem SLS.</div>';
+    return;
+  }
+  const c = slsCalc(r, In, wbA), sm = r.basis === 'smartmeter' && r.sm;
+  const win = slsWin(r), pct = v => fmt(v * 100, 0) + ' %';
+  const verdict = wbA
+    ? (c.lvl === 'bad' ? `✗ Zu viel: Mit laufender Wallbox läge dein Haus <b>${slsDur(c.s100)}</b> ${win} über dem SLS ${In} A.`
+      : c.lvl === 'warn' ? `⚠ Knapp: Deine höchste Spitze + Wallbox = <b>${kW1(c.sum)}</b>, das sind <b>${pct(c.util)}</b> des SLS ${In} A` +
+        (c.util > 1 ? ' – nur für Sekunden, in den Minutenmitteln blieb es darunter.' : '.')
+        : `✓ Passt: Deine höchste Spitze + Wallbox = <b>${kW1(c.sum)}</b>, das sind <b>${pct(c.util)}</b> des SLS ${In} A.`)
+    : (c.lvl === 'bad' ? `✗ Schon ohne Wallbox lag dein Haus <b>${slsDur(c.s100)}</b> ${win} über dem SLS ${In} A.`
+      : `${c.lvl === 'warn' ? '⚠ Knapp' : '✓ Passt'}: Deine höchste Spitze (<b>${kW1(c.peak)}</b>) nutzt <b>${pct(c.util)}</b> des SLS ${In} A` +
+        (c.util > 1 ? ' – nur für Sekunden, in den Minutenmitteln blieb es darunter.' : '.'));
+  const reserve = c.capW - c.sum;
+  let h = `<div class="sls-verdict ${c.lvl}">${verdict}</div>` +
+    slsBar([{ v: c.peak, bg: SLS_COL.house }, { v: c.wbW, bg: SLS_WB_BG }], c.capW) +
+    `<div class="sls-leg"><span><i class="sw" style="background:${SLS_COL.house}"></i>Haus-Spitze ${kW1(c.peak)}</span>` +
+    (wbA ? `<span><i class="sw" style="background:${SLS_WB_BG}"></i>Wallbox ${fmt(wbKw, 0)} kW (Annahme)</span>` : '') +
+    `<span>${reserve >= 0 ? `Reserve ${kW1(reserve)}` : `<b style="color:${SLS_COL.bad}">${kW1(-reserve)} drüber</b>`}</span>` +
+    `<span>│ = SLS ${In} A (${kW1(c.capW)})</span></div>` +
+    `<div class="note" style="margin:4px 0 10px">Je Phase gerechnet: ~<b>${fmt(c.houseA, 1)} A</b> Haus` +
+    (wbA ? ` + <b>${wbA} A</b> Wallbox = <b>${fmt(c.houseA + wbA, 1)} A</b>` : '') + ` von <b>${In} A</b> – bei gleichmäßig auf L1–L3 verteilter Last.</div>`;
+  // KPIs: time near/over the limit with the wallbox charging, room for the wallbox at the peak
+  const kpi = (v, l, col) => `<div class="kpi sm"><div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  const roomKw = Math.max(0, c.capW - c.peak);
+  const wbRoom = c.roomA >= SLS_WB_A ? `volle ${fmt(wbKw || 11, 0)} kW`
+    : c.roomA >= 6 ? `${fmt(3 * SLS_U * c.roomA / 1000, 1)} kW` : 'keine';
+  h += `<div class="grid2">` +
+    kpi(slsDur(c.s100), (wbA ? 'mit Wallbox über dem SLS' : 'über dem SLS') + ' · ' + win, (c.s100 || 0) > 0 ? SLS_COL.bad : null) +
+    kpi(slsDur(c.s80), 'über 80 % des SLS' + (wbA ? ' (mit Wallbox)' : '') + ' · ' + win, (c.s80 || 0) > 0 ? SLS_COL.warn : null) +
+    kpi(kW1(c.capW), `SLS ${In} A = 3 × ${In} A × ${SLS_U} V`) +
+    (wbA ? kpi(wbRoom, `für die Wallbox frei bei deiner höchsten Spitze (~${fmt(c.roomA, 0)} A je Phase)`,
+      c.roomA >= SLS_WB_A ? null : c.roomA >= 6 ? SLS_COL.warn : SLS_COL.bad)
+      : kpi(kW1(roomKw), 'Reserve bei deiner höchsten Spitze')) + `</div>`;
+  // per phase, measured at the grid meter
+  const P = slsPhaseCalc(r.phases, In, wbA);
+  if (P) {
+    const when = ts => new Date(ts * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const worst = P.reduce((a, x) => (x.max > a.max ? x : a), P[0]);
+    h += `<h2 style="margin:14px 0 4px;font-size:14px">Je Phase gemessen <span class="r" style="color:var(--muted);font-weight:500;font-size:12px">Netzanschluss</span></h2>` +
+      P.map(x => {
+        const l = slsLvl(x.util, x.sec);
+        return `<div class="sls-ph"><b>L${x.n}</b>` +
+          slsBar([{ v: x.max, bg: SLS_COL.house }, { v: wbA, bg: SLS_WB_BG }], In) +
+          `<span style="white-space:nowrap;color:${l === 'ok' ? 'var(--ink)' : SLS_COL[l]}"><b>${fmt(x.max, 1)}${wbA ? ` + ${wbA}` : ''} A</b>` +
+          `<span style="color:var(--muted)"> / ${In} A</span></span></div>`;
+      }).join('') +
+      `<div class="note" style="margin:6px 0 4px">Höchster Strom je Phase ${win}` +
+      (worst && worst.ts ? ` – am meisten auf <b>L${worst.n}</b> (${fmt(worst.max, 1)} A, ${esc(when(worst.ts))})` : '') + '. ' +
+      (wbA ? (P.every(x => !x.sec) ? `Mit Wallbox <b>nie</b> über ${In} A. `
+        : `Mit Wallbox über ${In} A: ` + P.map(x => `L${x.n} ${slsDur(x.sec)}`).join(' · ') + '. ') : '') +
+      (P.some(x => x.now != null) ? `Jetzt: ` + P.map(x => `L${x.n} ${x.now == null ? '–' : x.now >= 0 ? fmt(x.now, 1) + ' A' : 'speist ein'}`).join(' · ') + '. ' : '') +
+      `<span style="color:var(--muted)">Momentwerte einmal pro Minute vom Smart Meter (seit ${esc(when(r.phases.since))}) – Sekunden-Spitzen dazwischen sieht diese Messung nicht. ` +
+      `Am Netzanschluss fließt nur, was Sonne und Batterie nicht decken; Einspeisung zählt hier nicht.</span></div>`;
+  } else if (sm) {
+    h += `<div class="note" style="margin:10px 0 4px"><b>Je Phase:</b> Der SLS schützt L1, L2 und L3 einzeln. Die Ströme je Phase speichert die Bridge ab jetzt jede Minute vom Smart Meter – ` +
+      `in ein paar Tagen siehst du hier, wie ungleich sich die Last verteilt (Herd, Wasserkocher und Trockner hängen meist an einer Phase).</div>`;
+  } else {
+    h += `<div class="note" style="margin:10px 0 4px"><b>Ohne Smart Meter</b> kenne ich die echte Hausspitze nicht (ungemessene Großverbraucher wie der Herd fehlen) – die Rechnung ist dann zu optimistisch.</div>`;
+  }
+  // assumptions + the rest, compact
+  const wbDev = typeof h2Wallbox === 'function' ? h2Wallbox() : null;
+  h += `<div class="note" style="margin:8px 0 4px">` +
+    (wbA ? `<b>Annahme:</b> Wallbox mit ${fmt(wbKw, 0)} kW = 3 × ${SLS_WB_A} A × ${SLS_U} V, sie lädt stundenlang mit voller Leistung. Gerechnet ist der ungünstigste Fall: ` +
+      `Das Auto lädt genau während deiner höchsten Spitze. <b>Sobald die Wallbox läuft</b>, misst der Smart Meter sie im Hausverbrauch mit – dann hier „ohne“ wählen, sonst zählt sie doppelt.`
+      : `Ohne Wallbox gerechnet. Läuft deine Wallbox schon, steckt sie in den Messwerten.`) +
+    (wbDev && wbA ? ` <span style="color:${SLS_COL.warn}">Ich sehe ein Gerät „${esc(wbDev.name)}“ – ist das deine Wallbox, steckt sie schon in den Messungen.</span>` : '') +
+    `</div>` +
+    (slsIsSet() ? '' : `<div class="note" id="pf-sls-unset" style="margin:6px 0 4px;color:${SLS_COL.warn}">👉 ${SLS_DEFAULT_A} A ist nur ein üblicher Wert – tipp oben den Nennstrom an, den dein Elektriker vorgeschlagen hat (steht auf dem Schalter, z. B. „E 35 A“).</div>`) +
+    `<details class="sls-more"><summary>Mehr zu SLS, Wallbox und Anmeldung</summary>` +
+    (sm && sm.grid_peak_w ? `<div class="note">Tatsächlich über den Netzanschluss (und damit durch den SLS) flossen höchstens <b>${kW1(sm.grid_peak_w)}</b>. ` +
+      `Gerechnet wird trotzdem mit der ganzen Hausspitze – abends fehlt die Sonne und die Batterie kann leer sein.</div>` : '') +
+    `<div class="note">Ein SLS löst bei Überlast <b>thermisch verzögert</b> aus (E-Charakteristik: zwischen dem 1,05- und 1,2-fachen Nennstrom) – ` +
+    `eine Spitze von Sekunden hält er, eine Überlast über viele Minuten nicht. Darum zählt hier die Zeit über der Grenze (Minutenmittel).</div>` +
+    `<div class="note">Eine Wallbox mit <b>Lastmanagement</b> misst den Netzanschluss und regelt herunter, wenn es eng wird – statt dass der SLS auslöst. ` +
+    `Unter etwa 6 A je Phase lädt kaum ein Auto (dreiphasig ≈ 4,2 kW) – dann pausiert die Wallbox oder schaltet auf eine Phase um, wenn sie das kann.</div>` +
+    `<div class="note">Die Wallbox muss vor der Inbetriebnahme beim <b>Netzbetreiber angemeldet</b> werden; eine Zustimmung braucht es erst über 12 kVA (11 kW liegt darunter). ` +
+    `Über 4,2 kW ist sie eine <b>steuerbare Verbrauchseinrichtung</b> (§ 14a EnWG): Der Netzbetreiber darf sie bei drohender Überlastung auf 4,2 kW dimmen, dafür zahlst du weniger Netzentgelt.</div>` +
+    `<div class="note">Lädt die Batterie gleichzeitig aus dem Netz (billige Stunden), kommt das obendrauf. Ersetzt keine Elektrofachkraft.</div>` +
+    `</details>`;
+  body.innerHTML = h;
+}
+// the limit as a line in the load-duration curve + one row in the levels list
+function slsMark(r) {
+  const In = slsA(), wbA = slsWbKw() ? SLS_WB_A : 0, capW = 3 * SLS_U * In;
+  const w = capW - 3 * SLS_U * wbA;
+  return { w, In, wbA, capW, col: SLS_COL.bad,
+    label: wbA ? `SLS ${In} A mit Wallbox: ${kW1(w)}` : `SLS ${In} A: ${kW1(w)}`,
+    s: r && r.peak_w > w ? histAbove(r.load_hist, w) : 0, tot: histTotal(r && r.load_hist) };
+}
 function paintLoadPeaks(r) {
   const head = $('pf-lp-head'), kpis = $('pf-lp-kpis'), ldcEl = $('pf-lp-ldc'), lvlEl = $('pf-lp-levels'), evEl = $('pf-lp-events'), note = $('pf-lp-note'), basis = $('pf-lp-basis');
   const brkWrap = $('pf-lp-break-wrap'), brk = $('pf-lp-break'), hrsWrap = $('pf-lp-hours-wrap'), hrs = $('pf-lp-hours');
   if (!r || !r.ok || !r.n) {
     if (ldcEl) ldcEl.innerHTML = '<div class="note" style="padding:14px 0;text-align:center">Noch keine gemessenen Leistungsdaten im Zeitraum – sobald Steckdosen/Wärmepumpe Leistung melden, erscheint hier die Lastanalyse.</div>';
     [kpis, lvlEl, evEl, note, basis].forEach(e => { if (e) e.innerHTML = ''; });
-    [brkWrap, hrsWrap].forEach(e => { if (e) e.hidden = true; }); if (head) head.innerHTML = ''; return;
+    [brkWrap, hrsWrap].forEach(e => { if (e) e.hidden = true; }); if (head) head.innerHTML = '';
+    paintSls(r); return;
   }
   const whole = r.basis === 'meter' && r.meter;
   const sm = r.basis === 'smartmeter' && r.sm;               // measured whole house (Fronius smart meter)
@@ -12597,8 +12795,16 @@ function paintLoadPeaks(r) {
       hrsWrap.hidden = false;
     } else hrsWrap.hidden = true;
   }
-  if (ldcEl) ldcEl.innerHTML = `<div style="touch-action:none">${ldcChart(r.ldc, r.levels)}</div>`;
-  if (lvlEl) lvlEl.innerHTML = (r.levels || []).map(L =>
+  const mark = slsMark(r);
+  if (ldcEl) ldcEl.innerHTML = `<div style="touch-action:none">${ldcChart(r.ldc, r.levels, mark)}</div>`;
+  const curveMax = Math.max(0, ...(r.ldc || []).map(p => p.w));
+  const markRow = `<div id="pf-lp-slsrow" style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)">` +
+    `<span>🔌 <b>SLS ${mark.In} A</b>${mark.wbA ? ' mit Wallbox' : ''}: Grenze bei <b>${kW1(mark.w)}</b> Hauslast</span>` +
+    `<span style="white-space:nowrap">${(mark.s || 0) > 0
+      ? `<b style="color:${SLS_COL.bad}">${slsDur(mark.s)}</b> darüber`
+      : `<b style="color:${SLS_COL.ok}">nie</b> darüber`}` +
+    (curveMax > 0 && mark.w > curveMax * 2.2 ? ` <span style="color:var(--muted)">· Kurve max. ${kW1(curveMax)}</span>` : '') + `</span></div>`;
+  if (lvlEl) lvlEl.innerHTML = markRow + (r.levels || []).map(L =>
     `<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)">` +
     `<span>Anlage mit <b>${L.w} W</b> Ausgang</span>` +
     `<span style="white-space:nowrap"><b>${fmt(100 - L.pct_above, 0)}%</b> der Zeit gedeckt <span style="color:var(--muted)">· darüber ${fmt(L.hours_above, 1)} h</span></span></div>`).join('');
@@ -12613,12 +12819,19 @@ function paintLoadPeaks(r) {
         [`${fmt(g * 100, 0)} % aus dem Netz`, b >= 0.05 ? `${fmt(b * 100, 0)} % Batterie` : '', s_ >= 0.05 ? `${fmt(s_ * 100, 0)} % Sonne` : '']
           .filter(Boolean).join(' · ') + '</div>';
     };
+    // each peak against the main switch – with the assumed wallbox on top
+    const slsLine = e => {
+      const tot = e.peak_w + 3 * SLS_U * mark.wbA, u = tot / mark.capW;
+      const col = u > 1 ? SLS_COL.bad : u > 0.8 ? SLS_COL.warn : 'var(--muted)';
+      return `<div class="lp-sls" style="font-size:11px;color:${col};margin-top:3px">🔌 ` +
+        (mark.wbA ? `mit Wallbox ${kW1(tot)} = ` : '') + `<b>${fmt(u * 100, 0)} %</b> des SLS ${mark.In} A</div>`;
+    };
     evEl.innerHTML = r.events.length ? r.events.map((e, i) =>
       `<div style="padding:7px 0;border-bottom:1px solid var(--line)">` +
       `<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><b>${i + 1}. ${fmt(e.peak_w, 0)} W</b>` +
       `<span style="color:var(--muted)">${dur(e.dur_s)} · ${esc(when(e.start))}</span></div>` +
       `<div class="bar" style="height:6px;margin-top:5px"><i style="width:${Math.max(5, e.peak_w / maxP * 100)}%;background:${COL.hp}"></i></div>` +
-      src(e) + '</div>').join('')
+      src(e) + slsLine(e) + '</div>').join('')
       : '<div class="note">Keine ausgeprägten Spitzen im Zeitraum.</div>';
   }
   const whole2 = r.basis === 'meter' && r.meter;
@@ -12639,6 +12852,7 @@ function paintLoadPeaks(r) {
     (whole2
       ? `<span style="color:var(--muted)">Basis: dein <b>Ganzhaus-Zähler</b> (Ø ${kwh(r.meter.daily_kwh, 1)}/Tag). Die gemessenen Geräte + WP decken davon <b>${fmt(r.meter.coverage, 0)} %</b> (${kwh(r.meter.measured_kwh, 0)}), der ungemessene Rest (<b>${kwh(r.meter.rest_kwh, 0)}</b>) wird <b>nach dem Tagesrhythmus</b> deiner Messungen über die Stunden verteilt. Die <b>Höhe</b> der Spitzen ist damit echt (Zählerenergie), ihr <b>genaues Timing</b> beim ungemessenen Rest ist eine Schätzung.</span>`
       : `<span style="color:var(--muted)">Summe aller <b>gemessenen</b> Steckdosen + Wärmepumpe auf ein ${r.bin_s}-s-Raster. Ohne Ganzhaus-Zähler ist das <b>nicht</b> die echte Hausspitze – ungemessene Großverbraucher (Herd, Wasserkocher, Backofen) fehlen.</span>`);
+  paintSls(r);
 }
 
 // Rough device-type hint from the name – tells whether a standby is likely
@@ -15803,6 +16017,20 @@ function init() {
     });
     lpd.querySelectorAll('button').forEach(x => x.classList.toggle('on', parseInt(x.dataset.lpd, 10) === lpDays()));
   }
+  // main switch (SLS) rating + wallbox assumption – synced, repaint from the cached result
+  const slsRepaint = () => { const r = _lpData[lpDays()]; if (r) paintLoadPeaks(r); else paintSls(null); };
+  const slsSeg = $('pf-sls-a');
+  if (slsSeg) slsSeg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-sls]'); if (!b) return;
+    try { localStorage.setItem('bhe_lp_sls_a', b.dataset.sls); } catch (err) {}
+    slsRepaint();
+  });
+  const wbSeg = $('pf-sls-wb');
+  if (wbSeg) wbSeg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-wb]'); if (!b) return;
+    try { localStorage.setItem('bhe_lp_wb_kw', b.dataset.wb); } catch (err) {}
+    slsRepaint();
+  });
   const hpp = $('hpd-prev'); if (hpp) hpp.addEventListener('click', () => hpdShift(-1));
   const hpn = $('hpd-next'); if (hpn) hpn.addEventListener('click', () => hpdShift(1));
   const hsp = $('hpd-span');

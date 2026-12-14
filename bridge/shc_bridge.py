@@ -1171,7 +1171,9 @@ class Store:
             pvcols = [r[1] for r in self.conn.execute("PRAGMA table_info(pv_samples)")]
             # string voltages (v203): compare the strings and spot a lost module;
             # the highest 15-s reading of the minute (v205): real load peaks
-            for col in ("mpp1_v", "mpp2_v", "load_max_w", "grid_max_w"):
+            # current per phase at the grid meter (v260): what the main switch
+            # (SLS) in the meter cabinet sees, phase by phase
+            for col in ("mpp1_v", "mpp2_v", "load_max_w", "grid_max_w") + self.PV_PHASE_COLS:
                 if col not in pvcols:
                     self.conn.execute(f"ALTER TABLE pv_samples ADD COLUMN {col} REAL")
             # hardware product catalog (PV inverters / batteries / all-in-one),
@@ -1190,23 +1192,38 @@ class Store:
     # extra columns of pv_rows_bucketed (after the PV_COLS ones)
     PV_BUCKET_EXTRA = ("imp_w", "exp_w", "ch_w", "dis_w", "gch_w", "vw1", "wv1", "vw2", "wv2",
                        "inv_pos_w", "mpp1_max", "mpp2_max", "pv_max")
+    # current per phase at the grid meter, A, + import / − export – a snapshot
+    # once a minute (the meter is read with the details). Kept out of PV_COLS so
+    # pv_rows / pv_rows_bucketed and their column indices stay as they are.
+    PV_PHASE_COLS = ("i1_a", "i2_a", "i3_a")
 
     def pv_add(self, row: dict):
+        cols = self.PV_COLS + self.PV_PHASE_COLS
         with self.lock, self.conn:
             self.conn.execute(
-                f"INSERT OR REPLACE INTO pv_samples({','.join(self.PV_COLS)})"
-                f" VALUES({','.join('?' * len(self.PV_COLS))})",
-                tuple(row.get(c) for c in self.PV_COLS))
+                f"INSERT OR REPLACE INTO pv_samples({','.join(cols)})"
+                f" VALUES({','.join('?' * len(cols))})",
+                tuple(row.get(c) for c in cols))
 
     def pv_add_bulk(self, rows: list[tuple]):
-        """rows in PV_COLS order – demo seeding. Shorter rows (written before a
-        column was added) get None for the missing columns."""
-        n = len(self.PV_COLS)
-        rows = [tuple(r) + (None,) * (n - len(r)) if len(r) < n else tuple(r) for r in rows]
+        """rows in PV_COLS (+ PV_PHASE_COLS) order – demo seeding. Shorter rows
+        (written before a column was added) get None for the missing columns."""
+        cols = self.PV_COLS + self.PV_PHASE_COLS
+        n = len(cols)
+        rows = [tuple(r) + (None,) * (n - len(r)) if len(r) < n else tuple(r)[:n] for r in rows]
         with self.lock, self.conn:
             self.conn.executemany(
-                f"INSERT OR REPLACE INTO pv_samples({','.join(self.PV_COLS)})"
+                f"INSERT OR REPLACE INTO pv_samples({','.join(cols)})"
                 f" VALUES({','.join('?' * n)})", rows)
+
+    def pv_phase_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        """(ts, i1_a, i2_a, i3_a) of the rows with a current per phase, oldest first."""
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ts, i1_a, i2_a, i3_a FROM pv_samples WHERE ts>=? AND ts<?"
+                " AND (i1_a IS NOT NULL OR i2_a IS NOT NULL OR i3_a IS NOT NULL) ORDER BY ts",
+                (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
 
     def pv_rows(self, since_ts: int, until_ts: int | None = None) -> list[tuple]:
         """Rows (PV_COLS order) with since ≤ ts < until, oldest first."""
@@ -3781,6 +3798,59 @@ def compute_hp_checkup(store: "Store", days: float = 30, design_c: float | None 
 
 LP_LEVELS = (600, 800, 1200, 2000, 3600, 5000, 8000, 10000, 15000)
 LP_SM_MIN_S = 6 * 3600          # smart-meter data needed in the window to use it
+LP_HIST_STEP_W = 100            # W – bins of the load histogram (time above any level)
+
+
+def _lp_hist(pairs, step: float) -> dict | None:
+    """Seconds per ``step``-wide bin of (value, seconds) pairs, from 0 up. The
+    app reads the time above ANY level off it (main switch + wallbox, chosen
+    in the app) without asking again. Values below 0 count into the first bin."""
+    bins: list = []
+    for v, d in pairs:
+        if v is None or d <= 0:
+            continue
+        k = max(0, int(v // step))
+        if k >= len(bins):
+            bins.extend([0.0] * (k + 1 - len(bins)))
+        bins[k] += d
+    return {"step": step, "s": [int(round(x)) for x in bins]} if bins else None
+
+
+def _lp_phases(store: "Store", since: int, now: int) -> dict | None:
+    """The current per phase at the grid meter in the window – what the main
+    switch (SLS) carries, phase by phase. Snapshots once a minute (the meter is
+    read with the details), so the true peak of a phase can be a little higher.
+    Import only (export is bounded by the inverter): highest value + when, and
+    a 1-A histogram per phase for the time above any limit."""
+    rows = store.pv_phase_rows(since, now + 1)
+    if not rows:
+        return None
+    ts = [r[0] for r in rows]
+    diffs = sorted(b - a for a, b in zip(ts, ts[1:]) if b > a)
+    step = diffs[len(diffs) // 2] if diffs else PV_STORE_EVERY
+    cap = max(90.0, 2.5 * step)
+    mx, mx_ts, pairs = [None] * 3, [None] * 3, ([], [], [])
+    prev, tot = None, 0.0
+    for r in rows:
+        dt = r[0] - prev if prev is not None else step
+        prev = r[0]
+        d = float(dt if 0 < dt <= cap else step)
+        tot += d
+        for p in range(3):
+            v = r[1 + p]
+            if v is None:
+                continue
+            imp = max(0.0, float(v))
+            pairs[p].append((imp, d))
+            if mx[p] is None or imp > mx[p]:
+                mx[p], mx_ts[p] = imp, int(r[0])
+    last = rows[-1]
+    fresh = now - last[0] <= 180
+    return {"n": len(rows), "since": int(rows[0][0]), "hours": round(tot / 3600.0, 1),
+            "max_a": [None if v is None else round(v, 1) for v in mx], "max_ts": mx_ts,
+            "hist": [_lp_hist(pairs[p], 1.0) for p in range(3)],
+            "now_a": [None if v is None else round(v, 1) for v in last[1:4]] if fresh else None,
+            "now_ts": int(last[0]) if fresh else None}
 
 
 def _load_peaks_smartmeter(store: "Store", days: float, since: int, now: int, sources: dict) -> dict | None:
@@ -3900,7 +3970,14 @@ def _load_peaks_smartmeter(store: "Store", days: float, since: int, now: int, so
     bt = [(x["batt"], x["ts"]) for x in rows if x["batt"] is not None]
     bmax = max(bt) if bt else None
     first = rows[0]["ts"] - rows[0]["dur"]
+    try:
+        phases = _lp_phases(store, since, now)
+    except Exception as exc:                  # never lose the card over it
+        print(f"[loadpeaks] phases: {exc}", file=sys.stderr)
+        phases = None
     return {"ok": True, "days": days, "bin_s": step, "n": n, "hours": round(total_s / 3600.0, 1),
+            "load_hist": _lp_hist(((x["load"], x["dur"]) for x in rows), LP_HIST_STEP_W),
+            "phases": phases,
             "sources": len(sources), "peak_w": peak_w, "peak_ts": int(pk_row["ts"]),
             "peak_mean_w": round(max(vals), 0), "p99_w": pct(0.01), "p95_w": pct(0.05), "p50_w": pct(0.5),
             "ldc": ldc, "levels": levels, "events": events[:10], "basis": "smartmeter",
@@ -4071,6 +4148,7 @@ def compute_load_peaks(store: "Store", days: float = 7, hp_live: dict | None = N
             i += 1
     events.sort(key=lambda e: -e["peak_w"])
     return {"ok": True, "days": days, "bin_s": bin_s, "n": n,
+            "load_hist": _lp_hist(((v, bin_s) for v in total), LP_HIST_STEP_W),
             "hours": round(n * bin_s / 3600.0, 1), "sources": len(sources),
             "peak_w": peak_w, "p99_w": pct(0.01), "p95_w": pct(0.05),
             "p50_w": pct(0.5), "ldc": ldc, "levels": levels, "events": events[:10],
@@ -10966,6 +11044,33 @@ PV_IDENT_EVERY = 6 * 3600      # s – model / installed power (rarely changes)
 PV_FEEDIN_DEFAULT_CT = 8.0     # same default as the PV planner's input
 
 
+def _meter_phase_amps(meter: dict | None) -> list:
+    """Current per phase of a smart meter reading, A: + import, − export (the
+    sign from the phase power – most meters report the current without one;
+    without a phase power a signed current keeps its own sign).
+    [L1, L2, L3], None where the meter has no value."""
+    out = [None, None, None]
+    for p in (meter or {}).get("phases") or []:
+        n = p.get("n") if isinstance(p, dict) else None
+        if n not in (1, 2, 3):
+            continue
+        i, pw, u = p.get("i_a"), p.get("p_w"), p.get("u_v")
+        try:
+            if i is None and pw is not None and u:
+                i = abs(float(pw)) / float(u)
+            if i is None:
+                continue
+            raw = float(i)
+            i = abs(raw)
+            if (float(pw) < 0) if pw is not None else (raw < 0):
+                i = -i
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(i) and abs(i) < 1000:
+            out[n - 1] = round(i, 2)
+    return out
+
+
 class FroniusPoller(threading.Thread):
     """Reads the inverter's power flow every few seconds (live view) and keeps
     one averaged row per minute; once a minute also the inverter strings, the
@@ -10983,6 +11088,7 @@ class FroniusPoller(threading.Thread):
         self._last_store = time.time()
         self._last_details = 0.0
         self._last_ident = 0.0
+        self._phase_ts = 0                 # meter reading whose phase currents were stored last
         self.fails = 0
 
     def _accumulate(self, flow: dict):
@@ -11024,6 +11130,13 @@ class FroniusPoller(threading.Thread):
             gm = next((m for m in det.get("meters") or [] if m.get("location") == "grid"), None)
             if gm:
                 row["imp_wh"], row["exp_wh"] = gm.get("import_wh"), gm.get("export_wh")
+                # the current per phase – what the main switch (SLS) carries.
+                # One snapshot per meter reading: never the same one twice.
+                if det.get("ts") and det.get("ts") != self._phase_ts:
+                    amps = _meter_phase_amps(gm)
+                    if any(a is not None for a in amps):
+                        row["i1_a"], row["i2_a"], row["i3_a"] = amps
+                        self._phase_ts = det.get("ts")
             invs = det.get("inverters") or {}
             inv = invs.get("1") or next((v for _k, v in sorted(invs.items()) if (v or {}).get("strings")), None) or {}
             # by tracker number – an empty slot (GEN24: null) must not shift
@@ -11165,6 +11278,27 @@ def _demo_pv_step(st: dict, ts: float, dt_s: float) -> dict:
             "inv_w": round(inv_ac, 1), "soc": round(st["soc"], 1)}
 
 
+DEMO_PHASE_V = (230.4, 231.2, 229.8)
+
+
+def _demo_phase_split(ts: float) -> tuple:
+    """How the demo home's grid power splits over L1–L3 (sums to 1): the heat
+    pump on all three, the evening kitchen mostly on L1 and L2 (a cooker on two
+    phases), the morning kettle on L3."""
+    lt = time.localtime(ts)
+    h = lt.tm_hour + lt.tm_min / 60.0
+    eve = math.exp(-((h - 18.6) ** 2) / 1.6)
+    mor = math.exp(-((h - 7.1) ** 2) / 0.5)
+    f = (0.33 + 0.10 * eve, 0.34 + 0.08 * eve, 0.33 + 0.12 * mor)
+    s = sum(f)
+    return tuple(x / s for x in f)
+
+
+def _demo_phase_amps(grid_w: float, ts: float) -> tuple:
+    """Current per phase at the demo grid meter, A (+ import, − export)."""
+    return tuple(round(grid_w * f / u, 2) for f, u in zip(_demo_phase_split(ts), DEMO_PHASE_V))
+
+
 def seed_demo_pv(store: "Store", days: int = 90):
     """Demo history for the PV views (5-min rows), once."""
     if store.pv_span()[2] > 0:
@@ -11178,7 +11312,8 @@ def seed_demo_pv(store: "Store", days: int = 90):
         v = _demo_pv_step(st, t, 300)
         (p1, u1), (p2, u2) = _demo_strings(v["pv_w"])
         rows.append((t, 1, v["pv_w"], v["grid_w"], v["load_w"], v["batt_w"], v["soc"], v["inv_w"],
-                     round(st["etot"], 1), round(st["imp"], 1), round(st["exp"], 1), p1, p2, u1, u2))
+                     round(st["etot"], 1), round(st["imp"], 1), round(st["exp"], 1), p1, p2, u1, u2,
+                     None, None) + _demo_phase_amps(v["grid_w"], t))
         t += 300
     store.pv_add_bulk(rows)
     print(f"[demo] inserted {len(rows)} PV rows (Fronius demo installation).")
@@ -11248,8 +11383,8 @@ class DemoFronius:
         v = self.v or self._advance()
         pv, grid = v["pv_w"], v["grid_w"]
         (s1, u1), (s2, u2) = _demo_strings(pv)
-        ph = [{"n": i + 1, "p_w": round(grid * f, 1), "u_v": u, "i_a": round(abs(grid * f) / 230.0, 2)}
-              for i, (f, u) in enumerate(((0.34, 230.4), (0.38, 231.2), (0.28, 229.8)))]
+        ph = [{"n": i + 1, "p_w": round(grid * f, 1), "u_v": u, "i_a": round(abs(grid * f) / u, 2)}
+              for i, (f, u) in enumerate(zip(_demo_phase_split(time.time()), DEMO_PHASE_V))]
         return {"inverters": {"1": {"pac_w": v["inv_w"], "sac_va": round(v["inv_w"] + 35, 1),
                                     "iac_a": round(v["inv_w"] / 690.0, 2), "uac_v": 230.8, "fac_hz": 50.0,
                                     "day_wh": None, "year_wh": None, "total_wh": round(self.st["etot"], 1),
