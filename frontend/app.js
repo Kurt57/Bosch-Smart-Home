@@ -15,6 +15,8 @@ const TAR_LS = { hhbase: 'bhe_tar_hhbase', wp: 'bhe_tar_wp', wpct: 'bhe_tar_wpct
 const FIN_LS = { invest: 'bhe_fin_invest', rate: 'bhe_fin_rate', years: 'bhe_fin_years', infl: 'bhe_fin_infl' };
 const EV_LS = { l100: 'bhe_ev_l100', fuelp: 'bhe_ev_fuelp', chargep: 'bhe_ev_chargep',
   tax: 'bhe_ev_tax', thg: 'bhe_ev_thg', maint: 'bhe_ev_maint', incl: 'bhe_ev_incl' };
+// THG-Prämie: 2026 zahlen die Anbieter ~300–420 € (Quote 12,1 %); 300 € als vorsichtige Vorgabe
+const EV_THG_DEF = 300;
 // DIY vs. professional PV install cost comparison (Selbstbau vs. Fachfirma)
 const PCOST_LS = { diySet: 'bhe_pc_diy_set', proOffer: 'bhe_pc_pro_offer',
   foerder: 'bhe_pc_foerder', diyHours: 'bhe_pc_diy_hours' };
@@ -26,7 +28,7 @@ function evBenefit() {
   const km = g(PV_LS.evkm, 0), per100 = g(PV_LS.evkwh, 18);
   const l100 = g(EV_LS.l100, 7), fuelp = g(EV_LS.fuelp, 1.80);
   const chargep = g(EV_LS.chargep, STATE.price || 0.30);
-  const tax = g(EV_LS.tax, 120), thg = g(EV_LS.thg, 60), maint = g(EV_LS.maint, 200);
+  const tax = g(EV_LS.tax, 120), thg = g(EV_LS.thg, EV_THG_DEF), maint = g(EV_LS.maint, 200);
   const evKwh = km * per100 / 100;
   const evEnergyCost = evKwh * chargep;
   const fuelCost = km / 100 * l100 * fuelp;
@@ -94,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v260';   // short tag shown always-on in the header
-const APP_VERSION = 'v260 · 2026-12-14 · 🔌 SLS-Hauptschalter in „Lastspitzen & Dimensionierung“ (Verbrauch → 🕒 Muster): Nennstrom wählbar (25/35/40/50/63 A, synchronisiert, ohne Auswahl 35 A), dazu eine angenommene 11-kW-Wallbox (3 × 16 A), die du ausschalten kannst, sobald sie wirklich läuft und der Smart Meter sie mitmisst. Die Karte zeigt deine höchste Spitze + Wallbox in % des SLS (✓ bis 80 %, ⚠ knapp, ✗ wenn das Haus mit Wallbox minutenlang drüber gelegen hätte), wie lange es über 80 % bzw. über dem SLS gewesen wäre, wie viel Wallbox-Leistung bei deiner Spitze noch frei ist, die Grenze als rote Linie in der Lastdauerlinie und bei jeder der Top-10-Spitzen den Anteil am SLS. Neu in der Bridge: Sie speichert jede Minute den Strom je Phase (L1–L3) vom Smart Meter – der SLS schützt jede Phase einzeln, nach ein paar Tagen siehst du den höchsten Strom je Phase + 16 A Wallbox. Bridge neu starten. ' +
+const APP_BUILD = 'v261';   // short tag shown always-on in the header
+const APP_VERSION = 'v261 · 2026-12-14 · Neu: 🚗 E-Auto-Auswahl (PV → Unter-Tab „🚗 E-Auto“): Kandidaten anlegen und das Angebot als PDF oder Screenshot anhängen – die Bridge liest den Text (PDF direkt, Screenshots auf dem Mac mit Apples Texterkennung, alles lokal), die App findet Rate, Laufzeit, Sonderzahlung, km, Mehr-/Minder-km, Zins, Schlussrate, Akku, Verbrauch und Ladeleistung und zeigt sie zum Prüfen; „Übernehmen“ trägt sie ein (oder Text einfügen, z. B. Live Text vom iPhone). Vergleichstabelle mit deinem jetzigen Auto als Maßstab: monatlich (Rate + Laden + Versicherung, Steuer, Wartung − THG) und langfristig (alles über Laufzeit bzw. Haltedauer inkl. Einmalzahlungen, Restwert, Förderung, Zinsverlust), bester Wert je Zeile grün, Abzeichen „💶 monatlich“ und „🏁 langfristig“. „Bar, Kredit oder Leasing?“ rechnet für jeden Kandidaten Angebot, Barkauf und Bankkredit nebeneinander (eff. Zins aus der Rate nachgerechnet, Leasing- und Gesamtkostenfaktor, Mehr-km-Nachzahlung). „Laden mit deiner PV“: aus deiner gemessenen Einspeisung je Viertelstunde, wann das Auto daheim ist, Phasenumschaltung (ab 1,4 kW) und Auto-Akku als Puffer – PV-Anteil je Monat, Kosten pro 100 km, Vergleich zum Sprit. Förderung 2026 (BAFA, ohne Gewähr) nach Einkommen und Kindern. THG-Prämie: Vorgabe jetzt 300 €/Jahr (2026 etwa 300–420 €); Hinweis zur Kfz-Steuer korrigiert (Erstzulassung bis Ende 2030 → steuerfrei, längstens bis Ende 2035). Die Dokumente bleiben in der Bridge, nichts geht an einen Cloud-Dienst. ' +
+  'v260 · 2026-12-14 · 🔌 SLS-Hauptschalter in „Lastspitzen & Dimensionierung“ (Verbrauch → 🕒 Muster): Nennstrom wählbar (25/35/40/50/63 A, synchronisiert, ohne Auswahl 35 A), dazu eine angenommene 11-kW-Wallbox (3 × 16 A), die du ausschalten kannst, sobald sie wirklich läuft und der Smart Meter sie mitmisst. Die Karte zeigt deine höchste Spitze + Wallbox in % des SLS (✓ bis 80 %, ⚠ knapp, ✗ wenn das Haus mit Wallbox minutenlang drüber gelegen hätte), wie lange es über 80 % bzw. über dem SLS gewesen wäre, wie viel Wallbox-Leistung bei deiner Spitze noch frei ist, die Grenze als rote Linie in der Lastdauerlinie und bei jeder der Top-10-Spitzen den Anteil am SLS. Neu in der Bridge: Sie speichert jede Minute den Strom je Phase (L1–L3) vom Smart Meter – der SLS schützt jede Phase einzeln, nach ein paar Tagen siehst du den höchsten Strom je Phase + 16 A Wallbox. Bridge neu starten. ' +
   'v259 · 2026-12-11 · 💶 Börsenpreise überall brutto: Börsenpreis + MwSt. + dein Aufschlag aus dem Setup – also ungefähr, was eine kWh mit dynamischem Tarif kostet (mit Tibber schätzt die Bridge den Aufschlag aus deinen echten Preisen). Netto, der reine Börsenpreis, steht nur noch in Klammern, wo er etwas sagt: beim Mittelwert, beim Preis jetzt, beim Antippen in der Woche, bei negativen Preisen und beim Vergleich mit dem Zeitraum davor. Gilt für den Börsenpreis-Verlauf (Kurven, Farbkarte, typischer Tag, Kennzahlen) und den Jahresrückblick. Neu dabei: wie viel Prozent der Stunden brutto günstiger waren als dein Festpreis. 🎉 Jahresrückblick wiederfinden: nach ✕ auf der Übersicht steht kurz, wo er liegt (Verbrauch → 📊 Verlauf), mit „Rückgängig“; in der Karte dort holt ein Link die Übersichtskarte zurück. Bridge neu starten. ' +
   'v258 · 2026-12-11 · 📺 Apple TV: versteckte Seite 🔧 Technik – Wärmepumpe und Sonne im Detail. Erreichbar auf der ersten Seite ganz rechts (aus der Spalte mit Radio, Räumen und Terminen nach rechts wischen, „Technik ›“ anklicken) oder mit der Karte ganz unten. Links die Wärmepumpe: Strom, Wärme, COP und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung und Speicher, der COP auf einer Skala neben dem Datenblatt und dem Praxis-Bereich (70–85 % davon), die Kurve von heute mit Heizen, Warmwasser, Abtauen und Heizstab, die Zahlen von heute und seit Inbetriebnahme (Arbeitszahl neben dem Fraunhofer-Feldtest). Rechts die Sonne: PV, Haus, Netz und Batterie jetzt, die Strings mit Spannung und Strom, die Kurve von heute mit Hausverbrauch und Ladestand, Ertrag, Eigenverbrauch, Autarkie, Batterie und Wechselrichter. Auf dem Familien-Board am Fernseher stehen jetzt auch Symbol und Fälligkeit (überfällig in Orange). Bridge neu starten und die TV-App in Xcode neu bauen (▶︎ Run). ' +
   'v257 · 2026-12-11 · 📋 Familien-Board neu gemacht: auf dem Handy Reiter mit Zahlen und Wischen zwischen den Spalten, auf dem iPad drei Spalten nebeneinander; Karten mit Symbol (sucht sich die App aus dem Titel), Personen, Fälligkeit (überfällig rot, heute orange), Wiederholung und Sternen. Schnell-Eingabe versteht „morgen“, „Freitag“, „18.12.“, „jede Woche“, „jeden Samstag“, „⭐2“ und „@Name“ – was erkannt wurde, steht darunter; ↻ Vorschläge legen oft Erledigtes wieder an. Ziehen & Ablegen (Finger kurz halten, auf dem Handy über einen Reiter oder an den Rand), nach jedem Schritt „Rückgängig“. Wiederkehrende Aufgaben (täglich, werktags, wöchentlich, alle 2 Wochen, monatlich) kommen nach dem Erledigen von selbst wieder, was noch nicht dran ist, liegt unter „Später“. Sterne für Aufgaben der Kinder gehen aufs Sternekonto der Kinder-Routine. Oben „🏆 Diese Woche“: wer wie viel geschafft hat. Neu im Jahresrückblick: die Seite 📋 Familien-Board. Bridge neu starten. ' +
@@ -783,6 +786,36 @@ const INFO = {
   'pv-ev': () => 'E-Auto: aus <b>km/Jahr × kWh/100 km</b> wird der Ladebedarf berechnet, auf die Monate ' +
     'verteilt und – möglichst <b>tagsüber</b> geladen (PV-optimiert) – zum Verbrauch addiert. Das erhöht ' +
     'sinnvollen Eigenverbrauch. Standard: 18 kWh/100 km.',
+  evt: () => '<b>E-Auto-Auswahl:</b> Leg für jedes Auto, das infrage kommt, einen <b>Kandidaten</b> an und häng das <b>Angebot</b> an ' +
+    '(PDF vom Händler oder Screenshot). Aus PDFs liest die Bridge den Text direkt; auf dem Mac erkennt sie auch Text in Screenshots ' +
+    '(Apples Texterkennung, alles lokal). Gefundene Werte – Rate, Laufzeit, Sonderzahlung, km, Zins, Akku … – zeige ich dir zum ' +
+    '<b>Prüfen</b>; erst „Übernehmen“ trägt sie ein. Dann vergleicht die Tabelle die Kandidaten mit deinem <b>jetzigen Auto</b>: ' +
+    '<b>monatlich</b> (was jeden Monat vom Konto geht) und <b>langfristig</b> (alles über die Zeit je Monat: Einmalzahlungen, Raten, ' +
+    'Laden, Versicherung, Restwert, Förderung, Zinsverlust). Die Dokumente bleiben in der Bridge auf deinem Mac und gehen an keinen Cloud-Dienst.',
+  'evt-table': () => '<b>Monatlich gesamt</b> = Rate + Laden + Versicherung + Steuer + Wartung − THG-Prämie (− § 14a-Rabatt), je Monat. ' +
+    'Einmalzahlungen (Sonderzahlung, Anzahlung, Überführung) sind hier <b>nicht</b> drin – sie stehen eine Zeile tiefer. ' +
+    '<b>Langfristig / Monat</b> = alles, was über den Zeitraum rausgeht, minus was zurückkommt (Restwert, Förderung), geteilt durch die Monate. ' +
+    'Jeder Euro wird dabei auf das Ende hochgerechnet, mit dem, was er auf dem Tagesgeldkonto gebracht hätte („Zinsverlust“). ' +
+    'Zeitraum: Leasing = Vertragslaufzeit, dann Rückgabe; Kauf und Kredit = deine Haltedauer, dann Verkauf zum Restwert. ' +
+    '<b>Heute</b> = dein Auto mit Sprit (⛽), Versicherung, Steuer, Wartung (und Rate), langfristig mit Wertverlust statt Rate. ' +
+    'Beim Leasing steht der eff. Jahreszins aus dem Angebot nur zur Info da – gerechnet wird mit den Zahlungen. Grün = bester Wert der Zeile.',
+  'evt-fin': () => 'Für den gewählten Kandidaten nebeneinander: das <b>Angebot</b>, <b>Barkauf</b> und ein <b>Bankkredit</b> zum eingestellten Zins. ' +
+    '<b>Monatlich besser</b> ist, was dich jeden Monat am wenigsten belastet. <b>Langfristig besser</b> ist, was über die ganze Zeit am ' +
+    'wenigsten kostet – oft der Barkauf, wenn das Geld sonst nur auf dem Tagesgeldkonto läge. Beim Kredit rechne ich den effektiven Zins aus ' +
+    'Rate, Laufzeit und Schlussrate nach. <b>Leasingfaktor</b> = Rate ÷ Bruttolistenpreis × 100; der <b>Gesamtkostenfaktor</b> legt ' +
+    'Sonderzahlung und Überführung auf die Monate um – je kleiner, desto besser. <b>Restwert</b> ohne Angabe: nach 3 Jahren ~51,5 % ' +
+    'des Listenpreises (DAT-Auswertung, März 2026), danach rechne ich mit ~14 % weniger je Jahr (Annahme) – bei E-Autos schwankt das stark. ' +
+    'Steht ein Restwert im Angebot oder kennst du einen Händlerpreis, trag ihn beim Kandidaten ein.',
+  'evt-pv': () => 'Wie viel vom Laden daheim deine PV übernimmt – aus deiner <b>gemessenen Einspeisung</b> je Viertelstunde (bis 1 Jahr zurück). ' +
+    'Gezählt wird nur, was heute ins Netz geht, und nur, wenn das Auto daheim ist. Laden geht ab dem kleinsten Ladestrom (6 A): ' +
+    '<b>1,4 kW</b> einphasig, <b>4,1 kW</b> dreiphasig – darum hilft eine Wallbox mit <b>Phasenumschaltung</b>. Einphasig ladende Autos ' +
+    'sind auf 4,6 kW begrenzt (Schieflast). Der Auto-Akku puffert: an sonnigen Tagen bis 90 % laden, Netzstrom erst unter 30 %. ' +
+    'Monate ohne Messung rechne ich mit dem PV-Planer (blasse Balken). PV-Strom kostet dich nur die entgangene <b>Einspeisevergütung</b>.',
+  'evt-bonus': () => '<b>E-Auto-Förderung 2026</b> (laut Ratgeber-Seiten, ohne Gewähr): für Privatpersonen, neues E-Auto gekauft oder geleast, ' +
+    'Erstzulassung ab 1.1.2026. 3.000 € Basis; +1.000 € bei zu versteuerndem Haushaltseinkommen unter 60.000 €, weitere +1.000 € unter ' +
+    '45.000 €; +500 € je Kind (höchstens 2); zusammen höchstens 6.000 €. Einkommensgrenze 80.000 € (+5.000 € je Kind, höchstens 90.000 €). ' +
+    'Das Auto muss 36 Monate gehalten werden; Antrag nach der Zulassung. Bitte vor dem Kauf beim BAFA prüfen. Steht im Angebot schon eine ' +
+    'Prämie, trag sie beim Kandidaten unter „Förderung“ ein – die zählt dann statt der Schätzung.',
   'pv-ac': () => 'Klimaanlage: gib den geschätzten Jahresverbrauch (kWh) ein. Er wird v. a. auf die ' +
     '<b>Sommermonate</b> und den <b>Nachmittag</b> verteilt – also genau dann, wenn viel PV da ist, ' +
     'darum steigert Kühlung den Eigenverbrauch. „Ø D einsetzen" trägt einen typischen deutschen ' +
@@ -3243,7 +3276,7 @@ function renderEvBenefit(ev) {
     `Bei <b>${fmt(ev.km, 0)} km/Jahr</b>: E-Auto braucht ~<b>${kwh(ev.evKwh, 0)}</b> Strom (${money(ev.evEnergyCost)} zum Netzpreis), ` +
     `ein Verbrenner hätte ~<b>${money(ev.fuelCost)}</b> getankt. ` + covTxt +
     (ev.include ? 'Fließt in die Amortisation oben ein. ' : 'Zählt <b>nicht</b> in die Amortisation oben. ') +
-    `<span style="color:var(--muted)">THG-Quote sinkt jährlich; Kfz-Steuer-Befreiung für E-Autos gilt bis Ende 2030. ` +
+    `<span style="color:var(--muted)">THG-Prämie schwankt jährlich (2026 etwa 300–420 €); Kfz-Steuer: E-Autos mit Erstzulassung bis Ende 2030 sind steuerfrei, längstens bis Ende 2035. ` +
     `Werte anpassbar. Der Auto-Kaufpreis selbst steckt hier nicht drin – nur die laufenden Vorteile.</span>`;
 }
 // What moving the flexible loads into the cheapest hours could save on a
@@ -15704,6 +15737,1127 @@ function setHeatSub(sub) {
   // render this sub-tab's cards only while the Wärme view is actually visible
   if (sec.classList.contains('on')) renderHeatSub(sub);
 }
+/* =========================================================================
+ * 🚗 E-Auto-Auswahl (v261): Kandidaten mit ihren Angeboten (PDF/Screenshot)
+ * vergleichen – monatlich und über die ganze Haltedauer, mit PV-Laden, Förderung
+ * und dem jetzigen Auto als Maßstab. Kandidaten + Annahmen liegen in
+ * bhe_ev_cands / bhe_ev_cfg (über die Bridge synchronisiert); die Dokumente
+ * bleiben nur in der Bridge (lokale Datenbank), nichts geht an einen Cloud-Dienst.
+ * ======================================================================= */
+const EVT_LS = { cands: 'bhe_ev_cands', cfg: 'bhe_ev_cfg' };
+const EVT_MAX = 8;
+const EVT_FIN = { leasing: 'Leasing', kredit: 'Kredit', bar: 'Barkauf' };
+const EVT_WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const EVT_MIN_1P = 6 * 230 / 1000;        // 1,38 kW – 6 A einphasig (kleinster Ladestrom)
+const EVT_MIN_3P = 3 * 6 * 230 / 1000;    // 4,14 kW – 6 A dreiphasig
+const EVT_MAX_1P = 4.6;                   // kW – einphasig max. 20 A Schieflast (VDE-AR-N 4100)
+const EVT_RESALE_3Y = 0.515;              // DAT (März 2026): 3 Jahre alte E-Autos ≈ 51,5 % des Listenneupreises
+const EVT_KM_DEF = 12000;
+const EVT_CFG_DEF = {
+  hold: 4, homeDays: [5, 6], awayFrom: 7, awayTo: 17,
+  wbKw: 11, phaseSwitch: true, carFirst: false,
+  pubShare: 10, pubPrice: 0.59, gridPrice: null, feedinCt: null, pvFix: null,
+  save: 2, loan: 6.5, p14a: 0, income: 'na', kids: 0,
+  cur: { name: '', insur: 700, maint: 500, rate: 0, loss: 1500 },
+};
+// a cleared field (null) falls back to the default
+function evtC(cfg, k) { const v = cfg[k]; return v != null && isFinite(v) ? v : EVT_CFG_DEF[k]; }
+const EVT = { init: false, cands: [], cfg: null, open: null, sel: null, docs: [], docsOk: null, scan: false,
+  scanReason: '', maxFile: 15 * 1024 * 1024, surplus: null, surplusTs: 0, surplusErr: false, sug: {}, msg: {},
+  saveT: null, R: [], model: undefined };
+
+// German number input ("42.990", "0,085", "289,-", "3.49") → number (NaN when empty/invalid)
+function evtNum(s) {
+  if (s == null) return NaN;
+  if (typeof s === 'number') return isFinite(s) ? s : NaN;
+  let t = String(s).replace(/[\s  ']/g, '').replace(/€|eur(o)?/gi, '').replace(/[,.][-–]+$/, '');
+  if (!t) return NaN;
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d*,\d+$/.test(t)) t = t.replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  const v = parseFloat(t);
+  return isFinite(v) ? v : NaN;
+}
+function evtInVal(v, d) {
+  return v == null || !isFinite(v) ? '' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: d == null ? 4 : d });
+}
+const evtE = v => v == null || !isFinite(v) ? '–' : fmt(Math.round(v), 0) + ' ' + STATE.cur;
+const evtPct = (v, d = 0) => v == null || !isFinite(v) ? '–' : fmt(v, d) + ' %';
+
+// ---- storage -------------------------------------------------------------
+function evtCfg() {
+  let c = {}; try { c = JSON.parse(localStorage.getItem(EVT_LS.cfg) || '{}') || {}; } catch (e) { c = {}; }
+  if (typeof c !== 'object' || Array.isArray(c)) c = {};
+  const cfg = Object.assign({}, EVT_CFG_DEF, c);
+  cfg.cur = Object.assign({}, EVT_CFG_DEF.cur, (c.cur && typeof c.cur === 'object') ? c.cur : {});
+  cfg.curSet = !!(c.cur && Object.keys(c.cur).length);
+  if (!Array.isArray(cfg.homeDays)) cfg.homeDays = EVT_CFG_DEF.homeDays.slice();
+  return cfg;
+}
+function evtCfgSave() {
+  const c = Object.assign({}, EVT.cfg); delete c.curSet;
+  try { localStorage.setItem(EVT_LS.cfg, JSON.stringify(c)); } catch (e) {}
+}
+function evtCandsLoad() {
+  let a = []; try { a = JSON.parse(localStorage.getItem(EVT_LS.cands) || '[]'); } catch (e) { a = []; }
+  return Array.isArray(a) ? a.filter(c => c && typeof c === 'object' && /^[A-Za-z0-9_-]{1,40}$/.test(c.id || '')).slice(0, EVT_MAX) : [];
+}
+function evtCandsSave() { try { localStorage.setItem(EVT_LS.cands, JSON.stringify(EVT.cands)); } catch (e) {} }
+function evtSaveSoon() { clearTimeout(EVT.saveT); EVT.saveT = setTimeout(evtCandsSave, 350); }
+function evtNewCand(name) {
+  return { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || 'Kandidat',
+    fin: 'leasing', used: false, list: null, price: null, extras: null, bonus: null, down: null, rate: null,
+    months: 48, apr: null, balloon: null, kmYear: null, extraCt: null, lessCt: null,
+    battery: null, cons: null, range: null, acKw: 11, acPh: 3, dcKw: null, v2h: false,
+    insur: null, maint: null, tax: null, resale: null };
+}
+function evtCand(id) { return EVT.cands.find(c => c.id === id) || null; }
+
+// ---- shared values (single source with the PV planner / E-Auto-Vorteile) --
+function evtEnv(cfg) {
+  const g = (k, d) => { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; };
+  const kmSet = g(PV_LS.evkm, 0);
+  const fiCt = cfg.feedinCt != null && cfg.feedinCt >= 0 ? cfg.feedinCt : g(PV_LS.feedin, 8);
+  return {
+    km: kmSet > 0 ? kmSet : EVT_KM_DEF, kmAssumed: !(kmSet > 0),
+    l100: g(EV_LS.l100, 7), fuelP: g(EV_LS.fuelp, 1.80), curTax: g(EV_LS.tax, 120), thg: g(EV_LS.thg, EV_THG_DEF),
+    grid: cfg.gridPrice > 0 ? cfg.gridPrice : (STATE.price || 0.35),
+    feedin: fiCt / 100, pub: Math.max(0, Math.min(100, evtC(cfg, 'pubShare'))) / 100,
+    pubPrice: evtC(cfg, 'pubPrice') > 0 ? evtC(cfg, 'pubPrice') : 0.59, hold: Math.max(1, Math.min(10, Math.round(evtC(cfg, 'hold')) || 4)),
+    save: Math.max(-5, Math.min(20, evtC(cfg, 'save'))), loan: Math.max(0, Math.min(30, evtC(cfg, 'loan'))),
+  };
+}
+
+// ---- money math ----------------------------------------------------------
+// monthly payment: principal P, monthly rate rm, n months, balloon B at the end
+function evtAnnuity(P, rm, n, B) {
+  if (!(n > 0)) return 0;
+  if (Math.abs(rm) < 1e-10) return (P - (B || 0)) / n;
+  const q = Math.pow(1 + rm, n);
+  return (P - (B || 0) / q) * rm / (1 - 1 / q);
+}
+// remaining debt after k payments of `pay`
+function evtBalance(P, rm, pay, k) {
+  if (Math.abs(rm) < 1e-10) return P - pay * k;
+  const q = Math.pow(1 + rm, k);
+  return P * q - pay * (q - 1) / rm;
+}
+// the monthly rate behind an offer (rate, term, balloon) – bisection
+function evtImpliedRate(P, pay, n, B) {
+  if (!(P > 0) || !(pay > 0) || !(n > 0)) return null;
+  const f = r => evtAnnuity(P, r, n, B) - pay;
+  let lo = -0.004, hi = 0.05;
+  if (f(lo) > 0 || f(hi) < 0) return null;
+  for (let i = 0; i < 90; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
+  return (lo + hi) / 2;
+}
+// resale value after `years` – DAT 3-year mark (51,5 % of list, March 2026), front-loaded before,
+// ~14 %/year after (our assumption; used cars: ~14 %/year from the price paid)
+function evtResaleDefault(c, years) {
+  if (c.used) return (c.price > 0 ? c.price : 0) * Math.pow(0.86, years);
+  const base = c.list > 0 ? c.list : (c.price > 0 ? c.price : 0);
+  if (!base) return 0;
+  const f = years <= 3 ? 1 - (1 - EVT_RESALE_3Y) * Math.pow(years / 3, 0.8) : EVT_RESALE_3Y * Math.pow(0.86, years - 3);
+  return base * f;
+}
+// BAFA-Förderung 2026 (Stand Ratgeber-Seiten, ohne Gewähr): 3.000 € Basis, +1.000 € unter
+// 60.000 €, +1.000 € unter 45.000 € zvE, +500 € je Kind (max. 2), höchstens 6.000 €
+function evtSubsidyHH(cfg) {
+  const base = { u80: 3000, u60: 4000, u45: 5000 }[cfg.income] || 0;
+  const kids = Math.max(0, Math.min(2, Math.round(cfg.kids || 0)));
+  return base ? Math.min(6000, base + 500 * kids) : 0;
+}
+function evtSubsidy(c, cfg) {
+  if (c.bonus != null && isFinite(c.bonus)) return Math.max(0, c.bonus);
+  return c.used ? 0 : evtSubsidyHH(cfg);
+}
+
+// ---- PV: how much of the charging the measured surplus covers ------------
+function evtPresence(cfg) {
+  const home = new Set(cfg.homeDays || []);
+  const a = Math.max(0, Math.min(24, Math.round(evtC(cfg, 'awayFrom')))), b = Math.max(0, Math.min(24, Math.round(evtC(cfg, 'awayTo'))));
+  return EVT_WD.map((_, wd) => {
+    const m = new Array(96).fill(1);
+    if (!home.has(wd) && b > a) for (let s = a * 4; s < b * 4; s++) m[s] = 0;
+    return m;
+  });
+}
+function evtCharger(c, cfg) {
+  const ph1 = c.acPh === 1;
+  const ac = c.acKw > 0 ? c.acKw : 11, wb = evtC(cfg, 'wbKw') > 0 ? evtC(cfg, 'wbKw') : 11;
+  const pmin = (ph1 || cfg.phaseSwitch) ? EVT_MIN_1P : EVT_MIN_3P;
+  const pmax = Math.max(pmin, Math.min(ac, wb, ph1 ? EVT_MAX_1P : 22));
+  return { pmin, pmax, ph1 };
+}
+// kWh of one day's surplus the car could take (quarter hours, mean W)
+function evtDayPv(ex, bc, mask, ch) {
+  let e = 0;
+  for (let s = 0; s < 96; s++) {
+    if (!mask[s]) continue;
+    const kw = ((ex[s] || 0) + (bc ? (bc[s] || 0) : 0)) / 1000;
+    if (kw >= ch.pmin) e += Math.min(kw, ch.pmax) * 0.25;
+  }
+  return e;
+}
+// months without measurements: a typical clear / average / cloudy day from the PV planner
+const EVT_WX = [1.6, 1.0, 0.35];
+const EVT_WX_SEQ = [1, 0, 2, 1, 0, 2, 1, 1, 2, 0];       // 30 % clear, 40 % average, 30 % cloudy
+function evtModelDays() {
+  let p; try { p = pvInputs(); } catch (e) { return null; }
+  if (!(p.kwp > 0)) return null;
+  try {
+    const shRaw = (STATE.data && STATE.data.hourly_profile || []).map(h => h.avg_w);
+    const shShape = shRaw.length === 24 && shRaw.some(v => v > 0) ? normFrac(shRaw) : new Array(24).fill(1 / 24);
+    const hpProf = (STATE.hpA && STATE.hpA.hourly_profile) || [];
+    const hpShape = hpProf.length && hpProf.some(h => h.avg_w > 0) ? normFrac(hpProf.map(h => h.avg_w)) : new Array(24).fill(1 / 24);
+    const shDaily = householdBaseDaily() || 0, pm = pvMonth();
+    const out = [];
+    for (let m = 0; m < 12; m++) {
+      const days = new Date(2025, m + 1, 0).getDate();
+      const dayPv = p.kwp * p.spec * pm[m] / days, dayHp = (hpMonthEst(m) || 0) / days, pvH = pvHourFractions(m);
+      out.push(EVT_WX.map(f => {
+        let room = (p.batt || 0) * 0.8;
+        const w = new Array(96).fill(0);
+        for (let h = 0; h < 24; h++) {
+          const pv = dayPv * f * pvH[h], load = shDaily * shShape[h] + dayHp * hpShape[h];
+          let sur = Math.max(0, pv - load);
+          const chg = Math.min(sur, room); room -= chg; sur -= chg;
+          for (let q = 0; q < 4; q++) w[h * 4 + q] = sur * 1000;
+        }
+        return w;
+      }));
+    }
+    return out;
+  } catch (e) { return null; }
+}
+function evtPvSim(c, cfg, env, S, model) {
+  if (cfg.pvFix != null && isFinite(cfg.pvFix) && cfg.pvFix >= 0)
+    return { share: Math.min(1, cfg.pvFix / 100), basis: 'fest', months: null, ch: evtCharger(c, cfg) };
+  const cons = c.cons > 0 ? c.cons : 18;
+  const eDay = env.km * cons / 100 * (1 - env.pub) / 365;
+  const ch = evtCharger(c, cfg);
+  if (!(eDay > 0)) return { share: 0, basis: 'keine', months: null, ch };
+  const cap = c.battery > 0 ? c.battery : 50, pres = evtPresence(cfg);
+  const byM = Array.from({ length: 12 }, () => []);
+  ((S && S.days) || []).forEach(d => { if (d && d.m >= 1 && d.m <= 12 && Array.isArray(d.ex)) byM[d.m - 1].push(d); });
+  const months = [];
+  let pvT = 0, needT = 0, nMeas = 0, nModel = 0;
+  for (let m = 0; m < 12; m++) {
+    const days = byM[m], nd = new Date(2025, m + 1, 0).getDate();
+    let seq = null, src = null;
+    if (days.length >= 7 || (!model && days.length)) {
+      seq = days.map(d => evtDayPv(d.ex, cfg.carFirst ? d.bc : null, pres[d.wd] || pres[0], ch));
+      src = 'gemessen'; nMeas++;
+    } else if (model && model[m]) {
+      seq = [];
+      for (let k = 0; k < nd; k++) seq.push(evtDayPv(model[m][EVT_WX_SEQ[k % EVT_WX_SEQ.length]], null, pres[k % 7], ch));
+      src = 'Modell'; nModel++;
+    }
+    let share = null;
+    if (seq) {
+      // the car's battery is the buffer: charge from PV up to 90 %, drive, and only
+      // below 30 % top up from the grid (to 50 %). Two passes – the first settles the state.
+      let soc = 0.6 * cap, pv = 0, grid = 0;
+      for (let pass = 0; pass < 2; pass++) {
+        if (pass === 1) { pv = 0; grid = 0; }
+        for (const ePv of seq) {
+          const inPv = Math.min(ePv, Math.max(0, 0.9 * cap - soc)); soc += inPv; pv += inPv;
+          soc -= eDay;
+          if (soc < 0.3 * cap) { grid += 0.5 * cap - soc; soc = 0.5 * cap; }
+        }
+      }
+      share = pv + grid > 0 ? pv / (pv + grid) : 0;
+      pvT += share * eDay * nd; needT += eDay * nd;
+    }
+    months.push({ m, share, src });
+  }
+  return { share: needT > 0 ? pvT / needT : 0, months, nMeas, nModel, ch,
+    basis: nMeas && nModel ? 'gemischt' : nMeas ? 'gemessen' : nModel ? 'Modell' : 'keine',
+    partial: nMeas > 0 && nMeas < 12 && !nModel };
+}
+
+// ---- one candidate: energy, running costs, financing, total -----------------
+function evtCalc(c, cfg, env, pv) {
+  const share = pv ? pv.share : 0;
+  const cons = c.cons > 0 ? c.cons : 18;
+  const kwhY = env.km * cons / 100, pubK = kwhY * env.pub, homeK = kwhY - pubK;
+  const pvK = homeK * share, gridK = homeK - pvK;
+  const eCost = pvK * env.feedin + gridK * env.grid + pubK * env.pubPrice;
+  const insur = c.insur != null ? c.insur : (cfg.cur.insur || 0);
+  const maint = c.maint != null ? c.maint : 250;
+  const tax = c.tax != null ? c.tax : 0;
+  const runY = eCost + insur + maint + tax - env.thg - (cfg.p14a || 0);
+  const runM = runY / 12;
+  const fin = EVT_FIN[c.fin] ? c.fin : 'leasing';
+  const subsidy = evtSubsidy(c, cfg), extras = c.extras || 0, down = c.down || 0;
+  const rs = Math.pow(1 + env.save / 100, 1 / 12) - 1;
+  const flows = [];                                   // [month, € (+ out / − in)]
+  let T, oneTime = 0, rate = 0, nRate = 0, resale = null, balloon = 0, aprEff = null, aprSrc = '', aprImp = null;
+  let kmCost = 0, rateCalc = false, payoff = 0;
+  const missing = [];
+  if (fin === 'leasing') {
+    T = Math.max(1, Math.round(c.months > 0 ? c.months : 48));
+    oneTime = down + extras; rate = c.rate || 0; nRate = T;
+    if (!(c.rate > 0)) missing.push('Rate');
+    if (c.kmYear > 0) {
+      const diff = (env.km - c.kmYear) * T / 12;
+      kmCost = diff > 0 ? diff * (c.extraCt || 0) / 100 : diff * (c.lessCt || 0) / 100;
+      if (kmCost) flows.push([T, kmCost]);
+    }
+  } else {
+    T = Math.round(env.hold * 12);
+    if (!(c.price > 0)) missing.push('Kaufpreis');
+    resale = c.resale != null ? c.resale : evtResaleDefault(c, T / 12);
+    flows.push([T, -resale]);
+    if (fin === 'kredit') {
+      const P = Math.max(0, (c.price || 0) - down), n = Math.max(1, Math.round(c.months > 0 ? c.months : 48));
+      balloon = c.balloon || 0;
+      let rm = c.apr != null && c.apr >= 0 ? Math.pow(1 + c.apr / 100, 1 / 12) - 1 : null, rmPlan = null;
+      if (rm != null) aprSrc = 'Angebot';
+      if (c.rate > 0) {
+        rate = c.rate;
+        rmPlan = evtImpliedRate(P, rate, n, balloon);           // what rate, term and balloon really mean
+        if (rmPlan != null) { aprImp = (Math.pow(1 + rmPlan, 12) - 1) * 100; if (rm == null) { rm = rmPlan; aprSrc = 'berechnet'; } }
+      } else {
+        if (rm == null) { rm = Math.pow(1 + env.loan / 100, 1 / 12) - 1; aprSrc = 'Annahme'; }
+        rate = Math.max(0, evtAnnuity(P, rm, n, balloon)); rateCalc = true;
+      }
+      if (rm != null) aprEff = (Math.pow(1 + rm, 12) - 1) * 100;
+      oneTime = down + extras; nRate = Math.min(n, T);
+      if (n <= T) { if (balloon > 0) flows.push([n, balloon]); }
+      else { payoff = Math.max(0, evtBalance(P, rmPlan != null ? rmPlan : (rm || 0), rate, T)); flows.push([T, payoff]); }
+    } else {
+      oneTime = (c.price || 0) + extras;
+    }
+  }
+  if (subsidy > 0) flows.push([Math.min(3, T), -subsidy]);
+  // every euro valued at the end of the period (what it would have earned at the savings rate)
+  const fv = (amt, t) => amt * Math.pow(1 + rs, T - t);
+  let tco = fv(oneTime, 0), nominal = oneTime;
+  for (let m = 1; m <= T; m++) { const pay = (m <= nRate ? rate : 0) + runM; tco += fv(pay, m); nominal += pay; }
+  flows.forEach(([m, a]) => { tco += fv(a, m); nominal += a; });
+  const list = c.list > 0 ? c.list : null;
+  return { c, fin, T, cons, kwhY, pubK, homeK, pvK, gridK, eCost, share, insur, maint, tax, runY, runM,
+    subsidy, extras, down, oneTime, rate, rateCalc, nRate, resale, balloon, payoff, aprEff, aprSrc, aprImp, kmCost,
+    monthly: (nRate > 0 ? rate : 0) + runM, tco, tcoNominal: nominal, tcoM: tco / T, interest: tco - nominal,
+    per100: env.km > 0 ? eCost / env.km * 100 : 0, missing, pv,
+    lf: fin === 'leasing' && list && rate > 0 ? rate / list * 100 : null,
+    gkf: fin === 'leasing' && list && rate > 0 ? (rate + (down + extras) / T) / list * 100 : null };
+}
+// today's car: running costs and – long-term – its loss in value
+function evtToday(cfg, env) {
+  const fuel = env.km / 100 * env.l100 * env.fuelP;
+  const cur = cfg.cur, runY = fuel + (cur.insur || 0) + env.curTax + (cur.maint || 0);
+  return { fuel, runY, runM: runY / 12, rate: cur.rate || 0, monthly: runY / 12 + (cur.rate || 0),
+    longM: runY / 12 + (cur.loss || 0) / 12, per100: env.km > 0 ? fuel / env.km * 100 : 0 };
+}
+
+// ---- reading offers: German offer text → field suggestions ------------------
+const EVT_NUM_RX = '(\\d{1,3}(?:[.\\s\\u00a0\\u202f]\\d{3})+(?:,\\d{1,4})?|\\d+(?:[.,]\\d{1,4})?)';
+const EVT_NB = (() => { try { new RegExp('(?<!a)b'); return '(?<![\\d.,])'; } catch (e) { return ''; } })();
+const EVT_N = EVT_NB + EVT_NUM_RX;                         // a number that starts here
+const evtRx = (s, f) => new RegExp(s, f || 'i');
+const EVT_UNITS = {
+  eur: [evtRx(EVT_N + '\\s*(?:,-|,–)?\\s*(?:€|eur\\b|euro\\b)'), evtRx('(?:€|eur\\b)\\s*' + EVT_NUM_RX)],
+  months: [evtRx(EVT_N + '\\s*(?:monate?n?\\b|mon\\.|mtl\\b)')],
+  years: [evtRx(EVT_N + '\\s*jahre?n?\\b')],
+  km: [evtRx(EVT_N + '\\s*(?:km|kilometer)\\b(?!\\s*/\\s*h)')],
+  pct: [evtRx(EVT_N + '\\s*%')],
+  eurkm: [evtRx(EVT_N + '\\s*(?:€|eur|euro)?\\s*(?:/|pro|je)\\s*(?:km|kilometer)\\b')],
+  ctkm: [evtRx(EVT_N + '\\s*(?:ct|cent)\\.?\\s*(?:/|pro|je)\\s*(?:km|kilometer)\\b')],
+  kwh: [evtRx(EVT_N + '\\s*kwh\\b(?!\\s*/\\s*100)')],
+  kwh100: [evtRx(EVT_N + '\\s*kwh\\s*/\\s*100\\s*km')],
+  kw: [evtRx(EVT_N + '\\s*kw\\b(?!h)')],
+};
+// [key, label, unit kind, min, max] – umlauts also match OCR's "ae"/"a"
+const EVT_FIELDS = [
+  ['list', 'bruttolistenpreis|listenpreis|unverbindliche\\s+preisempfehlung|\\bupe\\b|grundpreis', 'eur', 5000, 300000],
+  ['price', 'hauspreis|kaufpreis|barpreis|fahrzeugpreis|angebotspreis|aktionspreis|verkaufspreis|ihr\\s+preis', 'eur', 3000, 300000],
+  ['down', 'leasing-?\\s?sonderzahlung|sonderzahlung|anzahlung', 'eur0', 0, 100000],
+  ['rate', 'monatliche\\s+(?:leasing|finanzierungs|kredit)?rate|leasingrate|finanzierungsrate|monatsrate|mtl\\.?\\s*rate|' +
+    'rate\\s*(?:mtl\\.?|monatlich|pro\\s+monat)|monatliche\\s+(?:zahlung|belastung)', 'eur', 20, 5000],
+  ['months', 'vertragslaufzeit|leasinglaufzeit|leasingdauer|finanzierungsdauer|kreditlaufzeit|laufzeit', 'months', 6, 120],
+  ['kmYear', 'jährliche\\s+(?:fahr|lauf)leistung|(?:fahr|lauf|kilometer)leistung\\s*(?:p\\.?\\s*a\\.?|pro\\s+jahr|/\\s*jahr|jährlich)|' +
+    'jahresfahrleistung|kilometer\\s+pro\\s+jahr|freikilometer', 'km', 2000, 100000],
+  ['kmTotal', 'gesamt(?:fahr|lauf)leistung', 'km', 5000, 500000],
+  ['extraCt', 'mehr-?\\s?(?:kilometer|km)|zusätzliche\\s+kilometer', 'perkm', 0.5, 100],
+  ['lessCt', 'minder-?\\s?(?:kilometer|km)', 'perkm', 0.1, 100],
+  ['extras', 'überführungs-?\\s*und\\s+zulassungskosten|überführung\\s*(?:und|\\+|&)\\s*zulassung|bereitstellungskosten|' +
+    'überführungskosten|überführung|zulassungskosten|transportkosten|auslieferungspauschale', 'eur0', 0, 5000],
+  ['apr', 'effektiver\\s+jahreszins|eff\\.?\\s*jahreszins|effektivzins|effektiver\\s+zins', 'pct', 0, 25],
+  ['nominal', 'gebundener\\s+sollzins(?:satz)?|sollzins(?:satz)?|nominalzins', 'pct', 0, 25],
+  ['balloon', 'schlussrate|restrate|ballonrate', 'eur0', 0, 200000],
+  ['resale', 'restwert|rückkaufwert', 'eur', 1000, 200000],
+  ['battery', 'batteriekapazität|akkukapazität|batteriegröße|energieinhalt|nutzbare\\s+kapazität|batterie|akku', 'kwh', 15, 200],
+  ['cons', 'stromverbrauch|energieverbrauch|verbrauch', 'kwh100', 8, 40],
+  ['range', 'reichweite', 'km', 100, 1200],
+  ['acKw', 'ladeleistung\\s*\\(?ac\\)?|ac-?\\s*lade(?:leistung|n)?|wechselstrom|on-?board-?(?:lader|charger)|bordlader|\\bac\\b', 'kw', 2, 22],
+  ['dcKw', 'ladeleistung\\s*\\(?dc\\)?|dc-?\\s*lade(?:leistung|n)?|gleichstrom|schnelllade(?:leistung|n)?|\\bdc\\b', 'kw', 20, 400],
+];
+const EVT_FIELD_LABEL = { list: 'Listenpreis', price: 'Kaufpreis', down: 'Anzahlung/Sonderzahlung', rate: 'Rate/Monat',
+  months: 'Laufzeit', kmYear: 'km/Jahr (Vertrag)', extraCt: 'Mehr-km', lessCt: 'Minder-km', extras: 'Überführung/Zulassung',
+  apr: 'eff. Jahreszins', balloon: 'Schlussrate', resale: 'Restwert', battery: 'Akku', cons: 'Verbrauch', range: 'Reichweite',
+  acKw: 'AC-Laden', dcKw: 'DC-Laden', acPh: 'AC-Phasen', v2h: 'Bidirektional', fin: 'Angebots-Art' };
+const evtUml = s => s.replace(/ä/g, '(?:ä|ae?)').replace(/ö/g, '(?:ö|oe?)').replace(/ü/g, '(?:ü|ue?)').replace(/ß/g, '(?:ß|ss)');
+function evtFindUnit(win, kind) {
+  const kinds = kind === 'eur0' ? ['eur'] : kind === 'perkm' ? ['eurkm', 'ctkm'] : kind === 'months' ? ['months', 'years'] : [kind];
+  let best = null;
+  for (const k of kinds) for (const rx of EVT_UNITS[k] || []) {
+    const m = rx.exec(win);
+    if (m && (!best || m.index < best.idx)) {
+      let v = evtNum(m[1]);
+      if (k === 'years') v = v <= 10 ? v * 12 : NaN;
+      if (k === 'eurkm') v = v * 100;                      // → ct/km
+      best = { idx: m.index, end: m.index + m[0].length, v };
+    }
+  }
+  return best;
+}
+function evtFieldValue(text, f) {
+  const [key, label, kind, min, max] = f;
+  const rx = new RegExp('(?:' + evtUml(label) + ')', 'gi');
+  let m;
+  while ((m = rx.exec(text))) {
+    const start = m.index, after = m.index + m[0].length;
+    const eol = text.indexOf('\n', after);
+    let win = text.slice(after, eol < 0 ? text.length : eol);
+    const lineOnly = win;
+    if (!win.replace(/[\s:.…*()]+/g, '') && eol >= 0) {          // value on the next line
+      const eol2 = text.indexOf('\n', eol + 1);
+      win = win + '\n' + text.slice(eol + 1, eol2 < 0 ? text.length : eol2);
+    }
+    win = win.slice(0, 140);
+    if (kind === 'eur0' && /^\s*[:.]?\s*(?:keine|entfällt|ohne|nicht\s+enthalten|inklusive|inkl\.)/i.test(lineOnly)) {
+      return { v: 0, snip: (text.slice(start, after) + lineOnly).trim().slice(0, 90) };
+    }
+    let hit = evtFindUnit(win, kind);
+    if ((!hit || !isFinite(hit.v)) && /^(eur|eur0|months|km)$/.test(kind)) {
+      const lm = new RegExp(EVT_N + '(?!\\d|[.,]\\d|\\s*(?:%|km|kwh|kw|monat|jahr|ct|cent|/))', 'i').exec(lineOnly);
+      if (lm) hit = { idx: lm.index, end: lm.index + lm[0].length, v: evtNum(lm[1]) };
+    }
+    if (hit && isFinite(hit.v) && hit.v >= min && hit.v <= max) {
+      return { v: hit.v, snip: (text.slice(start, after) + win.slice(0, hit.end)).replace(/\s+/g, ' ').trim().slice(0, 90) };
+    }
+    if (rx.lastIndex === m.index) rx.lastIndex++;
+  }
+  return null;
+}
+function evtParse(raw) {
+  const text = String(raw || '').replace(/\r\n?/g, '\n').replace(/[  \t]/g, ' ').replace(/[ ]{2,}/g, '  ').slice(0, 200000);
+  const out = { fields: {}, fin: null, acPh: null, v2h: false };
+  if (!text.trim()) return out;
+  // "48 monatliche Leasingraten à 289,00 €" – term and rate in one go
+  const rr = new RegExp(EVT_NB + '(\\d{1,3})\\s*(?:monatliche\\s+)?(?:leasing|finanzierungs|kredit)?raten?\\s*(?:à|á|a|zu\\s+je|zu|von|je|in\\s+höhe\\s+von)\\s*' +
+    EVT_NUM_RX + '\\s*(?:€|eur)', 'i').exec(text);
+  if (rr) {
+    const n = parseInt(rr[1], 10), v = evtNum(rr[2]);
+    if (n >= 6 && n <= 120) out.fields.months = { v: n, snip: rr[0].trim() };
+    if (v >= 20 && v <= 5000) out.fields.rate = { v, snip: rr[0].trim() };
+  }
+  EVT_FIELDS.forEach(f => {
+    if (out.fields[f[0]]) return;
+    const r = evtFieldValue(text, f);
+    if (r) out.fields[f[0]] = r;
+  });
+  // "11 kW AC, 175 kW DC" – the value before its label (unless an "AC"/"DC" label stands right before it)
+  const kwRx = new RegExp(EVT_N + '\\s*kw\\s*\\(?(ac|dc)\\b', 'gi');
+  let km;
+  while ((km = kwRx.exec(text))) {
+    const v = evtNum(km[1]), k = km[2].toLowerCase() === 'ac' ? 'acKw' : 'dcKw';
+    if (out.fields[k] || /\b(?:ac|dc)\s*:?\s*(?:bis\s*(?:zu)?\s*)?$/i.test(text.slice(Math.max(0, km.index - 16), km.index))) continue;
+    if (k === 'acKw' ? v >= 2 && v <= 22 : v >= 20 && v <= 400) out.fields[k] = { v, snip: km[0].trim() };
+  }
+  // "289 € mtl." without a label
+  if (!out.fields.rate) {
+    const m = new RegExp(EVT_N + '\\s*(?:,-)?\\s*(?:€|eur)\\s*(?:mtl\\.?|monatlich|/\\s*monat|pro\\s+monat|im\\s+monat)', 'i').exec(text);
+    if (m) { const v = evtNum(m[1]); if (v >= 20 && v <= 5000) out.fields.rate = { v, snip: m[0].trim() }; }
+  }
+  if (out.fields.kmTotal && !out.fields.kmYear && out.fields.months) {
+    const v = Math.round(out.fields.kmTotal.v / (out.fields.months.v / 12) / 500) * 500;
+    if (v >= 2000 && v <= 100000) out.fields.kmYear = { v, snip: out.fields.kmTotal.snip };
+  }
+  delete out.fields.kmTotal;
+  if (!out.fields.apr && out.fields.nominal) out.fields.apr = { v: out.fields.nominal.v, snip: out.fields.nominal.snip + ' (Sollzins)' };
+  delete out.fields.nominal;
+  if (/leasing/i.test(text)) out.fin = 'leasing';
+  else if (/finanzierung|darlehen|kredit|schlussrate|sollzins|ratenkauf|(drei|3)-?wege/i.test(text)) out.fin = 'kredit';
+  else if (/barpreis|barkauf|kaufvertrag/i.test(text)) out.fin = 'bar';
+  if (/\b(?:1|ein)[-\s]?phasig/i.test(text)) out.acPh = 1;
+  else if (/\b(?:3|drei)[-\s]?phasig/i.test(text)) out.acPh = 3;
+  out.v2h = /bidirektional|vehicle[-\s]to[-\s](?:home|grid)|\bv2h\b|\bv2g\b/i.test(text);
+  return out;
+}
+function evtParseCount(p) { return Object.keys(p.fields).length + (p.fin ? 1 : 0) + (p.acPh ? 1 : 0) + (p.v2h ? 1 : 0); }
+
+// ---- bridge: documents and measured surplus ---------------------------------
+function evtDocUrl(id, dl) { return (STATE.base || '') + '/api/ev/doc?id=' + encodeURIComponent(id) + (dl ? '&dl=1' : ''); }
+async function evtLoadDocs() {
+  if (STATE.demo) { EVT.docsOk = false; return; }
+  try {
+    const r = await api('/api/ev/docs');
+    if (r && r.ok) {
+      EVT.docs = r.docs || []; EVT.docsOk = true; EVT.scan = !!r.scan; EVT.scanReason = r.scan_reason || '';
+      if (r.max_file) EVT.maxFile = r.max_file;
+    }
+  } catch (e) { EVT.docsOk = false; }
+  if (EVT.open) evtRenderDocs(EVT.open);
+  evtRefresh();
+}
+async function evtLoadSurplus() {
+  if (STATE.demo) return;
+  if (EVT.surplus && Date.now() - EVT.surplusTs < 10 * 60 * 1000) return;
+  try {
+    const r = await api('/api/ev/surplus?days=365');
+    if (r && r.ok) { EVT.surplus = r; EVT.surplusTs = Date.now(); EVT.surplusErr = false; }
+  } catch (e) { EVT.surplusErr = true; }
+  evtRefresh();
+}
+function evtDocsOf(cid) { return EVT.docs.filter(d => d.cand === cid); }
+function evtMsg(cid, html) { EVT.msg[cid] = html; const el = $('evt-msg-' + cid); if (el) el.innerHTML = html || ''; }
+
+// ---- rendering --------------------------------------------------------------
+function evtF(label, attr, val, ph, opt) {
+  const o = opt || {};
+  return `<div class="evt-f${o.w ? ' w' : ''}"><label>${label}</label>` +
+    `<input type="text" inputmode="${o.int ? 'numeric' : 'decimal'}" ${attr} value="${esc(evtInVal(val, o.d))}"` +
+    ` placeholder="${esc(ph || '')}" autocomplete="off"></div>`;
+}
+function evtTodayHtml(cfg, env) {
+  const cur = cfg.cur, ck = k => `data-evk="${k}"`;
+  return `<div class="evt-g">` +
+    `<div class="evt-f w"><label>Auto (Name, optional)</label><input type="text" data-evk="cur.name" maxlength="40" value="${esc(cur.name || '')}" placeholder="z. B. Benziner Kompakt"></div>` +
+    evtF('Verbrauch (l/100 km)', ck('l100'), env.l100, 'z. B. 7', { d: 1 }) +
+    evtF('Spritpreis (€/l)', ck('fuelP'), env.fuelP, 'z. B. 1,80', { d: 3 }) +
+    evtF('Versicherung (€/Jahr)', ck('cur.insur'), cur.insur, 'z. B. 700', { int: 1 }) +
+    evtF('Kfz-Steuer (€/Jahr)', ck('curTax'), env.curTax, 'z. B. 120', { int: 1 }) +
+    evtF('Wartung & Reparatur (€/Jahr)', ck('cur.maint'), cur.maint, 'z. B. 500', { int: 1 }) +
+    evtF('Rate (€/Monat, falls finanziert)', ck('cur.rate'), cur.rate || null, '0', { int: 1 }) +
+    evtF('Wertverlust (€/Jahr)', ck('cur.loss'), cur.loss, 'z. B. 1500', { int: 1 }) +
+    `</div><div class="note" style="margin-top:6px">Wertverlust: grob <b>(heutiger Wert − Wert in ${fmt(env.hold, 0)} Jahren) ÷ ${fmt(env.hold, 0)}</b> – ` +
+    `Werte im Netz (z. B. DAT/Schwacke) oder beim Händler erfragen. Verbrauch, Sprit und Steuer sind dieselben Werte wie bei den „E-Auto-Vorteilen“ im Unter-Tab „Kosten &amp; Kauf“.</div>`;
+}
+function evtDriveHtml(cfg, env) {
+  const ck = k => `data-evk="${k}"`;
+  const wd = EVT_WD.map((d, i) => `<button data-eva="wd" data-v="${i}" class="${cfg.homeDays.includes(i) ? 'on' : ''}" aria-pressed="${cfg.homeDays.includes(i)}"><span class="sw" style="background:#4be0b0"></span>${d}</button>`).join('');
+  return `<div class="evt-g">` +
+    evtF('Fahrleistung (km/Jahr)', ck('km'), env.kmAssumed ? null : env.km, String(EVT_KM_DEF), { int: 1 }) +
+    evtF('Haltedauer bei Kauf (Jahre)', ck('hold'), cfg.hold, '4', { int: 1 }) +
+    `</div><div class="note" style="margin:8px 0 4px">Tagsüber <b>daheim</b> (Auto an der Wallbox) an diesen Tagen:</div>` +
+    `<div class="mchips evt-wd">${wd}</div>` +
+    `<div class="evt-g">` +
+    evtF('Sonst unterwegs ab (Uhr)', ck('awayFrom'), cfg.awayFrom, '7', { int: 1 }) +
+    evtF('… bis (Uhr)', ck('awayTo'), cfg.awayTo, '17', { int: 1 }) +
+    evtF('Wallbox (kW)', ck('wbKw'), cfg.wbKw, '11', { d: 1 }) +
+    evtF('Öffentlich laden (%)', ck('pubShare'), cfg.pubShare, '10', { int: 1 }) +
+    evtF('Preis öffentlich (€/kWh)', ck('pubPrice'), cfg.pubPrice, '0,59', { d: 3 }) +
+    evtF('Netzstrom daheim (€/kWh)', ck('gridPrice'), cfg.gridPrice, fmt(STATE.price || 0.35, 3), { d: 3 }) +
+    evtF('Einspeisevergütung (ct/kWh)', ck('feedinCt'), cfg.feedinCt, fmt(env.feedin * 100, 2), { d: 2 }) +
+    evtF('PV-Anteil fest (%, leer = messen)', ck('pvFix'), cfg.pvFix, 'automatisch', { int: 1 }) +
+    `</div>` +
+    `<label class="evt-chk"><input type="checkbox" data-evk="phaseSwitch"${cfg.phaseSwitch ? ' checked' : ''}><span>Wallbox schaltet <b>1-/3-phasig</b> um – lädt PV-Überschuss schon ab <b>1,4 kW</b> (sonst erst ab 4,1 kW)</span></label>` +
+    `<label class="evt-chk" id="evt-carfirst-row"${EVT.surplus && EVT.surplus.has_batt ? '' : ' hidden'}><input type="checkbox" data-evk="carFirst"${cfg.carFirst ? ' checked' : ''}><span>Auto lädt <b>vor dem Hausspeicher</b> (zählt auch, was heute in den Speicher geht – der fehlt dann abends)</span></label>`;
+}
+function evtAssumeHtml(cfg, env) {
+  const ck = k => `data-evk="${k}"`;
+  const inc = [['na', 'nicht einrechnen'], ['u80', 'unter 80.000 €'], ['u60', 'unter 60.000 €'], ['u45', 'unter 45.000 €']]
+    .map(([v, l]) => `<option value="${v}"${cfg.income === v ? ' selected' : ''}>${l}</option>`).join('');
+  return `<div class="evt-g">` +
+    `<div class="evt-f"><label>${iBtn('evt-bonus')}Förderung: Einkommen (zvE)</label><select data-evk="income">${inc}</select></div>` +
+    evtF('Kinder (für Förderung)', ck('kids'), cfg.kids || null, '0', { int: 1 }) +
+    evtF('THG-Prämie (€/Jahr)', ck('thg'), env.thg, String(EV_THG_DEF), { int: 1 }) +
+    evtF('§ 14a-Rabatt Wallbox (€/Jahr)', ck('p14a'), cfg.p14a || null, '0', { int: 1 }) +
+    evtF('Zins aufs Ersparte (% p. a.)', ck('save'), cfg.save, '2', { d: 2 }) +
+    evtF('Bankkredit zum Vergleich (% eff.)', ck('loan'), cfg.loan, '6,5', { d: 2 }) +
+    `</div><div class="note" id="evt-assume-note" style="margin-top:8px"></div>`;
+}
+function evtCandSummary(c, r) {
+  const bits = [EVT_FIN[c.fin] || 'Leasing'];
+  if (c.fin === 'bar') { if (c.price > 0) bits.push(evtE(c.price)); }
+  else if (c.rate > 0 || (r && r.rate > 0)) bits.push(evtE(c.rate > 0 ? c.rate : r.rate) + (c.rate > 0 ? '' : ' (ber.)') + ' × ' + fmt(c.months || 48, 0));
+  const nd = evtDocsOf(c.id).length;
+  if (nd) bits.push('📎 ' + nd);
+  return bits.join(' · ');
+}
+function evtRenderCands() {
+  const el = $('evt-cands'); if (!el) return;
+  const rows = EVT.cands.map(c => {
+    const open = EVT.open === c.id;
+    return `<div class="evt-cand${open ? ' open' : ''}" data-cid="${c.id}">` +
+      `<button class="evt-ch" data-eva="edit" data-cid="${c.id}" aria-expanded="${open}">` +
+      `<span class="evt-cn">${esc(c.name || 'Kandidat')}</span><span class="evt-cm" data-evm="${c.id}"></span>` +
+      `<span class="evt-cs" data-evs="${c.id}">${esc(evtCandSummary(c, null))}</span><span class="evt-chev">${open ? '▾' : '▸'}</span></button>` +
+      (open ? `<div class="evt-ed-wrap" id="evt-ed-${c.id}">${evtEditorHtml(c)}</div>` : '') + `</div>`;
+  }).join('');
+  el.innerHTML = (rows || `<div class="note" style="margin-bottom:8px">Noch keine Kandidaten. Leg einen an und häng das <b>Angebot</b> (PDF) oder einen <b>Screenshot</b> an – ich lese Rate, Laufzeit, Anzahlung &amp; Co. heraus.</div>`) +
+    (EVT.cands.length < EVT_MAX ? `<button class="btn sec" data-eva="add" style="margin-top:10px">➕ Kandidat hinzufügen</button>` : '');
+  const h = $('evt-cands-head'); if (h) h.textContent = EVT.cands.length ? EVT.cands.length + ' von ' + EVT_MAX : '';
+  if (EVT.open) evtRenderDocs(EVT.open);
+}
+function evtOfferFields(c) {
+  const cf = k => `data-evf="${k}" data-cid="${c.id}"`;
+  const bonusPh = 'auto: ' + evtE(evtSubsidy(Object.assign({}, c, { bonus: null }), EVT.cfg));
+  const common = evtF('Listenpreis brutto (€)', cf('list'), c.list, 'z. B. 42.990', { int: 1 });
+  if (c.fin === 'leasing') return common +
+    evtF('Sonderzahlung (€)', cf('down'), c.down, '0', { int: 1 }) +
+    evtF('Rate (€/Monat)', cf('rate'), c.rate, 'z. B. 289', { d: 2 }) +
+    evtF('Laufzeit (Monate)', cf('months'), c.months, '48', { int: 1 }) +
+    evtF('km/Jahr im Vertrag', cf('kmYear'), c.kmYear, 'z. B. 10.000', { int: 1 }) +
+    evtF('Mehr-km (ct/km)', cf('extraCt'), c.extraCt, 'z. B. 8,5', { d: 2 }) +
+    evtF('Minder-km (ct/km)', cf('lessCt'), c.lessCt, 'z. B. 4', { d: 2 }) +
+    evtF('Überführung + Zulassung (€)', cf('extras'), c.extras, 'z. B. 990', { int: 1 }) +
+    evtF('Förderung (€)', cf('bonus'), c.bonus, bonusPh, { int: 1 }) +
+    evtF('eff. Jahreszins (%)', cf('apr'), c.apr, 'nur zur Info', { d: 2 }) +
+    evtF('Kaufpreis (€, für Bar/Kredit-Vergleich)', cf('price'), c.price, 'optional', { int: 1, w: 1 });
+  if (c.fin === 'kredit') return common +
+    evtF('Kaufpreis (€)', cf('price'), c.price, 'z. B. 38.990', { int: 1 }) +
+    evtF('Anzahlung (€)', cf('down'), c.down, '0', { int: 1 }) +
+    evtF('Laufzeit (Monate)', cf('months'), c.months, '48', { int: 1 }) +
+    evtF('eff. Jahreszins (%)', cf('apr'), c.apr, 'z. B. 3,99', { d: 2 }) +
+    evtF('Rate (€/Monat)', cf('rate'), c.rate, 'leer = berechnen', { d: 2 }) +
+    evtF('Schlussrate (€)', cf('balloon'), c.balloon, '0', { int: 1 }) +
+    evtF('Überführung + Zulassung (€)', cf('extras'), c.extras, 'z. B. 990', { int: 1 }) +
+    evtF('Förderung (€)', cf('bonus'), c.bonus, bonusPh, { int: 1 });
+  return common +
+    evtF('Kaufpreis (€)', cf('price'), c.price, 'z. B. 38.990', { int: 1 }) +
+    evtF('Überführung + Zulassung (€)', cf('extras'), c.extras, 'z. B. 990', { int: 1 }) +
+    evtF('Förderung (€)', cf('bonus'), c.bonus, bonusPh, { int: 1 });
+}
+function evtEditorHtml(c) {
+  const cf = k => `data-evf="${k}" data-cid="${c.id}"`;
+  const fin = Object.keys(EVT_FIN).map(k => `<button data-eva="fin" data-cid="${c.id}" data-v="${k}" class="${c.fin === k ? 'on' : ''}">${EVT_FIN[k]}</button>`).join('');
+  const ph = [1, 3].map(k => `<button data-eva="ph" data-cid="${c.id}" data-v="${k}" class="${(c.acPh || 3) === k ? 'on' : ''}">${k}-phasig</button>`).join('');
+  const resalePh = c.fin === 'leasing' ? 'Leasing: Rückgabe' : 'Schätzung';
+  return `<div class="evt-ed" data-cid="${c.id}">` +
+    `<div class="evt-g"><div class="evt-f w"><label>Name</label><input type="text" ${cf('name')} maxlength="50" value="${esc(c.name || '')}" placeholder="z. B. Kompakt A"></div></div>` +
+    `<div class="seg evt-seg" role="group" aria-label="Angebots-Art">${fin}</div>` +
+    `<div class="evt-sub">📎 Angebot &amp; Screenshots</div><div id="evt-docs-${c.id}" class="evt-docs"></div>` +
+    `<label class="btn sec evt-up">📎 PDF oder Screenshot hinzufügen<input class="evt-file" type="file" accept="application/pdf,image/*" multiple data-eva="file" data-cid="${c.id}"></label>` +
+    `<details class="evt-paste"><summary>📋 Text einfügen (z. B. Live Text vom iPhone)</summary>` +
+    `<div class="note" style="margin:6px 0">Screenshot in Fotos öffnen → Text-Symbol (Live Text) → „Alle kopieren“ → hier einfügen.</div>` +
+    `<textarea data-paste="${c.id}" rows="5" placeholder="Angebotstext hier einfügen …"></textarea>` +
+    `<button class="btn sec" data-eva="pasteparse" data-cid="${c.id}" style="margin-top:6px">🔍 Werte suchen</button></details>` +
+    `<div class="evt-msg" id="evt-msg-${c.id}">${EVT.msg[c.id] || ''}</div><div id="evt-sug-${c.id}"></div>` +
+    `<div class="evt-sub">💶 Preis &amp; Angebot</div><div class="evt-g">${evtOfferFields(c)}</div>` +
+    `<div class="evt-sub">🔋 Fahrzeug</div><div class="evt-g">` +
+    evtF('Akku netto (kWh)', cf('battery'), c.battery, 'z. B. 59', { d: 1 }) +
+    evtF('Verbrauch (kWh/100 km)', cf('cons'), c.cons, 'z. B. 17', { d: 1 }) +
+    evtF('Reichweite WLTP (km)', cf('range'), c.range, 'z. B. 420', { int: 1 }) +
+    evtF('AC-Laden (kW)', cf('acKw'), c.acKw, '11', { d: 1 }) +
+    evtF('DC-Laden (kW)', cf('dcKw'), c.dcKw, 'z. B. 135', { int: 1 }) +
+    `</div><div class="seg evt-seg" role="group" aria-label="AC-Phasen">${ph}</div>` +
+    `<label class="evt-chk"><input type="checkbox" ${cf('v2h')}${c.v2h ? ' checked' : ''}><span>Bidirektional (V2H/V2G) – kann das Haus versorgen</span></label>` +
+    `<label class="evt-chk"><input type="checkbox" ${cf('used')}${c.used ? ' checked' : ''}><span>Gebrauchtwagen (keine Neuwagen-Förderung)</span></label>` +
+    `<div class="evt-sub">🧾 Laufende Kosten</div><div class="evt-g">` +
+    evtF('Versicherung (€/Jahr)', cf('insur'), c.insur, 'wie heute: ' + fmt(EVT.cfg.cur.insur || 0, 0), { int: 1 }) +
+    evtF('Wartung (€/Jahr)', cf('maint'), c.maint, '250', { int: 1 }) +
+    evtF('Kfz-Steuer (€/Jahr)', cf('tax'), c.tax, '0', { int: 1 }) +
+    (c.fin === 'leasing' ? '' : evtF('Restwert am Ende (€)', cf('resale'), c.resale, resalePh, { int: 1 })) +
+    `</div><div class="note" style="margin-top:6px">Kfz-Steuer: E-Autos mit Erstzulassung bis Ende 2030 sind befreit (höchstens bis Ende 2035). ` +
+    `Leasing verlangt meist Vollkasko – das macht die Versicherung teurer.</div>` +
+    `<div class="evt-actions"><button class="btn sec" data-eva="dup" data-cid="${c.id}">⧉ Duplizieren</button>` +
+    `<button class="btn sec evt-del" data-eva="del" data-cid="${c.id}">🗑 Löschen</button>` +
+    `<button class="btn" data-eva="close" data-cid="${c.id}">Fertig</button></div></div>`;
+}
+function evtRenderEditor(cid) {
+  const w = $('evt-ed-' + cid), c = evtCand(cid); if (!w || !c) return;
+  w.innerHTML = evtEditorHtml(c);
+  evtRenderDocs(cid); evtRenderSug(cid); evtRefresh();
+}
+function evtRenderDocs(cid) {
+  const el = $('evt-docs-' + cid); if (!el) return;
+  if (EVT.docsOk === false) {
+    el.innerHTML = `<div class="note">Dokumente brauchen die <b>Bridge</b> – ${STATE.demo ? 'in der Vorschau ohne Bridge geht das nicht.' : 'sie ist gerade nicht erreichbar.'}</div>`;
+    return;
+  }
+  const docs = evtDocsOf(cid);
+  el.innerHTML = docs.map(d => {
+    const img = /^image\//.test(d.mime || ''), url = evtDocUrl(d.id);
+    const src = { pdf: 'Text aus dem PDF', manuell: 'Text eingefügt', 'mac-pdf': 'Text (Mac)', 'mac-ocr': 'Text erkannt (Mac)', 'mac-pdf+ocr': 'Text erkannt (Mac)' }[d.text_src] || '';
+    const status = d.text_len > 0 ? `${src || 'Text'} · ${fmt(d.text_len, 0)} Zeichen` : (img ? 'Bild – Text noch nicht gelesen' : 'kein Text im PDF');
+    return `<div class="evt-doc" data-did="${d.id}">` +
+      `<a class="evt-thumb" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Dokument öffnen">${img ? `<img src="${esc(url)}" alt="" loading="lazy">` : '<span>📄</span>'}</a>` +
+      `<div class="evt-dm"><div class="evt-dn">${esc(d.name || 'Dokument')}</div><div class="note">${fmt((d.size || 0) / 1024, 0)} KB · ${status}</div>` +
+      `<div class="evt-db">${d.text_len > 0 ? `<button data-eva="docparse" data-did="${d.id}" data-cid="${cid}">🔍 Werte suchen</button>` : ''}` +
+      (EVT.scan ? `<button data-eva="docscan" data-did="${d.id}" data-cid="${cid}">🔎 Text erkennen</button>` : '') +
+      `<button data-eva="doctext" data-did="${d.id}">🖹 Text</button>` +
+      `<button data-eva="docdel" data-did="${d.id}" data-cid="${cid}" aria-label="Dokument löschen">🗑</button></div></div></div>` +
+      `<div class="evt-dt" id="evt-dt-${d.id}" hidden><textarea rows="7" data-doctext="${d.id}">${esc(d.text || '')}</textarea>` +
+      `<button class="btn sec" data-eva="docsave" data-did="${d.id}" data-cid="${cid}" style="margin-top:6px">Text speichern &amp; Werte suchen</button></div>`;
+  }).join('') + (docs.length ? '' : `<div class="note">Noch kein Dokument. ${EVT.scan ? 'PDFs und Screenshots lese ich direkt (Texterkennung auf dem Mac).' : 'PDFs lese ich direkt; bei Screenshots den Text unten einfügen.'}</div>`);
+}
+function evtSugShow(k, v) {
+  if (v == null || v === '') return '–';
+  if (k === 'fin') return EVT_FIN[v] || v;
+  if (k === 'acPh') return v + '-phasig';
+  if (k === 'v2h') return v ? 'ja' : 'nein';
+  if (k === 'months') return fmt(v, 0) + ' Mon.';
+  if (k === 'kmYear' || k === 'range') return fmt(v, 0) + ' km';
+  if (k === 'extraCt' || k === 'lessCt') return fmt(v, 2) + ' ct/km';
+  if (k === 'apr') return fmt(v, 2) + ' %';
+  if (k === 'battery') return fmt(v, 1) + ' kWh';
+  if (k === 'cons') return fmt(v, 1) + ' kWh/100 km';
+  if (k === 'acKw' || k === 'dcKw') return fmt(v, 1) + ' kW';
+  return fmt(v, v % 1 ? 2 : 0) + ' €';
+}
+// what a parse would change on this candidate; values it already has go to `same`
+function evtSugRows(c, p) {
+  const rows = [], same = [], eq = (a, b) => a != null && b != null && Math.abs(a - b) < 1e-9;
+  if (p.fin) (p.fin !== c.fin ? rows : same).push({ k: 'fin', v: p.fin, snip: '' });
+  Object.keys(p.fields).forEach(k => { const f = p.fields[k]; (eq(f.v, c[k]) ? same : rows).push({ k, v: f.v, snip: f.snip }); });
+  if (p.acPh) (p.acPh !== (c.acPh || 3) ? rows : same).push({ k: 'acPh', v: p.acPh, snip: '' });
+  if (p.v2h) (!c.v2h ? rows : same).push({ k: 'v2h', v: true, snip: '' });
+  rows.same = same;
+  return rows;
+}
+function evtRenderSug(cid) {
+  const el = $('evt-sug-' + cid); if (!el) return;
+  const s = EVT.sug[cid], c = evtCand(cid);
+  if (!s || !c) { el.innerHTML = ''; return; }
+  const rows = evtSugRows(c, s.p);
+  el.innerHTML = rows.length
+    ? `<div class="evt-sugbox"><div class="evt-sub" style="margin-top:0">🔍 Gefunden in „${esc(s.from)}“ – bitte prüfen</div>` +
+      rows.map(r => {
+        const had = c[r.k] != null && c[r.k] !== '' && r.k !== 'v2h';
+        return `<label class="evt-sr"><input type="checkbox" data-sk="${r.k}" checked>` +
+          `<span class="evt-sl">${EVT_FIELD_LABEL[r.k] || r.k}</span><b class="evt-sv">${evtSugShow(r.k, r.v)}</b>` +
+          ((r.snip || had) ? `<span class="evt-sn">${r.snip ? '„' + esc(r.snip) + '“' : ''}${had ? `${r.snip ? ' · ' : ''}bisher ${evtSugShow(r.k, c[r.k])}` : ''}</span>` : '') +
+          `</label>`;
+      }).join('') +
+      (rows.same.length ? `<div class="evt-sn evt-same">✓ Schon so eingetragen: ${rows.same.map(r => `${EVT_FIELD_LABEL[r.k] || r.k} ${evtSugShow(r.k, r.v)}`).join(' · ')}</div>` : '') +
+      `<div class="evt-actions"><button class="btn" data-eva="sugapply" data-cid="${cid}">✓ Ausgewählte übernehmen</button>` +
+      `<button class="btn sec" data-eva="sugclose" data-cid="${cid}">Verwerfen</button></div></div>`
+    : '';
+}
+
+// ---- the comparison --------------------------------------------------------
+function evtCompute() {
+  const cfg = EVT.cfg, env = evtEnv(cfg);
+  if (EVT.model === undefined) EVT.model = evtModelDays();
+  const today = evtToday(cfg, env);
+  const R = EVT.cands.map(c => evtCalc(c, cfg, env, evtPvSim(c, cfg, env, EVT.surplus, EVT.model)));
+  return { cfg, env, today, R };
+}
+function evtBest(R, key, max) {
+  const ok = R.filter(r => !r.missing.length && isFinite(r[key]));
+  if (ok.length < 2) return null;
+  return ok.reduce((b, r) => (max ? r[key] > b[key] : r[key] < b[key]) ? r : b);
+}
+function evtTableHtml(X) {
+  const { R, today, env } = X;
+  if (!R.length) return '<div class="note">Sobald du Kandidaten angelegt hast, steht hier der Vergleich.</div>';
+  const bm = evtBest(R, 'monthly'), bl = evtBest(R, 'tcoM');
+  const head = `<tr><th class="lab"></th><th class="tdy">Heute<div class="evt-ft">${esc(EVT.cfg.cur.name || 'jetziges Auto')}</div></th>` + R.map(r =>
+    `<th>${esc(r.c.name || 'Kandidat')}<div class="evt-ft">${EVT_FIN[r.fin]}</div>` +
+    (r === bm ? '<div class="evt-badge m">💶 monatlich</div>' : '') + (r === bl ? '<div class="evt-badge l">🏁 langfristig</div>' : '') +
+    (r.missing.length ? `<div class="evt-badge x">fehlt: ${esc(r.missing.join(', '))}</div>` : '') + `</th>`).join('') + `</tr>`;
+  const ok = R.filter(r => !r.missing.length);
+  const row = (label, fn, opt) => {
+    const o = opt || {};
+    const vals = R.map(r => { try { return fn(r); } catch (e) { return null; } });
+    let best = null;
+    if (o.best && ok.length >= 2) {
+      const cand = R.map((r, i) => (!r.missing.length && isFinite(o.num ? o.num(r) : vals[i])) ? (o.num ? o.num(r) : vals[i]) : null);
+      const nums = cand.filter(v => v != null);
+      if (nums.length >= 2 && Math.max(...nums) !== Math.min(...nums)) best = o.best === 'max' ? Math.max(...nums) : Math.min(...nums);
+      vals.forEach((v, i) => { vals[i] = { v, b: best != null && cand[i] === best }; });
+    } else vals.forEach((v, i) => { vals[i] = { v, b: false }; });
+    const fmtv = v => v == null || (typeof v === 'number' && !isFinite(v)) ? '–' : (o.f ? o.f(v) : v);
+    return `<tr${o.cls ? ` class="${o.cls}"` : ''}><td class="lab">${label}</td><td class="tdy">${o.today != null ? (o.todayPre || '') + fmtv(o.today) : '–'}</td>` +
+      vals.map(x => `<td${x.b ? ' class="best"' : ''}>${fmtv(x.v)}</td>`).join('') + `</tr>`;
+  };
+  const sec = t => `<tr class="sec"><td class="lab">${t}</td><td colspan="${R.length + 1}"></td></tr>`;
+  const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)), 0) + ' ' + STATE.cur;
+  const months = r => r.fin === 'leasing' ? r.T : (r.fin === 'kredit' ? Math.round(r.c.months || 48) : null);
+  return `<div class="evt-tw"><table class="evt-tab"><thead>${head}</thead><tbody>` +
+    sec('💶 Kosten') +
+    row('Monatlich gesamt', r => r.monthly, { best: 'min', f: evtE, today: today.monthly, cls: 'key' }) +
+    row('Langfristig / Monat', r => r.tcoM, { best: 'min', f: evtE, today: today.longM, cls: 'key' }) +
+    row('vs. heute / Monat', r => r.tcoM - today.longM, { best: 'min', f: sign }) +
+    row('Einmalig zu Beginn', r => r.oneTime, { best: 'min', f: evtE }) +
+    row('Förderung', r => r.subsidy || null, { f: v => '−' + evtE(v) }) +
+    row('Gesamt (Zeitraum)', r => r.tco, { f: evtE }) +
+    row('Zeitraum', r => r.T + ' Mon.', {}) +
+    row('davon Zinsverlust', r => r.interest, { f: evtE }) +
+    sec('📄 Angebot') +
+    row('Listenpreis', r => r.c.list || null, { f: evtE }) +
+    row('Kaufpreis', r => r.c.price || null, { best: 'min', f: evtE }) +
+    row('Rate / Monat', r => r.nRate ? r.rate : null, { best: 'min', f: v => evtE(v), today: today.rate || null }) +
+    row('Laufzeit', r => months(r) != null ? months(r) + ' Mon.' : null, {}) +
+    row('Anzahlung / Sonderz.', r => r.fin === 'bar' ? null : r.down, { f: evtE }) +
+    row('eff. Zins', r => r.fin === 'kredit' && r.aprEff != null ? evtPct(r.aprEff, 2) + (r.aprSrc === 'Angebot' ? '' : r.aprSrc === 'Annahme' ? ' (Annahme)' : ' (ber.)')
+      : r.fin === 'leasing' && r.c.apr != null ? evtPct(r.c.apr, 2) : null,
+      { best: 'min', num: r => r.fin === 'kredit' ? r.aprEff : null }) +
+    row('Schlussrate', r => r.fin === 'kredit' && r.balloon ? r.balloon : null, { f: evtE }) +
+    row('Restwert am Ende', r => r.resale, { f: evtE }) +
+    row('km/Jahr im Vertrag', r => r.fin === 'leasing' && r.c.kmYear ? fmt(r.c.kmYear, 0) : null, {}) +
+    row('Mehr-/Minder-km', r => r.fin === 'leasing' && r.kmCost ? (r.kmCost > 0 ? '+' : '−') + evtE(Math.abs(r.kmCost)) : null, {}) +
+    row('Gesamtkosten&shy;faktor', r => r.gkf, { best: 'min', f: v => fmt(v, 2) }) +
+    sec('🔌 Laden &amp; PV') +
+    row('Strom / Jahr', r => r.kwhY, { f: v => fmt(v, 0) + ' kWh' }) +
+    row('davon von der PV', r => r.share * 100, { best: 'max', f: v => evtPct(v) }) +
+    row('Laden / Monat', r => r.eCost / 12, { best: 'min', f: evtE, today: today.fuel / 12, todayPre: '⛽ ' }) +
+    row('pro 100 km', r => r.per100, { best: 'min', f: v => fmt(v, 2) + ' ' + STATE.cur, today: today.per100, todayPre: '⛽ ' }) +
+    sec('🔋 Fahrzeug') +
+    row('Akku netto', r => r.c.battery || null, { best: 'max', f: v => fmt(v, 1) + ' kWh' }) +
+    row('Verbrauch', r => r.c.cons || null, { best: 'min', f: v => fmt(v, 1) + ' kWh' }) +
+    row('Reichweite WLTP', r => r.c.range || null, { best: 'max', f: v => fmt(v, 0) + ' km' }) +
+    row('AC-Laden', r => r.c.acKw ? fmt(r.c.acKw, 1) + ' kW · ' + (r.c.acPh === 1 ? '1' : '3') + '-ph.' : null, { best: 'max', num: r => r.pv && r.pv.ch ? r.pv.ch.pmax : null }) +
+    row('DC-Laden', r => r.c.dcKw || null, { best: 'max', f: v => fmt(v, 0) + ' kW' }) +
+    row('Bidirektional', r => r.c.v2h ? '✓ V2H' : '–', {}) +
+    row('Dokumente', r => { const n = evtDocsOf(r.c.id).length; return n ? '📎 ' + n : '–'; }, {}) +
+    `</tbody></table></div>`;
+}
+function evtVerdict(X) {
+  const { R, today } = X;
+  const ok = R.filter(r => !r.missing.length);
+  if (!ok.length) return R.length ? 'Für den Vergleich fehlen noch Angaben (siehe „fehlt“ oben).' : '';
+  const bm = ok.reduce((b, r) => r.monthly < b.monthly ? r : b), bl = ok.reduce((b, r) => r.tcoM < b.tcoM ? r : b);
+  const n = r => `<b>${esc(r.c.name || 'Kandidat')}</b> (${EVT_FIN[r.fin]})`;
+  let s = `💶 <b>Monatlich</b> am günstigsten: ${n(bm)} – ${evtE(bm.monthly)} pro Monat (Rate + Laden + Versicherung, Steuer, Wartung − THG)` +
+    (bm.oneTime >= 500 ? `, dazu <b>einmalig ${evtE(bm.oneTime)}</b>. ` : '. ') +
+    `🏁 <b>Langfristig</b> am günstigsten: ${n(bl)} – ${evtE(bl.tcoM)} pro Monat über ${bl.T} Monate, mit Einmalzahlungen, Restwert und Zinsverlust. `;
+  if (bm !== bl) s += `${n(bm)} hat die kleinere Monatsbelastung, kostet über die Zeit aber <b>${evtE((bm.tcoM - bl.tcoM) * bl.T)}</b> mehr ` +
+    `(${evtE(bm.tcoM - bl.tcoM)}/Monat) – meist wegen Sonderzahlung, Schlussrate oder Restwert. `;
+  const d = bl.tcoM - today.longM;
+  s += `Gegenüber deinem jetzigen Auto (${evtE(today.longM)}/Monat inkl. Wertverlust) ${d <= 0 ? `<b>sparst</b> du mit ${n(bl)} rund <b>${evtE(-d)}</b>` : `zahlst du mit ${n(bl)} rund <b>${evtE(d)}</b> mehr`} im Monat. ` +
+    `<span style="color:var(--muted)">Kauf: Haltedauer ${fmt(X.env.hold, 0)} Jahre mit geschätztem Restwert; Leasing: Rückgabe am Laufzeitende.</span>`;
+  return s;
+}
+function evtSelChips(elId, R, sel) {
+  const el = $(elId); if (!el) return;
+  el.innerHTML = R.length > 1 ? R.map(r => `<button data-eva="sel" data-cid="${r.c.id}" class="${r.c.id === sel ? 'on' : ''}" aria-pressed="${r.c.id === sel}"><span class="sw" style="background:${COL.ev}"></span>${esc(r.c.name || 'Kandidat')}</button>`).join('') : '';
+}
+function evtPvHtml(X, r) {
+  if (!r) return '<div class="note">Leg einen Kandidaten an – dann rechne ich, wie viel er von deiner PV laden kann.</div>';
+  const { env, today, cfg } = X, pv = r.pv || {}, ch = pv.ch || evtCharger(r.c, cfg);
+  const kpi = (v, l, col) => `<div class="kpi sm"><div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  let bars = '';
+  if (pv.months) {
+    const W = 300, H = 92, bw = W / 12;
+    bars = `<svg viewBox="0 0 ${W} ${H + 16}" class="evt-bars" role="img" aria-label="PV-Anteil je Monat">` + pv.months.map((m, i) => {
+      if (m.share == null) return `<text x="${i * bw + bw / 2}" y="${H - 4}" text-anchor="middle" class="evt-bx">·</text>`;
+      const h = Math.max(1, m.share * (H - 14));
+      return `<rect x="${i * bw + 3}" y="${H - h}" width="${bw - 6}" height="${h}" rx="2" fill="${COL.pv}" opacity="${m.src === 'gemessen' ? 1 : 0.45}"/>` +
+        (m.share >= 0.05 ? `<text x="${i * bw + bw / 2}" y="${H - h - 3}" text-anchor="middle" class="evt-bv">${Math.round(m.share * 100)}</text>` : '');
+    }).join('') + 'JFMAMJJASOND'.split('').map((l, i) => `<text x="${i * bw + bw / 2}" y="${H + 12}" text-anchor="middle" class="evt-bx">${l}</text>`).join('') + `</svg>`;
+  }
+  const basis = pv.basis === 'fest' ? `fest eingestellt (${fmt(cfg.pvFix, 0)} %)` :
+    pv.basis === 'keine' ? 'keine PV-Daten und keine Anlage im PV-Planer' :
+    `${pv.nMeas ? `<b>${pv.nMeas} Monat${pv.nMeas > 1 ? 'e' : ''} gemessen</b> (${fmt(EVT.surplus ? EVT.surplus.n_days : 0, 0)} Tage Einspeisung)` : ''}` +
+    `${pv.nMeas && pv.nModel ? ', ' : ''}${pv.nModel ? `${pv.nModel} Monat${pv.nModel > 1 ? 'e' : ''} aus dem PV-Planer (blasse Balken)` : ''}`;
+  const saveVsGrid = r.pvK * (env.grid - env.feedin);
+  const fuelM = today.fuel / 12;
+  const adv = [
+    `☀️ <b>PV-Strom kostet dich nur die entgangene Einspeisevergütung</b> (${fmt(env.feedin * 100, 1)} ct statt ${fmt(env.grid * 100, 1)} ct aus dem Netz) – ` +
+      `bei ${r.c.name ? esc(r.c.name) : 'diesem Auto'} rund <b>${evtE(saveVsGrid)}/Jahr</b> weniger als reines Netzladen.`,
+    `🔌 Überschuss-Laden ab <b>${fmt(ch.pmin, 1)} kW</b> bis <b>${fmt(ch.pmax, 1)} kW</b>${ch.ph1 ? ' (einphasiges Auto: max. 4,6 kW wegen Schieflast)' : cfg.phaseSwitch ? ' (Phasenumschaltung)' : ' – mit Phasenumschaltung ginge es schon ab 1,4 kW'}.`,
+    `🔋 Der Akku (${fmt(r.c.battery > 0 ? r.c.battery : 50, 0)} kWh) ist der Puffer: sonnige Tage tanken für die Woche vor – größere Akkus holen mehr PV.`,
+    `💶 THG-Prämie ~${evtE(env.thg)}/Jahr, keine Kfz-Steuer (Erstzulassung bis 2030 → frei bis längstens 2035)` + (cfg.p14a > 0 ? `, § 14a-Rabatt ${evtE(cfg.p14a)}/Jahr.` : '. Eine steuerbare Wallbox (§ 14a) senkt zusätzlich die Netzentgelte – pauschal je nach Netzbetreiber etwa 110–200 €/Jahr (unter „Annahmen“ eintragen).'),
+  ];
+  if (r.c.v2h) adv.push('🏠 <b>Bidirektional:</b> kann abends Strom ins Haus geben (V2H) – braucht eine passende Wallbox; im Vergleich hier nicht in € eingerechnet.');
+  return `<div class="grid2">` +
+    kpi(evtPct(r.share * 100), 'vom Laden daheim per PV', COL.pv) +
+    kpi(evtE(r.eCost / 12), 'Laden / Monat (alles)') +
+    kpi(fmt(r.per100, 2) + ' ' + STATE.cur, 'pro 100 km') +
+    kpi(evtE(Math.abs(fuelM - r.eCost / 12)), fuelM - r.eCost / 12 >= 0 ? 'weniger als Sprit / Monat' : 'mehr als Sprit / Monat', fuelM - r.eCost / 12 >= 0 ? '#4be0b0' : '#ef6c4d') + `</div>` +
+    (bars ? `<div class="evt-sub">PV-Anteil am Laden je Monat (%)</div>${bars}` : '') +
+    `<div class="note" style="margin-top:6px">Grundlage: ${basis}. ${fmt(r.kwhY, 0)} kWh/Jahr bei ${fmt(env.km, 0)} km${env.kmAssumed ? ' (Annahme)' : ''}: ` +
+    `${fmt(r.pvK, 0)} kWh PV, ${fmt(r.gridK, 0)} kWh Netz, ${fmt(r.pubK, 0)} kWh öffentlich. ` +
+    `Gezählt wird nur, was <b>heute ins Netz</b> geht${cfg.carFirst ? ' plus den Hausspeicher' : ''} – und nur, wenn das Auto daheim ist ` +
+    `(${cfg.homeDays.length ? cfg.homeDays.map(i => EVT_WD[i]).join(', ') + ' ganztags, sonst ' : ''}außer ${evtC(cfg, 'awayFrom')}–${evtC(cfg, 'awayTo')} Uhr).</div>` +
+    `<ul class="evt-adv">${adv.map(a => `<li>${a}</li>`).join('')}</ul>`;
+}
+function evtFinHtml(X, r) {
+  if (!r) return '<div class="note">Leg einen Kandidaten an – dann vergleiche ich Bar, Kredit und Leasing für ihn.</div>';
+  const { cfg, env } = X, c = r.c;
+  const price = c.price > 0 ? c.price : (c.list > 0 ? c.list : 0), priceIsList = !(c.price > 0) && price > 0;
+  const vars = [{ label: 'Angebot (' + EVT_FIN[r.fin] + ')', r }];
+  if (price > 0) {
+    if (r.fin !== 'bar') vars.push({ label: 'Barkauf', r: evtCalc(Object.assign({}, c, { fin: 'bar', price }), cfg, env, r.pv) });
+    const kn = c.fin === 'kredit' ? (c.months || 48) : 48;
+    vars.push({ label: `Kredit ${fmt(env.loan, 1)}\u00a0%`, r: evtCalc(Object.assign({}, c, { fin: 'kredit', price, rate: null, apr: env.loan, balloon: 0, months: kn, down: c.down || 0 }), cfg, env, r.pv) });
+  }
+  const best = k => { const v = vars.map(x => x.r[k]).filter(isFinite); return v.length > 1 ? Math.min(...v) : null; };
+  const bM = best('monthly'), bL = best('tcoM');
+  const cell = (v, b) => `<td${b != null && Math.abs(v - b) < 0.5 ? ' class="best"' : ''}>${evtE(v)}</td>`;
+  const rows = [
+    ['Monatlich', x => cell(x.r.monthly, bM)],
+    ['Einmalig', x => `<td>${evtE(x.r.oneTime)}</td>`],
+    ['Rate', x => `<td>${x.r.nRate ? evtE(x.r.rate) + ' × ' + x.r.nRate : 'keine'}</td>`],
+    ['Restwert', x => `<td>${x.r.fin === 'leasing' ? 'Rückgabe' : evtE(x.r.resale)}</td>`],
+    ['Zinsverlust', x => `<td>${evtE(x.r.interest)}</td>`],
+    ['Gesamt', x => `<td>${evtE(x.r.tco)}</td>`],
+    ['Langfristig / Mon.', x => cell(x.r.tcoM, bL)],
+  ];
+  const tbl = `<div class="evt-tw"><table class="mc-tab evt-fint"><tr><th></th>${vars.map(x => `<th>${esc(x.label)}<div class="evt-ft">${x.r.T} Mon.</div></th>`).join('')}</tr>` +
+    rows.map(([l, f]) => `<tr><td>${l}</td>${vars.map(f).join('')}</tr>`).join('') + `</table></div>`;
+  const vm = vars.reduce((b, x) => x.r.monthly < b.r.monthly ? x : b), vl = vars.reduce((b, x) => x.r.tcoM < b.r.tcoM ? x : b);
+  let s = vars.length > 1 ? `💶 Monatlich besser: <b>${esc(vm.label)}</b>` + (vm.r.oneTime >= 500 ? ` (aber einmalig ${evtE(vm.r.oneTime)})` : '') +
+    `. 🏁 Langfristig besser: <b>${esc(vl.label)}</b>` +
+    (vm !== vl ? ` – spart ${evtE((vm.r.tcoM - vl.r.tcoM) * vl.r.T)} über ${vl.r.T} Monate.` : '.') +
+    (priceIsList ? ' <span style="color:var(--warn)">Bar und Kredit hier zum <b>Listenpreis</b> – trag den Kaufpreis mit Rabatt ein.</span>' : '') :
+    'Trag den <b>Kaufpreis</b> ein (auch beim Leasing), dann rechne ich Bar und Bankkredit daneben.';
+  const facts = [];
+  if (r.fin === 'kredit' && r.aprEff != null) facts.push(`eff. Zins <b>${fmt(r.aprEff, 2)} %</b>` +
+    ({ Angebot: ' laut Angebot', berechnet: ' (aus Rate, Laufzeit und Schlussrate berechnet)', Annahme: ' (deine Annahme – trag den Zins aus dem Angebot ein)' }[r.aprSrc] || ''));
+  if (r.fin === 'kredit' && r.aprSrc === 'Angebot' && r.c.rate > 0) {
+    if (r.aprImp == null) facts.push('⚠️ Rate, Laufzeit und Schlussrate passen nicht zum Kaufpreis minus Anzahlung – bitte die Werte prüfen.');
+    else if (Math.abs(r.aprImp - r.aprEff) > 0.3) facts.push(`⚠️ Aus Rate, Laufzeit und Schlussrate ergeben sich <b>${fmt(r.aprImp, 2)} %</b> statt ${fmt(r.aprEff, 2)} % – ` +
+      'Gebühren, Restschuldversicherung oder andere Beträge im Angebot? Bitte prüfen; gerechnet wird mit der Rate.');
+  }
+  if (r.fin === 'leasing' && c.apr != null) facts.push(`eff. Jahreszins laut Angebot <b>${fmt(c.apr, 2)} %</b> – beim Leasing nur zur Info, ` +
+    'gerechnet wird mit Rate, Sonderzahlung und Nebenkosten.');
+  if (r.lf != null) facts.push(`Leasingfaktor <b>${fmt(r.lf, 2)}</b>, Gesamtkostenfaktor <b>${fmt(r.gkf, 2)}</b> (Rate + Einmalkosten je Monat ÷ Listenpreis × 100 – je kleiner, desto besser)`);
+  if (r.fin === 'leasing' && r.kmCost) facts.push(r.kmCost > 0 ? `⚠️ Du fährst mehr als im Vertrag: ca. <b>${evtE(r.kmCost)}</b> Nachzahlung am Ende eingerechnet.` : `Minder-km: ca. ${evtE(-r.kmCost)} Erstattung eingerechnet.`);
+  if (r.subsidy) facts.push(`Förderung ${evtE(r.subsidy)} (kommt nach der Zulassung, im 3. Monat eingerechnet)`);
+  return tbl + `<div class="note" style="margin-top:8px">${s}</div>` + (facts.length ? `<ul class="evt-adv">${facts.map(f => `<li>${f}</li>`).join('')}</ul>` : '') +
+    `<div class="note" style="margin-top:6px;color:var(--muted)">Zinsverlust = was Einmalzahlungen und Raten auf dem Tagesgeldkonto (${fmt(env.save, 1)} %) gebracht hätten. ` +
+    `Kauf: ${fmt(env.hold, 0)} Jahre halten, dann zum geschätzten Restwert verkaufen.</div>`;
+}
+function evtRefresh() {
+  if (!$('evt-table')) return;
+  if (!EVT.cfg) EVT.cfg = evtCfg();
+  const X = evtCompute(); EVT.R = X.R;
+  const { R, today, env, cfg } = X;
+  if (!R.some(r => r.c.id === EVT.sel)) EVT.sel = R.length ? (evtBest(R, 'tcoM') || R[0]).c.id : null;
+  const rs = R.find(r => r.c.id === EVT.sel) || null;
+  $('evt-table').innerHTML = evtTableHtml(X);
+  $('evt-verdict').innerHTML = evtVerdict(X);
+  evtSelChips('evt-pv-sel', R, EVT.sel); evtSelChips('evt-fin-sel', R, EVT.sel);
+  $('evt-pv').innerHTML = evtPvHtml(X, rs);
+  $('evt-fin').innerHTML = evtFinHtml(X, rs);
+  // today card + summary
+  const th = $('evt-today-kpi');
+  if (th) th.innerHTML = `<div class="grid2"><div class="kpi sm"><div class="v">${evtE(today.monthly)}</div><div class="l">pro Monat heute (Sprit, Versicherung, Steuer, Wartung${today.rate ? ', Rate' : ''})</div></div>` +
+    `<div class="kpi sm"><div class="v">${evtE(today.longM)}</div><div class="l">langfristig / Monat (mit Wertverlust)</div></div></div>` +
+    (cfg.curSet ? '' : `<div class="note" style="margin-top:6px">⚠️ Noch Annahmen – trag unten die Werte deines Autos ein.</div>`);
+  const sm = $('evt-summary');
+  if (sm) {
+    const ok = R.filter(r => !r.missing.length);
+    sm.innerHTML = ok.length ? (() => {
+      const bm = ok.reduce((b, r) => r.monthly < b.monthly ? r : b), bl = ok.reduce((b, r) => r.tcoM < b.tcoM ? r : b);
+      return `<div class="grid2" style="margin-top:10px"><div class="kpi sm"><div class="v">${evtE(bm.monthly)}</div><div class="l">💶 monatlich am günstigsten: ${esc(bm.c.name || '')}` +
+        (bm.oneTime >= 500 ? ` <span style="white-space:nowrap">(+ ${evtE(bm.oneTime)} einmalig)</span>` : '') + `</div></div>` +
+        `<div class="kpi sm"><div class="v">${evtE(bl.tcoM)}</div><div class="l">🏁 langfristig am günstigsten: ${esc(bl.c.name || '')}</div></div>` +
+        `<div class="kpi sm"><div class="v">${evtE(today.longM)}</div><div class="l">heute (inkl. Wertverlust)</div></div>` +
+        `<div class="kpi sm"><div class="v" style="color:${bl.tcoM <= today.longM ? '#4be0b0' : '#ef6c4d'}">${(bl.tcoM <= today.longM ? '−' : '+') + evtE(Math.abs(bl.tcoM - today.longM))}</div><div class="l">pro Monat ggü. heute</div></div></div>`;
+    })() : '';
+  }
+  R.forEach(r => {
+    const a = document.querySelector(`[data-evm="${r.c.id}"]`); if (a) a.textContent = r.missing.length ? '' : evtE(r.monthly) + '/M';
+    const b = document.querySelector(`[data-evs="${r.c.id}"]`); if (b) b.textContent = evtCandSummary(r.c, r);
+  });
+  const an = $('evt-assume-note');
+  if (an) {
+    const sub = evtSubsidyHH(cfg);
+    an.innerHTML = (cfg.income === 'na' ? 'Förderung wird <b>nicht</b> eingerechnet. ' : `Förderung für euch: <b>${evtE(sub)}</b> je neuem E-Auto (Kauf oder Leasing, ab Zulassung 2026, 36 Monate halten). `) +
+      `Angaben laut Ratgeber-Seiten, ohne Gewähr – maßgeblich ist die BAFA-Richtlinie. THG-Prämie 2026 je nach Anbieter ~300–420 €, schwankt jährlich.`;
+  }
+  const cf = $('evt-carfirst-row'); if (cf) cf.hidden = !(EVT.surplus && EVT.surplus.has_batt);
+}
+function evtRenderForms() {
+  const cfg = EVT.cfg, env = evtEnv(cfg);
+  const t = $('evt-today'); if (t) t.innerHTML = evtTodayHtml(cfg, env);
+  const d = $('evt-drive'); if (d) d.innerHTML = evtDriveHtml(cfg, env);
+  const a = $('evt-assume'); if (a) a.innerHTML = evtAssumeHtml(cfg, env);
+}
+function renderEvTool() {
+  if (!$('evt-cands')) return;
+  evtInit();
+  const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('#v-pv [data-sub="eauto"]');
+  if (focused) { evtRefresh(); return; }
+  EVT.cands = evtCandsLoad(); EVT.cfg = evtCfg(); EVT.model = undefined;
+  if (EVT.open && !evtCand(EVT.open)) EVT.open = null;
+  evtRenderForms(); evtRenderCands(); evtRefresh();
+  if (!EVT.detInit) {
+    EVT.detInit = true;
+    const d1 = $('evt-today-det'); if (d1) d1.open = !EVT.cfg.curSet;
+    const d2 = $('evt-drive-det'); if (d2) d2.open = evtEnv(EVT.cfg).kmAssumed;
+  }
+  evtLoadDocs(); evtLoadSurplus();
+}
+
+// ---- editing --------------------------------------------------------------
+const EVT_CF_TEXT = new Set(['name']);
+function evtCandInput(el) {
+  const c = evtCand(el.dataset.cid); if (!c) return;
+  const k = el.dataset.evf;
+  if (el.type === 'checkbox') c[k] = el.checked;
+  else if (EVT_CF_TEXT.has(k)) {
+    c[k] = el.value.slice(0, 50);
+    const n = document.querySelector(`.evt-cand[data-cid="${c.id}"] .evt-cn`); if (n) n.textContent = c[k] || 'Kandidat';
+  } else { const v = evtNum(el.value); c[k] = isFinite(v) ? v : null; }
+  evtSaveSoon(); evtRefresh();
+}
+const EVT_LS_MAP = { l100: () => EV_LS.l100, fuelP: () => EV_LS.fuelp, curTax: () => EV_LS.tax, thg: () => EV_LS.thg };
+const EVT_OLD_INPUT = { l100: 'ev-l100', fuelP: 'ev-fuelp', curTax: 'ev-tax', thg: 'ev-thg' };
+function evtCfgInput(el) {
+  const k = el.dataset.evk, cfg = EVT.cfg;
+  if (el.type === 'checkbox') cfg[k] = el.checked;
+  else if (el.tagName === 'SELECT') cfg[k] = el.value;
+  else if (k === 'cur.name') cfg.cur.name = el.value.slice(0, 40);
+  else {
+    const v = evtNum(el.value), val = isFinite(v) ? v : null;
+    if (EVT_LS_MAP[k]) {                       // shared with the E-Auto-Vorteile card
+      try { if (val == null) localStorage.removeItem(EVT_LS_MAP[k]()); else localStorage.setItem(EVT_LS_MAP[k](), String(val)); } catch (e) {}
+      const o = $(EVT_OLD_INPUT[k]); if (o && document.activeElement !== o && val != null) o.value = val;
+    } else if (k === 'km') {                   // shared with the PV planner
+      const o = $('pv-ev-km');
+      try { if (val == null) localStorage.removeItem(PV_LS.evkm); else localStorage.setItem(PV_LS.evkm, String(Math.round(val))); } catch (e) {}
+      if (o) { o.value = val == null ? '' : Math.round(val); o.dispatchEvent(new Event('input')); }
+    } else if (k.startsWith('cur.')) cfg.cur[k.slice(4)] = val;
+    else cfg[k] = val;
+  }
+  if (k.startsWith('cur.')) cfg.curSet = true;
+  evtCfgSave(); evtRefresh();
+}
+function evtApplySug(cid) {
+  const c = evtCand(cid), s = EVT.sug[cid], box = $('evt-sug-' + cid); if (!c || !s || !box) return;
+  box.querySelectorAll('input[data-sk]').forEach(cb => {
+    if (!cb.checked) return;
+    const k = cb.dataset.sk;
+    if (k === 'fin') c.fin = s.p.fin;
+    else if (k === 'acPh') c.acPh = s.p.acPh;
+    else if (k === 'v2h') c.v2h = true;
+    else if (s.p.fields[k]) c[k] = s.p.fields[k].v;
+  });
+  delete EVT.sug[cid];
+  evtCandsSave(); evtMsg(cid, '✓ Übernommen – prüf die Felder unten.');
+  evtRenderEditor(cid);
+}
+function evtSuggest(cid, text, from) {
+  const c = evtCand(cid); if (!c) return;
+  const p = evtParse(text), found = evtParseCount(p), rows = evtSugRows(c, p), n = rows.length;
+  EVT.sug[cid] = { p, from: from || 'Text' };
+  evtRenderSug(cid);
+  evtMsg(cid, n ? `🔍 ${n} neue${n > 1 ? '' : 'r'} Wert${n > 1 ? 'e' : ''} gefunden – bitte prüfen und übernehmen` +
+      (rows.same.length ? ` (${rows.same.length} weitere stehen schon so drin).` : '.')
+    : found ? '✓ Alles, was ich gefunden habe, steht schon so drin.'
+      : `In „${esc(from || 'Text')}“ habe ich keine passenden Werte gefunden – trag sie bitte von Hand ein.`);
+  const el = $('evt-sug-' + cid); if (el && n) try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+}
+async function evtUpload(cid, files) {
+  if (STATE.demo || EVT.docsOk === false) { evtMsg(cid, '⚠️ Dokumente brauchen die Bridge.'); return; }
+  for (const f of files) {
+    const name = f.name || 'Dokument';
+    if (f.size > EVT.maxFile) { evtMsg(cid, `⚠️ „${esc(name)}“ ist zu groß (max. ${fmt(EVT.maxFile / 1048576, 0)} MB).`); continue; }
+    evtMsg(cid, `⏫ Lade „${esc(name)}“ hoch …`);
+    let r = null;
+    try {
+      const resp = await fetch((STATE.base || '') + '/api/ev/doc?cand=' + encodeURIComponent(cid) + '&name=' + encodeURIComponent(name),
+        { method: 'POST', body: f, headers: { 'Content-Type': f.type || 'application/octet-stream' } });
+      r = await resp.json();
+    } catch (e) { r = { ok: false, error: 'Upload fehlgeschlagen – ist die Bridge erreichbar?' }; }
+    if (!r || !r.ok) { evtMsg(cid, '⚠️ ' + esc((r && r.error) || 'Upload fehlgeschlagen.')); continue; }
+    let doc = r.doc; EVT.scan = !!r.scan;
+    EVT.docs = EVT.docs.filter(d => d.id !== doc.id).concat([doc]);
+    evtRenderDocs(cid);
+    if (r.scan && (!/pdf/.test(doc.mime) || (doc.text_len || 0) < 60)) {
+      evtMsg(cid, `🔎 Lese den Text von „${esc(name)}“ auf dem Mac …`);
+      try {
+        const s = await postJSON('/api/ev/doc/scan', { id: doc.id });
+        if (s && s.ok && s.doc) { doc = s.doc; EVT.docs = EVT.docs.filter(d => d.id !== doc.id).concat([doc]); }
+        else if (s && s.error) evtMsg(cid, '⚠️ Texterkennung: ' + esc(s.error));
+      } catch (e) {}
+      evtRenderDocs(cid);
+    }
+    if ((doc.text || '').trim()) evtSuggest(cid, doc.text, name);
+    else evtMsg(cid, r.encrypted ? `🔒 „${esc(name)}“ ist geschützt – Text nicht lesbar. Kopier ihn heraus und füg ihn unten ein.`
+      : /^image\//.test(doc.mime) ? `✓ Gespeichert. Den Text aus dem Bild: in Fotos <b>Live Text</b> → „Alle kopieren“ → unten „Text einfügen“.`
+        : `✓ Gespeichert – im PDF steckt kein lesbarer Text (Scan?). Füg den Text unten ein.`);
+  }
+  evtRefresh();
+}
+function evtInit() {
+  if (EVT.init) return; EVT.init = true;
+  const sec = $('v-pv'); if (!sec) return;
+  sec.addEventListener('input', e => {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.dataset.evk && t.type !== 'checkbox' && t.tagName !== 'SELECT') evtCfgInput(t);
+    else if (t.dataset.evf && t.type !== 'checkbox') evtCandInput(t);
+  });
+  sec.addEventListener('change', e => {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.dataset.evk && (t.type === 'checkbox' || t.tagName === 'SELECT')) evtCfgInput(t);
+    else if (t.dataset.evf && t.type === 'checkbox') evtCandInput(t);
+    else if (t.dataset.eva === 'file' && t.files && t.files.length) { const files = [...t.files]; t.value = ''; evtUpload(t.dataset.cid, files); }
+  });
+  sec.addEventListener('click', async e => {
+    const b = e.target.closest('[data-eva]'); if (!b || b.tagName === 'INPUT' || !sec.contains(b)) return;
+    const a = b.dataset.eva, cid = b.dataset.cid;
+    if (a === 'add') {
+      if (EVT.cands.length >= EVT_MAX) return;
+      const c = evtNewCand('Kandidat ' + (EVT.cands.length + 1));
+      EVT.cands.push(c); EVT.open = c.id; EVT.sel = c.id; evtCandsSave(); evtRenderCands(); evtRefresh();
+      const n = document.querySelector(`.evt-ed[data-cid="${c.id}"] input[data-evf="name"]`); if (n) { try { n.focus(); n.select(); } catch (err) {} }
+    } else if (a === 'edit') {
+      EVT.open = EVT.open === cid ? null : cid; if (EVT.open) EVT.sel = cid;
+      evtRenderCands(); evtRefresh();
+    } else if (a === 'close') {
+      EVT.open = null; evtCandsSave(); evtRenderCands(); evtRefresh();
+      const row = document.querySelector(`.evt-cand[data-cid="${cid}"]`); if (row) try { row.scrollIntoView({ block: 'nearest' }); } catch (err) {}
+    } else if (a === 'dup') {
+      const c = evtCand(cid); if (!c || EVT.cands.length >= EVT_MAX) return;
+      const d = Object.assign({}, c, { id: evtNewCand().id, name: (c.name || 'Kandidat') + ' (Kopie)' });
+      EVT.cands.splice(EVT.cands.indexOf(c) + 1, 0, d); EVT.open = d.id; EVT.sel = d.id; evtCandsSave(); evtRenderCands(); evtRefresh();
+    } else if (a === 'del') {
+      const c = evtCand(cid); if (!c) return;
+      const nd = evtDocsOf(cid).length;
+      if (!confirm(`„${c.name || 'Kandidat'}“ löschen?${nd ? ` Seine ${nd} Dokument${nd > 1 ? 'e werden' : ' wird'} in der Bridge mit gelöscht.` : ''}`)) return;
+      EVT.cands = EVT.cands.filter(x => x.id !== cid); if (EVT.open === cid) EVT.open = null;
+      delete EVT.sug[cid]; delete EVT.msg[cid]; evtCandsSave();
+      if (nd) { try { await postJSON('/api/ev/doc/delete', { cand: cid }); } catch (err) {} EVT.docs = EVT.docs.filter(d => d.cand !== cid); }
+      evtRenderCands(); evtRefresh();
+    } else if (a === 'fin') {
+      const c = evtCand(cid); if (!c) return; c.fin = b.dataset.v; evtCandsSave(); evtRenderEditor(cid);
+    } else if (a === 'ph') {
+      const c = evtCand(cid); if (!c) return; c.acPh = parseInt(b.dataset.v, 10) === 1 ? 1 : 3; evtCandsSave();
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); evtRefresh();
+    } else if (a === 'wd') {
+      const i = parseInt(b.dataset.v, 10), s = new Set(EVT.cfg.homeDays);
+      if (s.has(i)) s.delete(i); else s.add(i);
+      EVT.cfg.homeDays = [...s].sort(); evtCfgSave();
+      b.classList.toggle('on', s.has(i)); b.setAttribute('aria-pressed', String(s.has(i))); evtRefresh();
+    } else if (a === 'sel') {
+      EVT.sel = cid; evtRefresh();
+    } else if (a === 'pasteparse') {
+      const ta = document.querySelector(`textarea[data-paste="${cid}"]`);
+      if (ta && ta.value.trim()) evtSuggest(cid, ta.value, 'eingefügtem Text'); else evtMsg(cid, 'Erst Text einfügen.');
+    } else if (a === 'sugapply') {
+      evtApplySug(cid);
+    } else if (a === 'sugclose') {
+      delete EVT.sug[cid]; evtRenderSug(cid); evtMsg(cid, '');
+    } else if (a === 'docparse') {
+      const d = EVT.docs.find(x => x.id === b.dataset.did); if (d) evtSuggest(cid, d.text || '', d.name || 'Dokument');
+    } else if (a === 'doctext') {
+      const el = $('evt-dt-' + b.dataset.did); if (el) el.hidden = !el.hidden;
+    } else if (a === 'docsave') {
+      const did = b.dataset.did, ta = document.querySelector(`textarea[data-doctext="${did}"]`); if (!ta) return;
+      try {
+        const r = await postJSON('/api/ev/doc/text', { id: did, text: ta.value });
+        if (r && r.ok && r.doc) { EVT.docs = EVT.docs.map(d => d.id === did ? Object.assign({}, d, r.doc, { text: ta.value }) : d); evtRenderDocs(cid); }
+      } catch (err) {}
+      if (ta.value.trim()) evtSuggest(cid, ta.value, (EVT.docs.find(d => d.id === did) || {}).name || 'Text');
+    } else if (a === 'docscan') {
+      const did = b.dataset.did; b.disabled = true; evtMsg(cid, '🔎 Lese den Text auf dem Mac …');
+      try {
+        const s = await postJSON('/api/ev/doc/scan', { id: did });
+        if (s && s.ok && s.doc) {
+          EVT.docs = EVT.docs.map(d => d.id === did ? s.doc : d); evtRenderDocs(cid);
+          if (s.found) evtSuggest(cid, s.doc.text || '', s.doc.name); else evtMsg(cid, 'Kein Text erkannt.');
+        } else evtMsg(cid, '⚠️ ' + esc((s && s.error) || 'Texterkennung fehlgeschlagen.'));
+      } catch (err) { evtMsg(cid, '⚠️ Bridge nicht erreichbar.'); }
+      b.disabled = false;
+    } else if (a === 'docdel') {
+      const did = b.dataset.did, d = EVT.docs.find(x => x.id === did);
+      if (!confirm(`„${(d && d.name) || 'Dokument'}“ löschen?`)) return;
+      try { await postJSON('/api/ev/doc/delete', { id: did }); } catch (err) {}
+      EVT.docs = EVT.docs.filter(x => x.id !== did); evtRenderDocs(cid); evtRefresh();
+    }
+  });
+}
+
 /* Unter-Tabs für Verbrauch, PV und Setup (wie beim Wärme-Tab): die Karten
  * tragen data-sub, die Leiste .vsub[data-subnav] schaltet um, gemerkt je Tab.
  * Ein Unter-Tab ohne sichtbare Karte (z. B. „Meine Anlage“ ohne Wechselrichter)
@@ -15711,7 +16865,7 @@ function setHeatSub(sub) {
 const SUB_DEFAULT = { history: 'verlauf', pv: 'anlage', settings: 'verb' };
 // renders only one sub-tab needs – they fetch from the bridge, so lazily
 const SUB_RENDER = { history: { muster: ['renderLoadPeaks'], geraete: ['renderStandby', 'renderDeviceTimeline'] },
-  settings: { dash: ['renderLedSetup'] } };
+  pv: { eauto: ['renderEvTool'] }, settings: { dash: ['renderLedSetup'] } };
 function subNav(view) { return document.querySelector(`.vsub[data-subnav="${view}"]`); }
 function subOf(view) { const n = subNav(view), b = n && n.querySelector('button.on'); return b ? b.dataset.s : null; }
 function subActive(view, sub) { const s = subOf(view); return s == null || s === sub; }
@@ -15808,7 +16962,8 @@ function initCardGroups() {
   });
 }
 // old tab names (bookmarks, #links, the house dashboard) → where that content lives now
-const VIEW_ALIAS = { today: ['overview', null, 'ov-today-card'], profile: ['history', 'muster'], konzept: ['borse', null, 'tarif-card'] };
+const VIEW_ALIAS = { today: ['overview', null, 'ov-today-card'], profile: ['history', 'muster'], konzept: ['borse', null, 'tarif-card'],
+  eauto: ['pv', 'eauto'] };
 function viewExists(v) { const a = VIEW_ALIAS[v]; return !!document.getElementById('v-' + (a ? a[0] : v)); }
 // open the tab, sub-tab and card group that contain el, then scroll to it
 function revealEl(el, block) {
@@ -16506,13 +17661,15 @@ function init() {
   // E-Auto-Vorteile inputs (Konzept finance card) with sensible defaults
   const evFields = [['ev-l100', EV_LS.l100, 7], ['ev-fuelp', EV_LS.fuelp, 1.80],
     ['ev-chargep', EV_LS.chargep, STATE.price || 0.30], ['ev-tax', EV_LS.tax, 120],
-    ['ev-thg', EV_LS.thg, 60], ['ev-maint', EV_LS.maint, 200]];
+    ['ev-thg', EV_LS.thg, EV_THG_DEF], ['ev-maint', EV_LS.maint, 200]];
   evFields.forEach(([id, key, def]) => {
     const el = $(id); if (!el) return;
     const s = localStorage.getItem(key);
     el.value = (s !== null && s !== '') ? s : def;
     el.addEventListener('input', () => { try { localStorage.setItem(key, el.value); } catch (e) {} renderKonzept(); });
   });
+  const evTool = $('ev-tool-link');
+  if (evTool) evTool.addEventListener('click', () => setSub('pv', 'eauto'));
   const evIncl = $('ev-incl');
   if (evIncl) {
     evIncl.checked = (localStorage.getItem(EV_LS.incl) ?? '1') === '1';

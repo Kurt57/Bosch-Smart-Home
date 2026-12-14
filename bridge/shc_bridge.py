@@ -118,6 +118,10 @@ try:
     import ytmusic  # optional YouTube Music playlist links for the dashboard (metadata only)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ytmusic = None
+try:
+    import evdocs  # E-Auto-Auswahl: offer documents (type check, PDF text, Mac text recognition)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    evdocs = None
 
 DEFAULT_FRONTEND = os.path.normpath(os.path.join(HERE, "..", "frontend"))
 DEFAULT_DB = os.path.join(HERE, "energy.db")
@@ -1184,6 +1188,14 @@ class Store:
                 " id TEXT PRIMARY KEY, brand TEXT, category TEXT, name TEXT,"
                 " data TEXT, updated INTEGER)"
             )
+            # E-Auto-Auswahl (v261): Angebote/Screenshots je Kandidat – bleiben
+            # nur hier in der lokalen Datenbank; text = ausgelesener/eingefügter Text
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS ev_docs("
+                " id TEXT PRIMARY KEY, cand TEXT, name TEXT, mime TEXT, size INTEGER,"
+                " ts INTEGER, data BLOB, text TEXT, text_src TEXT)"
+            )
+            self.conn.execute("CREATE INDEX IF NOT EXISTS idx_ev_docs_cand ON ev_docs(cand)")
 
     # -- PV system (Fronius) --------------------------------------------- #
     PV_COLS = ("ts", "n", "pv_w", "grid_w", "load_w", "batt_w", "soc", "inv_w",
@@ -1798,6 +1810,73 @@ class Store:
                 except ValueError:
                     pass
             return out
+
+    # -- E-Auto-Auswahl: Dokumente ---------------------------------------- #
+    EV_DOC_META = "id, cand, name, mime, size, ts, text_src, LENGTH(text) AS text_len"
+
+    def ev_doc_add(self, doc_id: str, cand: str, name: str, mime: str, data: bytes,
+                   text: str = "", text_src: str = ""):
+        with self.lock, self.conn:
+            self.conn.execute(
+                "INSERT INTO ev_docs(id,cand,name,mime,size,ts,data,text,text_src) VALUES(?,?,?,?,?,?,?,?,?)",
+                (doc_id, cand, name, mime, len(data), int(time.time()), sqlite3.Binary(data),
+                 text or "", text_src or ""))
+
+    def ev_doc_list(self, cand: str | None = None, with_text: bool = True,
+                    text_max: int = 60000) -> list[dict]:
+        cols = self.EV_DOC_META + (f", SUBSTR(text, 1, {int(text_max)}) AS text" if with_text else "")
+        with self.lock:
+            if cand:
+                cur = self.conn.execute(f"SELECT {cols} FROM ev_docs WHERE cand=? ORDER BY ts, id", (cand,))
+            else:
+                cur = self.conn.execute(f"SELECT {cols} FROM ev_docs ORDER BY ts, id")
+            return [dict(r) for r in cur.fetchall()]
+
+    def ev_doc_get(self, doc_id: str) -> dict | None:
+        with self.lock:
+            r = self.conn.execute(
+                "SELECT id, cand, name, mime, size, ts, data, text, text_src FROM ev_docs WHERE id=?",
+                (doc_id,)).fetchone()
+            return dict(r) if r else None
+
+    def ev_doc_meta(self, doc_id: str) -> dict | None:
+        with self.lock:
+            r = self.conn.execute(
+                f"SELECT {self.EV_DOC_META}, text FROM ev_docs WHERE id=?", (doc_id,)).fetchone()
+            return dict(r) if r else None
+
+    def ev_doc_set_text(self, doc_id: str, text: str, src: str) -> bool:
+        with self.lock, self.conn:
+            return self.conn.execute("UPDATE ev_docs SET text=?, text_src=? WHERE id=?",
+                                     (text, src, doc_id)).rowcount > 0
+
+    def ev_doc_delete(self, doc_id: str | None = None, cand: str | None = None) -> int:
+        with self.lock, self.conn:
+            if doc_id:
+                return self.conn.execute("DELETE FROM ev_docs WHERE id=?", (doc_id,)).rowcount
+            if cand:
+                return self.conn.execute("DELETE FROM ev_docs WHERE cand=?", (cand,)).rowcount
+            return 0
+
+    def ev_doc_usage(self, cand: str | None = None) -> tuple[int, int]:
+        """(documents, bytes) – of one candidate or of all."""
+        with self.lock:
+            if cand:
+                r = self.conn.execute("SELECT COUNT(*) c, COALESCE(SUM(size),0) s FROM ev_docs WHERE cand=?",
+                                      (cand,)).fetchone()
+            else:
+                r = self.conn.execute("SELECT COUNT(*) c, COALESCE(SUM(size),0) s FROM ev_docs").fetchone()
+            return int(r["c"] or 0), int(r["s"] or 0)
+
+    def pv_export_buckets(self, since_ts: int, until_ts: int, bucket: int = 900) -> list[tuple]:
+        """(bucket start, rows, mean export W, mean battery charging W) per bucket –
+        what went into the grid (and into the home battery) in each quarter hour."""
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ((ts - 1) / ?) * ?, COUNT(*), AVG(MAX(-grid_w, 0)), AVG(MAX(-COALESCE(batt_w, 0), 0))"
+                " FROM pv_samples WHERE ts>=? AND ts<? AND grid_w IS NOT NULL GROUP BY (ts - 1) / ? ORDER BY 1",
+                (bucket, bucket, since_ts, until_ts, bucket))
+            return [tuple(r) for r in cur.fetchall()]
 
     # -- generic key/value app state ------------------------------------- #
     def kv_get(self, key: str):
@@ -3794,6 +3873,60 @@ def compute_hp_checkup(store: "Store", days: float = 30, design_c: float | None 
     rooms = [float(r["temp"]) for r in store.room_temp_series(since)]
     out["indoor"] = round(sum(rooms) / len(rooms), 1) if len(rooms) >= 24 else None
     return out
+
+
+# --------------------------------------------------------------------------- #
+# E-Auto-Auswahl (v261): Angebote/Screenshots je Kandidat + gemessener PV-Überschuss
+# --------------------------------------------------------------------------- #
+EV_CAND_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")
+EV_DOC_ID_RE = re.compile(r"[0-9a-f]{16}")
+EV_DOC_PER_CAND = 30                     # documents per candidate
+EV_DOC_TOTAL = 300 * 1024 * 1024         # all documents together
+EV_DOC_MIMES = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg",
+                "image/webp": ".webp", "image/gif": ".gif", "image/heic": ".heic", "image/avif": ".avif"}
+EV_SURPLUS_MIN_SLOTS = 64                # a day counts with ≥ 16 h of quarter hours measured
+
+
+def compute_ev_surplus(store: "Store", days: int = 365) -> dict:
+    """Measured PV surplus per quarter hour of each local day: the mean power fed
+    into the grid (``ex``, W) and – where a home battery exists – the mean power
+    charging it (``bc``, W). The E-Auto tool simulates per candidate how much of
+    this an e-car at home could have soaked up (charger limits, presence, its
+    battery as a buffer). Quarter hours without data count as no surplus."""
+    now = int(time.time())
+    rows = store.pv_export_buckets(now - int(days) * 86400, now, 900)
+    by_day: dict[str, dict] = {}
+    for b0, n, ex, bc in rows:
+        if not n or n < 2 or ex is None:
+            continue
+        lt = time.localtime(int(b0))
+        key = time.strftime("%Y-%m-%d", lt)
+        d = by_day.get(key)
+        if d is None:
+            d = by_day[key] = {"d": key, "wd": lt.tm_wday, "m": lt.tm_mon,
+                               "ex": [0] * 96, "bc": [0] * 96, "slots": 0}
+        slot = min(95, (lt.tm_hour * 60 + lt.tm_min) // 15)
+        d["ex"][slot] = int(round(max(0.0, float(ex)) / 10.0) * 10)
+        d["bc"][slot] = int(round(max(0.0, float(bc or 0)) / 10.0) * 10)
+        d["slots"] += 1
+    out_days, kwh_ex, kwh_bc = [], 0.0, 0.0
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    for key in sorted(by_day):
+        d = by_day[key]
+        if d["slots"] < EV_SURPLUS_MIN_SLOTS or key == today:      # today is not over yet
+            continue
+        e_ex, e_bc = sum(d["ex"]) / 4000.0, sum(d["bc"]) / 4000.0
+        kwh_ex += e_ex
+        kwh_bc += e_bc
+        day = {"d": key, "wd": d["wd"], "m": d["m"], "ex": d["ex"]}
+        if e_bc > 0.05:
+            day["bc"] = d["bc"]
+        out_days.append(day)
+    months = sorted({d["m"] for d in out_days})
+    return {"ok": True, "step": 900, "n_days": len(out_days), "days": out_days, "months": months,
+            "first": out_days[0]["d"] if out_days else None, "last": out_days[-1]["d"] if out_days else None,
+            "kwh_export": round(kwh_ex, 1), "kwh_batt": round(kwh_bc, 1),
+            "has_batt": kwh_bc > 1.0}
 
 
 LP_LEVELS = (600, 800, 1200, 2000, 3600, 5000, 8000, 10000, 15000)
@@ -15460,6 +15593,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if not parsed.path.startswith("/api/"):
             return self.send_error(404)
+        if parsed.path == "/api/ev/doc":            # raw file upload, not JSON
+            try:
+                return self._post_ev_doc_upload(parse_qs(parsed.query))
+            except Exception as exc:
+                self.close_connection = True
+                return self._send_json({"ok": False, "error": str(exc)}, 500)
         try:
             body = self._read_json()
         except ValueError:
@@ -15531,6 +15670,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_routine_stars(body)
             if parsed.path == "/api/kanban":
                 return self._post_kanban(body)
+            if parsed.path == "/api/ev/doc/delete":
+                return self._post_ev_doc_delete(body)
+            if parsed.path == "/api/ev/doc/text":
+                return self._post_ev_doc_text(body)
+            if parsed.path == "/api/ev/doc/scan":
+                return self._post_ev_doc_scan(body)
             if parsed.path == "/api/observation/start":
                 return self._post_observation_start(body)
             if parsed.path == "/api/observation/stop":
@@ -16691,6 +16836,143 @@ class Handler(BaseHTTPRequestHandler):
         threading.Thread(target=poller.discover_flow, daemon=True).start()
         return self._send_json({"ok": True, "started": True})
 
+    # -- E-Auto-Auswahl: Angebote hochladen, lesen, löschen ------------------ #
+    def _read_exact(self, n: int) -> bytes:
+        buf = bytearray()
+        while len(buf) < n:
+            chunk = self.rfile.read(min(1 << 16, n - len(buf)))
+            if not chunk:
+                break
+            buf += chunk
+        return bytes(buf)
+
+    def _ev_scan_status(self) -> dict:
+        if evdocs is None:
+            return {"available": False, "reason": "Modul evdocs.py fehlt neben der Bridge."}
+        try:
+            return evdocs.scan_status()
+        except Exception as exc:
+            return {"available": False, "reason": str(exc)}
+
+    def _post_ev_doc_upload(self, qs):
+        """POST /api/ev/doc?cand=<id>&name=<datei> – the body is the file itself.
+        Only PDFs and images (checked by their first bytes), ≤ 15 MB; stored in
+        the local database only. PDFs get their embedded text read right away."""
+        if evdocs is None:
+            self.close_connection = True
+            return self._send_json({"ok": False, "error": "Modul evdocs.py fehlt neben der Bridge."}, 500)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        cand = (qs.get("cand") or [""])[0]
+        err, status = None, 400
+        if n <= 0:
+            err = "Leere Datei."
+        elif n > evdocs.MAX_FILE:
+            err, status = f"Datei zu groß – höchstens {evdocs.MAX_FILE // (1024 * 1024)} MB.", 413
+        elif not EV_CAND_RE.fullmatch(cand):
+            err = "Kandidat fehlt."
+        if err:
+            self.close_connection = True              # the body stays unread
+            return self._send_json({"ok": False, "error": err}, status)
+        data = self._read_exact(n)
+        if len(data) != n:
+            self.close_connection = True
+            return self._send_json({"ok": False, "error": "Upload abgebrochen."}, 400)
+        kind = evdocs.doc_kind(data)
+        if not kind:
+            return self._send_json({"ok": False, "error": "Nur PDFs oder Bilder (PNG, JPEG, HEIC, WebP)."}, 415)
+        cnt, _ = self.store.ev_doc_usage(cand)
+        _, total = self.store.ev_doc_usage()
+        if cnt >= EV_DOC_PER_CAND:
+            return self._send_json({"ok": False, "error": f"Höchstens {EV_DOC_PER_CAND} Dokumente je Kandidat."}, 400)
+        if total + n > EV_DOC_TOTAL:
+            return self._send_json({"ok": False, "error": "Der Speicher für Angebote ist voll (300 MB) – "
+                                                          "lösche alte Dokumente."}, 400)
+        mime, ext = kind
+        name = evdocs.clean_name((qs.get("name") or [""])[0], ext)
+        text, src, info = "", "", {}
+        if mime == "application/pdf":
+            try:
+                text, info = evdocs.pdf_text(data)
+            except Exception as exc:                  # a broken PDF must not lose the upload
+                print(f"[ev] PDF-Text: {exc}", file=sys.stderr)
+            src = "pdf" if text.strip() else ""
+        doc_id = os.urandom(8).hex()
+        self.store.ev_doc_add(doc_id, cand, name, mime, data, text, src)
+        st = self._ev_scan_status()
+        return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id),
+                                "encrypted": bool(info.get("encrypted")),
+                                "scan": st["available"], "scan_reason": st["reason"]})
+
+    def _get_ev_docs(self, qs):
+        cand = (qs.get("cand") or [""])[0]
+        if cand and not EV_CAND_RE.fullmatch(cand):
+            return self._send_json({"ok": False, "error": "Kandidat ungültig."}, 400)
+        n, used = self.store.ev_doc_usage()
+        st = self._ev_scan_status()
+        return self._send_json({"ok": True, "docs": self.store.ev_doc_list(cand or None),
+                                "count": n, "bytes": used, "max_bytes": EV_DOC_TOTAL,
+                                "max_file": evdocs.MAX_FILE if evdocs else 0, "per_cand": EV_DOC_PER_CAND,
+                                "scan": st["available"], "scan_reason": st["reason"]})
+
+    def _get_ev_doc(self, qs):
+        """The stored file – with its checked type, nosniff, and (images) a
+        sandbox CSP, so a document can never run as a page of the app."""
+        doc_id = (qs.get("id") or [""])[0]
+        d = self.store.ev_doc_get(doc_id) if EV_DOC_ID_RE.fullmatch(doc_id) else None
+        if not d:
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        mime = d["mime"] if d["mime"] in EV_DOC_MIMES else "application/octet-stream"
+        ext = EV_DOC_MIMES.get(mime, ".bin")
+        name = d["name"] or ("Dokument" + ext)
+        ascii_name = re.sub(r"[^A-Za-z0-9._-]", "_", name)[:80] or ("dokument" + ext)
+        disp = "attachment" if (qs.get("dl") or [""])[0] == "1" else "inline"
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600",
+                   "Referrer-Policy": "no-referrer",
+                   "Content-Disposition": f"{disp}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"}
+        if mime != "application/pdf":
+            headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+        return self._send_bytes(200, bytes(d["data"]), mime, headers, compress=False)
+
+    def _post_ev_doc_delete(self, body):
+        doc_id, cand = str(body.get("id") or ""), str(body.get("cand") or "")
+        if doc_id and EV_DOC_ID_RE.fullmatch(doc_id):
+            n = self.store.ev_doc_delete(doc_id=doc_id)
+        elif cand and EV_CAND_RE.fullmatch(cand):
+            n = self.store.ev_doc_delete(cand=cand)
+        else:
+            return self._send_json({"ok": False, "error": "id oder cand fehlt."}, 400)
+        return self._send_json({"ok": True, "deleted": n})
+
+    def _post_ev_doc_text(self, body):
+        """Store text for a document – e.g. copied with Live Text from a screenshot."""
+        doc_id = str(body.get("id") or "")
+        if not EV_DOC_ID_RE.fullmatch(doc_id):
+            return self._send_json({"ok": False, "error": "id fehlt."}, 400)
+        text = str(body.get("text") or "")[:(evdocs.MAX_TEXT if evdocs else 200000)]
+        if not self.store.ev_doc_set_text(doc_id, text, "manuell" if text.strip() else ""):
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id)})
+
+    def _post_ev_doc_scan(self, body):
+        """Read the text on this Mac (PDFKit + Vision text recognition)."""
+        doc_id = str(body.get("id") or "")
+        d = self.store.ev_doc_get(doc_id) if EV_DOC_ID_RE.fullmatch(doc_id) else None
+        if not d:
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        st = self._ev_scan_status()
+        if not st["available"]:
+            return self._send_json({"ok": False, "error": st["reason"]})
+        try:
+            text, src = evdocs.scan(bytes(d["data"]), EV_DOC_MIMES.get(d["mime"], ".bin"))
+        except Exception as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+        if text.strip():
+            self.store.ev_doc_set_text(doc_id, text, "mac-" + src)
+        return self._send_json({"ok": True, "found": bool(text.strip()), "doc": self.store.ev_doc_meta(doc_id)})
+
     def _post_settings(self, body):
         """Merge app settings into the shared store. Accepts {key, value} or a
         bulk {settings: {...}}; a null value deletes the key. Values are strings
@@ -17313,6 +17595,17 @@ class Handler(BaseHTTPRequestHandler):
                 since = int(time.time()) - days * 86400
                 rows = self.store.samples_since(since, device)
                 return self._send_json({"device": device, "samples": rows})
+            if path == "/api/ev/docs":
+                return self._get_ev_docs(qs)
+            if path == "/api/ev/doc":
+                return self._get_ev_doc(qs)
+            if path == "/api/ev/surplus":
+                try:
+                    evd = max(7, min(400, int(float(qs.get("days", ["365"])[0]))))
+                except ValueError:
+                    evd = 365
+                return self._send_json(self.ctx.calc_get(
+                    ("evsurplus", evd), 600, lambda: compute_ev_surplus(self.store, evd)))
             if path == "/api/loadpeaks":
                 try:
                     lpd = max(0.5, min(31.0, float(qs.get("days", ["7"])[0])))

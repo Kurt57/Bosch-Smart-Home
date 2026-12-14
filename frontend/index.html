@@ -168,6 +168,94 @@
   .mchips button.on{color:var(--ink); border-color:var(--accent)}
   .mchips button.on .sw{opacity:1}
   .mtable{overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px}
+  /* 🚗 E-Auto-Auswahl (v261) */
+  .evt-g{display:grid; grid-template-columns:1fr 1fr; gap:8px 10px}
+  .evt-f{display:flex; flex-direction:column; justify-content:flex-end; min-width:0}
+  .evt-f.w{grid-column:1 / -1}
+  .evt-f label{font-size:12px; line-height:1.3}
+  .evt-f input,.evt-f select{padding:10px; margin-top:4px}
+  .evt-chk{display:flex; gap:8px; align-items:flex-start; margin-top:10px; font-size:13px; line-height:1.4; cursor:pointer; color:var(--ink)}
+  .evt-chk input{width:auto; margin:2px 0 0; flex:none}
+  .evt-chk[hidden]{display:none}
+  .evt-more{margin-top:6px}
+  .evt-more > summary{cursor:pointer; font-size:14px; font-weight:650; padding:8px 0; color:var(--ink)}
+  .evt-wd{margin:6px 0 8px}
+  .evt-cand{border:1px solid var(--line); border-radius:14px; margin:0 0 8px; background:var(--bg2)}
+  .evt-cand.open{border-color:var(--accent)}
+  .evt-ch{display:grid; grid-template-columns:minmax(0,1fr) auto 14px; column-gap:8px; width:100%; text-align:left; background:none;
+    border:none; color:var(--ink); padding:11px 12px; cursor:pointer; font:inherit}
+  .evt-cn{font-weight:700; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .evt-cm{font-weight:700; font-size:14px; color:var(--accent2); text-align:right; white-space:nowrap}
+  .evt-cs{grid-column:1 / 3; font-size:12px; color:var(--muted); margin-top:2px}
+  .evt-chev{grid-row:1 / 3; grid-column:3; align-self:center; color:var(--muted)}
+  .evt-ed{padding:0 12px 12px}
+  .evt-sub{font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:16px 0 8px}
+  .evt-seg{margin:10px 0 0}
+  .evt-up{position:relative; cursor:pointer; margin-top:8px}
+  .evt-file{position:absolute; width:1px; height:1px; padding:0; margin:0; border:0; opacity:0; overflow:hidden; clip:rect(0 0 0 0); pointer-events:none}
+  .evt-paste{margin-top:8px}
+  .evt-paste summary{cursor:pointer; color:var(--muted); font-size:13px; padding:6px 0}
+  .evt-paste textarea,.evt-dt textarea{display:block; width:100%; padding:10px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg); color:var(--ink); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; resize:vertical}
+  .evt-msg{font-size:13px; margin:8px 0 0; line-height:1.45}
+  .evt-msg:empty{display:none}
+  .evt-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .evt-actions .btn{flex:1 1 28%; width:auto; margin:0; padding:11px 8px; font-size:14px}
+  .btn.sec.evt-del{color:var(--away)}
+  .evt-docs{display:flex; flex-direction:column; gap:8px}
+  .evt-doc{display:flex; gap:10px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--card)}
+  .evt-thumb{flex:none; width:52px; height:52px; border-radius:8px; overflow:hidden; background:var(--card2); display:flex;
+    align-items:center; justify-content:center; font-size:26px; text-decoration:none}
+  .evt-thumb img{width:100%; height:100%; object-fit:cover}
+  .evt-dm{flex:1; min-width:0}
+  .evt-dn{font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .evt-db{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .evt-db button{width:auto; margin:0; padding:5px 9px; border-radius:999px; border:1px solid var(--line); background:var(--card2);
+    color:var(--ink); font-size:12.5px; font-weight:600; cursor:pointer}
+  .evt-db button:disabled{opacity:.5}
+  .evt-dt{margin:0 0 4px}
+  .evt-dt[hidden]{display:none}
+  .evt-sugbox{margin-top:10px; padding:10px; border:1px solid var(--accent); border-radius:12px; background:rgba(59,169,255,.07)}
+  .evt-sr{display:grid; grid-template-columns:22px minmax(0,1fr) auto; column-gap:8px; align-items:baseline; padding:7px 0;
+    border-top:1px solid var(--line); cursor:pointer}
+  .evt-sr input{width:auto; margin:0; align-self:center}
+  .evt-sl{font-size:13px; color:var(--ink)}
+  .evt-sv{font-size:13.5px; text-align:right; white-space:nowrap}
+  .evt-sn{grid-column:2 / 4; font-size:11px; line-height:1.35; color:var(--muted); margin-top:2px; overflow-wrap:anywhere}
+  .evt-same{border-top:1px solid var(--line); padding-top:7px; margin-top:0}
+  .evt-tw{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  .evt-tab{border-collapse:separate; border-spacing:0; font-size:12.5px; min-width:100%}
+  .evt-tab th,.evt-tab td{padding:6px 6px; text-align:right; white-space:nowrap; border-top:1px solid var(--line)}
+  .evt-tab thead th{border-top:none; vertical-align:bottom; color:var(--ink); font-weight:700; white-space:normal; min-width:86px}
+  .evt-tab .lab{position:sticky; left:0; z-index:1; background:var(--card); text-align:left; color:var(--muted); font-weight:500;
+    white-space:normal; min-width:100px; max-width:118px; padding-left:0; box-shadow:1px 0 0 var(--line)}
+  .evt-tab .tdy{color:var(--muted); background:rgba(147,162,196,.07)}
+  .evt-tab thead th.tdy{min-width:64px}
+  .evt-tab thead th.tdy{color:var(--muted)}
+  .evt-tab tr.sec td{border-top:none; padding-top:16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em}
+  .evt-tab tr.sec td.lab{color:var(--ink)}
+  .evt-tab tr.sec td.lab + td{background:none}
+  .evt-tab tr.key td{font-weight:700; font-size:14px; color:var(--ink)}
+  .evt-tab tr.key td.lab{color:var(--ink)}
+  .evt-tab td.best{color:var(--accent2); font-weight:700; background:rgba(75,224,176,.10)}
+  .evt-ft{font-size:11px; color:var(--muted); font-weight:500; margin-top:2px}
+  .evt-badge{display:inline-block; margin-top:4px; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; white-space:nowrap}
+  .evt-badge.m{background:rgba(59,169,255,.18); color:#8fd0ff}
+  .evt-badge.l{background:rgba(75,224,176,.18); color:var(--accent2)}
+  .evt-badge.x{background:rgba(255,182,77,.16); color:var(--warn); white-space:normal}
+  .evt-verdict{margin-top:12px; font-size:13px; line-height:1.55; padding:10px 12px; border-radius:12px;
+    border-left:4px solid var(--accent2); background:rgba(75,224,176,.07)}
+  .evt-verdict:empty{display:none}
+  .evt-fint{font-size:12px}
+  .evt-fint th{vertical-align:bottom; white-space:normal; color:var(--ink)}
+  .evt-fint th,.evt-fint td{padding:4px 3px}
+  .evt-fint td:first-child{color:var(--muted)}
+  .evt-fint td.best{color:var(--accent2); font-weight:700}
+  .evt-bars .evt-bx{fill:var(--muted); font-size:9px}
+  .evt-bars .evt-bv{fill:var(--ink); font-size:8.5px}
+  .evt-adv{margin:10px 0 0; padding-left:18px; font-size:13px; line-height:1.5}
+  .evt-adv li{margin:5px 0}
+  @media (max-width:350px){ .evt-g{grid-template-columns:1fr} }
   .mtable table.pvt td, .mtable table.pvt th{white-space:nowrap}
 
   .statusrow{display:flex; align-items:baseline; gap:10px; font-size:14px; margin:5px 0}
@@ -2009,7 +2097,7 @@
 
   <!-- PV-PLANER ----------------------------------------------------------->
   <section class="view" id="v-pv">
-    <div class="subnav vsub" data-subnav="pv" role="group" aria-label="PV"><button data-s="anlage" class="on">☀️ Meine Anlage</button><button data-s="planen">🧮 Planen</button><button data-s="kosten">💶 Kosten & Kauf</button></div>
+    <div class="subnav vsub" data-subnav="pv" role="group" aria-label="PV"><button data-s="anlage" class="on">☀️ Meine Anlage</button><button data-s="planen">🧮 Planen</button><button data-s="kosten">💶 Kosten & Kauf</button><button data-s="eauto">🚗 E-Auto</button></div>
     <div class="card" id="pvr-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-real" role="button" aria-label="Info">i</span>☀️ Deine PV-Anlage <span class="r" id="pvr-head"></span></h2>
       <div id="pvr-wx"></div>
@@ -2335,7 +2423,7 @@
         <div><label>Kfz-Steuer gespart (€/a)</label>
           <input id="ev-tax" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 120"></div>
         <div><label>THG-Quote (€/a)</label>
-          <input id="ev-thg" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 60"></div>
+          <input id="ev-thg" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 300"></div>
         <div><label>Wartung gespart (€/a)</label>
           <input id="ev-maint" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 200"></div>
       </div>
@@ -2345,6 +2433,7 @@
       </label>
       <div id="ev-kpi" style="margin-top:12px"></div>
       <div class="note" id="ev-note" style="margin-top:8px"></div>
+      <button class="btn sec" id="ev-tool-link" style="margin-top:12px">🚗 Konkrete E-Autos und Angebote vergleichen →</button>
     </div>
     <div class="card" id="pv-build-card" data-sub="kosten">
       <h2><span class="info" data-info="pv-build" role="button" aria-label="Info">i</span>🧰 Selbstbau vs. Fachfirma</h2>
@@ -2435,6 +2524,42 @@
       <div id="bk-yearchart"></div>
       <div class="legend" id="bk-year-legend" style="margin-top:8px"></div>
       <div class="note" id="bk-note" style="margin-top:10px"></div>
+    </div>
+    <!-- 🚗 E-Auto-Auswahl (v261): Kandidaten + Angebote vergleichen -->
+    <div class="card" id="evt-intro" data-sub="eauto">
+      <h2><span class="info" data-info="evt" role="button" aria-label="Info">i</span>🚗 E-Auto-Auswahl <span class="r" id="evt-cands-head"></span></h2>
+      <div class="note">Vergleiche deine Kandidaten mit ihren <b>Angeboten</b> (PDF oder Screenshot) – <b>monatlich</b> und <b>langfristig</b>,
+        mit deinem PV-Überschuss, Förderung und deinem jetzigen Auto als Maßstab. Die Dokumente bleiben in der Bridge auf deinem Mac.</div>
+      <div id="evt-summary"></div>
+    </div>
+    <div class="card" id="evt-today-card" data-sub="eauto">
+      <h2>🚙 Heute: dein jetziges Auto</h2>
+      <div id="evt-today-kpi"></div>
+      <details class="evt-more" id="evt-today-det"><summary>Werte deines Autos</summary><div id="evt-today"></div></details>
+    </div>
+    <div class="card" id="evt-cands-card" data-sub="eauto">
+      <h2>📋 Kandidaten</h2>
+      <div id="evt-cands"></div>
+    </div>
+    <div class="card" id="evt-table-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-table" role="button" aria-label="Info">i</span>📊 Vergleich</h2>
+      <div id="evt-table"></div>
+      <div class="evt-verdict" id="evt-verdict"></div>
+    </div>
+    <div class="card" id="evt-fin-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-fin" role="button" aria-label="Info">i</span>💳 Bar, Kredit oder Leasing?</h2>
+      <div class="mchips" id="evt-fin-sel"></div>
+      <div id="evt-fin"></div>
+    </div>
+    <div class="card" id="evt-pv-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-pv" role="button" aria-label="Info">i</span>☀️ Laden mit deiner PV</h2>
+      <div class="mchips" id="evt-pv-sel"></div>
+      <div id="evt-pv"></div>
+    </div>
+    <div class="card" id="evt-setup-card" data-sub="eauto">
+      <h2>⚙️ Annahmen</h2>
+      <details class="evt-more" id="evt-drive-det"><summary>🚗 Fahren &amp; Laden</summary><div id="evt-drive"></div></details>
+      <details class="evt-more"><summary>💶 Förderung, Zinsen, Prämien</summary><div id="evt-assume"></div></details>
     </div>
   </section>
 
