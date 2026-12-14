@@ -313,6 +313,67 @@
   .evt-adv{margin:10px 0 0; padding-left:18px; font-size:13px; line-height:1.5}
   .evt-adv li{margin:5px 0}
   @media (max-width:350px){ .evt-g{grid-template-columns:1fr} }
+  /* v263: Fahrprofil, Platz & Ausstattung, Alternativen, Fazit, Liquidität */
+  .evt-rate{margin-top:10px}
+  .evt-rl{font-size:12px; line-height:1.3}
+  .evt-rate .evt-seg{margin-top:4px}
+  .evt-rate .evt-seg button{min-width:0}
+  .evt-rate .note{margin-top:3px; font-size:11.5px}
+  .evt-feats button{font-size:12px}
+  .evt-feats button.imp0{opacity:.6}
+  .evt-feats button.imp3{border-color:var(--warn)}
+  .evt-take{display:block; width:100%; margin-top:10px; text-align:left; font-size:14px}
+  .evt-take span{display:block; font-size:11.5px; color:var(--muted); font-weight:500; margin-top:2px}
+  .evt-batch{margin-top:8px}
+  .evt-split{margin-top:12px; padding:10px; border:1px dashed var(--accent); border-radius:12px; font-size:13px}
+  .evt-split .btn{margin-top:8px}
+  .evt-wg{font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:12px 0 2px}
+  .evt-w{display:grid; grid-template-columns:minmax(0,1fr) 112px 16px; align-items:center; gap:8px; font-size:13px; margin:4px 0; color:var(--ink)}
+  .evt-w input{width:100%; margin:0; padding:0; accent-color:var(--accent)}
+  .evt-w b{text-align:right}
+  .evt-sw,.evt-tab .sw,.evt-pc .sw,.evt-liqt .sw{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; vertical-align:0; flex:none}
+  .evt-alt td.tot{font-size:14px; color:var(--ink)}
+  .evt-alt td.w{color:var(--warn)}
+  .evt-alt td.na{color:var(--muted)}
+  .evt-alt tr.keep td{background:rgba(147,162,196,.07)}
+  .evt-alt tr.keep td.lab{background:var(--card)}
+  .evt-pc{border:1px solid var(--line); border-radius:12px; margin:0 0 6px; background:var(--bg2)}
+  .evt-pc > summary{display:flex; align-items:center; gap:8px; padding:10px; cursor:pointer; font-size:14px; list-style:none}
+  .evt-pc > summary::-webkit-details-marker{display:none}
+  .evt-pcn{flex:1; min-width:0; font-weight:650}
+  .evt-pcl{padding:0 10px 8px; font-size:13px; line-height:1.45}
+  .evt-pcl ul{margin:4px 0 0; padding-left:18px}
+  .evt-pcl li{margin:3px 0}
+  .evt-pcl.p b{color:var(--accent2)} .evt-pcl.c b{color:var(--warn)} .evt-pcl.x b{color:var(--muted)}
+  #evt-alt-det .evt-pcl{padding:0}
+  .evt-win{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; align-items:end; padding:12px; border-radius:14px;
+    background:rgba(75,224,176,.10); border:1px solid rgba(75,224,176,.35)}
+  .evt-wt{grid-column:1 / -1; font-size:12px; color:var(--muted)}
+  .evt-wn{font-size:18px; font-weight:750; line-height:1.25; overflow-wrap:anywhere}
+  .evt-ws{font-size:22px; font-weight:800; color:var(--accent2); text-align:right; white-space:nowrap; line-height:1.1}
+  .evt-ws small{display:block; font-size:11px; font-weight:500; color:var(--muted)}
+  .evt-top{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 0; padding:10px 12px; border-radius:12px; text-align:left;
+    border:1px solid rgba(75,224,176,.35); background:rgba(75,224,176,.10); color:var(--ink); font-size:14px; cursor:pointer}
+  .evt-top span{flex:1; min-width:0}
+  .evt-ts{font-size:18px; color:var(--accent2); white-space:nowrap}
+  .evt-ts small{font-size:11px; color:var(--muted); font-weight:500}
+  .evt-bars2{margin-top:4px}
+  .evt-bar{display:grid; grid-template-columns:minmax(0,1fr) 84px 30px; gap:8px; align-items:center; font-size:12.5px; margin:5px 0}
+  .evt-bar.off{opacity:.45}
+  .evt-bt{height:8px; border-radius:4px; background:var(--card2); overflow:hidden}
+  .evt-bt i{display:block; height:100%; border-radius:4px}
+  .evt-bar b{text-align:right}
+  .evt-lgs{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; font-size:12px; color:var(--ink)}
+  .evt-lg i{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+  .evt-due{border-collapse:collapse; width:100%; font-size:12.5px}
+  .evt-due td{padding:6px 4px; border-top:1px solid var(--line); vertical-align:top}
+  .evt-due td.d{white-space:nowrap; color:var(--muted)}
+  .evt-due td.a{text-align:right; white-space:nowrap; font-weight:700}
+  .evt-due td.a.in{color:var(--accent2)}
+  .evt-dp{font-size:11px; color:var(--muted); margin-top:2px; line-height:1.4}
+  .evt-liqt tr.sel td{background:rgba(59,169,255,.08)}
+  .evt-liqt tr.sel td.lab{background:var(--card)}
+  @media (max-width:380px){ .evt-w{grid-template-columns:minmax(0,1fr) 92px 14px} .evt-bar{grid-template-columns:minmax(0,1fr) 64px 28px} }
   .mtable table.pvt td, .mtable table.pvt th{white-space:nowrap}
 
   .statusrow{display:flex; align-items:baseline; gap:10px; font-size:14px; margin:5px 0}
@@ -2582,15 +2643,21 @@
       <div class="legend" id="bk-year-legend" style="margin-top:8px"></div>
       <div class="note" id="bk-note" style="margin-top:10px"></div>
     </div>
-    <!-- 🚗 E-Auto-Auswahl (v261): Kandidaten + Angebote vergleichen -->
+    <!-- 🚗 E-Auto-Auswahl (v261–v263): Fahrprofil, jetziges Auto, Kandidaten + Angebote, Alternativen, Fazit, Liquidität -->
     <div class="card" id="evt-intro" data-sub="eauto">
       <h2><span class="info" data-info="evt" role="button" aria-label="Info">i</span>🚗 E-Auto-Auswahl <span class="r" id="evt-cands-head"></span></h2>
-      <div class="note">Vergleiche deine Kandidaten mit ihren <b>Angeboten</b> (PDF oder Screenshot) – <b>monatlich</b> und <b>langfristig</b>,
-        mit deinem PV-Überschuss, Förderung und deinem jetzigen Auto als Maßstab. Die Dokumente bleiben in der Bridge auf deinem Mac.</div>
+      <div class="note">Behalten oder wechseln? Trag euer <b>Fahrprofil</b> und dein <b>jetziges Auto</b> ein und leg Kandidaten mit ihren <b>Angeboten</b>
+        an (PDF oder Screenshot) – dann vergleiche ich alle Alternativen: Kosten, <b>Liquidität</b>, Platz für die Familie, Komfort, Ausstattung und
+        Langstrecke. Die Dokumente bleiben in der Bridge auf deinem Mac.</div>
       <div id="evt-summary"></div>
     </div>
+    <div class="card" id="evt-prof-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-prof" role="button" aria-label="Info">i</span>🧭 Euer Fahrprofil</h2>
+      <div id="evt-prof-out"></div>
+      <details class="evt-more" id="evt-prof-det"><summary>Fahrprofil eintragen</summary><div id="evt-prof-form"></div></details>
+    </div>
     <div class="card" id="evt-today-card" data-sub="eauto">
-      <h2>🚙 Heute: dein jetziges Auto</h2>
+      <h2><span class="info" data-info="evt-keep" role="button" aria-label="Info">i</span>🚙 Heute: dein jetziges Auto</h2>
       <div id="evt-today-kpi"></div>
       <details class="evt-more" id="evt-today-det"><summary>Werte deines Autos</summary><div id="evt-today"></div></details>
     </div>
@@ -2598,6 +2665,27 @@
       <h2>📋 Kandidaten</h2>
       <div id="evt-cands"></div>
       <div id="evt-cat" hidden></div>
+    </div>
+    <div class="card" id="evt-alt-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-alt" role="button" aria-label="Info">i</span>⚖️ Alle Alternativen</h2>
+      <div id="evt-alt"></div>
+    </div>
+    <div class="card" id="evt-fazit-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-fazit" role="button" aria-label="Info">i</span>🏆 Fazit</h2>
+      <div id="evt-fazit"></div>
+      <details class="evt-more" id="evt-w-det"><summary>⚖️ Gewichtung: was ist dir wichtig?</summary><div id="evt-w"></div></details>
+      <details class="evt-more" id="evt-featimp-det"><summary>✨ Ausstattung: Muss, wichtig, schön, egal</summary><div id="evt-featimp"></div></details>
+      <div class="evt-sub">Auto auswählen: Vor- und Nachteile</div>
+      <div class="mchips" id="evt-alt-sel"></div>
+      <div id="evt-alt-det"></div>
+    </div>
+    <div class="card" id="evt-liq-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-liq" role="button" aria-label="Info">i</span>💧 Liquidität &amp; Vermögen</h2>
+      <div class="note" style="margin:0 0 4px">Nach wie vielen Monaten?</div>
+      <div class="mchips" id="evt-hz"></div>
+      <div id="evt-liq"></div>
+      <details class="evt-more" id="evt-biz-det"><summary>💼 Selbständig &amp; Steuern</summary><div id="evt-biz"></div></details>
+      <details class="evt-more"><summary>💧 Kontostand &amp; Preissteigerung</summary><div id="evt-liq-form"></div></details>
     </div>
     <div class="card" id="evt-table-card" data-sub="eauto">
       <h2><span class="info" data-info="evt-table" role="button" aria-label="Info">i</span>📊 Vergleich</h2>

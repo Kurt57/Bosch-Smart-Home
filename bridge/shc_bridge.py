@@ -1850,6 +1850,10 @@ class Store:
             return self.conn.execute("UPDATE ev_docs SET text=?, text_src=? WHERE id=?",
                                      (text, src, doc_id)).rowcount > 0
 
+    def ev_doc_move(self, doc_id: str, cand: str) -> bool:
+        with self.lock, self.conn:
+            return self.conn.execute("UPDATE ev_docs SET cand=? WHERE id=?", (cand, doc_id)).rowcount > 0
+
     def ev_doc_delete(self, doc_id: str | None = None, cand: str | None = None) -> int:
         with self.lock, self.conn:
             if doc_id:
@@ -15676,6 +15680,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_ev_doc_text(body)
             if parsed.path == "/api/ev/doc/scan":
                 return self._post_ev_doc_scan(body)
+            if parsed.path == "/api/ev/doc/move":
+                return self._post_ev_doc_move(body)
             if parsed.path == "/api/observation/start":
                 return self._post_observation_start(body)
             if parsed.path == "/api/observation/stop":
@@ -16945,6 +16951,22 @@ class Handler(BaseHTTPRequestHandler):
         else:
             return self._send_json({"ok": False, "error": "id oder cand fehlt."}, 400)
         return self._send_json({"ok": True, "deleted": n})
+
+    def _post_ev_doc_move(self, body):
+        """Give a document to another candidate – e.g. the financing pages of an
+        offer that came with leasing and financing (v263)."""
+        doc_id, cand = str(body.get("id") or ""), str(body.get("cand") or "")
+        if not EV_DOC_ID_RE.fullmatch(doc_id) or not EV_CAND_RE.fullmatch(cand):
+            return self._send_json({"ok": False, "error": "id oder cand fehlt."}, 400)
+        meta = self.store.ev_doc_meta(doc_id)
+        if not meta:
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        if meta["cand"] != cand:
+            cnt, _ = self.store.ev_doc_usage(cand)
+            if cnt >= EV_DOC_PER_CAND:
+                return self._send_json({"ok": False, "error": f"Höchstens {EV_DOC_PER_CAND} Dokumente je Kandidat."}, 400)
+            self.store.ev_doc_move(doc_id, cand)
+        return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id)})
 
     def _post_ev_doc_text(self, body):
         """Store text for a document – e.g. copied with Live Text from a screenshot."""

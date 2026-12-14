@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -11,7 +11,10 @@ Tabelle mit deinem **jetzigen Auto**:
 * **monatlich** – was jeden Monat vom Konto geht,
 * **langfristig** – was das Auto über die ganze Zeit kostet, je Monat,
 * **Bar, Kredit oder Leasing** – für jeden Kandidaten nebeneinander,
-* **Laden mit deiner PV** – aus deiner gemessenen Einspeisung.
+* **Laden mit deiner PV** – aus deiner gemessenen Einspeisung,
+* **ab v263:** Fahrprofil, „behalten“ als Alternative, alle Alternativen mit Vor- und Nachteilen,
+  Fazit mit Gewichtung, Liquidität & Vermögen Monat für Monat und ein Selbständig-Modus mit
+  Steuern – siehe [Entscheidungshilfe](#-entscheidungshilfe-ab-v263).
 
 > **Ehrlich:** Das ist eine Rechenhilfe, keine Finanzberatung. Förderung, THG-Prämie und
 > Restwerte sind Schätzungen nach den Quellen unten – ohne Gewähr. Verbindlich sind dein
@@ -35,6 +38,124 @@ Tabelle mit deinem **jetzigen Auto**:
 
 Bis zu 8 Kandidaten. Mit „⧉ Duplizieren“ rechnest du dasselbe Auto mit anderem Angebot
 (z. B. 36 statt 48 Monate).
+
+## 🧭 Entscheidungshilfe (ab v263)
+
+Ab v263 beantwortet das Werkzeug nicht nur „was kostet es?“, sondern **„welches Auto passt zu uns –
+und was heißt das für Konto und Steuern?“**. Neu, von oben nach unten:
+
+### 🧭 Fahrprofil
+
+Alltag (km pro Tag, Tage pro Woche, Einzelfahrten), Umgebung (Fahrten pro Monat, km je Fahrt),
+Langstrecke (Fahrten pro Jahr, km einfach, Tempo 110/130/150, Laden am Ziel), Mitfahrer
+(Erwachsene, Kinder, Kindersitze, gelegentlich zusätzlich) sowie Kofferraum und Anhängelast.
+Daraus rechnet die App:
+
+* **km pro Jahr** – mit einem Knopf als Fahrleistung für alle Rechnungen übernehmen,
+* **Kurzstrecken-Anteil** und **Kurzstrecken-Risiko für einen Diesel** (0–10): wie viel Strecke
+  in kurzen Alltagswegen anfällt und wie oft im Monat eine längere Fahrt den Partikelfilter frei
+  brennen kann (ab ~20 km am Stück),
+* **was das Auto können muss**: Akku für die Langstrecke im Winter (Autobahn bei 0 °C und
+  130 km/h rund +57 % Verbrauch laut ADAC/AUTO BILD), Sitze für alle (ab 6 Personen: 7-Sitzer),
+  Kofferraum, Anhängelast.
+
+Solange nichts eingetragen ist, stehen dort **Beispielwerte** (deutlich markiert).
+
+### 🚙 Jetziges Auto: behalten oder ersetzen?
+
+Neu: **Benzin/Diesel**, **Kilometerstand**, **Baujahr**, eine **Reparatur-Rücklage** (leer =
+Vorschlag nach km-Stand; beim Diesel mit viel Kurzstrecke höher), **Finanzierung**
+(Rate, Restlaufzeit, Schlussrate, Ablöse heute), **Verkaufswert**, Sitze, Kofferraum,
+Anhängelast, eigene Bewertung von Platz und Komfort (1–5) und die Ausstattung zum Antippen.
+Typische Kosten bei hohem km-Stand (Faustwerte, ohne Gewähr): Partikelfilter reinigen
+375–400 €, tauschen 1.000–3.000 €, Turbolader 1.500–2.500 €, Injektor 300–450 € je Stück,
+AGR-Kühler 900–1.500 €, AdBlue-Tank 1.400–1.850 €.
+
+„Behalten“ ist danach eine **eigene Alternative** in allen Vergleichen: Rate weiter bis zum
+Ende, Schlussrate, Sprit mit Preissteigerung, Reparatur-Rücklage, Wertverlust.
+Ersetzen heißt: Verkauf zum Verkaufswert, Ablöse der Restschuld – beides im Startmonat.
+
+### 📎 Alle Dokumente auf einmal
+
+* Mehrere PDFs/Screenshots auf einmal hochladen – die App wertet **alle zusammen** aus.
+  Mit zwei oder mehr Dokumenten gibt es zusätzlich „🔍 Alle N Dokumente auf einmal auswerten“.
+* Jeder Wert zeigt, **aus welcher Datei** er stammt. Sagen zwei Dokumente Verschiedenes, steht
+  „⚠️ anders: …“ daneben.
+* Steht im Stapel ein **Leasing- und ein Finanzierungsangebot** (oder beides in einem PDF),
+  bietet die App „＋ … als eigenen Kandidaten anlegen“ an: Die Finanzierung wird ein zweiter
+  Kandidat (Name „… · Finanzierung“), ihre Dokumente ziehen mit um, Fahrzeugdaten bekommen beide.
+* Neu erkannt: **Kofferraum** (bei „500–1.750 l“ der erste Wert), **Anhängelast gebremst**,
+  **Sitze**, **Ladezeit 10–80 %** und **20 Ausstattungs-Merkmale** (z. B. Sitzheizung,
+  Wärmepumpe, Anhängerkupplung, Head-up-Display, Panoramadach, Einparkhilfe, 7 Sitze).
+
+Wie bisher: nichts wird ungefragt eingetragen, alles bleibt lokal in der Bridge.
+
+### ⚖️ Alle Alternativen
+
+Eine Tabelle mit allen Kandidaten **und** „behalten“: Punkte gesamt, monatlich, auf Dauer,
+tiefster Kontostand, dazu je Kriterium 0–10 Punkte (grün = bester Wert der Spalte). Darunter je
+Alternative **👍 Vorteile, 👎 Nachteile und ✂️ Abstriche ggü. heute** (z. B. „Kofferraum 500 statt
+650 l“, „Anhängelast 2.500 statt 2.700 kg“, fehlende Ausstattung).
+
+### 🏆 Fazit, Gewichtung, Auto auswählen
+
+* **Gewichtung (0–5)** für: monatliche Belastung, Kosten auf Dauer, Liquidität, Platz & Familie,
+  Komfort & Fahrerlebnis, Langstrecke, Ausstattung, Kurzstrecke, Reparaturrisiko, Umwelt & PV.
+  Die Punkte rechnen sofort neu; „↺ Standard-Gewichtung“ setzt zurück.
+* **Ausstattung: Muss, wichtig, schön, egal** je Merkmal (Antippen wechselt). Fehlt ein
+  Muss-Merkmal, sinken die Ausstattungs-Punkte stark.
+* Das **Fazit** nennt, welches Auto am besten zum Profil passt, wo es stark und schwach ist,
+  wer dahinter liegt, was „behalten“ kostet und wer nur nach Geld bzw. nur nach Familie & Komfort
+  gewinnen würde. Es warnt, wenn ein teureres Angebot kaum mehr bringt.
+* **Auto auswählen:** Knopf je Alternative → Balken je Kriterium plus Vor- und Nachteile.
+
+Bewertungsregeln (vereinfachte Heuristik, damit die Zahl nachvollziehbar bleibt):
+Kosten relativ zur günstigsten Alternative; Liquidität relativ zur Alternative, die am wenigsten
+Geld bindet (je 5.000 € tiefer ein Punkt weniger; mit eingetragenem Kontostand nach dem
+tiefsten Stand); Platz aus Sitzen, Kofferraum und Anhängelast gegen das Profil; Komfort aus
+deiner Bewertung oder grob aus dem Listenpreis; Langstrecke aus Ladestopps im Winter und
+Ladezeit 10–80 %; Kurzstrecke: E-Auto 10, Diesel 10 − Risiko; Reparaturrisiko aus Alter,
+km-Stand und Garantie.
+
+### 💧 Liquidität & Vermögen
+
+Monat für Monat ab dem nächsten Monatsersten, für **12 bis 72 Monate** („Nach wie vielen
+Monaten?“):
+
+* **Kontostand ggü. heute** als Linie je Alternative (behalten gestrichelt),
+* Tabelle **nach N Monaten**: Konto, Auto (netto), Schulden, **Vermögen ggü. heute**,
+  Kosten pro Monat, tiefster Stand,
+* **📅 Fälligkeiten** der gewählten Alternative: Verkauf, Ablöse, Anzahlung/Sonderzahlung,
+  Überführung, Schlussraten, Anschluss-Leasing, im Selbständig-Modus auch
+  Umsatzsteuer-Voranmeldungen und Einkommensteuer (mit Aufschlüsselung).
+* Optional: **Kontostand heute** und **Preissteigerung** (Sprit +3 %/Jahr, Strom +2 %/Jahr
+  voreingestellt; PV-Strom bleibt bei der Einspeisevergütung).
+
+Leasing über die Laufzeit hinaus rechnet die App als Anschluss-Leasing zu gleichen Konditionen.
+
+### 💼 Selbständig & Steuern (vereinfachte Schätzung, ohne Gewähr)
+
+Einschalten, wenn das Auto über die Firma läuft. Dann rechnet die App:
+
+* **Vorsteuer** (abschaltbar für Kleinunternehmer), **USt-Voranmeldung** monatlich oder
+  vierteljährlich, mit oder ohne **Dauerfristverlängerung** (Fälligkeit am 10. des Folgemonats
+  bzw. einen Monat später),
+* **Privatnutzung:** 1 %-Regel mit **0,25 %** (E-Auto bis 100.000 € Bruttolistenpreis), 0,5 %
+  darüber, 1 % beim Verbrenner – oder Fahrtenbuch mit privatem Anteil; Kostendeckelung, wenn die
+  Pauschale die Kosten übersteigt; **Umsatzsteuer auf die Privatnutzung** (Pauschale × 80 % ×
+  19 %),
+* **Abschreibung:** **Sonder-AfA für E-Autos** (§ 7 Abs. 2a EStG: 75 % im ersten Jahr, dann
+  10/5/5/3/2 %, Anschaffung 1.7.2025–31.12.2027, auch gebraucht) oder linear über 6 Jahre,
+* **Verkauf des jetzigen Firmenwagens:** mit 19 % USt (abschaltbar) und Gewinn über dem
+  Restbuchwert,
+* **Einkommensteuer** je Jahr mit deinem Grenzsteuersatz, fällig nach einstellbarer Verzögerung
+  (Standard: 12 Monate nach Jahresende), EÜR oder Bilanz.
+* Im Selbständig-Modus gibt es **keine BAFA-Förderung** (die Förderung 2026 gilt nur für
+  Privatpersonen).
+
+> **Ohne Gewähr:** Steuern hängen an vielem, was die App nicht kennt (Vorauszahlungen, andere
+> Einkünfte, Verlustvorträge, genaue Buchung). Das ist eine Planungs-Schätzung –
+> **bitte mit deinem Steuerberater prüfen.**
 
 ## 📚 Modell-Katalog (ab v262)
 
@@ -302,7 +423,7 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
 |---|---|---|
 | Kandidaten | `bhe_ev_cands` | über die Bridge auf alle Geräte (Katalog-Kandidaten mit `cat`: Modell, Angebot, Stand, Quellen) |
 | Modell-Katalog | `frontend/ev-catalog.json` | kommt mit der App, auch offline (Service Worker) |
-| Annahmen + jetziges Auto | `bhe_ev_cfg` | über die Bridge auf alle Geräte |
+| Annahmen + jetziges Auto, Fahrprofil, Gewichtung, Ausstattungs-Wichtigkeit, Selbständig-Modus, Zeitraum | `bhe_ev_cfg` | über die Bridge auf alle Geräte |
 | km/Jahr | `bhe_pv_evkm` | dasselbe Feld wie im PV-Planer |
 | l/100 km, €/l, Kfz-Steuer heute, THG | `bhe_ev_l100`, `bhe_ev_fuelp`, `bhe_ev_tax`, `bhe_ev_thg` | dieselben Felder wie in den E-Auto-Vorteilen |
 | Dokumente | Tabelle `ev_docs` | **nur in der Bridge** |
@@ -316,6 +437,7 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
 | `GET /api/ev/doc?id=<16 hex>[&dl=1]` | die Datei selbst |
 | `POST /api/ev/doc/text` `{id, text}` | Text speichern (z. B. aus Live Text) |
 | `POST /api/ev/doc/scan` `{id}` | Texterkennung auf dem Mac |
+| `POST /api/ev/doc/move` `{id, cand}` | Dokument einem anderen Kandidaten geben (z. B. die Finanzierungs-Seiten eines Angebots mit Leasing und Finanzierung) |
 | `POST /api/ev/doc/delete` `{id}` oder `{cand}` | ein Dokument bzw. alle eines Kandidaten löschen |
 | `GET /api/ev/surplus?days=7…400` | Einspeisung je Viertelstunde und Tag: `{days: [{d, wd, m, ex[96], bc?[96]}], n_days, months, kwh_export, kwh_batt, has_batt}` |
 
@@ -340,6 +462,21 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
     * Model 3: 1,53 % statt 1,50 %,
     * Model Y: 2,04 % statt 2,01 %.
     * Der kleine Rest kommt von der niedrigeren ersten Rate. Die App warnt dabei nicht.
+* **Entscheidungshilfe (v263), nur mit erfundenen Daten** („Familien-SUV E“, „Diesel-SUV
+  (Beispiel)“, „Autohaus Beispiel GmbH“):
+  * Unit-Tests (151 Prüfungen): Fahrprofil, Reparatur-Rücklage, Ausstattung finden, Leasing +
+    Finanzierung + Datenblatt im Stapel (Aufteilen, Widersprüche), Fälligkeiten, die Simulation
+    privat (deckt sich mit der Vergleichstabelle auf 2 Cent), behalten (Schlussrate, Ablöse),
+    Selbständig (USt beim Verkauf, Sonder-AfA 75/10 %, Restbuchwert, USt-VA im April für Q1,
+    Einkommensteuer 2027 im Dezember 2028, Privatnutzung 0,25 % genau nachgerechnet,
+    Kostendeckelung, lineare AfA, monatliche USt-VA), Punkte und Gewichtung, Escaping.
+  * Browser-Test (53 Prüfungen, iPhone-Breite 390 px): Profil + km übernehmen, Diesel-Werte,
+    Upload von Leasing- und Finanzierungs-PDF auf einmal → Aufteilen → zwei Kandidaten, Dokument
+    zieht in der Bridge mit um, Alternativen, Gewichtung (nur Geld → „behalten“ gewinnt),
+    Fälligkeiten (Schlussraten im richtigen Zeitraum), Selbständig-Modus, Sync über die Bridge,
+    Neuladen, keine JS-Fehler, kein seitliches Scrollen.
+  * Die Steuerlogik ist gegen die Quellen unten plausibilisiert, aber **nicht von einem
+    Steuerberater geprüft**.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision
   (`ev_textscan.swift`) habe ich ohne Swift geschrieben. Schlägt sie fehl, zeigt die Karte den
   Grund, und Live Text vom iPhone geht immer.
@@ -362,6 +499,40 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
     [inside-digital – MG4 Urban](https://www.inside-digital.de/e-auto-vergleich/mg-mg4-ev-urban-54-kwh/byd-dolphin)
   * [Open EV Data (Chargeprice)](https://github.com/chargeprice/open-ev-data) – nicht mehr gepflegt
 
+* Entscheidungshilfe (v263), Steuern für Selbständige (ohne Gewähr):
+  * Sonder-AfA: [IHK Rhein-Neckar](https://www.ihk.de/rhein-neckar/recht/steuerrecht/lohnsteuer/investitionsbooster-elektrofahrzeuge-6701044),
+    [steuerschroeder.de](https://www.steuerschroeder.de/blog/?p=78102),
+    [Deutsche Handwerks Zeitung](https://www.deutsche-handwerks-zeitung.de/75-prozent-turboabschreibung-e-auto-363957/),
+    [electrive – gilt auch für Gebrauchte](https://www.electrive.net/2025/09/04/klarstellung-des-bundes-sonderabschreibung-fuer-e-fahrzeuge-gilt-auch-fuer-gebrauchte/)
+  * Privatnutzung 0,25 % bis 100.000 €: [auto motor und sport](https://www.auto-motor-und-sport.de/verkehr/wichtige-gesetze-der-e-dienstwagen-darf-jetzt-100-000-euro-kosten/),
+    [lexware](https://www.lexware.de/wissen/buchhaltung-finanzen/elektro-firmenwagen-kaufpraemien-und-steuervorteile/)
+  * USt auf die Privatnutzung: [Haufe](https://www.haufe.de/steuern/finanzverwaltung/umsatzsteuer-private-nutzung-von-elektrofahrzeugen_164_560866.html),
+    [Deutsche Handwerks Zeitung](https://www.deutsche-handwerks-zeitung.de/?p=370394)
+  * Kostendeckelung: [Haufe](https://www.haufe.de/finance/buchfuehrung-kontierung/private-pkw-nutzung/kostendeckelung-pkw-1-regelung-fuer-unternehmer_186_410318.html)
+  * USt-Voranmeldung, Dauerfristverlängerung: [lexware](https://www.lexware.de/wissen/buchhaltung-finanzen/umsatzsteuervoranmeldung/),
+    [buhl](https://www.buhl.de/steuer/ratgeber/antrag-auf-dauerfristverlaengerung/)
+  * Verkauf des Firmenwagens: [selbststaendig.de](https://www.selbststaendig.de/firmenwagen-verkaufen-gewaehrleistung),
+    [rechtslupe – BFH VIII R 9/18](https://www.rechtslupe.de/steuerrecht/einkommensteuer/einkommensteuer-betrieb/der-veraeusserungserloes-eines-auch-privat-genutzten-gechaeftswagens-3219958)
+  * BAFA 2026 nur für Privatpersonen: [auto motor und sport](https://www.auto-motor-und-sport.de/verkehr/e-auto-praemie-2026-wer-bekommt-die-e-auto-foerderung-und-wer-nicht/),
+    [Bundesregierung – Förderportal](https://www.bundesregierung.de/breg-de/aktuelles/e-auto-förderportal-2403088)
+* Diesel, Sprit- und Strompreis:
+  * Diesel Dezember 2026: [fuel-prices.eu](https://www.fuel-prices.eu/news/germany-diesel-hits-with-station-gap-2026-12-10/),
+    [ZDF heute](https://www.zdfheute.de/wirtschaft/spritpreis-rekord-2026-100.html)
+  * Tankrabatt bis 31.12.2026: [Bundesregierung](https://www.bundesregierung.de/breg-de/service/fragen-und-anworten/entlastung-spritpreise-2453192),
+    [IHK Gera](https://www.ihk.de/gera/recht-und-steuern/aktuelles-rechtundsteuern/neuer-tankrabatt-startet-7189312)
+  * CO₂-Preis 2027: [VDIV](https://vdiv.de/news-details/co2-preis-bleibt-2027-gedeckelt-bundesregierung-verlaengert-preiskorridor),
+    [IHK Schwaben](https://www.ihk.de/schwaben/produktmarken/energie/energiewirtschaft-und-entlastungen/verschiebung-des-ets-2-handels-6830228)
+  * Strom: [Finanztip](https://www.finanztip.de/strompreis/),
+    [IHK Braunschweig – Netzentgelte 2027](https://www.ihk.de/braunschweig/beratung-und-service/umwelt-und-energie/energie/energiepolitik/netzentgelte-stromumlagen-und-eeg-foerderkosten-steigen-im-jahr-2027-weiter-an-7254222)
+* Diesel-Kurzstrecke und Reparaturen bei hohem km-Stand:
+  * [ADAC – Partikelfilter reinigen](https://www.adac.de/rund-ums-fahrzeug/reparatur-pflege-wartung/wartung-inspektion/diesel-partikelfilter-reinigung/),
+    [mobile.de – Dieselpartikelfilter](https://www.mobile.de/magazin/artikel/dieselpartikelfilter-was-du-ueber-funktion-und-reinigung-wissen-musst-8022)
+  * [mobile.de – Turbolader](https://www.mobile.de/magazin/artikel/defekter-turbolader-anzeichen-reparatur-und-kosten-3712),
+    [hh-autos – BMW-Diesel Mängel](https://hh-autos.com/bmw-diesel-maengelquote-kostenfalle/),
+    [kfz-dietrich – Schwachstellen nach Laufleistung](https://kfz-dietrich.com/blog/gebrauchtwagen-schwachstellen-nach-laufleistung/)
+* Winter und Autobahn:
+  * [ADAC – Reichweite im Winter](https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/elektroauto/e-auto-reichweiten-test-im-winter/),
+    [AUTO BILD – Autobahn bei Tempo 130](https://www.autobild.de/artikel/e-auto-autobahn-reichweite-test-tempo-130-20977681.html)
 * Kfz-Steuer:
   * [ADAC – Kfz-Steuer für Elektroautos](https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/kaufen/kfz-steuer-elektroautos)
   * [Bundesfinanzministerium – Pressemitteilung vom 15.10.2025](https://www.bundesfinanzministerium.de/Content/DE/Pressemitteilungen/Finanzpolitik/2025/10/2025-10-15-steuerbefreiung-fuer-elektroautos.html)
