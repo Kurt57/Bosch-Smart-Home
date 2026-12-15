@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v266';   // short tag shown always-on in the header
-const APP_VERSION = 'v266 · 2026-12-15 · 🗓️ Grafiken zum Autowechsel: Verkaufserlös als Balken (Ablöse · Umsatzsteuer · Einkommensteuer · bleibt dir wirklich, mit Klammer „kommt aufs Konto“) und Zeitplan rund um den Wechsel (💧 Liquidität): 6 Monate vorher mit den Kosten deines jetzigen Autos (vor heute fiktiv), Wechselmonat mit Verkauf, Kreditablöse und Leasing-Sonderzahlung bzw. Kauf, danach die laufenden Kosten und die Steuertermine als nummerierte Marken mit Liste. Wechsel wählbar: nächster Monat, in 3, 6 oder 12 Monaten – Verkaufswert mit Wertverlust bis dahin, Restschuld nach den weiteren Raten, alle Termine ab dem Wechsel. ' +
+const APP_BUILD = 'v267';   // short tag shown always-on in the header
+const APP_VERSION = 'v267 · 2026-12-15 · 💶 Monatsangaben effektiv: Als Selbständiger stehen Aussagen wie „… €/Monat weniger als heute“ jetzt netto nach Vorsteuer und nach Einkommensteuer (Abzüge der laufenden Kosten, Leasing und Zinsen sparen Steuer, Privatnutzung kostet; Abschreibung, Förderung und Verkauf zählen bei „auf Dauer“). Vergleichstabelle mit „Monatlich effektiv“, „Langfristig effektiv“ und „vs. heute (effektiv)“, ebenso Zusammenfassung, Fazit, Vor-/Nachteile, Alternativen und Zeitplan; „vom Konto“ bleibt als Liquidität daneben. ' +
+  'v266 · 2026-12-15 · 🗓️ Grafiken zum Autowechsel: Verkaufserlös als Balken (Ablöse · Umsatzsteuer · Einkommensteuer · bleibt dir wirklich, mit Klammer „kommt aufs Konto“) und Zeitplan rund um den Wechsel (💧 Liquidität): 6 Monate vorher mit den Kosten deines jetzigen Autos (vor heute fiktiv), Wechselmonat mit Verkauf, Kreditablöse und Leasing-Sonderzahlung bzw. Kauf, danach die laufenden Kosten und die Steuertermine als nummerierte Marken mit Liste. Wechsel wählbar: nächster Monat, in 3, 6 oder 12 Monaten – Verkaufswert mit Wertverlust bis dahin, Restschuld nach den weiteren Raten, alle Termine ab dem Wechsel. ' +
   'v265 · 2026-12-15 · 💼 Jetziges und neues Auto: Firma oder privat? Jetziges Auto im Betriebs- oder Privatvermögen (privat = Verkauf steuerfrei) und „bereits voll abgeschrieben“ (Restbuchwert 0 €, ganzer Netto-Preis ist Gewinn). 📅 Verkauf – was wann fällig wird: Erlös und Ablöse im Startmonat, Umsatzsteuer aus dem Verkauf zum Termin der Voranmeldung, Einkommensteuer auf den Gewinn mit der Steuer des Verkaufsjahres, „davon zurücklegen“ und „bleibt dir wirklich“. 💼 Neues Auto über die Firma oder privat: für jeden Kandidaten beide Varianten durchgerechnet (Kosten / Monat, Vermögen) mit Gründen – Vorsteuer, Sonder-AfA, Privatnutzung, Steuer beim Wiederverkauf gegen BAFA-Förderung und 0,30 € je betrieblichem km; betrieblicher Anteil der Fahrten einstellbar (1 %-Regel nur über 50 %, unter 10 % Warnung). Vereinfachte Schätzung, ohne Gewähr. ' +
   'v264 · 2026-12-14 · 🚙 Jetziges Auto aus Unterlagen statt eintippen: ⛽ Tankbelege hochladen (Tankkarten-Abrechnungen mit einer Zeile je Tankung oder einzelne Quittungen, gern 12 Monate auf einmal) → Tankungen, Liter und Sprit pro Jahr, Ø Preis je Liter, Umsatzsteuer darin, Liter je Monat mit fehlenden Monaten, wo du tankst (daheim vs. unterwegs = längere Fahrten), km/Jahr aus Litern und Verbrauch – mit km-Stand beim ersten Beleg der echte Verbrauch – und Abgleich mit dem Fahrprofil; Spritpreis, Verbrauch und km/Jahr per Knopf übernehmen. 🏦 Kreditunterlagen hochladen (Vertrag, Kontoauszug, Ablöseangebot) → Rate, Restlaufzeit (aus offenen Raten, Vertragsende oder Beginn + Laufzeit), Schlussrate und Ablöse zum Prüfen und Übernehmen; das neueste Dokument gewinnt, Abweichungen werden markiert. PDF-Leser: Wörter in Einzelzeichen-Satz bleiben zusammen („Ultimate Diesel“ statt „U ltim ate D iesel“). Alles bleibt lokal in der Bridge. ' +
   'v263 · 2026-12-14 · 🚗 E-Auto-Auswahl wird zur Entscheidungshilfe: 🧭 Fahrprofil (Alltag, Umgebung, Langstrecke, Tempo, Mitfahrer, Gepäck, Anhänger) → km/Jahr, Kurzstrecken-Anteil und Diesel-Risiko (Partikelfilter), was das Auto können muss; jetziges Auto mit Benzin/Diesel, km-Stand, Baujahr, Reparatur-Rücklage nach km-Stand und Fahrprofil, Finanzierung (Rate, Restlaufzeit, Schlussrate, Ablöse), Verkaufswert, Sitze, Kofferraum, Anhängelast, Komfort und Ausstattung; 📎 mehrere PDFs/Screenshots auf einmal hochladen und „Alle Dokumente auf einmal auswerten“ – Werte je Datei mit Quelle, Widersprüche markiert, Leasing und Finanzierung im selben Stapel werden auf Wunsch zwei Kandidaten (Dokumente ziehen mit um); Ausstattung (20 Merkmale wie Sitzheizung, Wärmepumpe, AHK, 7 Sitze) wird im Angebot erkannt, Kofferraum, Anhängelast und Ladezeit 10–80 % auch; ⚖️ alle Alternativen inkl. „behalten“ in einer Tabelle mit Punkten, Vorteilen, Nachteilen und Abstrichen; 🏆 Fazit mit Gewichtung (Schieberegler) und Wichtigkeit je Ausstattung; Auto auswählen → Stärken/Schwächen; 💧 Liquidität & Vermögen Monat für Monat für 12–72 Monate mit Fälligkeiten (Verkauf, Ablöse, Anzahlung, Schlussraten, Anschluss-Leasing); 💼 Selbständig & Steuern (vereinfachte Schätzung, ohne Gewähr): Vorsteuer, USt-Voranmeldung, Privatnutzung 0,25 %/0,5 %/1 % oder Fahrtenbuch, Sonder-AfA 75 % für E-Autos, Verkauf des Firmenwagens mit USt und Gewinn, Einkommensteuer-Termine. ' +
@@ -16710,6 +16711,7 @@ function evtTableHtml(X, Z) {
   const alt = r => Z ? Z.alts.find(a => a.key === r.c.id) || null : null, K = Z ? Z.alts.find(a => a.keep) : null;
   const scr = (r, k) => { const a = alt(r); return a ? (k === 'total' ? a.total : a.s[k]) : null; };
   const t1080 = r => evtT1080(r.c);
+  const EF = !!(K && Z.ctx.B);                       // selbständig: effektiv = nach Vorsteuer und Einkommensteuer
   if (!R.length) return '<div class="note">Sobald du Kandidaten angelegt hast, steht hier der Vergleich.</div>';
   const bm = evtBest(R, 'monthly'), bl = evtBest(R, 'tcoM');
   const head = `<tr><th class="lab"></th><th class="tdy">Heute<div class="evt-ft">${esc(EVT.cfg.cur.name || 'jetziges Auto')}</div></th>` + R.map(r =>
@@ -16738,7 +16740,10 @@ function evtTableHtml(X, Z) {
     sec('💶 Kosten') +
     row('Monatlich gesamt', r => r.monthly, { best: 'min', f: evtE, today: today.monthly, cls: 'key' }) +
     row('Langfristig / Monat', r => r.tcoM, { best: 'min', f: evtE, today: today.longM, cls: 'key' }) +
-    row('vs. heute / Monat', r => r.tcoM - today.longM, { best: 'min', f: sign }) +
+    (EF ? row('Monatlich <b>effektiv</b> (nach Steuern)', r => { const a = alt(r); return a ? a.sim.mBurden : null; }, { best: 'min', f: evtE, today: K.sim.mBurden, cls: 'key' }) +
+      row('Langfristig <b>effektiv</b> / Monat', r => { const a = alt(r); return a ? a.sim.costM : null; }, { best: 'min', f: evtE, today: K.sim.costM, cls: 'key' }) +
+      row('vs. heute / Monat (effektiv)', r => { const a = alt(r); return a ? a.sim.costM - K.sim.costM : null; }, { best: 'min', f: sign })
+      : row('vs. heute / Monat', r => r.tcoM - today.longM, { best: 'min', f: sign })) +
     row('Einmalig zu Beginn', r => r.oneTime, { best: 'min', f: evtE }) +
     row('Förderung', r => r.subsidy || null, { f: v => '−' + evtE(v) }) +
     row('Gesamt (Zeitraum)', r => r.tco, { f: evtE }) +
@@ -16935,7 +16940,11 @@ function evtRefresh() {
         (bm.oneTime >= 500 ? ` <span style="white-space:nowrap">(+ ${evtE(bm.oneTime)} einmalig)</span>` : '') + `</div></div>` +
         `<div class="kpi sm"><div class="v">${evtE(bl.tcoM)}</div><div class="l">🏁 langfristig am günstigsten: ${esc(bl.c.name || '')}</div></div>` +
         `<div class="kpi sm"><div class="v">${evtE(today.longM)}</div><div class="l">heute (inkl. Wertverlust)</div></div>` +
-        `<div class="kpi sm"><div class="v" style="color:${bl.tcoM <= today.longM ? '#4be0b0' : '#ef6c4d'}">${(bl.tcoM <= today.longM ? '−' : '+') + evtE(Math.abs(bl.tcoM - today.longM))}</div><div class="l">pro Monat ggü. heute</div></div></div>`;
+        (() => {
+          const K = Z && Z.ctx.B ? Z.alts.find(a => a.keep) : null, A = K ? Z.alts.find(a => a.key === bl.c.id) : null;
+          const d = A ? A.sim.costM - K.sim.costM : bl.tcoM - today.longM;
+          return `<div class="kpi sm"><div class="v" style="color:${d <= 0 ? '#4be0b0' : '#ef6c4d'}">${(d <= 0 ? '−' : '+') + evtE(Math.abs(d))}</div><div class="l">pro Monat ggü. heute${A ? ' (effektiv, nach Steuern)' : ''}</div></div></div>`;
+        })();
     })() : '';
   }
   R.forEach(r => {
@@ -17592,6 +17601,7 @@ function evtSimCtx(X, H, over) {
     fE: evtCl(evtC(cfg, 'fuelEsc'), -10, 30) / 100, eE: evtCl(evtC(cfg, 'elecEsc'), -10, 30) / 100,
     V0: (cash0 || 0) + S0 - vatS0 - taxS0 - debt0, curName: cur.name || 'jetziges Auto' };
 }
+const EVT_REG_TAX = new Set(['Sprit & Laden', 'Versicherung & Kfz-Steuer', 'Wartung & Reparatur', 'Leasing', 'Zinsen', 'Privatnutzung', 'Fahrten 0,30 €/km', 'THG-Prämie']);
 function evtSim(A, ctx) {
   const { cfg, env, biz, start, H, B, V, tr, P } = ctx, cur = cfg.cur;
   const BC = A.keep ? ctx.curBiz : ctx.newBiz, VC = V && BC;      // this car in the business? with Vorsteuer?
@@ -17804,8 +17814,12 @@ function evtSim(A, ctx) {
   const carNet = carH - latVat - latTax;
   const VH = bal + carNet - debtH - openVat - openTax + prepaid - accr - vloss;
   let burden = 0; for (let t = 1; t <= H; t++) burden -= econ[t];
+  // effektiv: Steuerwirkung der laufenden Posten (Abzüge sparen, Privatnutzung kostet) – ohne Abschreibung, Förderung und Verkauf
+  let regTax = 0;
+  Object.keys(taxParts).forEach(y => Object.keys(taxParts[y]).forEach(l => { if (EVT_REG_TAX.has(l)) regTax += taxParts[y][l]; }));
+  regTax *= tr;
   items.sort((a, b) => a.t - b.t || (a.due || a.tax ? 1 : 0) - (b.due || b.tax ? 1 : 0));
-  return { path, cash, minB, minT, bal, VH, costM: (ctx.V0 * Math.pow(1 + ctx.rs, H) - VH) / H, mBurden: burden / H,
+  return { path, cash, minB, minT, bal, VH, costM: (ctx.V0 * Math.pow(1 + ctx.rs, H) - VH) / H, mBurden: (burden + regTax) / H, mGross: burden / H, mTax: regTax / H,
     items, comps, carH, carNet, latVat, latTax, bookH, debtH, openVat, openTax, prepaid, accr, vloss, afa1, tax, taxParts, warn, biz: BC, kmDed, priv, privPct,
     puBind: A.keep && priv === 'pausch' && yrs.some(y => (puY[y] || 0) >= (costY[y] || 0) + (afaLinY[y] || 0) && (puY[y] || 0) > 0) };
 }
@@ -17885,8 +17899,9 @@ function evtPC(A, Z) {
     alts.some(b => b !== A && b.s[k] != null && A.s[k] > b.s[k] + 0.05);
   if (!A.keep && K) {
     const d = sim.mBurden - K.sim.mBurden;
-    if (d <= -15) pro.push(`💶 ${E(-d)}/Monat weniger als heute`);
-    else if (d >= 15) con.push(`💶 ${E(d)}/Monat mehr als heute`);
+    const eff = ctx.B ? ' (effektiv, nach Steuern)' : '';
+    if (d <= -15) pro.push(`💶 ${E(-d)}/Monat weniger als heute${eff}`);
+    else if (d >= 15) con.push(`💶 ${E(d)}/Monat mehr als heute${eff}`);
   }
   if (top('long')) pro.push(`🏁 auf Dauer am günstigsten: ${E(sim.costM)}/Monat über ${H} Monate`);
   else if (!A.keep && K && sim.costM - K.sim.costM >= 15) con.push(`🏁 auf Dauer ${E(sim.costM - K.sim.costM)}/Monat teurer als behalten`);
@@ -18042,7 +18057,8 @@ function evtTodayKpiHtml(X, Z) {
   const { today, cfg, P } = X, cur = cfg.cur, ctx = Z.ctx, K = Z.alts.find(a => a.keep);
   let h = `<div class="grid2">` +
     evtKpi(evtE(today.monthly), `pro Monat heute (Sprit, Versicherung, Steuer, Wartung${today.risk ? ', Reparatur-Rücklage' : ''}${today.rate ? ', Rate' : ''})`) +
-    evtKpi(evtE(today.longM), 'langfristig / Monat (mit Wertverlust)');
+    evtKpi(evtE(today.longM), 'langfristig / Monat (mit Wertverlust)')
+  if (ctx.B && K) h += evtKpi(evtE(K.sim.mBurden), 'pro Monat heute <b>effektiv</b> (nach Vorsteuer und Steuer)', '#4be0b0');;
   if (cur.fuel === 'diesel') h += evtKpi(fmt(P.dRisk, 0) + '/10', `Kurzstrecken-Risiko (${evtRiskLbl(P.dRisk)})`, evtRiskCol(P.dRisk));
   if (today.risk > 0) h += evtKpi(evtE(today.risk), 'Reparatur-Rücklage / Jahr' + (today.riskOwn ? '' : ' (Vorschlag)'));
   if (ctx.S0 > 0 || ctx.debt0 > 0) {
@@ -18133,7 +18149,7 @@ function evtPlanData(Z, A) {
   return out;
 }
 function evtPlanHtml(Z, A) {
-  const ctx = Z.ctx, D = evtPlanData(Z, A), n = D.length, h = 200, pad = 40, top = 30, base = h - 22;
+  const ctx = Z.ctx, KA = Z.alts.find(a => a.keep), D = evtPlanData(Z, A), n = D.length, h = 200, pad = 40, top = 30, base = h - 22;
   const col = A.keep ? '#93a2c4' : A.col, preCol = '#93a2c4';
   const runs = D.map(d => d.run);
   let hi = Math.max(100, ...runs), lo = Math.min(0, ...runs);
@@ -18173,8 +18189,9 @@ function evtPlanHtml(Z, A) {
   const chips = EVT_SWITCH.map(v => `<button data-eva="switchin" data-v="${v}" class="${v === ctx.W ? 'on' : ''}" aria-pressed="${v === ctx.W}">${v ? 'in ' + v + ' Monaten' : 'nächster Monat'}</button>`).join('');
   return `<div class="evt-planw"><div class="evt-sub">${iBtn('evt-plan')}🗓️ Zeitplan rund um den Wechsel – ${esc(A.name)}</div>` +
     `<div class="note" style="margin:0 0 4px">Wechsel:</div><div class="mchips evt-sw-chips">${chips}</div>` +
-    `<div class="grid2" style="margin:8px 0">` + evtKpi(evtE(preM.run), 'pro Monat vorher (jetziges Auto)') +
-    (postM != null ? evtKpi(evtE(postM), 'pro Monat danach (ohne Einmalzahlungen)', postM <= preM.run ? '#4be0b0' : '#ef6c4d') : '') + `</div>` +
+    `<div class="grid2" style="margin:8px 0">` + evtKpi(evtE(preM.run), 'vom Konto pro Monat vorher (jetziges Auto)') +
+    (postM != null ? evtKpi(evtE(postM), 'vom Konto pro Monat danach (ohne Einmalzahlungen)', postM <= preM.run ? '#4be0b0' : '#ef6c4d') : '') +
+    (ctx.B && KA && !A.keep ? evtKpi((A.sim.mBurden <= KA.sim.mBurden ? '−' : '+') + evtE(Math.abs(A.sim.mBurden - KA.sim.mBurden)), 'pro Monat ggü. heute <b>effektiv</b> (nach Vorsteuer und Steuer)', A.sim.mBurden <= KA.sim.mBurden ? '#4be0b0' : '#ef6c4d') : '') + `</div>` +
     `<div class="chart evt-plan">${svg(h, g, { kind: 'bar', pad, n, h, tips })}</div>` +
     `<div class="evt-lgs"><span class="evt-lg"><i class="sq" style="background:${preCol}"></i>vorher: ${esc(ctx.curName)}</span>` +
     (A.keep ? '' : `<span class="evt-lg"><i class="sq" style="background:${col}"></i>danach: ${esc(A.short)}</span>`) +
@@ -18251,7 +18268,7 @@ function evtAltHtml(Z) {
   const bS = Object.fromEntries(cols.map(([k]) => [k, mx(a => a.s[k])]));
   const td = (v, b, txt, cls) => `<td class="${cls || ''}${b != null && v != null && Math.abs(v - b) < 1e-9 ? ' best' : ''}">${txt}</td>`;
   const sc = (v, b) => v == null ? '<td class="na">–</td>' : td(v, b, fmt(v, 1), v >= 7 ? 'g' : v < 4 ? 'w' : '');
-  const head = `<tr><th class="lab">Alternative</th><th>Punkte</th><th>Monatlich</th><th>Auf Dauer / Monat</th><th>Tiefster Stand</th>` +
+  const head = `<tr><th class="lab">Alternative</th><th>Punkte</th><th>Monatlich${Z.ctx.B ? '<div class="evt-ft">effektiv</div>' : ''}</th><th>Auf Dauer / Monat</th><th>Tiefster Stand</th>` +
     cols.map(([, l]) => `<th>${l}</th>`).join('') + `</tr>`;
   const rows = AL.map((A, i) => `<tr${A.keep ? ' class="keep"' : ''}><td class="lab"><span class="sw" style="background:${A.col}"></span>${i + 1}. ${esc(A.name)}` +
     `<div class="evt-ft">${A.keep ? 'heute' : EVT_FIN[A.fin]}</div></td>` +
@@ -18310,8 +18327,8 @@ function evtFazitHtml(Z) {
     (strong.length ? `<li>💪 Stark bei: ${strong.map(x => `${x.l} (${evtSc(W.s[x.k])})`).join(', ')}.</li>` : '') +
     (weak.length ? `<li>🤏 Schwächer bei: ${weak.map(x => `${x.l} (${evtSc(W.s[x.k])})`).join(', ')}.</li>` : '') +
     `<li>🥈 Dahinter: ${nm(S)} (${fmt(S.total, 1)})${AL[2] ? `, dann ${nm(AL[2])} (${fmt(AL[2].total, 1)})` : ''}.</li>` +
-    (K && W !== K && K.total != null ? `<li>🚙 Behalten: ${fmt(K.total, 1)} Punkte – ${W.sim.costM <= K.sim.costM ? `${nm(W)} ist auf Dauer sogar <b>${evtE(K.sim.costM - W.sim.costM)}/Monat günstiger</b>`
-      : `${nm(W)} kostet auf Dauer <b>${evtE(W.sim.costM - K.sim.costM)}/Monat mehr</b>, bringt dafür mehr Punkte bei dem, was dir wichtig ist`}.</li>` : '') +
+    (K && W !== K && K.total != null ? `<li>🚙 Behalten: ${fmt(K.total, 1)} Punkte – ${W.sim.costM <= K.sim.costM ? `${nm(W)} ist auf Dauer sogar <b>${evtE(K.sim.costM - W.sim.costM)}/Monat günstiger</b>${Z.ctx.B ? ' (effektiv, nach Steuern)' : ''}`
+      : `${nm(W)} kostet auf Dauer <b>${evtE(W.sim.costM - K.sim.costM)}/Monat mehr</b>${Z.ctx.B ? ' (effektiv)' : ''}, bringt dafür mehr Punkte bei dem, was dir wichtig ist`}.</li>` : '') +
     (K && W === K ? `<li>🚙 Nach deiner Gewichtung lohnt sich der Wechsel (noch) nicht – schau, was sich bei „Nur nach Familie &amp; Komfort“ ändert.</li>` : '') +
     `<li>🔁 Nur nach Geld: ${mW ? nm(mW) : '–'} · nur nach Familie &amp; Komfort: ${fW ? nm(fW) : '–'}.</li>` +
     evtValueLines(Z).map(x => `<li>${x}</li>`).join('') + `</ul>` +
