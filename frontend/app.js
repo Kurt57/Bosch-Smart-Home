@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v268';   // short tag shown always-on in the header
-const APP_VERSION = 'v268 · 2026-12-15 · ⏱️ Wann ist das Geld wieder drin? Unter dem Verkaufsplan: je Kandidat eine Linie „Konto mit neuem Auto minus Konto beim Behalten“ Monat für Monat (Verkauf, Ablöse, Sonderzahlung, laufende Kosten, Restraten, Steuern zum Termin), Punkt = ab hier wieder drin; Tabelle mit „weniger pro Monat“ (effektiv), tiefstem Loch und Monat, Faustregel Loch ÷ Ersparnis. Ablöse höher als Erlös heißt jetzt „zahlst du drauf“. ' +
+const APP_BUILD = 'v269';   // short tag shown always-on in the header
+const APP_VERSION = 'v269 · 2026-12-15 · 🔌 Laden daheim & Wallbox – Steuer (☀️ Laden mit deiner PV): Firmenwagen-Ladestrom mit der Strompreispauschale je kWh (BMF 21.07.2026: 2026 34 ct, auch PV-Strom, seit 1.8.2026 nur mit kWh-Nachweis) statt der tatsächlichen Kosten – je Steuerjahr aus tax-params.json, unbekannte Jahre als Annahme oder mit eigenem Wert; gemessene kWh statt Schätzung, Ladeverluste; Wallbox mit Installation, Nebenkosten, Förderung, Kaufmonat, 10 Jahre AfA monatsgenau bzw. GWG bis 800 €, Vorsteuer, nur Firmenwagen oder Anteil; PV-Anlage mit Kosten, Förderung, Inbetriebnahme und Ertrag, Abschreibung nur eingeschaltet und bestätigt (Hinweis § 3 Nr. 72 EStG, kein Doppelansatz). Ergebnis je Kandidat: tatsächliche Ladekosten, PV-Ersparnis, steuerlich ansetzbar, Wallbox-AfA, zusätzliche Betriebsausgaben, ESt-Ersparnis pro Jahr und Monat, Vorteil inkl. PV, je Steuerjahr und über die Haltedauer; Liquidität und Monatsangaben rechnen die Pauschale und die Wallbox mit ein. ' +
+  'v268 · 2026-12-15 · ⏱️ Wann ist das Geld wieder drin? Unter dem Verkaufsplan: je Kandidat eine Linie „Konto mit neuem Auto minus Konto beim Behalten“ Monat für Monat (Verkauf, Ablöse, Sonderzahlung, laufende Kosten, Restraten, Steuern zum Termin), Punkt = ab hier wieder drin; Tabelle mit „weniger pro Monat“ (effektiv), tiefstem Loch und Monat, Faustregel Loch ÷ Ersparnis. Ablöse höher als Erlös heißt jetzt „zahlst du drauf“. ' +
   'v267 · 2026-12-15 · 💶 Monatsangaben effektiv: Als Selbständiger stehen Aussagen wie „… €/Monat weniger als heute“ jetzt netto nach Vorsteuer und nach Einkommensteuer (Abzüge der laufenden Kosten, Leasing und Zinsen sparen Steuer, Privatnutzung kostet; Abschreibung, Förderung und Verkauf zählen bei „auf Dauer“). Vergleichstabelle mit „Monatlich effektiv“, „Langfristig effektiv“ und „vs. heute (effektiv)“, ebenso Zusammenfassung, Fazit, Vor-/Nachteile, Alternativen und Zeitplan; „vom Konto“ bleibt als Liquidität daneben. ' +
   'v266 · 2026-12-15 · 🗓️ Grafiken zum Autowechsel: Verkaufserlös als Balken (Ablöse · Umsatzsteuer · Einkommensteuer · bleibt dir wirklich, mit Klammer „kommt aufs Konto“) und Zeitplan rund um den Wechsel (💧 Liquidität): 6 Monate vorher mit den Kosten deines jetzigen Autos (vor heute fiktiv), Wechselmonat mit Verkauf, Kreditablöse und Leasing-Sonderzahlung bzw. Kauf, danach die laufenden Kosten und die Steuertermine als nummerierte Marken mit Liste. Wechsel wählbar: nächster Monat, in 3, 6 oder 12 Monaten – Verkaufswert mit Wertverlust bis dahin, Restschuld nach den weiteren Raten, alle Termine ab dem Wechsel. ' +
   'v265 · 2026-12-15 · 💼 Jetziges und neues Auto: Firma oder privat? Jetziges Auto im Betriebs- oder Privatvermögen (privat = Verkauf steuerfrei) und „bereits voll abgeschrieben“ (Restbuchwert 0 €, ganzer Netto-Preis ist Gewinn). 📅 Verkauf – was wann fällig wird: Erlös und Ablöse im Startmonat, Umsatzsteuer aus dem Verkauf zum Termin der Voranmeldung, Einkommensteuer auf den Gewinn mit der Steuer des Verkaufsjahres, „davon zurücklegen“ und „bleibt dir wirklich“. 💼 Neues Auto über die Firma oder privat: für jeden Kandidaten beide Varianten durchgerechnet (Kosten / Monat, Vermögen) mit Gründen – Vorsteuer, Sonder-AfA, Privatnutzung, Steuer beim Wiederverkauf gegen BAFA-Förderung und 0,30 € je betrieblichem km; betrieblicher Anteil der Fahrten einstellbar (1 %-Regel nur über 50 %, unter 10 % Warnung). Vereinfachte Schätzung, ohne Gewähr. ' +
@@ -878,6 +879,16 @@ const INFO = {
     'unter 10 % gehört das Auto ins Privatvermögen. <b>Privatauto</b> für Firmenfahrten: 0,30 € je betrieblichem km als Betriebsausgabe, damit sind ' +
     'alle Kosten abgegolten (keine Vorsteuer, kein Verkauf mit USt, dafür BAFA-Förderung). <b>Voll abgeschrieben</b>: Restbuchwert 0 € – der ganze ' +
     'Netto-Verkaufspreis ist Gewinn.',
+  'evt-chg': () => '<b>Laden daheim &amp; Wallbox – Steuer</b> (Selbständige, E-Auto als Firmenwagen). <b>Strompreispauschale:</b> je nachgewiesener kWh, ' +
+    'die daheim ins Firmenauto geladen wird, 2026 <b>34 ct</b> (BMF-Schreiben vom 21.07.2026; Destatis-Haushaltsstrompreis 1. Halbjahr 2025, abgerundet) – ' +
+    'auch für Strom aus der eigenen PV-Anlage, eine Aufteilung nach PV und Netz ist nicht nötig. Seit 1.8.2026 gilt sie nur mit <b>Nachweis der kWh</b> ' +
+    '(Wallbox- oder Fahrzeugzähler, nicht geeicht; 3 Monate repräsentativ reichen). Alternativ die tatsächlichen Kosten (dynamischer Tarif: Monatsdurchschnitt). ' +
+    'Mit 1 %- bzw. 0,25 %-Regel wird der Ladestrom nicht um private Fahrten gekürzt – die Privatnutzung wird über die Regel versteuert. ' +
+    'Der Wert für 2027 ist noch nicht veröffentlicht; die App rechnet bis dahin mit 34 ct als Annahme (eigener Wert je Jahr möglich). ' +
+    '<b>Wallbox:</b> linear über 10 Jahre (AfA-Tabelle), monatsgenau ab dem Kaufmonat; bis 800 € netto sofort (GWG); Installation gehört dazu; Förderung mindert die Kosten. ' +
+    '<b>PV-Anlage:</b> bis 30 kWp meist steuerfrei (§ 3 Nr. 72 EStG) – dann keine Abschreibung (§ 3c EStG). Die App schreibt sie nur ab, wenn du einschaltest <i>und</i> ' +
+    'bestätigst, dass dein Steuerberater das freigegeben hat; dann zählt die Pauschale nur den Netzstrom. Werte je Steuerjahr stehen in <code>tax-params.json</code> mit Quelle. ' +
+    'Vereinfachte Schätzung, ohne Gewähr – bitte mit deinem Steuerberater prüfen.',
   'evt-break': () => '<b>Wann ist das Geld wieder drin?</b> Für jeden Kandidaten: Kontostand mit dem neuen Auto minus Kontostand, wenn du dein ' +
     'jetziges Auto weiterfährst – beides aus „💧 Liquidität“, Monat für Monat mit Verkauf, Ablöse, Sonderzahlung bzw. Kauf, laufenden Kosten, ' +
     'Restraten deines Kredits beim Behalten und Steuern zum Termin (als Selbständiger effektiv). Unter null fehlt dir Geld ggü. „wie bisher“; ' +
@@ -15894,6 +15905,11 @@ const EVT_W_GRP = [['💶 Geld', ['cost', 'long', 'liq']], ['👨‍👩‍👧�
   ['🛠️ Kurzstrecke & Zuverlässigkeit', ['short', 'risk']], ['🌱 Umwelt', ['env']]];
 const EVT_BIZ_DEF = { on: false, vat: true, taxRate: 42, ust: 'q', dfv: false, priv: 'pausch', privPct: 30, gw: 'euer', afa: 'sonder', taxLag: 12,
   curBiz: true, newCar: 'biz', share: null };
+// 🔌 Laden daheim, Wallbox & PV (v269): Strompreispauschale je kWh (BMF) oder tatsächliche Kosten, Wallbox-AfA, PV-AfA nur bestätigt.
+// Pauschale je Steuerjahr: tax-params.json (BMF), eigener Wert je Jahr als chg.p<Jahr>.
+const EVT_CHG_DEF = { mode: 'pausch', kwhMeas: null, loss: 0,
+  wbCost: null, wbInst: null, wbExtra: null, wbSub: null, wbDate: '', wbYears: null, wbExcl: true, wbShare: null,
+  pvKwp: null, pvCost: null, pvSub: null, pvDate: '', pvYield: null, pvAfa: false, pvOk: false, pvShare: null };
 const EVT_KM_PAUSCH = 0.30;                 // €/km für betriebliche Fahrten mit dem Privatauto (Kilometerpauschale)
 // § 7 Abs. 2a EStG (Investitionssofortprogramm): 75 / 10 / 5 / 5 / 3 / 2 % – E-Autos angeschafft 1.7.2025 bis 31.12.2027
 const EVT_SONDER_AFA = [0.75, 0.10, 0.05, 0.05, 0.03, 0.02];
@@ -15941,6 +15957,7 @@ function evtCfg() {
   cfg.prof = Object.assign({}, EVT_PROF_DEF, obj(c.prof));
   cfg.profSet = c.profSet === true;
   cfg.biz = Object.assign({}, EVT_BIZ_DEF, obj(c.biz));
+  cfg.chg = Object.assign({}, EVT_CHG_DEF, obj(c.chg));
   cfg.w = Object.assign({}, EVT_W_DEF, obj(c.w));
   cfg.featImp = Object.assign({}, obj(c.featImp));
   if (!Array.isArray(cfg.homeDays)) cfg.homeDays = EVT_CFG_DEF.homeDays.slice();
@@ -16134,7 +16151,11 @@ function evtPvSim(c, cfg, env, S, model) {
 function evtCalc(c, cfg, env, pv) {
   const share = pv ? pv.share : 0;
   const cons = c.cons > 0 ? c.cons : 18;
-  const kwhY = env.km * cons / 100, pubK = kwhY * env.pub, homeK = kwhY - pubK;
+  // Ladeverluste obendrauf (WLTP-Werte enthalten sie meist schon → Standard 0 %); gemessene kWh daheim gehen vor
+  const chg = cfg.chg || EVT_CHG_DEF, loss = evtCl(chg.loss > 0 ? chg.loss : 0, 0, 30) / 100;
+  const kwhEst = env.km * cons / 100 * (1 + loss), pubK = kwhEst * env.pub, homeEst = kwhEst - pubK;
+  const kwhMeas = chg.kwhMeas > 0 ? Math.min(100000, chg.kwhMeas) : 0;
+  const homeK = kwhMeas || homeEst, kwhY = homeK + pubK;
   const pvK = homeK * share, gridK = homeK - pvK;
   const eCost = pvK * env.feedin + gridK * env.grid + pubK * env.pubPrice;
   const insur = c.insur != null ? c.insur : (cfg.cur.insur || 0);
@@ -16193,7 +16214,7 @@ function evtCalc(c, cfg, env, pv) {
   for (let m = 1; m <= T; m++) { const pay = (m <= nRate ? rate : 0) + runM; tco += fv(pay, m); nominal += pay; }
   flows.forEach(([m, a]) => { tco += fv(a, m); nominal += a; });
   const list = c.list > 0 ? c.list : null;
-  return { c, fin, T, cons, kwhY, pubK, homeK, pvK, gridK, eCost, share, insur, maint, tax, runY, runM,
+  return { c, fin, T, cons, kwhY, pubK, homeK, homeEst, kwhMeas: kwhMeas > 0, loss, pvK, gridK, eCost, share, insur, maint, tax, runY, runM,
     subsidy, subsidyPriv: evtSubsidy(c, Object.assign({}, cfg, { biz: null })), subsidyBiz: c.bonus != null && isFinite(c.bonus) ? Math.max(0, c.bonus) : 0,
     extras, down, oneTime, rate, rateCalc, nRate, resale, balloon, payoff, aprEff, aprSrc, aprImp, kmCost,
     monthly: (nRate > 0 ? rate : 0) + runM, tco, tcoNominal: nominal, tcoM: tco / T, interest: tco - nominal,
@@ -16918,6 +16939,7 @@ function evtRefresh() {
   set('evt-verdict', evtVerdict(X));
   evtSelChips('evt-pv-sel', R, EVT.sel); evtSelChips('evt-fin-sel', R, EVT.sel);
   set('evt-pv', evtPvHtml(X, rs));
+  set('evt-chg', evtChgHtml(X, rs));
   set('evt-fin', evtFinHtml(X, rs));
   set('evt-prof-out', evtProfOutHtml(X));
   set('evt-tank-box', evtTankBoxHtml(X));
@@ -16974,6 +16996,7 @@ function evtRenderForms() {
   set('evt-assume', evtAssumeHtml(cfg, env));
   set('evt-prof-form', evtProfFormHtml(cfg));
   set('evt-biz', evtBizHtml(cfg));
+  set('evt-chg-form', evtChgFormHtml(cfg, env));
   set('evt-liq-form', evtLiqFormHtml(cfg));
   set('evt-w', evtWeightsHtml(cfg));
   set('evt-featimp', evtFeatImpHtml(cfg));
@@ -16984,6 +17007,7 @@ function renderEvTool() {
   const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('#v-pv [data-sub="eauto"]');
   if (focused) { evtRefresh(); return; }
   EVT.cands = evtCandsLoad(); EVT.cfg = evtCfg(); EVT.model = undefined;
+  if (!EVT.taxP && !EVT.taxPP) evtTaxPLoad().then(() => { evtRenderForms(); evtRefresh(); }).catch(() => evtRefresh());
   if (EVT.open && !evtCand(EVT.open)) EVT.open = null;
   evtRenderForms(); evtRenderCands(); evtRefresh();
   if (!EVT.detInit) {
@@ -17015,6 +17039,7 @@ function evtCfgInput(el) {
   if (el.type === 'checkbox') evtCfgSet(k, el.checked);
   else if (el.tagName === 'SELECT') evtCfgSet(k, el.value);
   else if (k === 'cur.name') cfg.cur.name = el.value.slice(0, 40);
+  else if (el.type === 'date' || el.type === 'month') evtCfgSet(k, /^\d{4}-\d{2}(-\d{2})?$/.test(el.value) ? el.value : '');
   else {
     const v = evtNum(el.value), val = isFinite(v) ? v : null;
     if (EVT_LS_MAP[k]) {                       // shared with the E-Auto-Vorteile card
@@ -17026,7 +17051,7 @@ function evtCfgInput(el) {
   if (k.startsWith('cur.')) cfg.curSet = true;
   if (k.startsWith('prof.')) cfg.profSet = true;
   evtCfgSave();
-  if (/^(biz\.(on|vat|priv|curBiz|newCar)|cur\.dep)$/.test(k)) evtRenderForms();   // before refresh: it fills the boxes inside the forms
+  if (/^(biz\.(on|vat|priv|curBiz|newCar)|cur\.dep|chg\.(mode|wbExcl|pvAfa))$/.test(k)) evtRenderForms();   // before refresh: it fills the boxes inside the forms
   evtRefresh();
 }
 function evtApplySug(cid) {
@@ -17607,7 +17632,9 @@ function evtSimCtx(X, H, over) {
     fE: evtCl(evtC(cfg, 'fuelEsc'), -10, 30) / 100, eE: evtCl(evtC(cfg, 'elecEsc'), -10, 30) / 100,
     V0: (cash0 || 0) + S0 - vatS0 - taxS0 - debt0, curName: cur.name || 'jetziges Auto' };
 }
-const EVT_REG_TAX = new Set(['Sprit & Laden', 'Versicherung & Kfz-Steuer', 'Wartung & Reparatur', 'Leasing', 'Zinsen', 'Privatnutzung', 'Fahrten 0,30 €/km', 'THG-Prämie']);
+const EVT_REG_TAX = new Set(['Sprit & Laden', 'Ladestrom (Pauschale)', 'Versicherung & Kfz-Steuer', 'Wartung & Reparatur', 'Leasing', 'Zinsen', 'Privatnutzung', 'Fahrten 0,30 €/km', 'THG-Prämie']);
+// Abschreibungen zählen nicht als laufende Kfz-Kosten (Kostendeckelung, Fahrtenbuch): Auto-AfA kommt linear dazu, die Wallbox ist ein eigenes Wirtschaftsgut
+const EVT_NOCOST = new Set(['Abschreibung', 'Wallbox-AfA']);
 function evtSim(A, ctx) {
   const { cfg, env, biz, start, H, B, V, tr, P } = ctx, cur = cfg.cur;
   const BC = A.keep ? ctx.curBiz : ctx.newBiz, VC = V && BC;      // this car in the business? with Vorsteuer?
@@ -17620,7 +17647,7 @@ function evtSim(A, ctx) {
     if (!(g === 'cur' ? ctx.curBiz : g === 'self' ? B : BC) || !v) return;
     tax[y] = (tax[y] || 0) + v;
     const p = taxParts[y] = taxParts[y] || {}; p[l] = (p[l] || 0) + v;
-    if (v < 0 && l !== 'Abschreibung') costY[y] = (costY[y] || 0) - v;
+    if (v < 0 && !EVT_NOCOST.has(l)) costY[y] = (costY[y] || 0) - v;
   };
   const addTax = (t, v, l, g) => addTaxY(yr(t), v, l, g);
   const comp = (l, v) => { comps[l] = (comps[l] || 0) + v; };
@@ -17748,9 +17775,22 @@ function evtSim(A, ctx) {
     }
     // running costs; home charging without Vorsteuer (private electricity contract), public charging with
     const pvK = r.pvK / 12, gridK = r.gridK / 12, pubK = r.pubK / 12;
+    // Firmenwagen: Laden daheim mit der Strompreispauschale je kWh (BMF, je Steuerjahr) statt der tatsächlichen Kosten;
+    // mit bestätigter PV-Abschreibung nur der Netzstrom (sonst doppelt) – der PV-Strom steckt dann in der PV-AfA
+    const CI = BC ? evtChgIn(cfg, env, r, ctx) : null, chP = CI && CI.mode === 'pausch';
+    const pvAfaOn = !!(CI && CI.pv.afa && CI.pv.ok && Math.max(0, (CI.pv.cost || 0) - (CI.pv.sub || 0)) > 0);
+    const pzY = {};
     for (let t = 1; t <= H; t++) {
-      const es = Math.pow(1 + ctx.eE, t / 12);
-      out(t, pvK * env.feedin + gridK * env.grid * es, { ded: 'Sprit & Laden', reg: '🔌 Laden daheim' });
+      const es = Math.pow(1 + ctx.eE, t / 12), y = yr(t);
+      if (chP && !(y in pzY)) pzY[y] = evtPauschY(y, cfg.chg, EVT.taxP).v;
+      const pz = chP ? pzY[y] : null;
+      if (pz > 0) {
+        out(t, pvK * env.feedin + gridK * env.grid * es, { reg: '🔌 Laden daheim' });
+        addTax(t, -(pvAfaOn ? gridK : pvK + gridK) * pz, 'Ladestrom (Pauschale)');
+      } else if (pvAfaOn) {
+        out(t, pvK * env.feedin, { reg: '🔌 Laden daheim' });
+        out(t, gridK * env.grid * es, { ded: 'Sprit & Laden', reg: '🔌 Laden daheim' });
+      } else out(t, pvK * env.feedin + gridK * env.grid * es, { ded: 'Sprit & Laden', reg: '🔌 Laden daheim' });
       out(t, pubK * env.pubPrice * es, { vat: 1, ded: 'Sprit & Laden', reg: '🔌 Laden öffentlich' });
       out(t, r.insur / 12, { ded: 'Versicherung & Kfz-Steuer', reg: '🛡️ Versicherung' });
       out(t, r.maint / 12, { vat: 1, ded: 'Wartung & Reparatur', reg: '🔧 Wartung' });
@@ -17761,6 +17801,22 @@ function evtSim(A, ctx) {
     }
     const sub = BC ? (r.subsidyBiz != null ? r.subsidyBiz : r.subsidy) : (r.subsidyPriv != null ? r.subsidyPriv : r.subsidy);
     if (sub > 0) inc(Math.min(3, H), sub, { tax: 'Förderung', once: 'E-Auto-Förderung' });
+    // Wallbox: Kauf zum eingetragenen Monat (ohne Datum: mit dem Wechsel); Abschreibung monatsgenau, nur als Firmenwagen
+    const ch = cfg.chg || EVT_CHG_DEF, wbG = ['wbCost', 'wbInst', 'wbExtra'].reduce((a, k) => a + (ch[k] > 0 ? +ch[k] : 0), 0);
+    if (wbG > 0) {
+      const at = evtYM(ch.wbDate), tw = at ? (at.y - start.getFullYear()) * 12 + (at.m - 1 - start.getMonth()) : 0;
+      const W = evtChgCalc(CI || evtChgIn(cfg, env, r, ctx));
+      if (tw >= 0 && tw <= H) {
+        cash[tw] -= wbG; items.push({ t: tw, a: -wbG, l: 'Wallbox (Kauf & Installation)' });
+        const vin = VC && CI ? wbG * vq * CI.wb.share : 0;           // Vorsteuer nach betrieblichem Anteil
+        if (vin > 0) { vat[tw] -= vin; (vatOnce[tw] = vatOnce[tw] || []).push({ l: 'Vorsteuer Wallbox', a: vin }); }
+        if (ch.wbSub > 0) inc(tw, +ch.wbSub, { once: 'Wallbox-Förderung' });
+      }
+      if (BC && W.wbTotal > 0) {
+        const n = W.wbGwg ? 1 : Math.max(1, Math.round(W.wbNd * 12)), per = W.wbTotal / n;
+        for (let t = Math.max(0, tw); t <= H - 1 && t - tw < n; t++) addTax(t, -per, 'Wallbox-AfA');
+      }
+    }
   }
   // privates Auto, aber selbständig: betriebliche Fahrten mit 0,30 €/km als Betriebsausgabe
   let kmDed = 0;
@@ -18519,6 +18575,205 @@ function evtLiqFormHtml(cfg) {
     `</div><div class="note" style="margin-top:6px">Mit Kontostand zeigt die Kurve dein Konto (unter null mit dem Kreditzins aus „Annahmen“), ohne nur die Veränderung. ` +
     `Strom 2027: Übertragungsnetzentgelte steigen; eine belastbare Prognose gibt es nicht – 2 %/Jahr ist unsere Annahme.</div>`;
 }
+// ---- 🔌 Laden daheim, Wallbox & PV – Steuer (v269) ---------------------------------------
+// Steuerwerte je Steuerjahr kommen aus tax-params.json (mit Quelle), nicht aus dem Code. Fehlt ein Jahr,
+// rechnet die App mit dem letzten bekannten Wert als Annahme – oder mit deinem eigenen Wert (chg.p<Jahr>).
+const EVT_TAXP_URL = './tax-params.json';
+function evtTaxPrep(j) {
+  const o = j && typeof j === 'object' ? j : {}, sp = {};
+  const src = o.strompreispauschale && typeof o.strompreispauschale === 'object' ? o.strompreispauschale : {};
+  Object.keys(src).forEach(y => {
+    const e = src[y], v = e && Number(e.eurKwh);
+    if (/^20\d\d$/.test(y) && v > 0 && v < 2) sp[y] = { v, from: e.from || '', note: e.note || '', src: evtHttps(e.src) ? e.src : '', srcLabel: e.srcLabel || '' };
+  });
+  const sec = (k, d) => { const e = o[k] && typeof o[k] === 'object' ? o[k] : {}; return Object.assign({}, d, e, { src: evtHttps(e.src) ? e.src : '' }); };
+  const wb = sec('wallbox', {}), pv = sec('pv', {});
+  return { asOf: o.asOf || '', sp, rule: o.strompreispauschaleRule || '',
+    wb: Object.assign(wb, { years: wb.years > 0 ? +wb.years : null, gwg: wb.gwg > 0 ? +wb.gwg : null }),
+    pv: Object.assign(pv, { years: pv.years > 0 ? +pv.years : null, exemptKwp: pv.exemptKwp > 0 ? +pv.exemptKwp : null }) };
+}
+function evtTaxPLoad() {
+  if (EVT.taxP) return Promise.resolve(EVT.taxP);
+  if (!EVT.taxPP) {
+    EVT.taxPP = fetch(EVT_TAXP_URL, { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => (EVT.taxP = evtTaxPrep(j)))
+      .catch(err => { EVT.taxPP = null; EVT.taxPErr = (err && err.message) || 'Fehler'; throw err; });
+  }
+  return EVT.taxPP;
+}
+// Strompreispauschale für ein Steuerjahr: eigener Wert > BMF-Wert > letzter bekannter Wert (Annahme)
+function evtPauschY(y, chg, tp) {
+  const own = chg && chg['p' + y];
+  if (own > 0 && own < 2) return { v: +own, src: 'own', y };
+  const sp = tp ? tp.sp : {};
+  if (sp[y]) return Object.assign({}, sp[y], { src: 'bmf', y });
+  const known = Object.keys(sp).map(Number).filter(k => k < y).sort((a, b) => b - a);
+  return known.length ? Object.assign({}, sp[known[0]], { src: 'ann', y, base: known[0] }) : { v: null, src: null, y };
+}
+// "2026-11" oder "2026-11-18" → { y, m (1–12) }
+function evtYM(s) { const m = /^(\d{4})-(\d{2})/.exec(s || ''); return m && +m[2] >= 1 && +m[2] <= 12 ? { y: +m[1], m: +m[2] } : null; }
+// Abschreibung monatsgenau (Anschaffungsmonat zählt voll): Betrag im Jahr y; GWG → alles im Anschaffungsjahr
+function evtAfaY(total, nd, at, y, gwg) {
+  if (!(total > 0) || !at) return 0;
+  if (gwg) return y === at.y ? total : 0;
+  const n = Math.max(1, Math.round(nd * 12)), per = total / n;
+  let k = 0;
+  for (let m = 1; m <= 12; m++) { const i = (y - at.y) * 12 + (m - at.m); if (i >= 0 && i < n) k++; }
+  return per * k;
+}
+// Reine Rechnung (ohne DOM) – getestet mit dem Beispiel aus der Anforderung.
+// p: { kwhHome, pvShare 0–1, grid, feedin (€/kWh), mode 'pausch'|'actual', tr 0–1, biz (Steuer wirkt?),
+//      years: [{ y, pausch }], wb: { cost, inst, extra, sub, vat, share 0–1, nd, gwg, at }, pv: { kWp, cost, sub, afa, ok, share, nd, at, exemptKwp } }
+function evtChgCalc(p) {
+  const N = v => (isFinite(v) && v > 0 ? +v : 0);
+  const kwh = N(p.kwhHome), kPv = kwh * evtCl(p.pvShare || 0, 0, 1), kGrid = kwh - kPv;
+  const grid = N(p.grid), feedin = N(p.feedin), tr = p.biz ? evtCl(p.tr || 0, 0, 0.6) : 0;
+  const costActual = kPv * feedin + kGrid * grid, pvSave = kPv * Math.max(0, grid - feedin);
+  const warn = [];
+  // PV
+  const pv = p.pv || {}, pvNet = Math.max(0, N(pv.cost) - N(pv.sub));
+  const pvExempt = N(pv.kWp) > 0 && N(pv.exemptKwp) > 0 && N(pv.kWp) <= N(pv.exemptKwp);
+  const pvAfaOn = !!(p.biz && pv.afa && pv.ok && pvNet > 0);
+  if (pv.afa && !pv.ok) warn.push('PV-Abschreibung ist aus, bis du bestätigst, dass sie steuerlich zulässig ist.');
+  if (pv.afa && pvExempt) warn.push(`Bis ${fmt(N(pv.exemptKwp), 0)} kWp ist die PV-Anlage meist steuerfrei (§ 3 Nr. 72 EStG) – dann gibt es keine Abschreibung.`);
+  const pvNd = N(pv.nd) || 20, pvTotal = pvAfaOn ? pvNet * evtCl(pv.share == null ? 1 : pv.share, 0, 1) : 0;
+  // Wallbox: Anschaffung + Installation + Nebenkosten (mit Vorsteuerabzug netto) − Förderung, × betrieblicher Anteil
+  const wb = p.wb || {}, gross = N(wb.cost) + N(wb.inst) + N(wb.extra);
+  const wbNet = wb.vat ? gross / 1.19 : gross, wbBasis = Math.max(0, wbNet - N(wb.sub));
+  const wbShare = evtCl(wb.share == null ? 1 : wb.share, 0, 1), wbNd = N(wb.nd) || 10;
+  const wbGwg = wbBasis > 0 && N(wb.gwg) > 0 && wbBasis <= N(wb.gwg);
+  const wbTotal = p.biz ? wbBasis * wbShare : 0;
+  const wbAfa = wbGwg ? wbTotal : wbTotal / wbNd, pvAfa = pvTotal / pvNd;
+  // Ladestrom: Pauschale je kWh (auch PV-Strom) – mit PV-Abschreibung nur der Netzstrom (sonst doppelt)
+  const pauschKwh = pvAfaOn ? kGrid : kwh;
+  const rows = (p.years && p.years.length ? p.years : [{ y: new Date().getFullYear(), pausch: null }]).map(Y => {
+    const use = p.mode !== 'actual' && Y.pausch > 0;
+    const dc = use ? pauschKwh * Y.pausch : pvAfaOn ? kGrid * grid : costActual;
+    const wbY = evtAfaY(wbTotal, wbNd, wb.at || { y: Y.y, m: 1 }, Y.y, wbGwg), pvY = evtAfaY(pvTotal, pvNd, pv.at || { y: Y.y, m: 1 }, Y.y, false);
+    return { y: Y.y, pausch: Y.pausch, use, dedCharge: dc, wb: wbY, pv: pvY, ded: dc + wbY + pvY, tax: (dc + wbY + pvY) * tr, save: pvSave + (dc + wbY + pvY) * tr };
+  });
+  const r0 = rows[0];
+  if (p.mode !== 'actual' && !(r0.pausch > 0)) warn.push('Für dieses Jahr ist keine Strompreispauschale hinterlegt – gerechnet mit den tatsächlichen Kosten.');
+  const dedCharge = r0.dedCharge, ded = dedCharge + wbAfa + pvAfa, taxSave = ded * tr;
+  return { kwh, kPv, kGrid, costActual, pvSave, pausch: r0.pausch, usePausch: r0.use, pauschKwh, dedCharge,
+    wbGross: gross, wbBasis, wbTotal, wbGwg, wbAfa, wbNd, pvNet, pvExempt, pvAfaOn, pvAfa, pvNd,
+    ded, taxSave, taxSaveM: taxSave / 12, vsActual: (dedCharge - costActual) * tr, total: pvSave + taxSave,
+    rows, cum: rows.reduce((a, r) => a + r.save, 0), cumTax: rows.reduce((a, r) => a + r.tax, 0), warn };
+}
+// Eingaben für evtChgCalc aus Einstellungen und Kandidat
+function evtChgIn(cfg, env, r, ctx) {
+  const chg = cfg.chg || EVT_CHG_DEF, biz = cfg.biz || EVT_BIZ_DEF, tp = EVT.taxP;
+  const B = !!biz.on, BC = B && biz.newCar !== 'priv';
+  const y0 = (ctx ? ctx.start : evtStart()).getFullYear(), hold = Math.max(1, Math.min(10, env.hold || 4));
+  const years = []; for (let i = 0; i < hold; i++) { const P = evtPauschY(y0 + i, chg, tp); years.push({ y: y0 + i, pausch: P.v, src: P.src, base: P.base }); }
+  const share = evtCl(biz.share != null && isFinite(biz.share) ? biz.share : 60, 0, 100) / 100;
+  return { kwhHome: r ? r.homeK : 0, pvShare: r ? r.share : 0, grid: env.grid, feedin: env.feedin, mode: chg.mode === 'actual' ? 'actual' : 'pausch',
+    tr: evtCl(biz.taxRate != null && isFinite(biz.taxRate) ? biz.taxRate : 42, 0, 60) / 100, biz: BC, years,
+    wb: { cost: chg.wbCost, inst: chg.wbInst, extra: chg.wbExtra, sub: chg.wbSub, vat: B && biz.vat !== false,
+      share: chg.wbExcl !== false ? 1 : (chg.wbShare != null && isFinite(chg.wbShare) ? evtCl(chg.wbShare, 0, 100) / 100 : share),
+      nd: chg.wbYears > 0 ? chg.wbYears : (tp && tp.wb.years) || null, gwg: tp ? tp.wb.gwg : null, at: evtYM(chg.wbDate) },
+    pv: { kWp: chg.pvKwp, cost: chg.pvCost, sub: chg.pvSub, afa: !!chg.pvAfa, ok: !!chg.pvOk,
+      share: chg.pvShare != null && isFinite(chg.pvShare) ? evtCl(chg.pvShare, 0, 100) / 100 : 1,
+      nd: (tp && tp.pv.years) || null, at: evtYM(chg.pvDate), exemptKwp: tp ? tp.pv.exemptKwp : null } };
+}
+// Ergebnis: was Laden daheim und Wallbox steuerlich bringen – für den gewählten Kandidaten
+function evtChgHtml(X, r) {
+  if (!r) return '';
+  const { cfg, env } = X, chg = cfg.chg || EVT_CHG_DEF, biz = cfg.biz || EVT_BIZ_DEF, tp = EVT.taxP;
+  const I = evtChgIn(cfg, env, r), C = evtChgCalc(I), y0 = I.years[0], BC = I.biz;
+  const ct = v => fmt(v * 100, 1).replace(/,0$/, '') + ' ct';
+  const P0 = evtPauschY(y0.y, chg, tp);
+  const pLbl = P => P.src === 'bmf' ? 'BMF' : P.src === 'own' ? 'dein Wert' : P.src === 'ann' ? `Annahme = Wert ${P.base}` : '';
+  const row = (l, v, o = {}) => `<div class="evt-chr${o.sum ? ' sum' : ''}${o.sub ? ' sub' : ''}"><span>${l}</span><b>${v}</b></div>`;
+  const est = !r.kwhMeas;
+  let h = `<h3 class="subh" style="margin-top:14px">${iBtn('evt-chg')}🔌 Laden daheim &amp; Wallbox – Steuer</h3>`;
+  if (!biz.on) return h + `<div class="note">Nur für Selbständige mit Firmenwagen: dann zählt jede daheim geladene kWh mit der <b>Strompreispauschale</b> ` +
+    `(2026: ${P0.v ? ct(P0.v) : '–'}/kWh) als Betriebsausgabe – auch PV-Strom. Einschalten unter „💧 Liquidität → 💼 Selbständig &amp; Steuern“.</div>`;
+  if (!BC) h += `<div class="note">Das neue Auto läuft <b>privat</b> – dann deckt die Kilometerpauschale (0,30 €/km) alles ab; Ladestrom und Wallbox sind keine Betriebsausgaben. ` +
+    'Zahlen unten zum Vergleich ohne Steuerwirkung.</div>';
+  h += `<div class="grid2">` +
+    evtKpi(BC ? evtE(C.taxSaveM) : '–', 'weniger Einkommensteuer / Monat', BC ? '#4be0b0' : null) +
+    evtKpi(BC ? evtE(C.taxSave) : '–', `weniger ESt / Jahr (× ${fmt(I.tr * 100, 0)} %)`) +
+    evtKpi(evtE(C.total), 'Vorteil / Jahr inkl. PV-Ersparnis') +
+    evtKpi(evtE(C.cum), `zusammen in ${I.years.length} Jahr${I.years.length > 1 ? 'en' : ''} (${I.years[0].y}–${I.years[I.years.length - 1].y})`) + `</div>`;
+  h += `<div class="evt-cht">` +
+    row(`Ladestrom daheim${est ? ' <span class="evt-est">Schätzung</span>' : ' <span class="evt-est ok">gemessen</span>'}`, fmt(C.kwh, 0) + ' kWh/Jahr') +
+    row(`davon PV ${fmt(C.kPv, 0)} kWh · Netz ${fmt(C.kGrid, 0)} kWh`, '', { sub: 1 }) +
+    row('tatsächliche Ladestromkosten', evtE(C.costActual)) +
+    row(`PV-Ersparnis ggü. Netzstrom (${ct(env.grid)} statt ${ct(env.feedin)} Einspeisung)`, evtE(C.pvSave)) +
+    row(C.usePausch ? `steuerlich ansetzbar: ${fmt(C.pauschKwh, 0)} kWh × ${ct(C.pausch)} (${pLbl(P0)})` : 'steuerlich ansetzbar: tatsächliche Kosten', evtE(C.dedCharge)) +
+    (C.wbGross > 0 ? row(`Wallbox-AfA${C.wbGwg ? ' (GWG, sofort)' : ` (${fmt(C.wbNd, 0)} Jahre)`}${I.wb.share < 1 ? `, ${fmt(I.wb.share * 100, 0)} % betrieblich` : ''}`, BC ? evtE(C.wbAfa) : '–') : '') +
+    (C.pvAfaOn ? row(`PV-AfA (${fmt(C.pvNd, 0)} Jahre, bestätigt)`, evtE(C.pvAfa)) : '') +
+    row('zusätzliche Betriebsausgaben / Jahr', BC ? evtE(C.ded) : '–', { sum: 1 }) +
+    row(`Einkommensteuer-Ersparnis (${fmt(I.tr * 100, 0)} %)`, BC ? `${evtE(C.taxSave)} · ${evtE(C.taxSaveM)}/Monat` : '–', { sum: 1 }) +
+    (BC && C.usePausch ? row('davon mehr als mit tatsächlichen Kosten', evtE(C.vsActual), { sub: 1 }) : '') +
+    (C.pvNet > 0 ? row(`PV-Anlage nach Förderung${chg.pvKwp > 0 ? ` (${fmt(chg.pvKwp, 1)} kWp)` : ''}`, evtE(C.pvNet)) : '') +
+    (chg.pvKwp > 0 && chg.pvYield > 0 ? row(`PV-Ertrag ≈ ${fmt(chg.pvKwp * chg.pvYield, 0)} kWh/Jahr, davon ins Auto`, evtPct(C.kPv / (chg.pvKwp * chg.pvYield) * 100), { sub: 1 }) : '') + `</div>`;
+  // je Steuerjahr
+  if (BC && C.rows.length > 1) h += `<div class="evt-sub">Je Steuerjahr (Wallbox monatsgenau)</div><div class="evt-cht">` +
+    C.rows.map((R, i) => row(`${R.y}: ${R.use ? ct(R.pausch) + '/kWh' + (I.years[i].src === 'ann' ? ' (Annahme)' : I.years[i].src === 'own' ? ' (dein Wert)' : '') : 'tatsächliche Kosten'}` +
+      `${R.wb ? ` + Wallbox ${evtE(R.wb)}` : ''}${R.pv ? ` + PV ${evtE(R.pv)}` : ''}`, evtE(R.tax) + ' ESt')).join('') + `</div>`;
+  // effektiv im Gesamtvergleich (Liquidität & Vermögen rechnet das schon ein)
+  const Z = EVT.Z, A = Z && Z.alts.find(a => a.key === r.c.id), K = Z && Z.alts.find(a => a.keep);
+  if (A && K && A.sim && K.sim) {
+    const d = K.sim.mBurden - A.sim.mBurden;
+    h += `<div class="note" style="margin-top:6px">Insgesamt mit allen Kosten und Steuern: <b>${evtE(Math.abs(d))}/Monat ${d >= 0 ? 'weniger' : 'mehr'} als heute</b> (effektiv) – ` +
+      'die Pauschale und die Wallbox sind dort schon eingerechnet.</div>';
+  }
+  const notes = [];
+  if (est) notes.push(`<b>Schätzung:</b> ${fmt(env.km, 0)} km × ${fmt(r.cons, 1)} kWh/100 km${r.loss ? ` + ${fmt(r.loss * 100, 0)} % Ladeverluste` : ''} × ${fmt(100 - env.pub * 100, 0)} % daheim. ` +
+    'Mit gemessenen kWh (Wallbox- oder Auto-Zähler) unter „Eingaben“ wird es genau.');
+  if (BC && C.usePausch) notes.push('<b>Seit 1.8.2026 nur mit Nachweis:</b> die daheim geladenen kWh – Zähler der Wallbox oder Auswertung im Auto reichen (muss nicht geeicht sein), ' +
+    'ein repräsentativer Zeitraum von 3 Monaten darf hochgerechnet werden. Die Pauschale gilt auch für Strom aus der eigenen PV-Anlage.');
+  if (BC && I.years.some(Y => Y.src === 'ann')) notes.push(`Für ${I.years.filter(Y => Y.src === 'ann').map(Y => Y.y).join(', ')} ist noch kein Wert veröffentlicht – gerechnet mit dem letzten (${ct(P0.v || I.years.find(Y => Y.pausch).pausch)}). ` +
+    'Du kannst ihn unter „Eingaben“ je Jahr eintragen.');
+  if (C.pvAfaOn) notes.push('PV-Abschreibung an: der PV-Strom fürs Auto steckt dann in der AfA, die Pauschale zählt nur den Netzstrom (sonst doppelt). Die PV-AfA hängt nicht am Auto und fehlt deshalb im Vergleich der Autos.');
+  C.warn.forEach(w => notes.push('⚠️ ' + w));
+  if (!tp) notes.push('⚠️ Steuerwerte (tax-params.json) nicht geladen' + (EVT.taxPErr ? ` (${esc(EVT.taxPErr)})` : '') + ' – ohne Pauschale gerechnet.');
+  notes.push('Vereinfachte Schätzung, <b>ohne Gewähr</b> – bitte mit deinem Steuerberater prüfen.');
+  return h + `<ul class="evt-adv">${notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+}
+// Eingaben: Ladestrom (Pauschale je Jahr), Wallbox, PV
+function evtChgFormHtml(cfg, env) {
+  const c = cfg.chg || EVT_CHG_DEF, ck = k => `data-evk="chg.${k}"`, tp = EVT.taxP;
+  const sel = (k, opts) => `<select data-evk="chg.${k}">${opts.map(([v, l]) => `<option value="${v}"${(c[k] || opts[0][0]) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const chk = (k, l, on) => `<label class="evt-chk"><input type="checkbox" ${ck(k)}${on ? ' checked' : ''}><span>${l}</span></label>`;
+  const dt = (l, k, type) => `<div class="evt-f"><label>${l}</label><input type="${type}" ${ck(k)} value="${esc(c[k] || '')}"></div>`;
+  const y0 = evtStart().getFullYear(), hold = Math.max(1, Math.min(10, env.hold || 4));
+  let py = '';
+  for (let i = 0; i < hold; i++) {
+    const y = y0 + i, P = evtPauschY(y, Object.assign({}, c, { ['p' + y]: null }), tp);
+    py += evtF(`Pauschale ${y} (€/kWh)`, ck('p' + y), c['p' + y], P.v ? fmt(P.v, 2) + (P.src === 'ann' ? ' (Annahme)' : ' (BMF)') : 'unbekannt', { d: 3 });
+  }
+  const wbNd = tp && tp.wb.years, pvNd = tp && tp.pv.years;
+  return `<div class="note" style="margin:2px 0 6px">Gilt für Selbständige mit dem E-Auto als <b>Firmenwagen</b>. Kilometer, Verbrauch, Anteil öffentlich laden, PV-Anteil und Strompreis ` +
+    `kommen aus „⚙️ Annahmen → 🚗 Fahren &amp; Laden“ und vom Kandidaten.</div>` +
+    `<div class="evt-sub">⚡ Ladestrom daheim</div><div class="evt-g">` +
+    `<div class="evt-f w"><label>Steuerlich ansetzen</label>${sel('mode', [['pausch', 'Strompreispauschale je kWh (BMF)'], ['actual', 'tatsächliche Kosten']])}</div>` +
+    evtF('Gemessen: kWh daheim pro Jahr', ck('kwhMeas'), c.kwhMeas, 'leer = Schätzung', { int: 1 }) +
+    evtF('Ladeverluste (%, WLTP enthält sie)', ck('loss'), c.loss || null, '0', { d: 1 }) + py + `</div>` +
+    `<div class="evt-sub">🔌 Wallbox</div><div class="evt-g">` +
+    evtF('Wallbox (€, brutto)', ck('wbCost'), c.wbCost, 'z. B. 900', { int: 1 }) +
+    evtF('Installation (€, brutto)', ck('wbInst'), c.wbInst, 'z. B. 1.100', { int: 1 }) +
+    evtF('Nebenkosten (€)', ck('wbExtra'), c.wbExtra, '0', { int: 1 }) +
+    evtF('Förderung (€)', ck('wbSub'), c.wbSub, '0', { int: 1 }) +
+    dt('Gekauft / geplant (Monat)', 'wbDate', 'month') +
+    evtF('Nutzungsdauer (Jahre)', ck('wbYears'), c.wbYears, wbNd ? `${wbNd} (AfA-Tabelle)` : '10', { int: 1 }) + `</div>` +
+    chk('wbExcl', 'Wallbox lädt <b>nur den Firmenwagen</b> (100 % betrieblich)', c.wbExcl !== false) +
+    (c.wbExcl === false ? `<div class="evt-g">${evtF('Betrieblicher Anteil Wallbox (%)', ck('wbShare'), c.wbShare, 'wie die Fahrten', { int: 1 })}</div>` : '') +
+    `<div class="evt-sub">☀️ PV-Anlage</div><div class="evt-g">` +
+    evtF('Leistung (kWp)', ck('pvKwp'), c.pvKwp, 'z. B. 10', { d: 2 }) +
+    evtF('Kosten (€)', ck('pvCost'), c.pvCost, 'z. B. 15.000', { int: 1 }) +
+    evtF('Förderung (€, z. B. Kommune)', ck('pvSub'), c.pvSub, '0', { int: 1 }) +
+    dt('In Betrieb seit / ab', 'pvDate', 'date') +
+    evtF('Ertrag (kWh je kWp und Jahr)', ck('pvYield'), c.pvYield, 'z. B. 950', { int: 1 }) + `</div>` +
+    chk('pvAfa', 'PV-Anlage <b>steuerlich abschreiben</b> (Standard: aus)', !!c.pvAfa) +
+    (c.pvAfa ? chk('pvOk', 'Mein Steuerberater hat bestätigt, dass sie abgeschrieben werden darf', !!c.pvOk) +
+      `<div class="evt-g">${evtF('Eigenbetrieblicher Anteil PV (%)', ck('pvShare'), c.pvShare, '100', { int: 1 })}</div>` +
+      `<div class="note">${pvNd ? `${pvNd} Jahre linear, monatsgenau. ` : ''}Bis ${tp && tp.pv.exemptKwp ? tp.pv.exemptKwp : 30} kWp ist eine PV-Anlage meist steuerfrei (§ 3 Nr. 72 EStG) – dann gibt es <b>keine</b> Abschreibung. ` +
+      'Ein hoher Ladeanteil fürs Firmenauto allein macht sie nicht abschreibbar.</div>' : '');
+}
 // 💼 Selbständig & Steuern
 function evtBizHtml(cfg) {
   const b = cfg.biz, ck = k => `data-evk="biz.${k}"`;
@@ -18539,7 +18794,7 @@ function evtBizHtml(cfg) {
       `<div class="evt-f"><label>Abschreibung E-Auto (Kauf)</label>${sel('afa', [['sonder', 'Sonder-AfA 75 % (bis Ende 2027)'], ['linear', 'linear, 6 Jahre']])}</div>` +
       `</div><label class="evt-chk"><input type="checkbox" data-evk="biz.dfv"${b.dfv ? ' checked' : ''}><span>Dauerfristverlängerung (USt einen Monat später; monatlich mit Sondervorauszahlung)</span></label>` +
       `<div class="note" style="margin-top:8px"><b>1 %-Regel</b> nur bei mehr als 50 % betrieblich – darunter zählt der Privatanteil nach Kosten; unter 10 % gehört das Auto ins Privatvermögen. ` +
-      `<b>Privatauto</b> für Firmenfahrten: 0,30 € je km als Betriebsausgabe. Welche Variante günstiger ist, steht oben unter „Firma oder privat?“. ` +
+      `<b>Ladestrom daheim</b> (Pauschale je kWh), <b>Wallbox</b> und <b>PV</b>: unter „☀️ Laden mit deiner PV“. <b>Privatauto</b> für Firmenfahrten: 0,30 € je km als Betriebsausgabe. Welche Variante günstiger ist, steht oben unter „Firma oder privat?“. ` +
       `Beim jetzigen Auto im Betriebsvermögen zusätzlich <b>Restbuchwert</b> (oder „voll abgeschrieben“) und <b>Bruttolistenpreis</b> eintragen (unter „Werte deines Autos“). ` +
       `⚠️ <b>Vereinfachte Schätzung, ohne Gewähr</b> – Steuern hängen an vielem, was die App nicht kennt; bitte mit deinem Steuerberater prüfen.</div>`
       : `<div class="note" style="margin-top:6px">Für Selbständige rechnet die App Umsatzsteuer und Vorsteuer zum Termin, Sonder-AfA, 0,25 %-Regel und die Steuer beim Verkauf deines jetzigen Autos – ` +

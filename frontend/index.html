@@ -318,6 +318,14 @@
   .evt-bars .evt-bv{fill:var(--ink); font-size:8.5px}
   .evt-adv{margin:10px 0 0; padding-left:18px; font-size:13px; line-height:1.5}
   .evt-adv li{margin:5px 0}
+  .evt-cht{margin:8px 0 0; font-size:13px}
+  .evt-chr{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid var(--line)}
+  .evt-chr span{min-width:0}
+  .evt-chr b{white-space:nowrap; text-align:right}
+  .evt-chr.sub{color:var(--muted); font-size:12px; padding-top:0; border-bottom:0}
+  .evt-chr.sum{font-weight:600}
+  .evt-est{display:inline-block; font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:8px; background:rgba(239,163,77,.18); color:#efa34d; vertical-align:1px}
+  .evt-est.ok{background:rgba(75,224,176,.16); color:#4be0b0}
   @media (max-width:350px){ .evt-g{grid-template-columns:1fr} }
   /* v263: Fahrprofil, Platz & Ausstattung, Alternativen, Fazit, Liquidität */
   .evt-rate{margin-top:10px}
@@ -2720,6 +2728,8 @@
       <h2><span class="info" data-info="evt-pv" role="button" aria-label="Info">i</span>☀️ Laden mit deiner PV</h2>
       <div class="mchips" id="evt-pv-sel"></div>
       <div id="evt-pv"></div>
+      <div id="evt-chg"></div>
+      <details class="evt-more" id="evt-chg-det"><summary>🔌 Eingaben: Ladestrom, Wallbox &amp; PV (Steuer)</summary><div id="evt-chg-form"></div></details>
     </div>
     <div class="card" id="evt-setup-card" data-sub="eauto">
       <h2>⚙️ Annahmen</h2>

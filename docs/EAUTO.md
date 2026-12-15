@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266, effektive Monatswerte ab v267, „wann wieder drin“ ab v268)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266, effektive Monatswerte ab v267, „wann wieder drin“ ab v268, Ladestrom-Pauschale und Wallbox ab v269)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -215,6 +215,95 @@ Einschalten, wenn das Auto über die Firma läuft. Dann rechnet die App:
   als 50 % betrieblicher Nutzung (§ 6 Abs. 1 Nr. 4 Satz 2 EStG) – darunter rechnet die App den
   Privatanteil nach Kosten; unter 10 % gehört das Auto ins Privatvermögen (Warnung).
 * Nicht gerechnet: Gewerbesteuer, Aufwand für Fahrtenbuch und Buchhaltung, Sonderfälle.
+
+#### 🔌 Laden daheim & Wallbox – Steuer (ab v269)
+
+Unter **☀️ Laden mit deiner PV**, für den gewählten Kandidaten. Die Eingaben stehen darunter in
+„🔌 Eingaben: Ladestrom, Wallbox & PV (Steuer)“. Kilometer, Verbrauch, Anteil öffentlich laden,
+PV-Anteil und Strompreis übernimmt die App aus „🚗 Fahren & Laden“ und vom Kandidaten. Sie
+fragt sie nicht doppelt ab.
+
+**Ladestrom daheim beim Firmenwagen (Selbständige)**
+
+* Seit dem **BMF-Schreiben vom 21.07.2026** zählt jede daheim geladene, **nachgewiesene** kWh
+  mit der **Strompreispauschale** als Betriebsausgabe. 2026 sind das **0,34 €/kWh**. Grundlage
+  ist der Destatis-Haushaltsstrompreis aus dem 1. Halbjahr 2025 (34,36 ct, abgerundet).
+* Die Pauschale gilt **auch für Strom aus der eigenen PV-Anlage**. PV- und Netzstrom müssen
+  nicht getrennt werden.
+* Alternativ gehen die **tatsächlichen Kosten**. Dann setzt die App PV-Strom mit der entgangenen
+  Einspeisevergütung an, Netzstrom mit dem Haushaltspreis.
+* **Seit 1.8.2026 nur mit Nachweis der kWh.** Es reicht der Zähler der Wallbox oder die
+  Auswertung im Auto. Der Zähler muss nicht geeicht sein. Ein repräsentativer Zeitraum von
+  3 Monaten darf hochgerechnet werden.
+* Ohne gemessene kWh rechnet die App mit einer **Schätzung**: km × Verbrauch × Anteil daheim,
+  optional plus Ladeverluste (Standard 0 %, der WLTP-Wert enthält sie). In der Anzeige steht
+  dann „Schätzung“.
+* Mit der 1-%- bzw. 0,25-%-Regel wird der Ladestrom **nicht** um private Fahrten gekürzt. Die
+  Privatnutzung wird über die Regel versteuert.
+
+**Ein Wert je Steuerjahr**
+
+* Die Werte stehen in **`frontend/tax-params.json`**, mit Quelle, und nicht im Code.
+* Für **2027** ist noch nichts veröffentlicht. Bis dahin rechnet die App mit dem letzten
+  bekannten Wert und schreibt „Annahme“ dazu.
+* In den Eingaben kannst du für jedes Jahr der Haltedauer einen eigenen Wert eintragen.
+* Fehlt die Datei (z. B. offline beim ersten Start), rechnet die App ohne Pauschale mit den
+  tatsächlichen Kosten und sagt das dazu.
+
+**Wallbox**
+
+* Eingaben: Gerät und Installation (brutto), Nebenkosten, Förderung, Kaufmonat und
+  Nutzungsdauer.
+* Nutzungsdauer: Standard **10 Jahre** laut AfA-Tabelle.
+* Wer Vorsteuer zieht, schreibt den Nettobetrag ab. Die Förderung mindert die Kosten.
+* Abgeschrieben wird **linear und monatsgenau** ab dem Kaufmonat, der Kaufmonat zählt voll.
+  Bis **800 € netto** geht die Wallbox als GWG sofort ab.
+* „Lädt nur den Firmenwagen“ bedeutet 100 % betrieblich. Ohne den Haken gilt ein eigener Anteil,
+  Standard wie bei den Fahrten.
+* In der Liquiditätsrechnung erscheint die Wallbox als Zahlung im Kaufmonat (ohne Datum: im
+  Wechselmonat), mit Vorsteuer nach Anteil. Die Abschreibung läuft dort als „Wallbox-AfA“.
+* Die Wallbox-AfA zählt nicht zu den Kfz-Kosten (Kostendeckelung, Fahrtenbuch). Das ist
+  vereinfacht.
+
+**PV-Anlage**
+
+* Eingaben: kWp, Kosten, Förderung (z. B. Kommune), Inbetriebnahme und Ertrag.
+* Angezeigt werden die Kosten nach Förderung und wie viel vom Jahresertrag ins Auto geht.
+* **Standardmäßig wird die PV-Anlage nicht abgeschrieben.** Anlagen bis 30 kWp sind meist nach
+  § 3 Nr. 72 EStG steuerfrei, und dann gibt es nach § 3c EStG keine AfA.
+* Abschreiben geht nur, wenn du einschaltest **und** bestätigst, dass dein Steuerberater es
+  freigegeben hat. Dann rechnet die App 20 Jahre linear, monatsgenau, mit eigenbetrieblichem
+  Anteil.
+* Ein hoher Ladeanteil fürs Firmenauto allein macht die Anlage nicht abschreibbar. Daraus
+  schließt die App nichts.
+* Mit PV-AfA zählt die Pauschale nur den **Netzstrom**, damit nichts doppelt angesetzt wird. Die
+  PV-AfA hängt nicht am Auto und fehlt deshalb im Vergleich der Autos.
+
+**Ergebnis** (je volles Jahr):
+
+* tatsächliche Ladestromkosten
+* PV-Ersparnis gegenüber Netzstrom
+* steuerlich ansetzbare Ladestromkosten
+* Wallbox-AfA und gegebenenfalls PV-AfA
+* zusätzliche Betriebsausgaben
+* Einkommensteuer-Ersparnis pro Jahr und pro Monat
+* davon mehr als mit den tatsächlichen Kosten
+* Vorteil inkl. PV-Ersparnis
+* je Steuerjahr und zusammen über die Haltedauer
+
+Dazu steht, was die Rechnung insgesamt effektiv ergibt: x €/Monat weniger oder mehr als heute.
+„💧 Liquidität & Vermögen“ und alle effektiven Monatswerte rechnen die Pauschale („Ladestrom
+(Pauschale)“) und die Wallbox schon ein.
+
+**Beispiel aus der Anforderung** (ein volles Jahr, als Test hinterlegt):
+
+* Eingaben: 10.000 km, 20 kWh/100 km, alles daheim, 0,34 €/kWh, Grenzsteuersatz 42 %,
+  Wallbox 2.000 € zu 100 % über 10 Jahre.
+* Ladestrom: 2.000 kWh, also **680 €** Betriebsausgaben.
+* Wallbox-AfA: **200 €**. Zusätzliche Betriebsausgaben zusammen: **880 €**.
+* Einkommensteuer-Ersparnis: **369,60 €/Jahr = 30,80 €/Monat**.
+
+Vereinfachte Schätzung, **ohne Gewähr**. Bitte prüf das mit deinem Steuerberater.
 
 #### ⏱️ Wann ist das Geld wieder drin? (ab v268)
 
@@ -523,7 +612,8 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
 |---|---|---|
 | Kandidaten | `bhe_ev_cands` | über die Bridge auf alle Geräte (Katalog-Kandidaten mit `cat`: Modell, Angebot, Stand, Quellen) |
 | Modell-Katalog | `frontend/ev-catalog.json` | kommt mit der App, auch offline (Service Worker) |
-| Annahmen + jetziges Auto, Fahrprofil, Gewichtung, Ausstattungs-Wichtigkeit, Selbständig-Modus, Zeitraum | `bhe_ev_cfg` | über die Bridge auf alle Geräte |
+| Steuerwerte je Jahr (Strompreispauschale, Wallbox, PV) | `frontend/tax-params.json` | kommt mit der App, mit Quelle; neuer Wert je Jahr einfach dort eintragen |
+| Annahmen + jetziges Auto, Fahrprofil, Gewichtung, Ausstattungs-Wichtigkeit, Selbständig-Modus, Zeitraum, Ladestrom/Wallbox/PV (`chg`) | `bhe_ev_cfg` | über die Bridge auf alle Geräte |
 | km/Jahr | `bhe_pv_evkm` | dasselbe Feld wie im PV-Planer |
 | l/100 km, €/l, Kfz-Steuer heute, THG | `bhe_ev_l100`, `bhe_ev_fuelp`, `bhe_ev_tax`, `bhe_ev_thg` | dieselben Felder wie in den E-Auto-Vorteilen |
 | Dokumente | Tabelle `ev_docs` | **nur in der Bridge** (Angebote je Kandidat; `cand=cur`: Kreditunterlagen, `cand=tank`: Tankbelege) |
@@ -604,6 +694,14 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
   * v268: Ablöse 21.000 € > Erlös 20.000 € → „zahlst du drauf −1.000 €“; je Kandidat ein
     Monat (oder hochgerechnet), vorher unter null, danach dauerhaft ≥ 0; nichts ragt auf 390 px
     über den Rand.
+  * v269: 55 Unit-Tests: das Beispiel aus der Anforderung (2.000 kWh, 680 €, 200 €, 880 €,
+    369,60 €, 30,80 €, PV nach Förderung 19.500 €), Wallbox unterjährig (2 Monate im Kaufjahr,
+    Summe = Kosten), GWG, Vorsteuer und Förderung bei gemischter Nutzung, Förderung höher als
+    Kosten, tatsächliche Kosten, fehlender Jahreswert, privat ohne Steuerwirkung, PV-AfA ohne
+    oder mit Bestätigung (nur Netz-kWh), eigener Jahreswert, Parameterdatei mit Unsinn.
+    Dazu 37 Browser-Checks: Pauschale und Wallbox in der Liquidität, Modus tatsächliche Kosten,
+    gemessene kWh, eigener Wert, Wallbox-Anteil, Speichern und Neuladen, 390 px ohne Überlauf.
+    Nur mit erfundenen Daten getestet.
   * Alle Tests von v261–v264 laufen weiter grün. Steuerlogik **nicht von einem Steuerberater
     geprüft**.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision
@@ -611,6 +709,21 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
   Grund, und Live Text vom iPhone geht immer.
 
 ## Quellen
+
+* Laden daheim, Wallbox, PV (v269, gesucht 15.12.2026; die Seiten selbst ließen sich aus der
+  Cloud nicht laden, Stand laut Suchergebnis):
+  * [Haufe – BMF zu Stromkosten betrieblicher E-Fahrzeuge](https://www.haufe.de/finance/steuern-finanzen/bmf-betriebliche-elektrofahrzeuge-stromkosten_190_696890.html),
+    [Haufe – pauschaler Ansatz als Betriebsausgaben](https://www.haufe.de/finance/steuern-finanzen/e-fahrzeuge-steuerliche-behandlung-des-aufladens-beim-ag/e-auto-pauschaler-ansatz-von-stromkosten-als-betriebsausgaben_190_699772.html) – BMF-Schreiben 21.07.2026, 0,34 €/kWh, Nachweis ab 1.8.2026
+  * [Deloitte Tax-News](https://www.deloitte-tax-news.de/arbeitnehmerentsendung-personal/thema-des-monats/bmf-erleichtert-nachweis-von-ladestromkosten-fuer-betriebliche-elektro-und-hybridfahrzeuge.html),
+    [WeTreu](https://www.wetreu.de/wissensportal/2246/privates-aufladen-betrieblicher-pkw-neue-vorgaben-fuer-den-betriebsausgabenabzug),
+    [RWT](https://www.rwt-gruppe.de/news/e-firmenfahrzeug-privat-laden-betriebsausgabenabzug-nur-mit-nachweis.html),
+    [ETL](https://www.etl.de/aktuelles/stromkosten-fuers-laden-von-e-autos/) – Nachweis (Zähler, 3 Monate), PV-Strom, tatsächliche Kosten
+  * [BMF-Schreiben 11.11.2025 (Arbeitnehmer)](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-11-11-selbst-getragenen-stromkosten.pdf?__blob=publicationFile&v=3) – Strompreispauschale statt Monatspauschalen ab 2026
+  * [onlinebilanz – Abschreibung Ladestation](https://onlinebilanz.de/abschreibung-ladestation-elektroauto/),
+    [iww – Nutzungsdauer Ladeinfrastruktur](https://www.iww.de/astw/sonstige-steuern/abschreibung-fuer-abnutzung-betriebliche-nutzungsdauer-von-ladeinfrastruktur-fuer-e-mobilitaet-f137903) – 10 Jahre, GWG, Installation
+  * [Haufe – Wallbox und PV](https://www.haufe.de/id/beitrag/photovoltaik-steuerpflichtige-anlagen-564-wallbox-HI13604573.html),
+    [Haufe – § 3 Nr. 72 EStG](https://www.haufe.de/steuern/finanzverwaltung/steuerbefreiung-fuer-kleinere-photovoltaikanlagen-ab-2022_164_601416.html),
+    [LfSt Bayern – Hilfe zu PV-Anlagen](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Photovoltaikanlagen/Hilfe_zu_Photovoltaikanlagen_Juni_2025.pdf) – PV bis 30 kWp steuerfrei, keine AfA
 
 * Firma oder privat (v265, abgerufen 14.12.2026):
   * [IHK Osnabrück – Fahrtenbuch oder 1-%-Methode](https://www.ihk.de/osnabrueck/recht-und-fair-play/steuerrecht/einkommensteuer/pkw-kosten-fahrtenbuch-ein-prozent-methode-5162446) – 1 %-Regel erst über 50 % betrieblich
