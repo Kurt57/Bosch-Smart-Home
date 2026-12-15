@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -190,6 +190,31 @@ Einschalten, wenn das Auto über die Firma läuft. Dann rechnet die App:
   (Standard: 12 Monate nach Jahresende), EÜR oder Bilanz.
 * Im Selbständig-Modus gibt es **keine BAFA-Förderung** (die Förderung 2026 gilt nur für
   Privatpersonen).
+
+#### Je Auto: Firma oder privat? Bereits abgeschrieben? (ab v265)
+
+* **Jetziges Auto im Betriebsvermögen** (Haken, Standard an) – sonst gilt es als Privatauto:
+  Verkauf ohne Umsatzsteuer und ohne Einkommensteuer (ein privat genutztes Auto ist ein
+  Gegenstand des täglichen Gebrauchs, § 23 Abs. 1 Nr. 2 EStG).
+* **Bereits voll abgeschrieben** (Haken unter „Werte deines Autos“): Restbuchwert 0 €, der ganze
+  Netto-Verkaufspreis ist Gewinn. Ein leerer Restbuchwert zählt genauso.
+* **📅 Verkauf – was wann fällig wird** (in „Werte deines Autos“): Erlös und Ablöse im
+  Startmonat, die **Umsatzsteuer** aus dem Verkauf am 10. nach dem Voranmeldungszeitraum, die
+  **Einkommensteuer** auf den Gewinn mit der Steuer des Verkaufsjahres – dazu „kommt aufs Konto“,
+  „davon zurücklegen“ und „bleibt dir wirklich“. Beispiel mit erfundenen Zahlen: 30.000 € brutto,
+  10.000 € Ablöse, voll abgeschrieben, 42 % → 4.790 € USt am 10.04.2027, ~10.588 € ESt ab
+  12/2028, wirklich frei ~4.622 €.
+* **Neues Auto über die Firma oder privat** (Auswahl im Formular oder Knopf in „💧 Liquidität“).
+  Die Karte **„💼 Neues Auto: über die Firma oder privat?“** rechnet für jeden Kandidaten beide
+  Varianten durch (Kosten / Monat, Vermögen) und zeigt, woran es liegt:
+  * Firma: Vorsteuer zurück, Abschreibung (Sonder-AfA), Steuer auf die Privatnutzung, USt und
+    Steuer beim Wiederverkauf.
+  * Privat: BAFA-Förderung (nur Privatpersonen), **0,30 € je betrieblichem km** als
+    Betriebsausgabe – damit sind alle Kosten abgegolten.
+* **Betrieblicher Anteil der Fahrten** (Standard 60 %): Die **1 %-Regel** gibt es nur bei mehr
+  als 50 % betrieblicher Nutzung (§ 6 Abs. 1 Nr. 4 Satz 2 EStG) – darunter rechnet die App den
+  Privatanteil nach Kosten; unter 10 % gehört das Auto ins Privatvermögen (Warnung).
+* Nicht gerechnet: Gewerbesteuer, Aufwand für Fahrtenbuch und Buchhaltung, Sonderfälle.
 
 > **Ohne Gewähr:** Steuern hängen an vielem, was die App nicht kennt (Vorauszahlungen, andere
 > Einkünfte, Verlustvorträge, genaue Buchung). Das ist eine Planungs-Schätzung –
@@ -527,11 +552,27 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
     Neuladen.
   * Ein echter Tankkarten-Beleg wurde nur **lokal** gegen den Leser geprüft (2 von 2 Tankungen
     richtig) – er ist nicht im Repo und in keinem Test.
+* **Firma oder privat, abgeschrieben, Verkaufsplan (v265), nur mit erfundenen Daten:**
+  * Browser-Test (42 Prüfungen, 390 px): Privatauto → Verkauf steuerfrei; Restbuchwert 20.000 €
+    → 4.790 € USt am 10.04.2027 und 2.188 € ESt ab 12/2028 (nachgerechnet); voll abgeschrieben →
+    10.588 €; Vorsteuer 8.303 € beim Kauf über die Firma, keine beim Privatauto; 0,30 €/km;
+    BAFA nie beim Firmenwagen; 40 % betrieblich → keine 1 %-Regel; 5 % → Warnung; jetziges
+    Auto privat → keine Steuer beim Verkauf; Speichern und Neuladen; keine JS-Fehler.
+  * Alle Tests von v261–v264 laufen weiter grün. Steuerlogik **nicht von einem Steuerberater
+    geprüft**.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision
   (`ev_textscan.swift`) habe ich ohne Swift geschrieben. Schlägt sie fehl, zeigt die Karte den
   Grund, und Live Text vom iPhone geht immer.
 
 ## Quellen
+
+* Firma oder privat (v265, abgerufen 14.12.2026):
+  * [IHK Osnabrück – Fahrtenbuch oder 1-%-Methode](https://www.ihk.de/osnabrueck/recht-und-fair-play/steuerrecht/einkommensteuer/pkw-kosten-fahrtenbuch-ein-prozent-methode-5162446) – 1 %-Regel erst über 50 % betrieblich
+  * [IHK-Merkblatt Kfz-Kosten](https://www.ihk.de/blueprint/servlet/resource/blob/1826428/4450393e4ea80e01035470684823f594/merkblatt-steuerliche-behandlung-von-kfz-kosten-data.pdf) – notwendiges, gewillkürtes, Privatvermögen (50 % / 10 %)
+  * [iww – gewillkürtes Betriebsvermögen](https://www.iww.de/gstb/gestaltungshinweis/firmenfahrzeug-zuordnung-des-gemischt-genutzten-pkw-zum-betriebsvermoegen-kann-vorteilhaft-sein-f118585)
+  * [Haufe – Varianten der Privatnutzung](https://www.haufe.de/id/beitrag/firmen-pkw-betriebliche-nutzung-ueber-50-3-es-gibt-5-varianten-fuer-die-berechnung-des-privaten-pkw-nutzungsanteils-HI3458487.html)
+  * [steuertipps – betrieblicher Pkw](https://www.steuertipps.de/steuern-finanzen/selbststaendigkeit/betrieblicher-pkw),
+    [Haufe – private Fahrzeuge in der EÜR](https://www.haufe.de/id/beitrag/einnahmen-ueberschussrechnung-worauf-sie-bei-betriebsaus-11-betriebliche-fahrten-mit-dem-privaten-fahrzeug-HI2854552.html) – 0,30 € je betrieblichem km
 
 * Modell-Katalog (abgerufen 14.12.2026, alle Links stehen auch in der App unter „Quellen & Stand“):
   * [EV Database](https://ev-database.org/de/) – Listenpreis, Akku, Verbrauch, Reichweite aller Modelle

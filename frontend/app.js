@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v264';   // short tag shown always-on in the header
-const APP_VERSION = 'v264 · 2026-12-14 · 🚙 Jetziges Auto aus Unterlagen statt eintippen: ⛽ Tankbelege hochladen (Tankkarten-Abrechnungen mit einer Zeile je Tankung oder einzelne Quittungen, gern 12 Monate auf einmal) → Tankungen, Liter und Sprit pro Jahr, Ø Preis je Liter, Umsatzsteuer darin, Liter je Monat mit fehlenden Monaten, wo du tankst (daheim vs. unterwegs = längere Fahrten), km/Jahr aus Litern und Verbrauch – mit km-Stand beim ersten Beleg der echte Verbrauch – und Abgleich mit dem Fahrprofil; Spritpreis, Verbrauch und km/Jahr per Knopf übernehmen. 🏦 Kreditunterlagen hochladen (Vertrag, Kontoauszug, Ablöseangebot) → Rate, Restlaufzeit (aus offenen Raten, Vertragsende oder Beginn + Laufzeit), Schlussrate und Ablöse zum Prüfen und Übernehmen; das neueste Dokument gewinnt, Abweichungen werden markiert. PDF-Leser: Wörter in Einzelzeichen-Satz bleiben zusammen („Ultimate Diesel“ statt „U ltim ate D iesel“). Alles bleibt lokal in der Bridge. ' +
+const APP_BUILD = 'v265';   // short tag shown always-on in the header
+const APP_VERSION = 'v265 · 2026-12-15 · 💼 Jetziges und neues Auto: Firma oder privat? Jetziges Auto im Betriebs- oder Privatvermögen (privat = Verkauf steuerfrei) und „bereits voll abgeschrieben“ (Restbuchwert 0 €, ganzer Netto-Preis ist Gewinn). 📅 Verkauf – was wann fällig wird: Erlös und Ablöse im Startmonat, Umsatzsteuer aus dem Verkauf zum Termin der Voranmeldung, Einkommensteuer auf den Gewinn mit der Steuer des Verkaufsjahres, „davon zurücklegen“ und „bleibt dir wirklich“. 💼 Neues Auto über die Firma oder privat: für jeden Kandidaten beide Varianten durchgerechnet (Kosten / Monat, Vermögen) mit Gründen – Vorsteuer, Sonder-AfA, Privatnutzung, Steuer beim Wiederverkauf gegen BAFA-Förderung und 0,30 € je betrieblichem km; betrieblicher Anteil der Fahrten einstellbar (1 %-Regel nur über 50 %, unter 10 % Warnung). Vereinfachte Schätzung, ohne Gewähr. ' +
+  'v264 · 2026-12-14 · 🚙 Jetziges Auto aus Unterlagen statt eintippen: ⛽ Tankbelege hochladen (Tankkarten-Abrechnungen mit einer Zeile je Tankung oder einzelne Quittungen, gern 12 Monate auf einmal) → Tankungen, Liter und Sprit pro Jahr, Ø Preis je Liter, Umsatzsteuer darin, Liter je Monat mit fehlenden Monaten, wo du tankst (daheim vs. unterwegs = längere Fahrten), km/Jahr aus Litern und Verbrauch – mit km-Stand beim ersten Beleg der echte Verbrauch – und Abgleich mit dem Fahrprofil; Spritpreis, Verbrauch und km/Jahr per Knopf übernehmen. 🏦 Kreditunterlagen hochladen (Vertrag, Kontoauszug, Ablöseangebot) → Rate, Restlaufzeit (aus offenen Raten, Vertragsende oder Beginn + Laufzeit), Schlussrate und Ablöse zum Prüfen und Übernehmen; das neueste Dokument gewinnt, Abweichungen werden markiert. PDF-Leser: Wörter in Einzelzeichen-Satz bleiben zusammen („Ultimate Diesel“ statt „U ltim ate D iesel“). Alles bleibt lokal in der Bridge. ' +
   'v263 · 2026-12-14 · 🚗 E-Auto-Auswahl wird zur Entscheidungshilfe: 🧭 Fahrprofil (Alltag, Umgebung, Langstrecke, Tempo, Mitfahrer, Gepäck, Anhänger) → km/Jahr, Kurzstrecken-Anteil und Diesel-Risiko (Partikelfilter), was das Auto können muss; jetziges Auto mit Benzin/Diesel, km-Stand, Baujahr, Reparatur-Rücklage nach km-Stand und Fahrprofil, Finanzierung (Rate, Restlaufzeit, Schlussrate, Ablöse), Verkaufswert, Sitze, Kofferraum, Anhängelast, Komfort und Ausstattung; 📎 mehrere PDFs/Screenshots auf einmal hochladen und „Alle Dokumente auf einmal auswerten“ – Werte je Datei mit Quelle, Widersprüche markiert, Leasing und Finanzierung im selben Stapel werden auf Wunsch zwei Kandidaten (Dokumente ziehen mit um); Ausstattung (20 Merkmale wie Sitzheizung, Wärmepumpe, AHK, 7 Sitze) wird im Angebot erkannt, Kofferraum, Anhängelast und Ladezeit 10–80 % auch; ⚖️ alle Alternativen inkl. „behalten“ in einer Tabelle mit Punkten, Vorteilen, Nachteilen und Abstrichen; 🏆 Fazit mit Gewichtung (Schieberegler) und Wichtigkeit je Ausstattung; Auto auswählen → Stärken/Schwächen; 💧 Liquidität & Vermögen Monat für Monat für 12–72 Monate mit Fälligkeiten (Verkauf, Ablöse, Anzahlung, Schlussraten, Anschluss-Leasing); 💼 Selbständig & Steuern (vereinfachte Schätzung, ohne Gewähr): Vorsteuer, USt-Voranmeldung, Privatnutzung 0,25 %/0,5 %/1 % oder Fahrtenbuch, Sonder-AfA 75 % für E-Autos, Verkauf des Firmenwagens mit USt und Gewinn, Einkommensteuer-Termine. ' +
   'v262 · 2026-12-14 · 📚 E-Auto-Modell-Katalog (PV → 🚗 E-Auto → Kandidaten → „📚 Aus dem Katalog“): 32 Modelle von Tesla, BMW, VW, Skoda, Cupra, Hyundai, Kia, Renault, Mercedes, MG und BYD mit Listenpreis, Akku, Verbrauch, Reichweite und Ladeleistung; bei Tesla dazu die aktuelle Finanzierungsaktion (Model 3 Standard 1,50 %, Model Y Standard 2,01 %, Premium Allrad und Performance 2,52 % eff., bis Ende 2026) und Leasing-Raten aus Vergleichsportalen. Suchen (z. B. „Model Y“, „iX1“, „ID.7“), nach Marke filtern, Häkchen bei Barkauf, Finanzierung oder Leasing – jede Auswahl wird ein fertig ausgefüllter Kandidat mit Stand, Quellen und Hinweisen; abgelaufene Aktionen markiert die App. Nicht dabei? Eintippen und als eigenen Kandidaten anlegen. Eine offene Preis-API der Hersteller gibt es nicht – die Werte sind recherchiert und stehen mit Quelle im Katalog. Korrektur: Kredit mit Schlussrate rechnet jetzt wie die Angebote – Laufzeit 60 Monate = 59 Raten + Schlussrate (vorher eine Rate zu viel); der Angebots-Leser zählt „47 Raten + Schlussrate“ entsprechend als Laufzeit 48. ' +
   'v261 · 2026-12-14 · Neu: 🚗 E-Auto-Auswahl (PV → Unter-Tab „🚗 E-Auto“): Kandidaten anlegen und das Angebot als PDF oder Screenshot anhängen – die Bridge liest den Text (PDF direkt, Screenshots auf dem Mac mit Apples Texterkennung, alles lokal), die App findet Rate, Laufzeit, Sonderzahlung, km, Mehr-/Minder-km, Zins, Schlussrate, Akku, Verbrauch und Ladeleistung und zeigt sie zum Prüfen; „Übernehmen“ trägt sie ein (oder Text einfügen, z. B. Live Text vom iPhone). Vergleichstabelle mit deinem jetzigen Auto als Maßstab: monatlich (Rate + Laden + Versicherung, Steuer, Wartung − THG) und langfristig (alles über Laufzeit bzw. Haltedauer inkl. Einmalzahlungen, Restwert, Förderung, Zinsverlust), bester Wert je Zeile grün, Abzeichen „💶 monatlich“ und „🏁 langfristig“. „Bar, Kredit oder Leasing?“ rechnet für jeden Kandidaten Angebot, Barkauf und Bankkredit nebeneinander (eff. Zins aus der Rate nachgerechnet, Leasing- und Gesamtkostenfaktor, Mehr-km-Nachzahlung). „Laden mit deiner PV“: aus deiner gemessenen Einspeisung je Viertelstunde, wann das Auto daheim ist, Phasenumschaltung (ab 1,4 kW) und Auto-Akku als Puffer – PV-Anteil je Monat, Kosten pro 100 km, Vergleich zum Sprit. Förderung 2026 (BAFA, ohne Gewähr) nach Einkommen und Kindern. THG-Prämie: Vorgabe jetzt 300 €/Jahr (2026 etwa 300–420 €); Hinweis zur Kfz-Steuer korrigiert (Erstzulassung bis Ende 2030 → steuerfrei, längstens bis Ende 2035). Die Dokumente bleiben in der Bridge, nichts geht an einen Cloud-Dienst. ' +
@@ -868,7 +869,23 @@ const INFO = {
     '100.000 € Bruttolistenpreis 0,25 % je Monat, darüber 0,5 %, Verbrenner 1 %; höchstens die tatsächlichen Kosten (Kostendeckelung, mit ' +
     'linearer AfA). <b>Umsatzsteuer</b> auf die Privatnutzung: 1 % des Listenpreises × 80 % × 19 % – ohne E-Auto-Ermäßigung. <b>Verkauf</b> ' +
     'des Firmenwagens: 19 % Umsatzsteuer, der Gewinn über dem Restbuchwert ist zu versteuern. Die BAFA-Förderung 2026 gibt es nur für ' +
-    'Privatpersonen. Einkommensteuer mit deinem Grenzsteuersatz, fällig „Jahresende + Monate“ (Bescheid bzw. angepasste Vorauszahlungen).',
+    'Privatpersonen. Einkommensteuer mit deinem Grenzsteuersatz, fällig „Jahresende + Monate“ (Bescheid bzw. angepasste Vorauszahlungen). ' +
+    '<b>Je Auto einstellbar:</b> jetziges Auto im Betriebsvermögen oder privat, neues Auto über die Firma oder privat. Die <b>1 %-Regel</b> gilt nur ' +
+    'bei mehr als 50 % betrieblicher Nutzung (§ 6 Abs. 1 Nr. 4 Satz 2 EStG) – darunter rechnet die App den Privatanteil nach Kosten (Fahrtenbuch-Logik); ' +
+    'unter 10 % gehört das Auto ins Privatvermögen. <b>Privatauto</b> für Firmenfahrten: 0,30 € je betrieblichem km als Betriebsausgabe, damit sind ' +
+    'alle Kosten abgegolten (keine Vorsteuer, kein Verkauf mit USt, dafür BAFA-Förderung). <b>Voll abgeschrieben</b>: Restbuchwert 0 € – der ganze ' +
+    'Netto-Verkaufspreis ist Gewinn.',
+  'evt-bizcmp': () => '<b>Firma oder privat?</b> Für jeden vollständigen Kandidaten rechnet die App zweimal dieselbe Simulation: einmal als ' +
+    'Firmenwagen (Vorsteuer, Abschreibung, Privatnutzung versteuert, USt und Steuer beim Wiederverkauf), einmal als Privatauto (BAFA-Förderung ' +
+    'für Privatpersonen, 0,30 € je betrieblichem km als Betriebsausgabe). Verglichen wird „Kosten / Monat“ aus „Liquidität &amp; Vermögen“. ' +
+    'Nicht gerechnet: Gewerbesteuer, Aufwand für Fahrtenbuch und Buchhaltung, Sonderfälle. Vereinfachte Schätzung, <b>ohne Gewähr</b> – ' +
+    'bitte mit deinem Steuerberater entscheiden.',
+  'evt-sale': () => '<b>Verkauf deines jetzigen Autos</b>: Startmonat = nächster Monatserster. Im <b>Betriebsvermögen</b> stecken im Preis 19 % ' +
+    'Umsatzsteuer (wenn beim Kauf Vorsteuer gezogen wurde) – fällig mit der Voranmeldung. Der Gewinn (Netto-Preis − Restbuchwert; voll ' +
+    'abgeschrieben = ganzer Netto-Preis) erhöht deinen Gewinn im Verkaufsjahr; die Einkommensteuer darauf kommt mit dem Bescheid bzw. angepassten ' +
+    'Vorauszahlungen. Kaufst du im selben Zeitraum ein neues Auto über die Firma, verrechnet die Voranmeldung dessen Vorsteuer, und eine Sonder-AfA ' +
+    'im selben Jahr mindert den Gewinn. <b>Privat</b>: Ein privat genutztes Auto ist ein Gegenstand des täglichen Gebrauchs – der Verkauf ist ' +
+    'steuerfrei (§ 23 Abs. 1 Nr. 2 EStG). Ohne Gewähr.',
   'pv-ac': () => 'Klimaanlage: gib den geschätzten Jahresverbrauch (kWh) ein. Er wird v. a. auf die ' +
     '<b>Sommermonate</b> und den <b>Nachmittag</b> verteilt – also genau dann, wenn viel PV da ist, ' +
     'darum steigert Kühlung den Eigenverbrauch. „Ø D einsetzen" trägt einen typischen deutschen ' +
@@ -15814,7 +15831,7 @@ const EVT_CFG_DEF = {
   fuelEsc: 3, elecEsc: 2, hz: 48, cash: null,
   cur: { name: '', fuel: 'benzin', insur: 700, maint: 500, rate: 0, loss: 1500, odo: null, year: null, risk: null,
     debt: null, months: null, balloon: null, sale: null, book: null, blp: null, saleVat: true,
-    seats: null, trunk: null, tow: null, spaceR: null, comfortR: null, tankOdo: null },
+    seats: null, trunk: null, tow: null, spaceR: null, comfortR: null, tankOdo: null, dep: false },
 };
 // ---- v263: Fahrprofil, Ausstattung, Gewichtung, Selbständig ------------------------
 // Beispielwerte, bis du dein Profil einträgst (generisch, nicht deine Daten)
@@ -15862,7 +15879,9 @@ const EVT_W = [
 const EVT_W_DEF = Object.fromEntries(EVT_W.map(([k, , d]) => [k, d]));
 const EVT_W_GRP = [['💶 Geld', ['cost', 'long', 'liq']], ['👨‍👩‍👧‍👦 Familie & Komfort', ['space', 'comfort', 'trip', 'feat']],
   ['🛠️ Kurzstrecke & Zuverlässigkeit', ['short', 'risk']], ['🌱 Umwelt', ['env']]];
-const EVT_BIZ_DEF = { on: false, vat: true, taxRate: 42, ust: 'q', dfv: false, priv: 'pausch', privPct: 30, gw: 'euer', afa: 'sonder', taxLag: 12 };
+const EVT_BIZ_DEF = { on: false, vat: true, taxRate: 42, ust: 'q', dfv: false, priv: 'pausch', privPct: 30, gw: 'euer', afa: 'sonder', taxLag: 12,
+  curBiz: true, newCar: 'biz', share: null };
+const EVT_KM_PAUSCH = 0.30;                 // €/km für betriebliche Fahrten mit dem Privatauto (Kilometerpauschale)
 // § 7 Abs. 2a EStG (Investitionssofortprogramm): 75 / 10 / 5 / 5 / 3 / 2 % – E-Autos angeschafft 1.7.2025 bis 31.12.2027
 const EVT_SONDER_AFA = [0.75, 0.10, 0.05, 0.05, 0.03, 0.02];
 const EVT_HZ = [12, 24, 36, 48, 60, 72];
@@ -15990,7 +16009,7 @@ function evtSubsidyHH(cfg) {
 }
 function evtSubsidy(c, cfg) {
   if (c.bonus != null && isFinite(c.bonus)) return Math.max(0, c.bonus);
-  if (cfg.biz && cfg.biz.on) return 0;                 // BAFA 2026: nur für Privatpersonen
+  if (cfg.biz && cfg.biz.on && cfg.biz.newCar !== 'priv') return 0;   // BAFA 2026: nur für Privatpersonen
   return c.used ? 0 : evtSubsidyHH(cfg);
 }
 
@@ -16162,7 +16181,8 @@ function evtCalc(c, cfg, env, pv) {
   flows.forEach(([m, a]) => { tco += fv(a, m); nominal += a; });
   const list = c.list > 0 ? c.list : null;
   return { c, fin, T, cons, kwhY, pubK, homeK, pvK, gridK, eCost, share, insur, maint, tax, runY, runM,
-    subsidy, extras, down, oneTime, rate, rateCalc, nRate, resale, balloon, payoff, aprEff, aprSrc, aprImp, kmCost,
+    subsidy, subsidyPriv: evtSubsidy(c, Object.assign({}, cfg, { biz: null })), subsidyBiz: c.bonus != null && isFinite(c.bonus) ? Math.max(0, c.bonus) : 0,
+    extras, down, oneTime, rate, rateCalc, nRate, resale, balloon, payoff, aprEff, aprSrc, aprImp, kmCost,
     monthly: (nRate > 0 ? rate : 0) + runM, tco, tcoNominal: nominal, tcoM: tco / T, interest: tco - nominal,
     per100: env.km > 0 ? eCost / env.km * 100 : 0, missing, pv,
     lf: fin === 'leasing' && list && rate > 0 ? rate / list * 100 : null,
@@ -16390,7 +16410,7 @@ function evtF(label, attr, val, ph, opt) {
     ` placeholder="${esc(ph || '')}" autocomplete="off"></div>`;
 }
 function evtTodayHtml(cfg, env) {
-  const cur = cfg.cur, ck = k => `data-evk="${k}"`, B = !!(cfg.biz && cfg.biz.on), rk = evtCurRisk(cfg, env);
+  const cur = cfg.cur, ck = k => `data-evk="${k}"`, BO = !!(cfg.biz && cfg.biz.on), B = BO && cfg.biz.curBiz !== false, rk = evtCurRisk(cfg, env);
   const fu = [['benzin', '⛽ Benzin'], ['diesel', '🛢️ Diesel']].map(([v, l]) => {
     const on = (cur.fuel === 'diesel' ? 'diesel' : 'benzin') === v;
     return `<button data-eva="fuel" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`;
@@ -16424,10 +16444,13 @@ function evtTodayHtml(cfg, env) {
     evtF('Schlussrate (€)', ck('cur.balloon'), cur.balloon, '0', { int: 1 }) +
     evtF('Ablöse heute (€)', ck('cur.debt'), cur.debt, 'bei der Bank erfragen', { int: 1 }) +
     evtF('Verkaufswert heute (€)', ck('cur.sale'), cur.sale, 'z. B. Händlerangebot', { int: 1, w: !B }) +
-    (B ? evtF('Restbuchwert (€)', ck('cur.book'), cur.book, 'aus der Buchhaltung', { int: 1 }) +
-      evtF('Bruttolistenpreis neu (€)', ck('cur.blp'), cur.blp, 'für die 1 %-Regel', { int: 1, w: 1 }) : '') + `</div>` +
-    (B ? `<label class="evt-chk"><input type="checkbox" data-evk="cur.saleVat"${cur.saleVat !== false ? ' checked' : ''}><span>Verkauf mit <b>19 % Umsatzsteuer</b> (Auto im Betriebsvermögen, beim Kauf Vorsteuer gezogen)</span></label>`
+    (B ? (cur.dep ? '' : evtF('Restbuchwert (€)', ck('cur.book'), cur.book, 'leer = wie abgeschrieben', { int: 1 })) +
+      evtF('Bruttolistenpreis neu (€)', ck('cur.blp'), cur.blp, 'für die 1 %-Regel', { int: 1, w: !cur.dep ? 1 : 0 }) : '') + `</div>` +
+    (B ? `<label class="evt-chk"><input type="checkbox" data-evk="cur.dep"${cur.dep ? ' checked' : ''}><span><b>Bereits voll abgeschrieben</b> (Restbuchwert 0 € – der ganze Netto-Verkaufspreis ist Gewinn)</span></label>` +
+      `<label class="evt-chk"><input type="checkbox" data-evk="cur.saleVat"${cur.saleVat !== false ? ' checked' : ''}><span>Verkauf mit <b>19 % Umsatzsteuer</b> (Auto im Betriebsvermögen, beim Kauf Vorsteuer gezogen)</span></label>`
+      : BO ? `<div class="note" style="margin-top:6px">Dein jetziges Auto ist als <b>Privatauto</b> eingestellt – Verkauf ohne Umsatzsteuer und Einkommensteuer. Ändern unter „💧 Liquidität“ → „💼 Selbständig &amp; Steuern“.</div>`
       : `<div class="note" style="margin-top:6px">Selbständig und das Auto läuft über die Firma? Unter „💧 Liquidität“ → „💼 Selbständig &amp; Steuern“ einschalten – dann zählen Restbuchwert, Umsatzsteuer und Steuer beim Verkauf.</div>`) +
+    `<div id="evt-sale-box"></div>` +
     `<div class="evt-sub">👨‍👩‍👧‍👦 Platz, Komfort &amp; Ausstattung</div><div class="evt-g">` +
     evtF('Sitze', ck('cur.seats'), cur.seats, '5', { int: 1 }) +
     evtF('Kofferraum (Liter)', ck('cur.trunk'), cur.trunk, 'z. B. 650', { int: 1 }) +
@@ -16892,6 +16915,8 @@ function evtRefresh() {
     set('evt-alt-det', Z.alts.length > 1 ? evtAltDetHtml(Z, A) : '');
     set('evt-hz', evtHzHtml(cfg));
     set('evt-liq', evtLiqHtml(Z, EVT.altSel));
+    set('evt-sale-box', evtSaleHtml(Z));
+    set('evt-bizcmp', evtBizCmpHtml(X, Z));
   }
   const sm = $('evt-summary');
   if (sm) {
@@ -16914,7 +16939,7 @@ function evtRefresh() {
   const an = $('evt-assume-note');
   if (an) {
     const sub = evtSubsidyHH(cfg);
-    an.innerHTML = (cfg.biz && cfg.biz.on ? 'Firmenwagen: <b>keine</b> BAFA-Förderung (gibt es 2026 nur für Privatpersonen). ' :
+    an.innerHTML = (cfg.biz && cfg.biz.on && cfg.biz.newCar !== 'priv' ? 'Firmenwagen: <b>keine</b> BAFA-Förderung (gibt es 2026 nur für Privatpersonen). ' :
       cfg.income === 'na' ? 'Förderung wird <b>nicht</b> eingerechnet. ' : `Förderung für euch: <b>${evtE(sub)}</b> je neuem E-Auto (Kauf oder Leasing, ab Zulassung 2026, 36 Monate halten). `) +
       `Angaben laut Ratgeber-Seiten, ohne Gewähr – maßgeblich ist die BAFA-Richtlinie. THG-Prämie 2026 je nach Anbieter ~300–420 €, schwankt jährlich.`;
   }
@@ -16979,8 +17004,9 @@ function evtCfgInput(el) {
   }
   if (k.startsWith('cur.')) cfg.curSet = true;
   if (k.startsWith('prof.')) cfg.profSet = true;
-  evtCfgSave(); evtRefresh();
-  if (/^biz\.(on|vat|priv)$/.test(k)) evtRenderForms();
+  evtCfgSave();
+  if (/^(biz\.(on|vat|priv|curBiz|newCar)|cur\.dep)$/.test(k)) evtRenderForms();   // before refresh: it fills the boxes inside the forms
+  evtRefresh();
 }
 function evtApplySug(cid) {
   const c = evtCand(cid), s = EVT.sug[cid], box = $('evt-sug-' + cid); if (!c || !s || !box) return;
@@ -17522,40 +17548,45 @@ function evtResaleAt(c, r, months) {
   }
   return d;
 }
-function evtSimCtx(X, H) {
+function evtSimCtx(X, H, over) {
   const { cfg, env, today } = X, biz = cfg.biz || EVT_BIZ_DEF, cur = cfg.cur;
   const B = !!biz.on, V = B && biz.vat !== false;
+  // jetziges Auto im Betriebsvermögen? neues Auto über die Firma oder privat? betrieblicher Anteil der Fahrten
+  const curBiz = B && biz.curBiz !== false, newCar = (over && over.newCar) || biz.newCar, newBiz = B && newCar !== 'priv';
+  const share = evtCl(biz.share != null && isFinite(biz.share) ? biz.share : 60, 0, 100) / 100;
   const tr = B ? evtCl(biz.taxRate != null && isFinite(biz.taxRate) ? biz.taxRate : 42, 0, 60) / 100 : 0;
   const start = X.start || evtStart();
   const S0 = cur.sale > 0 ? cur.sale : 0, debt0 = cur.debt > 0 ? cur.debt : 0;
-  const book0 = B && S0 > 0 && cur.book > 0 ? cur.book : 0;
-  const saleVat = V && S0 > 0 && cur.saleVat !== false;
-  const vatS0 = saleVat ? S0 * 19 / 119 : 0, taxS0 = B && S0 > 0 ? (S0 - vatS0 - book0) * tr : 0;
+  const book0 = curBiz && S0 > 0 && !cur.dep && cur.book > 0 ? cur.book : 0;   // voll abgeschrieben → 0 €
+  const saleVat = curBiz && V && S0 > 0 && cur.saleVat !== false;
+  const vatS0 = saleVat ? S0 * 19 / 119 : 0, taxS0 = curBiz && S0 > 0 ? Math.max(0, S0 - vatS0 - book0) * tr : 0;
   const cash0 = cfg.cash != null && isFinite(cfg.cash) ? cfg.cash : null;
-  return { cfg, env, today, P: X.P, biz, start, H, B, V, tr, S0, debt0, book0, saleVat, vatS0, taxS0, cash0,
+  return { cfg, env, today, P: X.P, biz, start, H, B, V, tr, S0, debt0, book0, saleVat, vatS0, taxS0, cash0, curBiz, newBiz, share,
     rs: Math.pow(1 + env.save / 100, 1 / 12) - 1, rl: Math.pow(1 + env.loan / 100, 1 / 12) - 1,
     fE: evtCl(evtC(cfg, 'fuelEsc'), -10, 30) / 100, eE: evtCl(evtC(cfg, 'elecEsc'), -10, 30) / 100,
     V0: (cash0 || 0) + S0 - vatS0 - taxS0 - debt0, curName: cur.name || 'jetziges Auto' };
 }
 function evtSim(A, ctx) {
   const { cfg, env, biz, start, H, B, V, tr, P } = ctx, cur = cfg.cur;
+  const BC = A.keep ? ctx.curBiz : ctx.newBiz, VC = V && BC;      // this car in the business? with Vorsteuer?
   const vq = 19 / 119, N = H + 48;
   const cash = new Float64Array(N + 1), vat = new Float64Array(N + 1), econ = new Float64Array(H + 1);
   const tax = {}, taxParts = {}, vatOnce = {}, costY = {}, leaseY = {}, puY = {}, afaLinY = {}, items = [], comps = {}, warn = [];
   const yr = t => evtMD(start, t).getFullYear();
-  const addTaxY = (y, v, l) => {
-    if (!B || !v) return;
+  // g: whose tax – 'cur' (sale of today's car), 'self' (any self-employed deduction), else this car in the business
+  const addTaxY = (y, v, l, g) => {
+    if (!(g === 'cur' ? ctx.curBiz : g === 'self' ? B : BC) || !v) return;
     tax[y] = (tax[y] || 0) + v;
     const p = taxParts[y] = taxParts[y] || {}; p[l] = (p[l] || 0) + v;
     if (v < 0 && l !== 'Abschreibung') costY[y] = (costY[y] || 0) - v;
   };
-  const addTax = (t, v, l) => addTaxY(yr(t), v, l);
+  const addTax = (t, v, l, g) => addTaxY(yr(t), v, l, g);
   const comp = (l, v) => { comps[l] = (comps[l] || 0) + v; };
   // money out (gross): vat = with Vorsteuer, ded = business expense (label), reg = regular monthly (label), once = due-list label
   const out = (t, g, o) => {
     if (!g || t > H) return 0;
     cash[t] -= g;
-    const vin = V && o.vat ? g * vq : 0, net = g - vin;
+    const vin = VC && o.vat ? g * vq : 0, net = g - vin;
     if (vin) { vat[t] -= vin; if (o.once) (vatOnce[t] = vatOnce[t] || []).push({ l: 'Vorsteuer ' + o.once, a: vin }); }
     if (o.ded) addTax(t, -net, o.ded);
     if (o.lease) leaseY[yr(t)] = (leaseY[yr(t)] || 0) + net;
@@ -17566,9 +17597,9 @@ function evtSim(A, ctx) {
   const inc = (t, g, o) => {
     if (!g || t > H) return 0;
     cash[t] += g;
-    const vo = V && o.vat ? g * vq : 0, net = g - vo;
+    const vo = (o.vatCur ? ctx.saleVat : VC && o.vat) ? g * vq : 0, net = g - vo;
     if (vo) { vat[t] += vo; if (o.once) (vatOnce[t] = vatOnce[t] || []).push({ l: 'USt ' + o.once, a: -vo }); }
-    if (o.tax) addTax(t, o.taxAmt != null ? o.taxAmt : net, o.tax);
+    if (o.tax) addTax(t, o.taxAmt != null ? o.taxAmt : net, o.tax, o.taxG);
     if (o.reg && t >= 1) { econ[t] += net; if (t === 1) comp(o.reg, -net); }
     if (o.once) items.push({ t, a: g, l: o.once });
     return net;
@@ -17576,11 +17607,17 @@ function evtSim(A, ctx) {
   const yrs = []; for (let y = yr(0); y <= yr(H); y++) yrs.push(y);
   const monthsIn = (y, a, b) => { let k = 0; for (let t = a; t <= b; t++) if (yr(t) === y) k++; return k; };
   let carH = 0, bookH = 0, debtH = 0, prepaid = 0, accr = 0, vloss = 0, afa1 = 0, puRate = 0, listUsed = 0;
-  const priv = B ? (biz.priv === 'fb' ? 'fb' : biz.priv === 'none' ? 'none' : 'pausch') : 'none';
-  const privPct = evtCl(biz.privPct != null && isFinite(biz.privPct) ? biz.privPct : 30, 0, 100) / 100;
+  let priv = BC ? (biz.priv === 'fb' ? 'fb' : biz.priv === 'none' ? 'none' : 'pausch') : 'none';
+  let privPct = evtCl(biz.privPct != null && isFinite(biz.privPct) ? biz.privPct : 30, 0, 100) / 100;
+  // 1 %-Regel nur bei mehr als 50 % betrieblicher Nutzung (§ 6 Abs. 1 Nr. 4 Satz 2 EStG) – sonst Privatanteil nach Kosten
+  if (priv === 'pausch' && ctx.share <= 0.5) {
+    priv = 'fb'; privPct = 1 - ctx.share;
+    warn.push(`Nur ${fmt(ctx.share * 100, 0)} % betrieblich: keine 1 %-Regel – Privatanteil ${fmt(privPct * 100, 0)} % der Kosten gerechnet.`);
+  }
+  if (BC && !A.keep && ctx.share < 0.1) warn.push('Unter 10 % betrieblich gehört ein Auto nicht ins Betriebsvermögen – rechne es privat.');
   const vatBase = new Float64Array(H + 1);           // Fahrtenbuch: Vorsteuer-belastete Kosten je Monat (netto)
   const sellCur = () => {
-    if (ctx.S0 > 0) inc(0, ctx.S0, { vat: ctx.saleVat, tax: 'Verkauf ' + ctx.curName, taxAmt: ctx.S0 - ctx.vatS0 - ctx.book0, once: 'Verkauf ' + ctx.curName });
+    if (ctx.S0 > 0) inc(0, ctx.S0, { vatCur: 1, tax: 'Verkauf ' + ctx.curName, taxG: 'cur', taxAmt: Math.max(0, ctx.S0 - ctx.vatS0 - ctx.book0), once: 'Verkauf ' + ctx.curName });
     if (ctx.debt0 > 0) out(0, ctx.debt0, { once: 'Ablöse Finanzierung ' + ctx.curName });
   };
   if (A.keep) {
@@ -17604,7 +17641,7 @@ function evtSim(A, ctx) {
       if (bal > 0 && t === n) { const it = d * rm; out(t, bal, { once: 'Schlussrate ' + ctx.curName }); addTax(t, -it, 'Zinsen'); d = Math.max(0, d + it - bal); }
       if (afaM && t <= 24) addTax(t, -afaM, 'Abschreibung');
       if (afaM && t <= 24) afaLinY[yr(t)] = (afaLinY[yr(t)] || 0) + afaM;
-      vatBase[t] = (env.km / 1200 * env.l100 * env.fuelP * Math.pow(1 + ctx.fE, t / 12) + ((cur.maint || 0) + risk) / 12) / (V ? 1.19 : 1);
+      vatBase[t] = (env.km / 1200 * env.l100 * env.fuelP * Math.pow(1 + ctx.fE, t / 12) + ((cur.maint || 0) + risk) / 12) / (VC ? 1.19 : 1);
     }
     debtH = n > 0 && isFinite(n) && n <= H ? 0 : d;
     if (ctx.S0 > 0) {
@@ -17612,7 +17649,7 @@ function evtSim(A, ctx) {
       bookH = ctx.book0 > 0 ? Math.max(0, ctx.book0 * (1 - Math.min(1, H / 24))) : 0;
     } else vloss = (cur.loss || 0) * H / 12;            // no sale value: lose value like in the comparison table
     listUsed = cur.blp > 0 ? cur.blp : 0; puRate = 0.01;
-    if (B && priv === 'pausch' && !(cur.blp > 0)) warn.push('Bruttolistenpreis deines Autos fehlt – Privatnutzung nicht eingerechnet.');
+    if (BC && priv === 'pausch' && !(cur.blp > 0)) warn.push('Bruttolistenpreis deines Autos fehlt – Privatnutzung nicht eingerechnet.');
   } else {
     const r = A.r, c = r.c;
     sellCur();
@@ -17628,23 +17665,23 @@ function evtSim(A, ctx) {
         for (let t = t0 + 1; t <= Math.min(t0 + T, H); t++) {
           out(t, r.rate, { vat: 1, ded: 'Leasing', lease: 1, reg: '📝 Leasingrate' });
           if (biz.gw === 'bilanz' && net1) addTax(t, -net1 / T, 'Leasing');
-          vatBase[t] += r.rate / (V ? 1.19 : 1) + net1 / T;
+          vatBase[t] += r.rate / (VC ? 1.19 : 1) + net1 / T;
         }
         if (t0 + T <= H) {
           if (r.kmCost > 0) out(t0 + T, r.kmCost, { vat: 1, ded: 'Leasing', once: 'Leasing-Ende: Mehr-km' });
           else if (r.kmCost < 0) inc(t0 + T, -r.kmCost, { vat: 1, tax: 'Leasing', once: 'Leasing-Ende: Minder-km' });
         } else {
-          const used = (H - t0) / T, rest = 1 - used, oneNet = one / (V ? 1.19 : 1);
-          prepaid = rest * oneNet * (B && biz.gw !== 'bilanz' ? 1 - tr : 1);       // not yet "used" Sonderzahlung
+          const used = (H - t0) / T, rest = 1 - used, oneNet = one / (VC ? 1.19 : 1);
+          prepaid = rest * oneNet * (BC && biz.gw !== 'bilanz' ? 1 - tr : 1);       // not yet "used" Sonderzahlung
           accr = (r.kmCost || 0) * used;
         }
       }
     } else {
-      const price = c.price > 0 ? c.price : 0, gross = price + extras, basis = V ? gross / 1.19 : gross;
+      const price = c.price > 0 ? c.price : 0, gross = price + extras, basis = VC ? gross / 1.19 : gross;
       if (r.fin === 'bar') out(0, gross, { vat: 1, once: 'Kauf ' + (c.name || 'Kandidat') });
       else {
         out(0, down + extras, { once: 'Anzahlung + Überführung' });
-        if (V && gross) { vat[0] -= gross * vq; (vatOnce[0] = vatOnce[0] || []).push({ l: 'Vorsteuer Kauf ' + (c.name || 'Kandidat'), a: gross * vq }); }
+        if (VC && gross) { vat[0] -= gross * vq; (vatOnce[0] = vatOnce[0] || []).push({ l: 'Vorsteuer Kauf ' + (c.name || 'Kandidat'), a: gross * vq }); }
         const n = Math.max(1, Math.round(c.months > 0 ? c.months : 48)), bal = r.balloon || 0, nR = bal > 0 && n > 1 ? n - 1 : n;
         const rm = r.aprImp != null ? Math.pow(1 + r.aprImp / 100, 1 / 12) - 1 : r.aprEff != null ? Math.pow(1 + r.aprEff / 100, 1 / 12) - 1 : 0;
         let d = Math.max(0, price - down);
@@ -17657,7 +17694,7 @@ function evtSim(A, ctx) {
       carH = evtResaleAt(c, r, H);
       // Abschreibung: Sonder-AfA 75/10/5/5/3/2 % (Kaufjahr voll) or linear over 6 years from the month of purchase
       let afaSum = 0;
-      const sonder = B && biz.afa !== 'linear' && evtSonderOk(start);
+      const sonder = BC && biz.afa !== 'linear' && evtSonderOk(start);
       yrs.forEach((y, i) => {
         const lin = basis / 72 * monthsIn(y, 0, H - 1);              // months 0 … H−1 are used within the horizon
         afaLinY[y] = (afaLinY[y] || 0) + lin;
@@ -17682,16 +17719,23 @@ function evtSim(A, ctx) {
       out(t, r.tax / 12, { ded: 'Versicherung & Kfz-Steuer', reg: '🧾 Kfz-Steuer' });
       inc(t, env.thg / 12, { tax: 'THG-Prämie', reg: '🌿 THG-Prämie' });
       inc(t, (cfg.p14a || 0) / 12, { reg: '⚡ § 14a-Rabatt' });
-      vatBase[t] += (pubK * env.pubPrice * es + r.maint / 12) / (V ? 1.19 : 1);
+      vatBase[t] += (pubK * env.pubPrice * es + r.maint / 12) / (VC ? 1.19 : 1);
     }
-    if (r.subsidy > 0) inc(Math.min(3, H), r.subsidy, { tax: 'Förderung', once: 'E-Auto-Förderung' });
+    const sub = BC ? (r.subsidyBiz != null ? r.subsidyBiz : r.subsidy) : (r.subsidyPriv != null ? r.subsidyPriv : r.subsidy);
+    if (sub > 0) inc(Math.min(3, H), sub, { tax: 'Förderung', once: 'E-Auto-Förderung' });
+  }
+  // privates Auto, aber selbständig: betriebliche Fahrten mit 0,30 €/km als Betriebsausgabe
+  let kmDed = 0;
+  if (B && !BC && ctx.share > 0) {
+    kmDed = env.km * ctx.share * EVT_KM_PAUSCH;
+    for (let t = 1; t <= H; t++) addTax(t, -kmDed / 12, 'Fahrten 0,30 €/km', 'self');
   }
   // Privatnutzung: Einkommensteuer (1 % / 0,25 % / 0,5 % or Fahrtenbuch) and USt (1 % × 80 % × 19 %, simplified)
-  if (B && priv !== 'none' && listUsed > 0) {
+  if (BC && priv !== 'none' && listUsed > 0) {
     const lp = evtF100(listUsed), quarter = A.ev && listUsed <= 100000;
     for (let t = 1; t <= H; t++) {
       if (priv === 'pausch') puY[yr(t)] = (puY[yr(t)] || 0) + lp * puRate;
-      if (V) {
+      if (VC) {
         const uv = priv === 'pausch' ? lp * 0.01 * 0.8 * 0.19 : privPct * vatBase[t] * 0.19;
         vat[t] += uv; econ[t] -= uv; if (t === 1) comp('🧾 USt Privatnutzung', uv);
       }
@@ -17733,14 +17777,14 @@ function evtSim(A, ctx) {
     bal += cash[t]; path[t] = bal;
     if (bal < minB - 1e-9) { minB = bal; minT = t; }
   }
-  const latVat = V && carH > 0 && (A.keep ? ctx.saleVat : true) ? carH * vq : 0;
-  const latTax = B && carH > 0 ? (carH - latVat - bookH) * tr : 0;
+  const latVat = carH > 0 && (A.keep ? ctx.saleVat : VC) ? carH * vq : 0;
+  const latTax = BC && carH > 0 ? (carH - latVat - bookH) * tr : 0;
   const carNet = carH - latVat - latTax;
   const VH = bal + carNet - debtH - openVat - openTax + prepaid - accr - vloss;
   let burden = 0; for (let t = 1; t <= H; t++) burden -= econ[t];
   items.sort((a, b) => a.t - b.t || (a.due || a.tax ? 1 : 0) - (b.due || b.tax ? 1 : 0));
   return { path, minB, minT, bal, VH, costM: (ctx.V0 * Math.pow(1 + ctx.rs, H) - VH) / H, mBurden: burden / H,
-    items, comps, carH, carNet, latVat, latTax, bookH, debtH, openVat, openTax, prepaid, accr, vloss, afa1, tax, taxParts, warn,
+    items, comps, carH, carNet, latVat, latTax, bookH, debtH, openVat, openTax, prepaid, accr, vloss, afa1, tax, taxParts, warn, biz: BC, kmDed, priv, privPct,
     puBind: A.keep && priv === 'pausch' && yrs.some(y => (puY[y] || 0) >= (costY[y] || 0) + (afaLinY[y] || 0) && (puY[y] || 0) > 0) };
 }
 
@@ -17870,9 +17914,9 @@ function evtPC(A, Z) {
   if (!A.keep) {
     if (A.fin === 'leasing' && A.c.kmYear > 0 && ctx.env.km > A.c.kmYear * 1.05) con.push(`📝 du fährst mehr als die ${fmt(A.c.kmYear, 0)} km/Jahr im Vertrag`);
     if (A.fin === 'kredit' && A.r.balloon > 0) con.push(`🏦 Schlussrate ${E(A.r.balloon)} am Ende`);
-    if (ctx.B) {
+    if (sim.biz) {
       if (A.fin !== 'leasing' && sim.afa1 > 0 && evtSonderOk(ctx.start) && ctx.biz.afa !== 'linear') pro.push(`💼 Sonder-AfA: ~${E(sim.afa1 * ctx.tr)} weniger Steuer fürs ${ctx.start.getFullYear()}`);
-      if (ctx.biz.priv === 'pausch' || !ctx.biz.priv) {
+      if (sim.priv === 'pausch') {
         if (A.list > 100000) con.push('💼 Listenpreis über 100.000 € → Privatnutzung 0,5 % statt 0,25 %');
         else if (A.list > 0) pro.push(`💼 Privatnutzung nur 0,25 % vom Listenpreis (~${E(evtF100(A.list) * 0.0025 * ctx.tr)}/Monat Steuer statt ~${E(evtF100(A.list) * 0.01 * ctx.tr)} beim Verbrenner)`);
       }
@@ -17981,7 +18025,7 @@ function evtTodayKpiHtml(X, Z) {
   if (today.risk > 0) h += evtKpi(evtE(today.risk), 'Reparatur-Rücklage / Jahr' + (today.riskOwn ? '' : ' (Vorschlag)'));
   if (ctx.S0 > 0 || ctx.debt0 > 0) {
     const net = ctx.S0 - ctx.vatS0 - ctx.taxS0 - ctx.debt0;
-    h += evtKpi((net < 0 ? '−' : '') + evtE(Math.abs(net)), 'bleiben beim Verkauf heute' + (ctx.B ? ' (nach Ablöse, USt und Steuer)' : ' (nach Ablöse)'), net >= 0 ? '#4be0b0' : '#ef6c4d');
+    h += evtKpi((net < 0 ? '−' : '') + evtE(Math.abs(net)), 'bleiben beim Verkauf heute' + (ctx.curBiz ? ' (nach Ablöse, USt und Steuer)' : ' (nach Ablöse)'), net >= 0 ? '#4be0b0' : '#ef6c4d');
   }
   h += `</div>` + (cfg.curSet ? '' : `<div class="note" style="margin-top:6px">⚠️ Noch Annahmen – trag unten die Werte deines Autos ein.</div>`);
   const pts = [];
@@ -17995,14 +18039,82 @@ function evtTodayKpiHtml(X, Z) {
   else pts.push('🛠️ Trag den <b>Kilometerstand</b> ein – dann schlage ich eine Reparatur-Rücklage vor.');
   pts.push(`⛽ <b>Sprit:</b> Diesel im Dezember 2026 ~2,06–2,09 €/l (Rekordjahr); der Tankrabatt endet am 31.12.2026, ein Preisdeckel ab 2027 ist geplant (Ausgestaltung offen); ` +
     `CO₂-Preis 2027 weiter 55–65 €/t. Gerechnet: <b>+${fmt(evtC(cfg, 'fuelEsc'), 1)} %/Jahr</b> (einstellbar bei „Liquidität“).`);
-  if (ctx.B && ctx.S0 > 0) {
-    const st = ctx.start, y = st.getFullYear();
-    pts.push(`💼 <b>Verkauf als Firmenwagen:</b> ${ctx.saleVat ? `im Preis von ${evtE(ctx.S0)} stecken <b>${evtE(ctx.vatS0)} Umsatzsteuer</b> – fällig mit der Voranmeldung am ${evtDue10(st, evtVatDue(0, st, ctx.biz))}. ` : ''}` +
-      `Gewinn ggü. Restbuchwert ${evtE(ctx.S0 - ctx.vatS0 - ctx.book0)} → ~<b>${evtE(ctx.taxS0)}</b> Einkommensteuer mit der Steuer ${y} (geschätzt ab ${evtMLbl(st, evtTaxDue(y, st, ctx.biz))}).`);
-  } else if (ctx.S0 > 0 || ctx.debt0 > 0) pts.push(`🏦 Verkauf heute: ${evtE(ctx.S0)} Erlös${ctx.debt0 ? ` − ${evtE(ctx.debt0)} Ablöse` : ''}.`);
+  if (ctx.S0 > 0 || ctx.debt0 > 0) pts.push(`🏦 Verkauf heute: ${evtE(ctx.S0)} Erlös${ctx.debt0 ? ` − ${evtE(ctx.debt0)} Ablöse` : ''}` +
+    (ctx.curBiz && ctx.S0 > 0 ? ` – Umsatzsteuer und Steuer mit Terminen unter „📅 Verkauf – was wann fällig wird“.` : '.'));
   else pts.push('🏦 Trag <b>Verkaufswert</b> und <b>Ablöse</b> ein – dann rechne ich „verkaufen“ gegen „behalten“ samt Liquidität.');
   if (K) pts.push(`🏁 <b>Behalten</b> kostet auf Dauer ~<b>${evtE(K.sim.costM)}/Monat</b> über ${Z.H} Monate (Sprit mit Preissteigerung, Versicherung, Wartung, Rücklage, Wertverlust, Zinsen).`);
   return h + `<details class="evt-more evt-keep"><summary>Behalten oder ersetzen? Risiken &amp; Kosten</summary><ul class="evt-adv">${pts.map(x => `<li>${x}</li>`).join('')}</ul></details>`;
+}
+
+// 📅 Verkauf des jetzigen Autos: was wann fällig wird
+function evtSaleHtml(Z) {
+  const ctx = Z.ctx, st = ctx.start, cur = ctx.cfg.cur;
+  if (!(ctx.S0 > 0)) return '';
+  const y = st.getFullYear(), sg = v => (v >= 0 ? '+' : '−') + evtE(Math.abs(v));
+  const rows = [[evtMLbl(st, 0), 'Verkaufserlös' + (ctx.saleVat ? ' (brutto, inkl. 19 % USt)' : ''), ctx.S0]];
+  if (ctx.debt0 > 0) rows.push([evtMLbl(st, 0), 'Ablöse an die Bank', -ctx.debt0]);
+  let keep = 0;
+  if (ctx.vatS0 > 0) { rows.push([evtDue10(st, evtVatDue(0, st, ctx.biz)), 'Umsatzsteuer aus dem Verkauf (Voranmeldung)', -ctx.vatS0]); keep += ctx.vatS0; }
+  if (ctx.taxS0 > 0) { rows.push(['ab ' + evtMLbl(st, evtTaxDue(y, st, ctx.biz)), `Einkommensteuer ${y} auf den Gewinn (geschätzt)`, -ctx.taxS0]); keep += ctx.taxS0; }
+  const free = ctx.S0 - ctx.debt0 - keep;
+  const tr = rows.map(([d, l, a]) => `<tr><td class="d">${d}</td><td>${l}</td><td class="a ${a >= 0 ? 'in' : 'out'}">${sg(a)}</td></tr>`).join('');
+  const gain = ctx.S0 - ctx.vatS0 - ctx.book0;
+  let h = `<div class="evt-sub">${iBtn('evt-sale')}📅 Verkauf – was wann fällig wird</div><div class="evt-tw"><table class="evt-due evt-sale">${tr}</table></div><div class="grid2" style="margin-top:8px">` +
+    (ctx.debt0 > 0 || keep > 0 ? evtKpi(evtE(ctx.S0 - ctx.debt0), `kommt ${evtMLbl(st, 0)} aufs Konto${ctx.debt0 ? ' (nach Ablöse)' : ''}`) : '') +
+    (keep > 0 ? evtKpi(evtE(keep), 'davon zurücklegen für Steuern', '#f6b93b') : '') +
+    evtKpi((free < 0 ? '−' : '') + evtE(Math.abs(free)), 'bleibt dir wirklich', free >= 0 ? '#4be0b0' : '#ef6c4d') + `</div>`;
+  if (ctx.curBiz) h += `<div class="note" style="margin-top:6px">Gewinn = ${evtE(ctx.S0 - ctx.vatS0)} netto − Restbuchwert ${evtE(ctx.book0)}${cur.dep ? ' (voll abgeschrieben)' : !(cur.book > 0) ? ' (leer = wie abgeschrieben)' : ''} = <b>${evtE(gain)}</b> × ${fmt(ctx.tr * 100, 0)} %. ` +
+    (ctx.saleVat ? `Die Umsatzsteuer gehört dem Finanzamt – kaufst du im selben ${ctx.biz.ust === 'm' ? 'Monat' : 'Quartal'} ein neues Auto über die Firma, wird dessen Vorsteuer in derselben Voranmeldung verrechnet. ` : '') +
+    `Eine Sonder-AfA im selben Jahr mindert den Gewinn. Das Finanzamt kann die Vorauszahlungen auch früher anheben. Alles mit Terminen je Alternative: „💧 Liquidität“ → „📅 Fälligkeiten“. <b>Ohne Gewähr.</b></div>`;
+  else h += `<div class="note" style="margin-top:6px">${ctx.B ? 'Privatauto: ' : ''}Der Verkauf eines privat genutzten Autos ist steuerfrei – keine Umsatzsteuer, keine Einkommensteuer.</div>`;
+  return h;
+}
+// 💼 neues Auto über die Firma oder privat?
+function evtBizCmp(X, Z) {
+  if (!Z.ctx.B) return null;
+  const AL = Z.alts.filter(a => !a.keep);
+  if (!AL.length) return [];
+  const cB = evtSimCtx(X, Z.H, { newCar: 'biz' }), cP = evtSimCtx(X, Z.H, { newCar: 'priv' });
+  return AL.map(A => {
+    const b = evtSim(A, cB), p = evtSim(A, cP);
+    const sumL = (s, f) => Object.keys(s.taxParts).reduce((x, y) => x + Object.keys(s.taxParts[y]).filter(f).reduce((z, l) => z + s.taxParts[y][l], 0), 0) * cB.tr;
+    const vst = b.items.filter(it => it.due).reduce((x, it) => x + it.parts.filter(q => /^Vorsteuer /.test(q.l)).reduce((z, q) => z + q.a, 0), 0);
+    const sub = s => s.items.filter(it => it.l === 'E-Auto-Förderung').reduce((x, it) => x + it.a, 0);
+    return { A, b, p, d: p.costM - b.costM, vst, afa: -sumL(b, l => l === 'Abschreibung'), pu: sumL(b, l => l === 'Privatnutzung'),
+      km: -sumL(p, l => l === 'Fahrten 0,30 €/km'), subB: sub(b), subP: sub(p), lat: b.latVat + b.latTax };
+  });
+}
+function evtBizCmpHtml(X, Z) {
+  const ctx = Z.ctx, cfg = ctx.cfg, now = cfg.biz.newCar === 'priv' ? 'priv' : 'biz';
+  if (!ctx.B) return `<div class="note">Bist du selbständig? Unten bei „💼 Selbständig &amp; Steuern“ einschalten – dann vergleiche ich für jeden Kandidaten <b>Firmenwagen gegen Privatauto</b>.</div>`;
+  const L = evtBizCmp(X, Z);
+  if (!L.length) return `<div class="note">Sobald ein Kandidat vollständig ist, steht hier: neues Auto <b>über die Firma oder privat</b> – was kostet weniger?</div>`;
+  const sg = v => (v < 0 ? '−' : '+') + evtE(Math.abs(v)), H = Z.H;
+  const rows = L.map(o => {
+    const w = Math.abs(o.d) < 15 ? 'eq' : o.d > 0 ? 'biz' : 'priv';
+    return `<tr><td class="lab"><span class="sw" style="background:${o.A.col}"></span>${esc(o.A.short)}<div class="evt-ft">${EVT_FIN[o.A.fin] || ''}</div></td>` +
+      `<td><b>${w === 'eq' ? '≈ gleich' : w === 'biz' ? '💼 Firma' : '🏠 privat'}</b>${w === 'eq' ? '' : `<div class="evt-ft">−${evtE(Math.abs(o.d))}/Monat</div>`}</td>` +
+      `<td${w === 'biz' ? ' class="best"' : ''}>${evtE(o.b.costM)}</td><td${w === 'priv' ? ' class="best"' : ''}>${evtE(o.p.costM)}</td></tr>`;
+  }).join('');
+  const det = L.map((o, i) => {
+    const li = [`Vermögen nach ${H} Monaten ggü. heute: Firma <b>${sg(o.b.VH - ctx.V0)}</b> · privat <b>${sg(o.p.VH - ctx.V0)}</b>`];
+    if (o.vst > 0) li.push(`💼 Vorsteuer zurück: <b>${evtE(o.vst)}</b> (Kauf/Sonderzahlung, mit der Voranmeldung)`);
+    if (o.afa > 0) li.push(`💼 Abschreibung spart ~<b>${evtE(o.afa)}</b> Steuer in ${H} Monaten${o.b.afa1 > 0 ? ` (im 1. Jahr ${evtE(o.b.afa1 * ctx.tr)})` : ''}`);
+    if (o.pu > 0) li.push(`💼 Privatnutzung kostet ~<b>${evtE(o.pu)}</b> Steuer${o.b.priv === 'fb' ? ` (Privatanteil ${fmt(o.b.privPct * 100, 0)} % der Kosten)` : ''}`);
+    if (o.lat > 0) li.push(`💼 Beim Wiederverkauf fällig: ~<b>${evtE(o.lat)}</b> USt und Steuer (in „Vermögen“ abgezogen)`);
+    if (o.subP > o.subB) li.push(`🏠 BAFA-Förderung nur privat: <b>${evtE(o.subP - o.subB)}</b>`);
+    if (o.km > 0) li.push(`🏠 Firmenfahrten mit 0,30 €/km: ~<b>${evtE(o.km)}</b> Steuer gespart (${fmt(ctx.share * 100, 0)} % von ${fmt(ctx.env.km, 0)} km)`);
+    o.b.warn.filter(w => /betrieblich/.test(w)).forEach(w => li.push('⚠️ ' + esc(w)));
+    return `<details class="evt-pc"${i === 0 ? ' open' : ''}><summary><span class="sw" style="background:${o.A.col}"></span><span class="evt-pcn">${esc(o.A.short)} – woran es liegt</span></summary><ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul></details>`;
+  }).join('');
+  const bestAll = L.reduce((x, o) => x + o.d, 0);
+  const btn = (v, l) => `<button data-eva="newcar" data-v="${v}" class="${now === v ? 'on' : ''}" aria-pressed="${now === v}">${l}</button>`;
+  return `<div class="evt-sub" style="margin-top:12px">${iBtn('evt-bizcmp')}💼 Neues Auto: über die Firma oder privat?</div>` +
+    `<div class="evt-tw"><table class="evt-tab evt-liqt evt-bizcmp"><tr><th class="lab">Kandidat</th><th>günstiger</th><th>Firma<div class="evt-ft">Kosten/Monat</div></th><th>privat<div class="evt-ft">Kosten/Monat</div></th>` +
+    `</tr>${rows}</table></div>${det}` +
+    `<div class="note" style="margin-top:6px">Betrieblicher Anteil der Fahrten: <b>${fmt(ctx.share * 100, 0)} %</b>${ctx.share <= 0.5 ? ' – damit keine 1 %-Regel' : ''} (einstellbar bei „💼 Selbständig &amp; Steuern“). ` +
+    `Gerechnet über ${H} Monate, Vermögen ggü. heute. ${Math.abs(bestAll) < 15 * L.length ? 'Unterschied klein – dann zählen Aufwand (Fahrtenbuch, Buchhaltung) und Förderung.' : ''} <b>Vereinfachte Schätzung, ohne Gewähr.</b></div>` +
+    `<div class="note" style="margin:8px 0 4px">In allen anderen Rechnungen zählt das neue Auto als:</div><div class="seg evt-seg" role="group" aria-label="Neues Auto">${btn('biz', '💼 Firmenwagen')}${btn('priv', '🏠 Privatauto')}</div>`;
 }
 
 // ⚖️ all alternatives + 👍/👎/✂️
@@ -18168,7 +18280,7 @@ function evtLiqHtml(Z, sel) {
   const AL = evtRank(Z), ctx = Z.ctx;
   if (AL.length < 1) return '';
   const A = AL.find(a => a.key === sel) || AL[0];
-  const B = ctx.B, rel = ctx.cash0 == null;
+  const B = ctx.B && (ctx.curBiz || ctx.newBiz), rel = ctx.cash0 == null;
   const mx = f => { const v = AL.map(f); return v.length > 1 && Math.max(...v) !== Math.min(...v) ? Math.max(...v) : null; };
   const mn = f => { const v = AL.map(f); return v.length > 1 && Math.max(...v) !== Math.min(...v) ? Math.min(...v) : null; };
   const bV = mx(a => a.sim.VH), bC = mn(a => a.sim.costM), bQ = mx(a => a.sim.minB);
@@ -18215,7 +18327,10 @@ function evtBizHtml(cfg) {
   return `<div class="note" style="margin:2px 0 0">${iBtn('evt-biz')}Was hier gerechnet wird – und was nicht</div>` +
     `<label class="evt-chk"><input type="checkbox" data-evk="biz.on"${b.on ? ' checked' : ''}><span><b>Ich bin selbständig</b> – das Auto läuft über die Firma (Umsatzsteuer, Abschreibung, Privatnutzung, Steuertermine)</span></label>` +
     (b.on ? `<label class="evt-chk"><input type="checkbox" data-evk="biz.vat"${b.vat !== false ? ' checked' : ''}><span>Vorsteuerabzug (keine Kleinunternehmer-Regelung)</span></label>` +
+      `<label class="evt-chk"><input type="checkbox" data-evk="biz.curBiz"${b.curBiz !== false ? ' checked' : ''}><span><b>Jetziges Auto</b> ist im Betriebsvermögen (sonst: Privatauto – Verkauf steuerfrei)</span></label>` +
       `<div class="evt-g" style="margin-top:8px">` +
+      `<div class="evt-f"><label>Neues Auto</label>${sel('newCar', [['biz', 'über die Firma'], ['priv', 'privat']])}</div>` +
+      evtF('Betrieblicher Anteil der Fahrten (%)', ck('share'), b.share, '60', { int: 1 }) +
       evtF('Grenzsteuersatz (%, mit Soli/KiSt)', ck('taxRate'), b.taxRate, '42', { d: 1 }) +
       evtF('Steuer fällig: Jahresende + Monate', ck('taxLag'), b.taxLag, '12', { int: 1 }) +
       `<div class="evt-f"><label>USt-Voranmeldung</label>${sel('ust', [['q', 'vierteljährlich'], ['m', 'monatlich']])}</div>` +
@@ -18224,7 +18339,9 @@ function evtBizHtml(cfg) {
       `<div class="evt-f"><label>Gewinnermittlung</label>${sel('gw', [['euer', 'EÜR'], ['bilanz', 'Bilanz']])}</div>` +
       `<div class="evt-f"><label>Abschreibung E-Auto (Kauf)</label>${sel('afa', [['sonder', 'Sonder-AfA 75 % (bis Ende 2027)'], ['linear', 'linear, 6 Jahre']])}</div>` +
       `</div><label class="evt-chk"><input type="checkbox" data-evk="biz.dfv"${b.dfv ? ' checked' : ''}><span>Dauerfristverlängerung (USt einen Monat später; monatlich mit Sondervorauszahlung)</span></label>` +
-      `<div class="note" style="margin-top:8px">Beim jetzigen Auto zusätzlich <b>Restbuchwert</b> und <b>Bruttolistenpreis</b> eintragen (unter „Werte deines Autos“). ` +
+      `<div class="note" style="margin-top:8px"><b>1 %-Regel</b> nur bei mehr als 50 % betrieblich – darunter zählt der Privatanteil nach Kosten; unter 10 % gehört das Auto ins Privatvermögen. ` +
+      `<b>Privatauto</b> für Firmenfahrten: 0,30 € je km als Betriebsausgabe. Welche Variante günstiger ist, steht oben unter „Firma oder privat?“. ` +
+      `Beim jetzigen Auto im Betriebsvermögen zusätzlich <b>Restbuchwert</b> (oder „voll abgeschrieben“) und <b>Bruttolistenpreis</b> eintragen (unter „Werte deines Autos“). ` +
       `⚠️ <b>Vereinfachte Schätzung, ohne Gewähr</b> – Steuern hängen an vielem, was die App nicht kennt; bitte mit deinem Steuerberater prüfen.</div>`
       : `<div class="note" style="margin-top:6px">Für Selbständige rechnet die App Umsatzsteuer und Vorsteuer zum Termin, Sonder-AfA, 0,25 %-Regel und die Steuer beim Verkauf deines jetzigen Autos – ` +
         `sichtbar unter „💧 Liquidität &amp; Vermögen“ mit allen Fälligkeiten.</div>`);
@@ -18749,6 +18866,9 @@ function evtInit() {
     } else if (a === 'hz') {
       const v = parseInt(b.dataset.v, 10); if (!EVT_HZ.includes(v)) return;
       EVT.cfg.hz = v; evtCfgSave(); evtRefresh();
+    } else if (a === 'newcar') {
+      EVT.cfg.biz = Object.assign({}, EVT.cfg.biz || EVT_BIZ_DEF, { newCar: b.dataset.v === 'priv' ? 'priv' : 'biz' });
+      evtCfgSave(); evtRenderForms(); evtRefresh();
     } else if (a === 'altsel') {
       EVT.altSel = cid; evtRefresh();
     } else if (a === 'fuel') {
