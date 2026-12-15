@@ -342,6 +342,31 @@ das aus der Wendel im Speicher zurückkommt (beobachtet: ~55 °C). Die App nimmt
 **Rücklauf + 5 K** als Vorlauf, wenn der Rücklauf deutlich wärmer ist als der gemeldete Vorlauf; sonst
 **Speichertemperatur + 6 K** (ohne beides: 50 °C). Der Wert ist mit * markiert.
 
+### COP jetzt – neben Datenblatt und Praxis (ab v255)
+
+In der Live-Karte (**Wärme → 🔥 Heizung**) steht hinter **Wirkungsgrad jetzt (COP)**, was die Maschine laut Datenblatt
+bei **genau dieser** Außen- und Vorlauftemperatur schafft und was in der Praxis üblich ist – mit einer kleinen Skala
+(Dreieck = jetzt, Punkt = letzte Stunde, Raute = Datenblatt, grünes Band = Praxis):
+
+* **Datenblatt:** dasselbe Modell wie oben (Carnot-Anteil der EN-14511-Punkte, anpassbar in der Arbeitszahl-Karte) für
+  die aktuelle Außentemperatur und den aktuellen Vorlauf; beim Warmwasser der geschätzte Vorlauf zum Speicher (*,
+  siehe „Warmwasser-Vorlauf“).
+* **In der Praxis üblich: 70–85 %** des Datenblattwerts – ein **Faustwert** (derselbe wie im Anlagen-Check), keine
+  Norm: Der Prüfstand misst Dauerlauf bei festen Temperaturen, im Alltag kommen Anlauf, Takten, Abtauen, Pumpen und
+  Leitungsverluste dazu.
+* **Einordnung:** ab 110 % „über dem Datenblatt“ (kommt bei kurzen Messfenstern vor – Zählerschritte, Wärme aus dem
+  Estrich), ab 85 % „sehr gut“, ab 70 % „gut, üblich“, ab 60 % „eher schwach“, darunter „deutlich darunter“ (kurz
+  normal beim Anlauf oder Abtauen, dauerhaft ein Fall für den Anlagen-Check).
+* **Jetzt** ist der 5-Minuten-Wert der letzten Abfrage und springt mit den Zählerschritten. **Letzte Stunde** rechnet die
+  Zähler über die letzte Stunde – nur wenn sie lückenlos ist (mindestens 45 Minuten Daten, keine Lücke über 15 Minuten,
+  letzter Wert höchstens 20 Minuten alt), die Wärmepumpe mindestens 80 % der Zeit lief, dabei nur heizte oder nur
+  Warmwasser machte und die Zählerauflösung höchstens ±20 % Unsicherheit ergibt. Der Rat unter den Werten richtet
+  sich nach diesem ruhigeren Wert.
+* Bei −3 bis +6 °C außen taut die Außeneinheit regelmäßig ab – einzelne Werte fallen dann niedriger aus.
+* Neben der **Jahresarbeitszahl** steht der Feldtest des Fraunhofer ISE „WP-QS im Bestand“ (49 Luft-Wärmepumpen in
+  Bestandsgebäuden, Ø 3,4, Spanne 2,6–4,9): unter 2,6 „unter der Feldtest-Spanne“, bis 3,0 „im unteren Bereich“, bis
+  3,8 „im üblichen Bereich“, darüber „besser als die meisten“.
+
 ### Verbesserungs-Check
 
 Karte **🔧 Verbesserungen ↔ 🩺 Anlagen-Check** (ab v246 eine Karte mit zwei Ansichten), erste Ansicht: was einzelne Stellschrauben mit deinen Messwerten bringen
@@ -593,6 +618,11 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   `cmp.dk` = Unterschied bei gleicher Außentemperatur), `first_day`. Zwischengespeichert: heute 60 s, Vergangenes 30 min.
 * **Arbeitszahl Datenblatt vs. Praxis:** `/api/heatpump/coptheory?days=30&pts=-7:35:2.36,2:35:4.06,7:35:4.8`
   (Punkte: Außen:Vorlauf:COP; ohne `pts` die 6800i AW 7 OR-S).
+* **COP jetzt im Vergleich:** `/api/heatpump/analytics` liefert unter `live` zusätzlich `cop_flow_c` und
+  `cop_flow_src` (Vorlauf fürs Datenblatt; beim Warmwasser `ret` = Rücklauf + 5 K, `tank` = Speicher + 6 K, `fixed` =
+  50 °C), `dhw_c` (Speicher) und `cop_recent` = `{cop, min, elec_kwh, heat_kwh, mode, run_share, outdoor_c, flow_c,
+  flow_est, unc}` für die letzte Stunde (`null`, wenn sie nicht lückenlos ist). Das Datenblatt-Modell rechnet die App
+  selbst (gleiche Formel wie die Bridge).
 * **Warmwasser-Speicher:** `/api/heatpump/dhwtank?days=14` (Ladungen, Minuten je Grad,
   Entladen, Sollwerte, Legionellen-Kennzahlen, Szenarien) aus `dhw_log` + `hp_samples`.
 * **Anlagen-Check:** `/api/heatpump/checkup?days=30&design=-12&lat=…&lon=…` (Heizkurve, Heizlast-Kennlinie mit

@@ -1,8 +1,8 @@
 /* Service worker: network-first so app updates always reach the browser when
  * online, with a cache fallback so the app still opens offline.
  * API responses are never cached (always fetched fresh from the bridge). */
-const CACHE = 'bhe-v254';
-const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'bhe-v269';
+const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon.svg', './ev-catalog.json', './tax-params.json'];
 
 // Let the page tell a freshly-installed worker to activate immediately instead
 // of waiting for all tabs to close. Paired with the controllerchange auto-reload

@@ -169,25 +169,57 @@ nichts davon im Repository.
 ## Familien-Board (Kanban)
 
 Aufgaben für die ganze Familie in drei Spalten: **📝 Zu tun → 🔨 In Arbeit → ✅ Erledigt**. Öffnen über **📋** oben im
-Wohn-Dashboard (dort steht auch eine Kurzübersicht: was gerade in Arbeit ist und was als Nächstes kommt – antippen
-öffnet das Board), über Setup → **📋 Familien-Board** oder direkt **…/#board** (auf dem iPad als Lesezeichen zum
-Homescreen). Auf breiten Bildschirmen stehen die Spalten nebeneinander, auf dem Handy untereinander; hell/dunkel wie
-das Wohn-Dashboard.
+Wohn-Dashboard (dort steht auch eine Kurzübersicht: was gerade in Arbeit ist und was als Nächstes kommt – Fälliges
+zuerst, mit „überfällig“/„heute“ – antippen öffnet das Board), über Setup → **📋 Familien-Board** oder direkt
+**…/#board** (auf dem iPad als Lesezeichen zum Homescreen). Hell/dunkel wie das Wohn-Dashboard.
 
-- **Aufgabe anlegen:** unten in „Zu tun“ tippen, Enter oder ＋. Eine Aufgabe hat nur einen **Titel**.
-- **Wichtigkeit:** die Reihenfolge in der Spalte – **▲ ▼** schieben eine Aufgabe hoch oder runter.
-- **Spalte wechseln:** ▶ (anfangen), ✓ (erledigt, mit Konfetti), ◀ (zurück), ↺ (wieder öffnen); eine Aufgabe landet
-  in der neuen Spalte oben. Erledigtes zeigt, wann; „Erledigte leeren“ räumt die Spalte, nach 30 Tagen verschwindet
-  Erledigtes von selbst.
-- **Antippen** öffnet die Aufgabe: Titel ändern, **einer oder mehreren Personen zuordnen**, Spalte wählen, löschen.
+**Aufbau (ab v257):** Auf dem iPad und am Mac stehen die drei Spalten nebeneinander. Auf dem **Handy** zeigt das Board
+eine Spalte auf einmal – oben **Reiter mit Zahlen** („Zu tun 4 · In Arbeit 2 · Erledigt 3“), seitlich **wischen**
+wechselt die Spalte; der zuletzt gewählte Reiter bleibt gemerkt. Darüber die **Personen** als Filter (mit der Zahl
+ihrer offenen Aufgaben) und **🏆 Diese Woche**: wer seit Montag wie viel erledigt hat, mit Sternen; wer vorne liegt,
+bekommt 👑.
+
+- **Schnell anlegen:** oben in „Zu tun“ tippen, Enter oder ＋ – die Aufgabe landet oben. Am Ende verstanden werden
+  **Tage** („heute“, „morgen“, „übermorgen“, „Freitag“, „18.12.“, „15.01.2027“), **Wiederholungen** („täglich“,
+  „werktags“, „jede Woche“, „alle 2 Wochen“, „monatlich“, „jeden Samstag“) und **Sterne** („⭐2“, „2 Sterne“, „*2“);
+  **„@Name“** irgendwo ordnet zu (auch abgekürzt: „@mi“). Was erkannt wurde, steht beim Tippen darunter. Nur das Ende
+  zählt – „Für morgen Brote schmieren“ bleibt, wie es ist. Ein **Symbol** sucht sich die App aus dem Titel (🗑️ Müll,
+  🍽️ Spülmaschine, 📚 Hausaufgaben …). Darunter stehen **↻ Vorschläge**: was in den letzten Wochen oft erledigt wurde
+  und gerade nicht offen ist – antippen legt es mit denselben Personen wieder an.
+- **Karten** zeigen Symbol, Titel, Personen, **Fälligkeit** (rot „überfällig“ mit rotem Rand, orange „heute“, blau
+  „morgen“, sonst Wochentag oder Datum), **🔁** Wiederholung und **⭐** Sterne.
+- **Spalte wechseln:** ▶ (anfangen), ✓ (erledigt, mit Konfetti), ◀ (zurück), ↺ (wieder öffnen). Danach erscheint
+  unten eine Meldung mit **„Rückgängig“** (7 Sekunden), beim Erledigen mit den Sternen („⭐ +2 für …“) und bei
+  Wiederholungen mit dem nächsten Termin („🔁 wieder am Fr 18.12.“).
+- **Ziehen & Ablegen:** eine Karte festhalten (Finger gut ¼ Sekunde, Maus einfach ziehen) und an die gewünschte
+  Stelle oder in eine andere Spalte ziehen – so ordnest du auch die **Wichtigkeit** (oben = wichtig). Auf dem Handy
+  bringt das Halten über einem **Reiter** oder am **Bildschirmrand** die Karte in die nächste Spalte; unterhalb der
+  Liste ablegen heißt „ans Ende“. Esc bricht am Mac ab.
+- **Antippen** öffnet die Aufgabe: **Symbol** (Auswahl oder „Auto“), Titel, **Personen** (mehrere möglich),
+  **Fällig** (Ohne, Heute, Morgen, Wochenende oder 📅 Datum), **Wiederholen**, **Sterne** (0–5), Spalte, „Ganz nach
+  oben/unten“ und **Löschen** – auch das mit „Rückgängig“.
+- **Wiederholungen:** Ist eine wiederkehrende Aufgabe erledigt, steht die nächste sofort wieder in „Zu tun“ – vom
+  Fälligkeitstag aus gerechnet (wöchentlich am Freitag bleibt freitags, auch wenn sie mal am Donnerstag erledigt wird;
+  monatlich am 31. wird im Februar der 28.). Was erst nach morgen dran ist, liegt eingeklappt unter **📅 Später**, damit
+  die Liste kurz bleibt. „Rückgängig“ oder ↺ nimmt die nächste wieder weg, solange sie noch nicht angefangen ist.
+- **Sterne:** Gibt es Kinder in der **Kinder-Routine**, kann eine Aufgabe 1–5 ⭐ wert sein. Erledigt ein Kind sie,
+  gehen die Sterne auf **sein Sternekonto** (dasselbe wie bei der Routine; im Konto steht „📋 Familien-Board – Titel“),
+  bei mehreren Kindern jedes. Zugeordnet wird über **Name und Position**: die Person im Board muss so heißen wie das
+  Kind in der Kinder-Routine (Setup schlägt die Kinder genau so vor). Erwachsene bekommen keine Sterne. Wieder öffnen
+  oder „Rückgängig“ bucht sie zurück.
 - **Filter** oben („Alle“ oder eine Person) zeigt nur deren Aufgaben – gemerkt je Gerät; was bei aktivem Filter neu
   angelegt wird, gehört gleich dieser Person.
+- **„Erledigte leeren“** räumt die Spalte, nach 30 Tagen verschwindet Erledigtes von selbst. Gezählt bleibt es trotzdem:
+  die Bridge merkt sich jede erledigte Aufgabe (wer, wann, Sterne – etwa zwei Jahre lang) für **Diese Woche** und die
+  Seite **📋 Familien-Board** im [Jahresrückblick](RUECKBLICK.md). Beim ersten Start ab v257 übernimmt sie, was gerade
+  unter „Erledigt“ steht.
 
 Die **Familie** trägst du in Setup → 📋 Familien-Board ein (Name + Symbol, bis 8 Personen; Vorschlag: die Kinder aus
-der Kinder-Routine). Das Board liegt in der Bridge (`GET /api/kanban`, Änderungen einzeln per `POST /api/kanban`, z. B.
-`{"action": "move", "id": "…", "before": "…"}`), deshalb sehen Handy, Wand-iPad und Apple TV denselben Stand – ein
-offenes Board holt sich Änderungen anderer Geräte alle paar Sekunden. Namen stehen nur in den Einstellungen der Bridge
-(`bhe_family`), die Aufgaben in ihrer Datenbank – nichts davon im Repository.
+der Kinder-Routine). Das Board liegt in der Bridge (`GET /api/kanban`, Änderungen einzeln per `POST /api/kanban`:
+`add` mit `title`, `who`, `due`, `rep` (`d`, `wd`, `w`, `2w`, `m`), `stars`, `emoji`; `edit`, `assign`, `move` mit
+`col` und `before`/`after`/`pos`, `delete`, `restore`, `clear_done`), deshalb sehen Handy, Wand-iPad und Apple TV
+denselben Stand – ein offenes Board holt sich Änderungen anderer Geräte alle paar Sekunden. Namen stehen nur in den
+Einstellungen der Bridge (`bhe_family`), Aufgaben und das Protokoll in ihrer Datenbank – nichts davon im Repository.
 
 ## LED-Leiste
 
@@ -199,7 +231,8 @@ fertige **Szene** spielen (Govee-/DIY-Szene oder WLED-Preset). Einrichten unter 
 
 ## Apple TV
 
-Das Wohn-Dashboard gibt es auch als eigene **Apple-TV-App** (Ordner `appletv/`, Daten über `GET /api/tv`) –
+Das Wohn-Dashboard gibt es auch als eigene **Apple-TV-App** (Ordner `appletv/`, Daten über `GET /api/tv`, die
+versteckte Seite **🔧 Technik** mit Wärmepumpe und Sonne im Detail über `GET /api/tv/tech`) –
 Installation mit Xcode und alles Weitere in **[APPLETV.md](APPLETV.md)**. Ohne App: iPad oder Mac per
 AirPlay-Bildschirmsynchronisierung aufs Apple TV spiegeln.
 
