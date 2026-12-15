@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v267';   // short tag shown always-on in the header
-const APP_VERSION = 'v267 · 2026-12-15 · 💶 Monatsangaben effektiv: Als Selbständiger stehen Aussagen wie „… €/Monat weniger als heute“ jetzt netto nach Vorsteuer und nach Einkommensteuer (Abzüge der laufenden Kosten, Leasing und Zinsen sparen Steuer, Privatnutzung kostet; Abschreibung, Förderung und Verkauf zählen bei „auf Dauer“). Vergleichstabelle mit „Monatlich effektiv“, „Langfristig effektiv“ und „vs. heute (effektiv)“, ebenso Zusammenfassung, Fazit, Vor-/Nachteile, Alternativen und Zeitplan; „vom Konto“ bleibt als Liquidität daneben. ' +
+const APP_BUILD = 'v268';   // short tag shown always-on in the header
+const APP_VERSION = 'v268 · 2026-12-15 · ⏱️ Wann ist das Geld wieder drin? Unter dem Verkaufsplan: je Kandidat eine Linie „Konto mit neuem Auto minus Konto beim Behalten“ Monat für Monat (Verkauf, Ablöse, Sonderzahlung, laufende Kosten, Restraten, Steuern zum Termin), Punkt = ab hier wieder drin; Tabelle mit „weniger pro Monat“ (effektiv), tiefstem Loch und Monat, Faustregel Loch ÷ Ersparnis. Ablöse höher als Erlös heißt jetzt „zahlst du drauf“. ' +
+  'v267 · 2026-12-15 · 💶 Monatsangaben effektiv: Als Selbständiger stehen Aussagen wie „… €/Monat weniger als heute“ jetzt netto nach Vorsteuer und nach Einkommensteuer (Abzüge der laufenden Kosten, Leasing und Zinsen sparen Steuer, Privatnutzung kostet; Abschreibung, Förderung und Verkauf zählen bei „auf Dauer“). Vergleichstabelle mit „Monatlich effektiv“, „Langfristig effektiv“ und „vs. heute (effektiv)“, ebenso Zusammenfassung, Fazit, Vor-/Nachteile, Alternativen und Zeitplan; „vom Konto“ bleibt als Liquidität daneben. ' +
   'v266 · 2026-12-15 · 🗓️ Grafiken zum Autowechsel: Verkaufserlös als Balken (Ablöse · Umsatzsteuer · Einkommensteuer · bleibt dir wirklich, mit Klammer „kommt aufs Konto“) und Zeitplan rund um den Wechsel (💧 Liquidität): 6 Monate vorher mit den Kosten deines jetzigen Autos (vor heute fiktiv), Wechselmonat mit Verkauf, Kreditablöse und Leasing-Sonderzahlung bzw. Kauf, danach die laufenden Kosten und die Steuertermine als nummerierte Marken mit Liste. Wechsel wählbar: nächster Monat, in 3, 6 oder 12 Monaten – Verkaufswert mit Wertverlust bis dahin, Restschuld nach den weiteren Raten, alle Termine ab dem Wechsel. ' +
   'v265 · 2026-12-15 · 💼 Jetziges und neues Auto: Firma oder privat? Jetziges Auto im Betriebs- oder Privatvermögen (privat = Verkauf steuerfrei) und „bereits voll abgeschrieben“ (Restbuchwert 0 €, ganzer Netto-Preis ist Gewinn). 📅 Verkauf – was wann fällig wird: Erlös und Ablöse im Startmonat, Umsatzsteuer aus dem Verkauf zum Termin der Voranmeldung, Einkommensteuer auf den Gewinn mit der Steuer des Verkaufsjahres, „davon zurücklegen“ und „bleibt dir wirklich“. 💼 Neues Auto über die Firma oder privat: für jeden Kandidaten beide Varianten durchgerechnet (Kosten / Monat, Vermögen) mit Gründen – Vorsteuer, Sonder-AfA, Privatnutzung, Steuer beim Wiederverkauf gegen BAFA-Förderung und 0,30 € je betrieblichem km; betrieblicher Anteil der Fahrten einstellbar (1 %-Regel nur über 50 %, unter 10 % Warnung). Vereinfachte Schätzung, ohne Gewähr. ' +
   'v264 · 2026-12-14 · 🚙 Jetziges Auto aus Unterlagen statt eintippen: ⛽ Tankbelege hochladen (Tankkarten-Abrechnungen mit einer Zeile je Tankung oder einzelne Quittungen, gern 12 Monate auf einmal) → Tankungen, Liter und Sprit pro Jahr, Ø Preis je Liter, Umsatzsteuer darin, Liter je Monat mit fehlenden Monaten, wo du tankst (daheim vs. unterwegs = längere Fahrten), km/Jahr aus Litern und Verbrauch – mit km-Stand beim ersten Beleg der echte Verbrauch – und Abgleich mit dem Fahrprofil; Spritpreis, Verbrauch und km/Jahr per Knopf übernehmen. 🏦 Kreditunterlagen hochladen (Vertrag, Kontoauszug, Ablöseangebot) → Rate, Restlaufzeit (aus offenen Raten, Vertragsende oder Beginn + Laufzeit), Schlussrate und Ablöse zum Prüfen und Übernehmen; das neueste Dokument gewinnt, Abweichungen werden markiert. PDF-Leser: Wörter in Einzelzeichen-Satz bleiben zusammen („Ultimate Diesel“ statt „U ltim ate D iesel“). Alles bleibt lokal in der Bridge. ' +
@@ -877,6 +878,11 @@ const INFO = {
     'unter 10 % gehört das Auto ins Privatvermögen. <b>Privatauto</b> für Firmenfahrten: 0,30 € je betrieblichem km als Betriebsausgabe, damit sind ' +
     'alle Kosten abgegolten (keine Vorsteuer, kein Verkauf mit USt, dafür BAFA-Förderung). <b>Voll abgeschrieben</b>: Restbuchwert 0 € – der ganze ' +
     'Netto-Verkaufspreis ist Gewinn.',
+  'evt-break': () => '<b>Wann ist das Geld wieder drin?</b> Für jeden Kandidaten: Kontostand mit dem neuen Auto minus Kontostand, wenn du dein ' +
+    'jetziges Auto weiterfährst – beides aus „💧 Liquidität“, Monat für Monat mit Verkauf, Ablöse, Sonderzahlung bzw. Kauf, laufenden Kosten, ' +
+    'Restraten deines Kredits beim Behalten und Steuern zum Termin (als Selbständiger effektiv). Unter null fehlt dir Geld ggü. „wie bisher“; ' +
+    'der Punkt markiert den Monat, ab dem es dauerhaft wieder drin ist. Liegt er hinter dem Zeitraum, rechnet die App mit der Ersparnis des letzten ' +
+    'Jahres hoch. Nicht enthalten: der Restwert deines jetzigen Autos beim Behalten (siehe „Vermögen“). Ohne Gewähr.',
   'evt-plan': () => '<b>Zeitplan rund um den Wechsel</b>: sechs Monate vor dem Wechsel laufen die Kosten deines jetzigen Autos (Sprit, Versicherung, ' +
     'Steuer, Wartung, Rücklage, Rate) – liegen diese Monate vor heute, sind sie <b>fiktiv</b> mit deinen heutigen Werten. Ab dem Wechsel die gewählte ' +
     'Alternative: Balken = laufende Ausgaben im Monat, Kreise = Einmalzahlungen (Verkauf, Ablöse des Kredits, Leasing-Sonderzahlung oder Kauf, ' +
@@ -18101,14 +18107,74 @@ function evtSaleHtml(Z) {
     (ctx.W ? `<div class="note" style="margin:0 0 6px">Wechsel in ${ctx.W} Monaten (${evtMLbl(st, 0)}): Verkaufswert heute − ${ctx.W} Monate Wertverlust, Ablöse nach ${ctx.W} weiteren Raten (geschätzt).</div>` : '') +
     evtSaleBar(ctx, free, keep) +
     `<div class="evt-tw"><table class="evt-due evt-sale">${tr}</table></div><div class="grid2" style="margin-top:8px">` +
-    (ctx.debt0 > 0 || keep > 0 ? evtKpi(evtE(ctx.S0 - ctx.debt0), `kommt ${evtMLbl(st, 0)} aufs Konto${ctx.debt0 ? ' (nach Ablöse)' : ''}`) : '') +
+    (ctx.debt0 > 0 || keep > 0 ? (ctx.S0 >= ctx.debt0 ? evtKpi(evtE(ctx.S0 - ctx.debt0), `kommt ${evtMLbl(st, 0)} aufs Konto${ctx.debt0 ? ' (nach Ablöse)' : ''}`)
+      : evtKpi('−' + evtE(ctx.debt0 - ctx.S0), `zahlst du ${evtMLbl(st, 0)} drauf (Ablöse höher als Erlös)`, '#ef6c4d')) : '') +
     (keep > 0 ? evtKpi(evtE(keep), 'davon zurücklegen für Steuern', '#f6b93b') : '') +
     evtKpi((free < 0 ? '−' : '') + evtE(Math.abs(free)), 'bleibt dir wirklich', free >= 0 ? '#4be0b0' : '#ef6c4d') + `</div>`;
   if (ctx.curBiz) h += `<div class="note" style="margin-top:6px">Gewinn = ${evtE(ctx.S0 - ctx.vatS0)} netto − Restbuchwert ${evtE(ctx.book0)}${cur.dep ? ' (voll abgeschrieben)' : !(cur.book > 0) ? ' (leer = wie abgeschrieben)' : ''} = <b>${evtE(gain)}</b> × ${fmt(ctx.tr * 100, 0)} %. ` +
     (ctx.saleVat ? `Die Umsatzsteuer gehört dem Finanzamt – kaufst du im selben ${ctx.biz.ust === 'm' ? 'Monat' : 'Quartal'} ein neues Auto über die Firma, wird dessen Vorsteuer in derselben Voranmeldung verrechnet. ` : '') +
     `Eine Sonder-AfA im selben Jahr mindert den Gewinn. Das Finanzamt kann die Vorauszahlungen auch früher anheben. Alles mit Terminen je Alternative: „💧 Liquidität“ → „📅 Fälligkeiten“. <b>Ohne Gewähr.</b></div>`;
   else h += `<div class="note" style="margin-top:6px">${ctx.B ? 'Privatauto: ' : ''}Der Verkauf eines privat genutzten Autos ist steuerfrei – keine Umsatzsteuer, keine Einkommensteuer.</div>`;
+  h += evtBreakHtml(Z);
   return h;
+}
+// ⏱️ Wann ist das Loch wieder drin? Kontostand je Kandidat minus Kontostand „behalten“ (aus der Liquiditätsrechnung:
+// Verkauf, Ablöse, Sonderzahlung, laufende Kosten, USt und Einkommensteuer zum Termin) – Nulldurchgang = wieder drin
+function evtBreakEven(Z, A, K) {
+  const H = Z.H, D = A.sim.path.map((v, t) => v - K.sim.path[t]);
+  let minD = 0, minT = 0; D.forEach((v, t) => { if (v < minD) { minD = v; minT = t; } });
+  let be = null, est = false, never = false;
+  if (minD >= 0) be = 0;
+  else if (D[H] >= 0) { for (let t = H; t >= 1; t--) if (D[t - 1] < 0) { be = t; break; } }
+  else {                                            // nicht im Zeitraum: mit der Steigung des letzten Jahres hochrechnen
+    const k = Math.min(12, H), slope = (D[H] - D[H - k]) / k;
+    if (slope > 1) { be = H + Math.ceil(-D[H] / slope); est = true; } else never = true;
+  }
+  return { D, minD, minT, be, est, never, save: K.sim.mBurden - A.sim.mBurden };
+}
+function evtBreakHtml(Z) {
+  const K = Z.alts.find(a => a.keep), AL = Z.alts.filter(a => !a.keep), ctx = Z.ctx, st = ctx.start, H = Z.H;
+  if (!K || !AL.length) return '';
+  const L = AL.map(A => Object.assign({ A }, evtBreakEven(Z, A, K)));
+  // Grafik: eine Linie je Kandidat, Null = so viel Geld wie beim Behalten
+  const h = 200, pad = 46, padR = 8, top = 10, base = h - 22;
+  let lo = 0, hi = 0; L.forEach(o => o.D.forEach(v => { if (v < lo) lo = v; if (v > hi) hi = v; }));
+  if (hi - lo < 100) hi = lo + 100;
+  const step = evtNiceStep((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const span = CW - pad - padR, X = t => pad + span * t / H, Y = v => top + (base - top) * (hi - v) / (hi - lo);
+  let g = '';
+  for (let v = lo; v <= hi + step / 1000; v += step) {
+    const y = Y(v).toFixed(1), z = Math.abs(v) < step / 1000;
+    g += `<line x1="${pad}" x2="${CW - padR}" y1="${y}" y2="${y}" stroke="${z ? 'var(--text)' : 'var(--line)'}" stroke-width="${z ? 1.2 : 0.6}"${z ? ' stroke-dasharray="4 3"' : ''}/>` +
+      `<text class="axis" x="${pad - 5}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${evtK(v)}</text>`;
+  }
+  for (let t = 0; t <= H; t += H > 48 ? 12 : 6) { const d = evtMLbl(st, t); g += `<text class="axis" x="${X(t).toFixed(1)}" y="${h - 6}" text-anchor="${t === H ? 'end' : t === 0 ? 'start' : 'middle'}">${d.slice(0, 3)}${d.slice(5)}</text>`; }
+  g += `<text class="axis" x="${pad + 4}" y="${(Y(0) - 4).toFixed(1)}" style="fill:var(--text)">0 = wie behalten</text>`;
+  L.forEach(o => {
+    let d = ''; o.D.forEach((v, t) => { d += `${t ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(v).toFixed(1)} `; });
+    g += `<path d="${d}" fill="none" stroke="${o.A.col}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (o.be != null && !o.est && o.be > 0) g += `<circle cx="${X(o.be).toFixed(1)}" cy="${Y(o.D[o.be]).toFixed(1)}" r="5" fill="${o.A.col}" stroke="var(--card)" stroke-width="2"/>`;
+  });
+  const sg = v => (v < 0 ? '−' : '+') + evtE(Math.abs(v));
+  const tips = []; for (let t = 0; t <= H; t++) tips.push(`<b>${evtMLbl(st, t)}</b> · ggü. behalten<br>` + L.map(o => `<span style="color:${o.A.col}">●</span> ${esc(o.A.short)}: <b>${sg(o.D[t])}</b>`).join('<br>'));
+  const when = o => o.never ? '<b>nie</b> – teurer als behalten' : o.be === 0 ? '<b>sofort</b>' :
+    `wieder drin ${o.est ? '<b>≈ ' : '<b>ab '}${evtMLbl(st, o.be)}</b> (nach ${o.be} Monaten${o.est ? ', hochgerechnet' : ''})`;
+  const best = L.filter(o => o.be != null).sort((a, b) => a.be - b.be)[0];
+  const rows = L.map(o => `<li><span class="sw" style="background:${o.A.col}"></span><b>${esc(o.A.short)}</b>${o === best && L.length > 1 ? ' ⏱️' : ''}: ${when(o)}` +
+    `<div class="evt-dp">${o.save >= 1 ? evtE(o.save) + '/Monat weniger' : o.save <= -1 ? evtE(-o.save) + '/Monat mehr' : 'monatlich ≈ gleich'}${ctx.B ? ' (effektiv)' : ''}` +
+    `${o.minD < -1 ? ` · tiefstes Loch ${sg(o.minD)} (${evtMLbl(st, o.minT)})` : ''}</div></li>`).join('');
+  const hole = ctx.S0 - ctx.debt0 - ctx.vatS0 - ctx.taxS0;
+  return `<div class="evt-sub" style="margin-top:12px">${iBtn('evt-break')}⏱️ Wann ist das Geld wieder drin?</div>` +
+    `<div class="note" style="margin:0 0 6px">Dein Konto mit dem neuen Auto <b>minus</b> dein Konto beim Behalten – unter null = so viel fehlt dir noch ggü. „weiterfahren wie bisher“. ` +
+    `Ab dem Punkt auf der Linie hast du es wieder drin.</div>` +
+    `<div class="evt-brk">${svg(h, g, { kind: 'area', pad, padR, n: H + 1, h, tips })}</div>` +
+    `<div class="evt-lgs">${L.map(o => `<span class="evt-lg"><i style="background:${o.A.col}"></i>${esc(o.A.short)}</span>`).join('')}</div>` +
+    `<ul class="evt-adv evt-brl">${rows}</ul>` +
+    (best && best.be > 0 ? `<div class="note" style="margin-top:6px">⏱️ Am schnellsten: <b>${esc(best.A.short)}</b> – ${best.est ? 'etwa ' : ''}ab <b>${evtMLbl(st, best.be)}</b>.` +
+      (hole < 0 && best.save > 1 ? ` Faustregel: ${evtE(-hole)} Loch ÷ ${evtE(best.save)} weniger im Monat ≈ <b>${Math.ceil(-hole / best.save)} Monate</b> – die Linie ist genauer (Sonderzahlung, Steuertermine, Restraten des Kredits).` : '') + `</div>` : '') +
+    (ctx.loan.n > 0 && ctx.loan.n < H ? `<div class="note" style="margin-top:4px">🏦 Beim Behalten ist dein Kredit ab <b>${evtMLbl(st, ctx.loan.n)}</b> abbezahlt – ab da fährst du dein jetziges Auto ohne Rate, ` +
+      `die Ersparnis des neuen Autos wird kleiner und die Linie flacher. Darum dauert es länger als die Faustregel.</div>` : '') +
+    `<div class="note" style="margin-top:4px;color:var(--muted)">Nur Geld auf dem Konto: Was dein jetziges Auto beim Behalten noch wert wäre, steht unter „💧 Liquidität“ → „Vermögen“. Ohne Gewähr.</div>`;
 }
 // Balken: wohin der Verkaufserlös geht (Ablöse · USt · ESt · bleibt) – Farben validiert (dataviz, dunkle Fläche)
 const EVT_SALE_COL = { debt: '#6b7896', vat: '#9887ef', tax: '#e76624', free: '#00a888' };

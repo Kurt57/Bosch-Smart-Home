@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266, effektive Monatswerte ab v267)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266, effektive Monatswerte ab v267, „wann wieder drin“ ab v268)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -215,6 +215,19 @@ Einschalten, wenn das Auto über die Firma läuft. Dann rechnet die App:
   als 50 % betrieblicher Nutzung (§ 6 Abs. 1 Nr. 4 Satz 2 EStG) – darunter rechnet die App den
   Privatanteil nach Kosten; unter 10 % gehört das Auto ins Privatvermögen (Warnung).
 * Nicht gerechnet: Gewerbesteuer, Aufwand für Fahrtenbuch und Buchhaltung, Sonderfälle.
+
+#### ⏱️ Wann ist das Geld wieder drin? (ab v268)
+
+Unter „📅 Verkauf – was wann fällig wird“: je Kandidat eine Linie **Kontostand mit dem neuen Auto
+minus Kontostand beim Behalten**, Monat für Monat aus der Liquiditätsrechnung (Verkauf, Ablöse,
+Sonderzahlung bzw. Kauf, laufende Kosten, Restraten beim Behalten, USt und Einkommensteuer zum
+Termin). Unter null fehlt dir Geld ggü. „weiterfahren wie bisher“; der Punkt markiert den Monat,
+ab dem es **dauerhaft** wieder drin ist. Liegt er hinter dem Zeitraum, wird mit der Ersparnis des
+letzten Jahres hochgerechnet. Dazu je Auto: Ersparnis pro Monat (effektiv), tiefstes Loch, und
+die Faustregel „Loch ÷ Ersparnis“. Endet beim Behalten dein Kredit im Zeitraum, wird die Linie
+danach flacher (ohne Rate ist Behalten billiger) – darauf weist die App hin. Nicht enthalten:
+der Restwert deines jetzigen Autos beim Behalten (steht unter „Vermögen“). Ist die Ablöse höher
+als der Erlös, heißt es „zahlst du drauf“.
 
 #### 💶 Effektiv statt brutto (ab v267)
 
@@ -588,6 +601,9 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
   * v267: effektiv = brutto + Steuerwirkung; Leasing effektiv unter brutto; Verbrenner mit
     1 %-Regel und Kostendeckelung ≈ brutto; Texte „effektiv, nach Steuern“; ohne Selbständig
     keine effektiven Zeilen.
+  * v268: Ablöse 21.000 € > Erlös 20.000 € → „zahlst du drauf −1.000 €“; je Kandidat ein
+    Monat (oder hochgerechnet), vorher unter null, danach dauerhaft ≥ 0; nichts ragt auf 390 px
+    über den Rand.
   * Alle Tests von v261–v264 laufen weiter grün. Steuerlogik **nicht von einem Steuerberater
     geprüft**.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision
