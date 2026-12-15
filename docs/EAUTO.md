@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -215,6 +215,20 @@ Einschalten, wenn das Auto über die Firma läuft. Dann rechnet die App:
   als 50 % betrieblicher Nutzung (§ 6 Abs. 1 Nr. 4 Satz 2 EStG) – darunter rechnet die App den
   Privatanteil nach Kosten; unter 10 % gehört das Auto ins Privatvermögen (Warnung).
 * Nicht gerechnet: Gewerbesteuer, Aufwand für Fahrtenbuch und Buchhaltung, Sonderfälle.
+
+#### 🗓️ Grafiken zum Wechsel (ab v266)
+
+* **Verkaufserlös als Balken:** Ablöse · Umsatzsteuer · Einkommensteuer · „bleibt dir wirklich“,
+  darunter die Klammer „kommt aufs Konto“. Reicht der Erlös nicht, steht da, wie viel vom Konto
+  kommen muss.
+* **Zeitplan rund um den Wechsel** (in „💧 Liquidität“, für die gewählte Alternative): 6 Monate
+  vorher die Kosten deines jetzigen Autos (Monate vor heute blass = fiktiv), dann der Wechsel
+  (Verkauf, Ablöse des Kredits, Leasing-Sonderzahlung bzw. Kauf), danach die laufenden Kosten
+  als Balken und alle Einmalzahlungen (USt, Einkommensteuer, Schlussrate) als nummerierte
+  Marken mit Liste – bis zur Steuer auf den Verkauf, höchstens 24 Monate.
+* **Wechsel in 0/3/6/12 Monaten:** verschiebt die ganze Rechnung – Verkaufswert minus
+  Wertverlust bis dahin, Restschuld nach den weiteren Raten (Zins aus deinen Kreditangaben),
+  Restlaufzeit kürzer, alle Steuertermine ab dem Wechsel.
 
 > **Ohne Gewähr:** Steuern hängen an vielem, was die App nicht kennt (Vorauszahlungen, andere
 > Einkünfte, Verlustvorträge, genaue Buchung). Das ist eine Planungs-Schätzung –
@@ -558,6 +572,9 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
     10.588 €; Vorsteuer 8.303 € beim Kauf über die Firma, keine beim Privatauto; 0,30 €/km;
     BAFA nie beim Firmenwagen; 40 % betrieblich → keine 1 %-Regel; 5 % → Warnung; jetziges
     Auto privat → keine Steuer beim Verkauf; Speichern und Neuladen; keine JS-Fehler.
+  * v266: Balken (Segmente, Klammer 20.000 €), Zeitplan (6 Vormonate, Verkauf + Ablöse +
+    Sonderzahlung im Wechselmonat, vorher = heutige Kosten inkl. Rate), Wechsel in 6 Monaten →
+    Start 07/2027, Verkaufswert 28.750 €, 18 Monate Restlaufzeit, USt am 10.10.2027.
   * Alle Tests von v261–v264 laufen weiter grün. Steuerlogik **nicht von einem Steuerberater
     geprüft**.
 * **Noch nicht auf einem Mac getestet:** Die Texterkennung mit PDFKit und Vision

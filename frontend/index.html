@@ -372,6 +372,17 @@
   .evt-lgs{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; font-size:12px; color:var(--ink)}
   .evt-lg i{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
   .evt-due{border-collapse:collapse; width:100%; font-size:12.5px}
+  .evt-sbar-w{margin:4px 0 6px}
+  .evt-sbl{font-size:12px; color:var(--muted); margin-bottom:4px}
+  .evt-sbar{display:flex; gap:2px; height:30px}
+  .evt-sbar i{display:flex; align-items:center; justify-content:center; font-style:normal; font-size:11.5px; font-weight:700; color:#0b1220; white-space:nowrap; overflow:hidden; min-width:3px; border-radius:2px}
+  .evt-sbar i:first-child{border-radius:6px 2px 2px 6px} .evt-sbar i:last-child{border-radius:2px 6px 6px 2px} .evt-sbar i:only-child{border-radius:6px}
+  .evt-sbr{border:1.5px solid var(--muted); border-top:none; height:7px; border-radius:0 0 5px 5px; margin-top:3px; position:relative}
+  .evt-sbr span{position:absolute; top:7px; right:0; font-size:12px; color:var(--text); white-space:nowrap; font-weight:600}
+  .evt-sbr + *{margin-top:4px}
+  .evt-sbar-w:has(.evt-sbr){padding-bottom:16px}
+  .evt-pn{display:inline-flex; width:17px; height:17px; border-radius:50%; border:1.5px solid var(--muted); align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--text); margin-right:2px}
+  .evt-lg i.sq{width:10px; height:10px; border-radius:3px; box-sizing:border-box}
   .evt-due td{padding:6px 4px; border-top:1px solid var(--line); vertical-align:top}
   .evt-due td.d{white-space:nowrap; color:var(--muted)}
   .evt-due td.a{text-align:right; white-space:nowrap; font-weight:700}

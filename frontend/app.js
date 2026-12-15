@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v265';   // short tag shown always-on in the header
-const APP_VERSION = 'v265 · 2026-12-15 · 💼 Jetziges und neues Auto: Firma oder privat? Jetziges Auto im Betriebs- oder Privatvermögen (privat = Verkauf steuerfrei) und „bereits voll abgeschrieben“ (Restbuchwert 0 €, ganzer Netto-Preis ist Gewinn). 📅 Verkauf – was wann fällig wird: Erlös und Ablöse im Startmonat, Umsatzsteuer aus dem Verkauf zum Termin der Voranmeldung, Einkommensteuer auf den Gewinn mit der Steuer des Verkaufsjahres, „davon zurücklegen“ und „bleibt dir wirklich“. 💼 Neues Auto über die Firma oder privat: für jeden Kandidaten beide Varianten durchgerechnet (Kosten / Monat, Vermögen) mit Gründen – Vorsteuer, Sonder-AfA, Privatnutzung, Steuer beim Wiederverkauf gegen BAFA-Förderung und 0,30 € je betrieblichem km; betrieblicher Anteil der Fahrten einstellbar (1 %-Regel nur über 50 %, unter 10 % Warnung). Vereinfachte Schätzung, ohne Gewähr. ' +
+const APP_BUILD = 'v266';   // short tag shown always-on in the header
+const APP_VERSION = 'v266 · 2026-12-15 · 🗓️ Grafiken zum Autowechsel: Verkaufserlös als Balken (Ablöse · Umsatzsteuer · Einkommensteuer · bleibt dir wirklich, mit Klammer „kommt aufs Konto“) und Zeitplan rund um den Wechsel (💧 Liquidität): 6 Monate vorher mit den Kosten deines jetzigen Autos (vor heute fiktiv), Wechselmonat mit Verkauf, Kreditablöse und Leasing-Sonderzahlung bzw. Kauf, danach die laufenden Kosten und die Steuertermine als nummerierte Marken mit Liste. Wechsel wählbar: nächster Monat, in 3, 6 oder 12 Monaten – Verkaufswert mit Wertverlust bis dahin, Restschuld nach den weiteren Raten, alle Termine ab dem Wechsel. ' +
+  'v265 · 2026-12-15 · 💼 Jetziges und neues Auto: Firma oder privat? Jetziges Auto im Betriebs- oder Privatvermögen (privat = Verkauf steuerfrei) und „bereits voll abgeschrieben“ (Restbuchwert 0 €, ganzer Netto-Preis ist Gewinn). 📅 Verkauf – was wann fällig wird: Erlös und Ablöse im Startmonat, Umsatzsteuer aus dem Verkauf zum Termin der Voranmeldung, Einkommensteuer auf den Gewinn mit der Steuer des Verkaufsjahres, „davon zurücklegen“ und „bleibt dir wirklich“. 💼 Neues Auto über die Firma oder privat: für jeden Kandidaten beide Varianten durchgerechnet (Kosten / Monat, Vermögen) mit Gründen – Vorsteuer, Sonder-AfA, Privatnutzung, Steuer beim Wiederverkauf gegen BAFA-Förderung und 0,30 € je betrieblichem km; betrieblicher Anteil der Fahrten einstellbar (1 %-Regel nur über 50 %, unter 10 % Warnung). Vereinfachte Schätzung, ohne Gewähr. ' +
   'v264 · 2026-12-14 · 🚙 Jetziges Auto aus Unterlagen statt eintippen: ⛽ Tankbelege hochladen (Tankkarten-Abrechnungen mit einer Zeile je Tankung oder einzelne Quittungen, gern 12 Monate auf einmal) → Tankungen, Liter und Sprit pro Jahr, Ø Preis je Liter, Umsatzsteuer darin, Liter je Monat mit fehlenden Monaten, wo du tankst (daheim vs. unterwegs = längere Fahrten), km/Jahr aus Litern und Verbrauch – mit km-Stand beim ersten Beleg der echte Verbrauch – und Abgleich mit dem Fahrprofil; Spritpreis, Verbrauch und km/Jahr per Knopf übernehmen. 🏦 Kreditunterlagen hochladen (Vertrag, Kontoauszug, Ablöseangebot) → Rate, Restlaufzeit (aus offenen Raten, Vertragsende oder Beginn + Laufzeit), Schlussrate und Ablöse zum Prüfen und Übernehmen; das neueste Dokument gewinnt, Abweichungen werden markiert. PDF-Leser: Wörter in Einzelzeichen-Satz bleiben zusammen („Ultimate Diesel“ statt „U ltim ate D iesel“). Alles bleibt lokal in der Bridge. ' +
   'v263 · 2026-12-14 · 🚗 E-Auto-Auswahl wird zur Entscheidungshilfe: 🧭 Fahrprofil (Alltag, Umgebung, Langstrecke, Tempo, Mitfahrer, Gepäck, Anhänger) → km/Jahr, Kurzstrecken-Anteil und Diesel-Risiko (Partikelfilter), was das Auto können muss; jetziges Auto mit Benzin/Diesel, km-Stand, Baujahr, Reparatur-Rücklage nach km-Stand und Fahrprofil, Finanzierung (Rate, Restlaufzeit, Schlussrate, Ablöse), Verkaufswert, Sitze, Kofferraum, Anhängelast, Komfort und Ausstattung; 📎 mehrere PDFs/Screenshots auf einmal hochladen und „Alle Dokumente auf einmal auswerten“ – Werte je Datei mit Quelle, Widersprüche markiert, Leasing und Finanzierung im selben Stapel werden auf Wunsch zwei Kandidaten (Dokumente ziehen mit um); Ausstattung (20 Merkmale wie Sitzheizung, Wärmepumpe, AHK, 7 Sitze) wird im Angebot erkannt, Kofferraum, Anhängelast und Ladezeit 10–80 % auch; ⚖️ alle Alternativen inkl. „behalten“ in einer Tabelle mit Punkten, Vorteilen, Nachteilen und Abstrichen; 🏆 Fazit mit Gewichtung (Schieberegler) und Wichtigkeit je Ausstattung; Auto auswählen → Stärken/Schwächen; 💧 Liquidität & Vermögen Monat für Monat für 12–72 Monate mit Fälligkeiten (Verkauf, Ablöse, Anzahlung, Schlussraten, Anschluss-Leasing); 💼 Selbständig & Steuern (vereinfachte Schätzung, ohne Gewähr): Vorsteuer, USt-Voranmeldung, Privatnutzung 0,25 %/0,5 %/1 % oder Fahrtenbuch, Sonder-AfA 75 % für E-Autos, Verkauf des Firmenwagens mit USt und Gewinn, Einkommensteuer-Termine. ' +
   'v262 · 2026-12-14 · 📚 E-Auto-Modell-Katalog (PV → 🚗 E-Auto → Kandidaten → „📚 Aus dem Katalog“): 32 Modelle von Tesla, BMW, VW, Skoda, Cupra, Hyundai, Kia, Renault, Mercedes, MG und BYD mit Listenpreis, Akku, Verbrauch, Reichweite und Ladeleistung; bei Tesla dazu die aktuelle Finanzierungsaktion (Model 3 Standard 1,50 %, Model Y Standard 2,01 %, Premium Allrad und Performance 2,52 % eff., bis Ende 2026) und Leasing-Raten aus Vergleichsportalen. Suchen (z. B. „Model Y“, „iX1“, „ID.7“), nach Marke filtern, Häkchen bei Barkauf, Finanzierung oder Leasing – jede Auswahl wird ein fertig ausgefüllter Kandidat mit Stand, Quellen und Hinweisen; abgelaufene Aktionen markiert die App. Nicht dabei? Eintippen und als eigenen Kandidaten anlegen. Eine offene Preis-API der Hersteller gibt es nicht – die Werte sind recherchiert und stehen mit Quelle im Katalog. Korrektur: Kredit mit Schlussrate rechnet jetzt wie die Angebote – Laufzeit 60 Monate = 59 Raten + Schlussrate (vorher eine Rate zu viel); der Angebots-Leser zählt „47 Raten + Schlussrate“ entsprechend als Laufzeit 48. ' +
@@ -875,6 +876,11 @@ const INFO = {
     'unter 10 % gehört das Auto ins Privatvermögen. <b>Privatauto</b> für Firmenfahrten: 0,30 € je betrieblichem km als Betriebsausgabe, damit sind ' +
     'alle Kosten abgegolten (keine Vorsteuer, kein Verkauf mit USt, dafür BAFA-Förderung). <b>Voll abgeschrieben</b>: Restbuchwert 0 € – der ganze ' +
     'Netto-Verkaufspreis ist Gewinn.',
+  'evt-plan': () => '<b>Zeitplan rund um den Wechsel</b>: sechs Monate vor dem Wechsel laufen die Kosten deines jetzigen Autos (Sprit, Versicherung, ' +
+    'Steuer, Wartung, Rücklage, Rate) – liegen diese Monate vor heute, sind sie <b>fiktiv</b> mit deinen heutigen Werten. Ab dem Wechsel die gewählte ' +
+    'Alternative: Balken = laufende Ausgaben im Monat, Kreise = Einmalzahlungen (Verkauf, Ablöse des Kredits, Leasing-Sonderzahlung oder Kauf, ' +
+    'Umsatzsteuer, Einkommensteuer, Schlussrate). „Wechsel in 3/6/12 Monaten“ verschiebt die ganze Rechnung: Verkaufswert mit Wertverlust bis dahin, ' +
+    'Ablöse nach den weiteren Raten (Zins aus deinen Kreditangaben), alle Steuertermine ab dem Wechsel. Ohne Gewähr.',
   'evt-bizcmp': () => '<b>Firma oder privat?</b> Für jeden vollständigen Kandidaten rechnet die App zweimal dieselbe Simulation: einmal als ' +
     'Firmenwagen (Vorsteuer, Abschreibung, Privatnutzung versteuert, USt und Steuer beim Wiederverkauf), einmal als Privatauto (BAFA-Förderung ' +
     'für Privatpersonen, 0,30 € je betrieblichem km als Betriebsausgabe). Verglichen wird „Kosten / Monat“ aus „Liquidität &amp; Vermögen“. ' +
@@ -15828,7 +15834,7 @@ const EVT_CFG_DEF = {
   wbKw: 11, phaseSwitch: true, carFirst: false,
   pubShare: 10, pubPrice: 0.59, gridPrice: null, feedinCt: null, pvFix: null,
   save: 2, loan: 6.5, p14a: 0, income: 'na', kids: 0,
-  fuelEsc: 3, elecEsc: 2, hz: 48, cash: null,
+  fuelEsc: 3, elecEsc: 2, hz: 48, cash: null, switchIn: 0,
   cur: { name: '', fuel: 'benzin', insur: 700, maint: 500, rate: 0, loss: 1500, odo: null, year: null, risk: null,
     debt: null, months: null, balloon: null, sale: null, book: null, blp: null, saleVat: true,
     seats: null, trunk: null, tow: null, spaceR: null, comfortR: null, tankOdo: null, dep: false },
@@ -17548,6 +17554,23 @@ function evtResaleAt(c, r, months) {
   }
   return d;
 }
+// Kredit des jetzigen Autos nach W Monaten (ab dem nächsten Monatsersten): Restschuld, Restlaufzeit, Schlussrate
+const EVT_SWITCH = [0, 3, 6, 12];
+function evtLoanAt(cur, W, rl) {
+  const rate = cur.rate > 0 ? cur.rate : 0, d0 = cur.debt > 0 ? cur.debt : 0;
+  const n = cur.months > 0 ? Math.round(cur.months) : rate > 0 && d0 > 0 ? Math.ceil(d0 / rate) : rate > 0 ? Infinity : 0;
+  const bal = cur.balloon > 0 && isFinite(n) && n > 0 ? cur.balloon : 0, nR = bal > 0 && n > 1 ? n - 1 : n;
+  let rm = d0 > 0 && rate > 0 && isFinite(n) ? evtImpliedRate(d0, rate, nR, bal, n) : null;
+  if (rm == null) rm = d0 > 0 ? rl : 0;
+  let d = d0;
+  for (let t = 1; t <= W; t++) {
+    if (rate > 0 && t <= nR) d = Math.max(0, d + d * rm - rate);
+    if (bal > 0 && t === n) d = Math.max(0, d + d * rm - bal);
+  }
+  const left = n === Infinity ? Infinity : Math.max(0, n - W);
+  // no schedule (only an Ablöse entered): the debt stays as it is
+  return { rate: left > 0 ? rate : 0, n: left, bal: left > 0 ? bal : 0, rm, d: n === 0 || left > 0 ? d : 0, n0: n, nR0: nR, bal0: bal };
+}
 function evtSimCtx(X, H, over) {
   const { cfg, env, today } = X, biz = cfg.biz || EVT_BIZ_DEF, cur = cfg.cur;
   const B = !!biz.on, V = B && biz.vat !== false;
@@ -17555,13 +17578,16 @@ function evtSimCtx(X, H, over) {
   const curBiz = B && biz.curBiz !== false, newCar = (over && over.newCar) || biz.newCar, newBiz = B && newCar !== 'priv';
   const share = evtCl(biz.share != null && isFinite(biz.share) ? biz.share : 60, 0, 100) / 100;
   const tr = B ? evtCl(biz.taxRate != null && isFinite(biz.taxRate) ? biz.taxRate : 42, 0, 60) / 100 : 0;
-  const start = X.start || evtStart();
-  const S0 = cur.sale > 0 ? cur.sale : 0, debt0 = cur.debt > 0 ? cur.debt : 0;
+  // Wechsel in W Monaten: bis dahin läuft das jetzige Auto weiter (Raten, Wertverlust)
+  const W = EVT_SWITCH.includes(Number(cfg.switchIn)) ? Number(cfg.switchIn) : 0;
+  const base = X.start || evtStart(), start = evtMD(base, W);
+  const loan = evtLoanAt(cur, W, Math.pow(1 + env.loan / 100, 1 / 12) - 1);
+  const S0 = cur.sale > 0 ? Math.max(0, cur.sale - (W ? (cur.loss || 0) * W / 12 : 0)) : 0, debt0 = loan.d;
   const book0 = curBiz && S0 > 0 && !cur.dep && cur.book > 0 ? cur.book : 0;   // voll abgeschrieben → 0 €
   const saleVat = curBiz && V && S0 > 0 && cur.saleVat !== false;
   const vatS0 = saleVat ? S0 * 19 / 119 : 0, taxS0 = curBiz && S0 > 0 ? Math.max(0, S0 - vatS0 - book0) * tr : 0;
   const cash0 = cfg.cash != null && isFinite(cfg.cash) ? cfg.cash : null;
-  return { cfg, env, today, P: X.P, biz, start, H, B, V, tr, S0, debt0, book0, saleVat, vatS0, taxS0, cash0, curBiz, newBiz, share,
+  return { cfg, env, today, P: X.P, biz, start, base, W, loan, H, B, V, tr, S0, debt0, book0, saleVat, vatS0, taxS0, cash0, curBiz, newBiz, share,
     rs: Math.pow(1 + env.save / 100, 1 / 12) - 1, rl: Math.pow(1 + env.loan / 100, 1 / 12) - 1,
     fE: evtCl(evtC(cfg, 'fuelEsc'), -10, 30) / 100, eE: evtCl(evtC(cfg, 'elecEsc'), -10, 30) / 100,
     V0: (cash0 || 0) + S0 - vatS0 - taxS0 - debt0, curName: cur.name || 'jetziges Auto' };
@@ -17621,11 +17647,7 @@ function evtSim(A, ctx) {
     if (ctx.debt0 > 0) out(0, ctx.debt0, { once: 'Ablöse Finanzierung ' + ctx.curName });
   };
   if (A.keep) {
-    const rate = cur.rate > 0 ? cur.rate : 0, d0 = ctx.debt0;
-    const n = cur.months > 0 ? Math.round(cur.months) : rate > 0 && d0 > 0 ? Math.ceil(d0 / rate) : rate > 0 ? Infinity : 0;
-    const bal = cur.balloon > 0 && isFinite(n) && n > 0 ? cur.balloon : 0, nR = bal > 0 && n > 1 ? n - 1 : n;
-    let rm = d0 > 0 && rate > 0 && isFinite(n) ? evtImpliedRate(d0, rate, nR, bal, n) : null;
-    if (rm == null) rm = d0 > 0 ? ctx.rl : 0;
+    const L = ctx.loan, rate = L.rate, d0 = ctx.debt0, n = L.n, bal = L.bal, nR = bal > 0 && n > 1 ? n - 1 : n, rm = L.rm;
     let d = d0;
     const risk = ctx.today.risk || 0, afaM = ctx.book0 > 0 ? ctx.book0 / 24 : 0;
     for (let t = 1; t <= H; t++) {
@@ -17783,7 +17805,7 @@ function evtSim(A, ctx) {
   const VH = bal + carNet - debtH - openVat - openTax + prepaid - accr - vloss;
   let burden = 0; for (let t = 1; t <= H; t++) burden -= econ[t];
   items.sort((a, b) => a.t - b.t || (a.due || a.tax ? 1 : 0) - (b.due || b.tax ? 1 : 0));
-  return { path, minB, minT, bal, VH, costM: (ctx.V0 * Math.pow(1 + ctx.rs, H) - VH) / H, mBurden: burden / H,
+  return { path, cash, minB, minT, bal, VH, costM: (ctx.V0 * Math.pow(1 + ctx.rs, H) - VH) / H, mBurden: burden / H,
     items, comps, carH, carNet, latVat, latTax, bookH, debtH, openVat, openTax, prepaid, accr, vloss, afa1, tax, taxParts, warn, biz: BC, kmDed, priv, privPct,
     puBind: A.keep && priv === 'pausch' && yrs.some(y => (puY[y] || 0) >= (costY[y] || 0) + (afaLinY[y] || 0) && (puY[y] || 0) > 0) };
 }
@@ -18025,7 +18047,7 @@ function evtTodayKpiHtml(X, Z) {
   if (today.risk > 0) h += evtKpi(evtE(today.risk), 'Reparatur-Rücklage / Jahr' + (today.riskOwn ? '' : ' (Vorschlag)'));
   if (ctx.S0 > 0 || ctx.debt0 > 0) {
     const net = ctx.S0 - ctx.vatS0 - ctx.taxS0 - ctx.debt0;
-    h += evtKpi((net < 0 ? '−' : '') + evtE(Math.abs(net)), 'bleiben beim Verkauf heute' + (ctx.curBiz ? ' (nach Ablöse, USt und Steuer)' : ' (nach Ablöse)'), net >= 0 ? '#4be0b0' : '#ef6c4d');
+    h += evtKpi((net < 0 ? '−' : '') + evtE(Math.abs(net)), (ctx.W ? `bleiben beim Verkauf ${evtMLbl(ctx.start, 0)}` : 'bleiben beim Verkauf heute') + (ctx.curBiz ? ' (nach Ablöse, USt und Steuer)' : ' (nach Ablöse)'), net >= 0 ? '#4be0b0' : '#ef6c4d');
   }
   h += `</div>` + (cfg.curSet ? '' : `<div class="note" style="margin-top:6px">⚠️ Noch Annahmen – trag unten die Werte deines Autos ein.</div>`);
   const pts = [];
@@ -18059,7 +18081,10 @@ function evtSaleHtml(Z) {
   const free = ctx.S0 - ctx.debt0 - keep;
   const tr = rows.map(([d, l, a]) => `<tr><td class="d">${d}</td><td>${l}</td><td class="a ${a >= 0 ? 'in' : 'out'}">${sg(a)}</td></tr>`).join('');
   const gain = ctx.S0 - ctx.vatS0 - ctx.book0;
-  let h = `<div class="evt-sub">${iBtn('evt-sale')}📅 Verkauf – was wann fällig wird</div><div class="evt-tw"><table class="evt-due evt-sale">${tr}</table></div><div class="grid2" style="margin-top:8px">` +
+  let h = `<div class="evt-sub">${iBtn('evt-sale')}📅 Verkauf – was wann fällig wird</div>` +
+    (ctx.W ? `<div class="note" style="margin:0 0 6px">Wechsel in ${ctx.W} Monaten (${evtMLbl(st, 0)}): Verkaufswert heute − ${ctx.W} Monate Wertverlust, Ablöse nach ${ctx.W} weiteren Raten (geschätzt).</div>` : '') +
+    evtSaleBar(ctx, free, keep) +
+    `<div class="evt-tw"><table class="evt-due evt-sale">${tr}</table></div><div class="grid2" style="margin-top:8px">` +
     (ctx.debt0 > 0 || keep > 0 ? evtKpi(evtE(ctx.S0 - ctx.debt0), `kommt ${evtMLbl(st, 0)} aufs Konto${ctx.debt0 ? ' (nach Ablöse)' : ''}`) : '') +
     (keep > 0 ? evtKpi(evtE(keep), 'davon zurücklegen für Steuern', '#f6b93b') : '') +
     evtKpi((free < 0 ? '−' : '') + evtE(Math.abs(free)), 'bleibt dir wirklich', free >= 0 ? '#4be0b0' : '#ef6c4d') + `</div>`;
@@ -18068,6 +18093,97 @@ function evtSaleHtml(Z) {
     `Eine Sonder-AfA im selben Jahr mindert den Gewinn. Das Finanzamt kann die Vorauszahlungen auch früher anheben. Alles mit Terminen je Alternative: „💧 Liquidität“ → „📅 Fälligkeiten“. <b>Ohne Gewähr.</b></div>`;
   else h += `<div class="note" style="margin-top:6px">${ctx.B ? 'Privatauto: ' : ''}Der Verkauf eines privat genutzten Autos ist steuerfrei – keine Umsatzsteuer, keine Einkommensteuer.</div>`;
   return h;
+}
+// Balken: wohin der Verkaufserlös geht (Ablöse · USt · ESt · bleibt) – Farben validiert (dataviz, dunkle Fläche)
+const EVT_SALE_COL = { debt: '#6b7896', vat: '#9887ef', tax: '#e76624', free: '#00a888' };
+function evtSaleBar(ctx, free, keep) {
+  const seg = [['debt', 'Ablöse an die Bank', ctx.debt0], ['vat', 'Umsatzsteuer zurücklegen', ctx.vatS0], ['tax', 'Einkommensteuer zurücklegen', ctx.taxS0],
+    ['free', 'bleibt dir wirklich', Math.max(0, free)]].filter(x => x[2] >= 1);
+  const tot = Math.max(ctx.S0, seg.reduce((a, x) => a + x[2], 0)) || 1;
+  const pc = v => (v / tot * 100).toFixed(2) + '%';
+  const bar = seg.map(([k, l, v]) => `<i class="${k}" style="width:${pc(v)};background:${EVT_SALE_COL[k]}" title="${l}: ${evtE(v)}">${v / tot >= 0.13 ? evtK(v) : ''}</i>`).join('');
+  const onAcc = ctx.S0 - ctx.debt0;
+  const br = ctx.debt0 >= 1 && onAcc > 0 ? `<div class="evt-sbr" style="margin-left:${pc(ctx.debt0)}"><span>kommt aufs Konto ${evtE(onAcc)}</span></div>` : '';
+  const lg = seg.map(([k, l, v]) => `<span class="evt-lg"><i class="sq" style="background:${EVT_SALE_COL[k]}"></i>${l} <b>${evtE(v)}</b></span>`).join('');
+  return `<div class="evt-sbar-w" role="img" aria-label="Verkaufserlös ${evtE(ctx.S0)}: ${seg.map(x => x[1] + ' ' + evtE(x[2])).join(', ')}">` +
+    `<div class="evt-sbl"><span>Verkaufserlös ${evtE(ctx.S0)}</span></div><div class="evt-sbar">${bar}</div>${br}</div>` +
+    `<div class="evt-lgs" style="margin-bottom:6px">${lg}</div>` +
+    (free < 0 ? `<div class="note evt-warn">💧 Es fehlen <b>${evtE(-free)}</b>: Ablöse und Steuern sind höher als der Erlös – das muss vom Konto kommen.</div>` : '');
+}
+// 🗓️ Zeitplan rund um den Wechsel: 6 Monate vorher (jetziges Auto), Wechsel, danach – laufend als Balken, Einmalzahlungen als Marken
+const EVT_PRE = 6;
+function evtPlanData(Z, A) {
+  const ctx = Z.ctx, today = ctx.today, L = ctx.loan, s = A.sim;
+  const out = [];
+  for (let k = -EVT_PRE; k < 0; k++) {
+    const idx = ctx.W + k;                       // 0 = nächster Monatserster
+    const rateOn = today.rate > 0 && (idx < 0 || idx < L.nR0);
+    const ev = [];
+    if (L.bal0 > 0 && idx >= 0 && idx === L.n0 - 1) ev.push({ l: 'Schlussrate ' + ctx.curName, a: -L.bal0 });
+    out.push({ t: k, lbl: evtMLbl(ctx.start, k), pre: 1, fict: idx < 0, run: today.monthly - (rateOn ? 0 : today.rate), ev });
+  }
+  // bis zur Steuer auf den Verkauf (sonst 12 Monate), höchstens 24 Monate nach dem Wechsel
+  const taxT = ctx.taxS0 > 0 ? evtTaxDue(ctx.start.getFullYear(), ctx.start, ctx.biz) : 0;
+  const T = Math.min(Z.H, 24, Math.max(12, taxT + 1));
+  for (let t = 0; t <= T; t++) {
+    const ev = s.items.filter(it => it.t === t && Math.abs(it.a) >= 1).map(it => ({ l: it.l, a: it.a, due: it.due || it.tax }));
+    const evSum = ev.reduce((a, e) => a + e.a, 0);
+    out.push({ t, lbl: evtMLbl(ctx.start, t), pre: 0, run: t === 0 ? 0 : -(s.cash[t] - evSum), ev });
+  }
+  return out;
+}
+function evtPlanHtml(Z, A) {
+  const ctx = Z.ctx, D = evtPlanData(Z, A), n = D.length, h = 200, pad = 40, top = 30, base = h - 22;
+  const col = A.keep ? '#93a2c4' : A.col, preCol = '#93a2c4';
+  const runs = D.map(d => d.run);
+  let hi = Math.max(100, ...runs), lo = Math.min(0, ...runs);
+  const step = evtNiceStep((hi - lo) / 3); hi = Math.ceil(hi / step) * step; lo = Math.floor(lo / step) * step;
+  const bw = (CW - pad * 2) / n, Y = v => top + (base - top) * (hi - v) / (hi - lo), X = i => pad + i * bw;
+  let g = '';
+  for (let v = lo; v <= hi + step / 1000; v += step) {
+    const y = Y(v).toFixed(1);
+    g += `<line x1="${pad}" x2="${CW - pad}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="${Math.abs(v) < 1e-6 ? 1.2 : 0.6}"/>` +
+      `<text class="axis" x="${pad - 5}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${fmt(v, 0)}</text>`;
+  }
+  const groups = [];
+  D.forEach((d, i) => {
+    const x = X(i) + 1, w = Math.max(1, bw - 2), y0 = Y(0), y1 = Y(d.run), yy = Math.min(y0, y1), hh = Math.abs(y0 - y1);
+    if (hh >= 0.5) g += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(3, w / 2).toFixed(1)}" fill="${d.pre ? preCol : col}"${d.fict ? ' opacity="0.45"' : ''}/>`;
+    if (i % 3 === 0 || d.t === 0) g += `<text class="axis" x="${(X(i) + bw / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle">${d.lbl.slice(0, 3)}${d.lbl.slice(5)}</text>`;
+    if (d.ev.length) {
+      groups.push(d);
+      const cx = X(i) + bw / 2, sum = d.ev.reduce((a, e) => a + e.a, 0);
+      g += `<circle cx="${cx.toFixed(1)}" cy="13" r="8.5" fill="var(--card2)" stroke="${sum >= 0 ? '#00a888' : '#e76624'}" stroke-width="2"/>` +
+        `<text x="${cx.toFixed(1)}" y="16.5" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">${groups.length}</text>`;
+    }
+  });
+  const sx = X(EVT_PRE);
+  g += `<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${top}" y2="${base}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="4 3"/>` +
+    `<text class="axis" x="${(sx + 4).toFixed(1)}" y="${top - 3}" style="fill:var(--text)">Wechsel</text>`;
+  const sg = v => (v >= 0 ? '+' : '−') + evtE(Math.abs(v));
+  const tips = D.map(d => `<b>${d.lbl}</b>${d.pre ? ' · vor dem Wechsel' + (d.fict ? ' (fiktiv)' : '') : d.t === 0 ? ' · Wechsel' : ''}<br>laufend: <b>${evtE(d.run)}</b>` +
+    d.ev.map(e => `<br>${esc(e.l)}: <b>${sg(e.a)}</b>`).join(''));
+  const list = groups.map((d, i) => {
+    const sum = d.ev.reduce((a, e) => a + e.a, 0);
+    return `<tr><td class="d"><span class="evt-pn">${i + 1}</span> ${d.ev.some(e => e.due) ? evtDue10(ctx.start, d.t) : d.lbl}</td><td>${d.ev.map(e => `${esc(e.l)} <b>${sg(e.a)}</b>`).join('<br>')}</td>` +
+      `<td class="a ${sum >= 0 ? 'in' : 'out'}">${d.ev.length > 1 ? sg(sum) : ''}</td></tr>`;
+  }).join('');
+  const preM = D.filter(d => d.pre).slice(-1)[0], post = D.filter(d => !d.pre && d.t >= 1 && d.t <= 12 && !d.ev.length);
+  const postM = post.length ? post.reduce((a, d) => a + d.run, 0) / post.length : null;
+  const chips = EVT_SWITCH.map(v => `<button data-eva="switchin" data-v="${v}" class="${v === ctx.W ? 'on' : ''}" aria-pressed="${v === ctx.W}">${v ? 'in ' + v + ' Monaten' : 'nächster Monat'}</button>`).join('');
+  return `<div class="evt-planw"><div class="evt-sub">${iBtn('evt-plan')}🗓️ Zeitplan rund um den Wechsel – ${esc(A.name)}</div>` +
+    `<div class="note" style="margin:0 0 4px">Wechsel:</div><div class="mchips evt-sw-chips">${chips}</div>` +
+    `<div class="grid2" style="margin:8px 0">` + evtKpi(evtE(preM.run), 'pro Monat vorher (jetziges Auto)') +
+    (postM != null ? evtKpi(evtE(postM), 'pro Monat danach (ohne Einmalzahlungen)', postM <= preM.run ? '#4be0b0' : '#ef6c4d') : '') + `</div>` +
+    `<div class="chart evt-plan">${svg(h, g, { kind: 'bar', pad, n, h, tips })}</div>` +
+    `<div class="evt-lgs"><span class="evt-lg"><i class="sq" style="background:${preCol}"></i>vorher: ${esc(ctx.curName)}</span>` +
+    (A.keep ? '' : `<span class="evt-lg"><i class="sq" style="background:${col}"></i>danach: ${esc(A.short)}</span>`) +
+    `<span class="evt-lg"><i class="sq" style="background:transparent;border:2px solid #e76624;border-radius:50%"></i>Einmalzahlung</span></div>` +
+    (list ? `<div class="evt-tw"><table class="evt-due evt-plt">${list}</table></div>` : '') +
+    (D.length - EVT_PRE - 1 < Z.H ? `<div class="note" style="margin-top:4px">Gezeigt bis ${D[D.length - 1].lbl}; alles Weitere unter „📅 Fälligkeiten“.</div>` : '') +
+    `<div class="note" style="margin-top:6px">Balken = laufende Ausgaben im Monat (Sprit/Strom, Versicherung, Steuer, Wartung, Raten${ctx.V ? ', mit der USt-Voranmeldung verrechnet' : ''}); ` +
+    `Kreise = Einmalzahlungen (Verkauf, Ablöse, Sonderzahlung, Steuern). ${D.some(d => d.fict) ? 'Blasse Balken: Monate vor heute, <b>fiktiv</b> mit deinen heutigen Kosten. ' : ''}` +
+    `Antippen zeigt den Monat.</div></div>`;
 }
 // 💼 neues Auto über die Firma oder privat?
 function evtBizCmp(X, Z) {
@@ -18302,8 +18418,8 @@ function evtLiqHtml(Z, sel) {
     (B ? '<th>Steuern offen</th>' : '') + `<th>Vermögen ggü. heute</th><th>Kosten / Monat</th><th>Tiefster Stand</th></tr>${rows}</table></div>` +
     `<div class="note" style="margin-top:6px">Vermögen = Konto + Auto${B ? ' (abzüglich USt und Steuer auf den Gewinn, falls du es dann verkaufst)' : ''} − Schulden${B ? ' ± noch offene Steuern' : ''}; ` +
     `Kosten / Monat = was das Auto in ${Z.H} Monaten an Vermögen kostet (heutiges Vermögen mit ${fmt(Z.ctx.env.save, 1)} % verzinst als Maßstab).</div>` +
-    `<div class="note" style="margin:12px 0 4px">Fälligkeiten und dicke Linie für:</div><div class="mchips">${evtAltSelHtml(Z, A.key)}</div>` +
-    evtDueHtml(Z, A) +
+    `<div class="note" style="margin:12px 0 4px">Zeitplan, Fälligkeiten und dicke Linie für:</div><div class="mchips">${evtAltSelHtml(Z, A.key)}</div>` +
+    evtPlanHtml(Z, A) + evtDueHtml(Z, A) +
     `<div class="note" style="margin-top:8px;color:var(--muted)">Start ${evtMLbl(ctx.start, 0)}: Verkauf und Ablöse des jetzigen Autos, Kauf bzw. Leasingbeginn. Sprit +${fmt(evtC(ctx.cfg, 'fuelEsc'), 1)} %/Jahr, ` +
     `Strom +${fmt(evtC(ctx.cfg, 'elecEsc'), 1)} %/Jahr (PV-Strom bleibt bei der Einspeisevergütung). Leasing über die Laufzeit hinaus: Anschluss-Leasing zu gleichen Konditionen (Annahme). ` +
     (B ? '<b>Steuern: vereinfachte Schätzung, ohne Gewähr – bitte mit Steuerberater prüfen.</b>' : '') + `</div>`;
@@ -18866,6 +18982,9 @@ function evtInit() {
     } else if (a === 'hz') {
       const v = parseInt(b.dataset.v, 10); if (!EVT_HZ.includes(v)) return;
       EVT.cfg.hz = v; evtCfgSave(); evtRefresh();
+    } else if (a === 'switchin') {
+      const v = parseInt(b.dataset.v, 10); if (!EVT_SWITCH.includes(v)) return;
+      EVT.cfg.switchIn = v; evtCfgSave(); evtRefresh();
     } else if (a === 'newcar') {
       EVT.cfg.biz = Object.assign({}, EVT.cfg.biz || EVT_BIZ_DEF, { newCar: b.dataset.v === 'priv' ? 'priv' : 'biz' });
       evtCfgSave(); evtRenderForms(); evtRefresh();
