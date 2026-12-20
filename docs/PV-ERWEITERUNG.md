@@ -83,6 +83,8 @@ Alles ist eine **vereinfachte Schätzung ohne Gewähr**. Getestet wurde sie bish
     Messung (OpenDTU, Mess-Steckdose) erscheint der Hausverbrauch in der App zu niedrig.
     Ab v273 rechnet die Karte **🔆 Mikro-Wechselrichter** (PV → Meine Anlage) das heraus, mit
     Werten aus der Growatt-Cloud oder aus Home Assistant – siehe [MIKRO-WR.md](MIKRO-WR.md).
+    Ab v274 steht ein vorhandener Mikro-WR in „Was amortisiert sich wie?“ als dritte Zeile im
+    Bestand (fairer Anteil, eigene Kosten), und die neuen Module rechnen zusätzlich zu ihm.
   * Ein GEN24 Plus kann seinen Akku auch AC-seitig laden, also auch aus diesem Überschuss.
 
 ### Faustregeln aus der Recherche (Stand Dez. 2026)

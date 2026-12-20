@@ -39,6 +39,28 @@ Mit den eigenen Werten des Mikro-WR zeigt die App beides getrennt und richtig.
   lagen (Standard 800 W, einstellbar unter Setup → Verbindungen). Bei vier Modulen an einem
   800-W-Gerät ist das normal, es kappt die Mittagsspitze an klaren Tagen.
 
+## In der Amortisation je String (ab v274)
+
+Unter **PV → 🧮 Planen → „⚖️ Was amortisiert sich wie?“** ist der Mikro-WR eine **dritte
+Zeile im Bestand** neben den zwei Fronius-Strings. Die Zeile erscheint, sobald Messwerte da
+sind.
+
+- **Modell:** kWp, Ausrichtung und Neigung trägst du direkt dort ein (Standard 1,8 kWp,
+  Süd, 30°). Dazu kommt das AC-Limit (800 W). Kalibriert wird das Modell mit den gemessenen
+  Tagen, genau wie die Strings: Die Messung zählt so stark, wie vom Modelljahr schon
+  gemessen ist.
+- **€/Jahr = fairer Anteil (Shapley):** Strings und Mikro-WR teilen sich mittags denselben
+  Verbrauch und den Akku. Jeder Teil bekommt deshalb das Mittel seines Zusatznutzens über
+  alle Reihenfolgen, in denen die drei dazukommen können. Die Summe ergibt den Nutzen der
+  ganzen Anlage, geeicht an den Fronius-Messwerten. Daneben stehen „allein“ und
+  „zuletzt dazugekommen“ sowie der bisher **gemessene** Nutzen des Mikro-WR.
+- **Kosten:** deine Anschaffung, dasselbe Feld wie in der Mikro-WR-Karte. Daraus ergibt
+  sich die Amortisation, und die Zeile „Ganze Anlage + Mikro-WR“ rechnet alles zusammen.
+- **Neue Module** werden jetzt **zusätzlich** zum Mikro-WR gerechnet und bekommen nur, was
+  Strings, Akku und Mikro-WR noch übrig lassen. Sind die Growatt-Module schon die geplanten
+  neuen Module, ist die Neu-Tabelle also „noch mehr obendrauf“.
+- „nicht mitrechnen“ blendet den Mikro-WR dort aus.
+
 ## Verbinden: zwei Wege
 
 Es gibt **keinen großen Unterschied im Ergebnis**: Die Karte zeigt dieselben Werte. Für die

@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v273';   // short tag shown always-on in the header
-const APP_VERSION = 'v273 · 2026-12-20 · 🔆 Mikro-Wechselrichter (Growatt NEO 800M-X & Co.): neue Karte in PV → Meine Anlage – Leistung jetzt, heute/Monat/gesamt, Tageskurve mit dem 800-W-Limit, Tagesbalken selbst genutzt/eingespeist, gespart in €, Stunden am Limit, Jahreshochrechnung und Amortisation; der echte Hausverbrauch (Fronius sieht den Mikro-WR nur als weniger Bezug). Setup → Verbindungen: Growatt-API-Token aus ShinePhone (Bridge holt alle 5 Minuten Tageskurve + Summen über die Growatt-OpenAPI, frühere Tage behutsam nach; Token bleibt in config.json). Alternativ Home Assistant (z. B. GroBro lokal). Fix: Sensor-Zuordnung der Wallbox-Karte ging bei Bridge-Neustart verloren. ' +
+const APP_BUILD = 'v274';   // short tag shown always-on in the header
+const APP_VERSION = 'v274 · 2026-12-20 · ⚖️ „Was amortisiert sich wie?“ (PV → Planen) rechnet den Mikro-WR als dritten Teil des Bestands: Modell aus kWp, Ausrichtung, Neigung und 800-W-Limit, mit seinen gemessenen Tagen geeicht; fairer Anteil (Shapley über Strings + Mikro-WR), Kosten = seine Anschaffung, Amortisation, gemessener Nutzen bisher; „Ganze Anlage + Mikro-WR“; die neuen Module rechnen jetzt zusätzlich zum Mikro-WR. ' +
+  'v273 · 2026-12-20 · 🔆 Mikro-Wechselrichter (Growatt NEO 800M-X & Co.): neue Karte in PV → Meine Anlage – Leistung jetzt, heute/Monat/gesamt, Tageskurve mit dem 800-W-Limit, Tagesbalken selbst genutzt/eingespeist, gespart in €, Stunden am Limit, Jahreshochrechnung und Amortisation; der echte Hausverbrauch (Fronius sieht den Mikro-WR nur als weniger Bezug). Setup → Verbindungen: Growatt-API-Token aus ShinePhone (Bridge holt alle 5 Minuten Tageskurve + Summen über die Growatt-OpenAPI, frühere Tage behutsam nach; Token bleibt in config.json). Alternativ Home Assistant (z. B. GroBro lokal). Fix: Sensor-Zuordnung der Wallbox-Karte ging bei Bridge-Neustart verloren. ' +
   'v272 · 2026-12-20 · 📅 Dein Strom 2027 · Stromsteuer sinkt (Tarif): 2,05 → 0,1 ct/kWh (Bundestag 27.11.2026, befristet bis 31.12.2027), rund 2,3 ct brutto – was das für deine Stromrechnung, den Wert deines PV-Eigenverbrauchs, die PV-Amortisation und die neuen Module heißt, aus deinem gemessenen Jahr; was zu tun ist (nichts beantragen, Preisbrief, Abschlag, Zählerstand am 1.1., WP- und Börsentarif). Setup → Stromtarif: „Neuer Preis ab …“ mit Knopf „Stromsteuer-Senkung einrechnen“ – am Stichtag stellt die App den Arbeitspreis (und den WP-Preis) selbst um. ' +
   'v271 · 2026-12-20 · ⚖️ Was amortisiert sich wie? (PV → Planen, Karte „Lücke & neue Module“): deine beiden Strings einzeln – Ausrichtung aus dem String-Vergleich, Neigung einstellbar, Ertrag mit der gemessenen String-Energie abgeglichen; Nutzen der ganzen Anlage aus deinen Messwerten fair auf die Strings verteilt (Mittel aus „allein“ und „zuletzt dazugekommen“), Kosten nach kWp, Amortisation und „schon zurück“ je String – direkt neben den neuen Modulen (nur ihr zusätzlicher Nutzen). ' +
   'v270 · 2026-12-20 · 🧩 Deine Lücke & 4–6 neue Module (PV → Planen): wann du heute Strom aus dem Netz holst – Raster Monat × Stunde (Modell mit klaren, mittleren und trüben Tagen, gemessene Fronius-Monate ersetzen es), Anteile Winter/Nacht/Morgen/Mittag/Abend; 4–6 Module an anderer Stelle mit Mikro-Wechselrichter: Ausrichtung (Süd 30/60/90°, Südwest, West, Ost, Ost-West-Zaun) und Modultyp (Standard, Glas-Glas bifazial, Hocheffizient) im Vergleich – Ertrag, zusätzlicher Eigenverbrauch neben der bestehenden Anlage und dem Hausakku, Einspeisung, Kosten (Module, Mikro-WR, Aufständerung, Kabel, Elektriker bzw. Steckersolar bis 800 VA), Amortisation und 20 Jahre; Empfehlungen mit § 24 EEG und Zähler-Hinweis. 🔌 Wallbox & E-Auto: gemessen (E-Auto): Vorbereitung für Fronius Wattpilot und BMW CarData über Home Assistant – Bridge liest die zugeordneten Sensoren jede Minute, zeigt Ladungen, PV-Anteil, Monate PV vs. Netz und die Jahres-Hochrechnung, die sich in die Ladestrom-Rechnung übernehmen lässt; optional Mikro-WR-Leistung. ' +
@@ -15099,13 +15100,44 @@ function pvxCost(cfg, cat, mod, inv) {
     inv === 'plug' ? ['Einspeisesteckdose', C.plugSocket || 0] : ['Elektriker + Anmeldung', v(cfg.elec, C.elecReg || 0)]];
   return { parts, sum: parts.reduce((a, x) => a + x[1], 0) };
 }
+// Bestehender Mikro-WR (v274): Modell nach Ausrichtung/kWp mit seinem AC-Limit, kalibriert mit
+// seinen gemessenen Tagen (so stark, wie vom Modelljahr schon gemessen ist – wie bei den Strings)
+function pvxMpv(X, cfg) {
+  const D = STATE.demo ? (STATE.mpvY || (STATE.mpvY = mpvSample())) : STATE.mpvY;
+  // Jahresdaten des Mikro-WR laden – und alle 30 Minuten im Hintergrund auffrischen
+  if (!STATE.demo && (!PVX.mpvP || Date.now() - (PVX.mpvAt || 0) > 30 * 60000)) {
+    PVX.mpvAt = Date.now();
+    PVX.mpvP = api('/api/mpv?days=365').then(r => { STATE.mpvY = r && r.ok ? r : { has: false }; renderPvExt(); })
+      .catch(() => { if (!STATE.mpvY) STATE.mpvY = { has: false }; });
+  }
+  if (!D) return null;
+  if (!D.has || cfg.mpOff) return null;
+  const kwp = evtCl(+cfg.mpk || 1.8, 0.2, 10), az = cfg.mpaz === 'F' || PV_AZ[cfg.mpaz] != null ? cfg.mpaz : 'S';
+  const tilt = az === 'F' ? 10 : evtCl(cfg.mpt != null && isFinite(cfg.mpt) ? +cfg.mpt : 30, 0, 90);
+  const o = { tilt, az: az === 'F' ? 0 : PV_AZ[az] }, cap = D.cap_w || 800;
+  const A = pvxArray({ n: 1, wp: kwp * 1000, bif: 0, o, lat: X.LAT, lon: X.LON, base: X.B.m, shade: 0, acKw: cap / 1000 });
+  let meas = 0, modW = 0, nd = 0;
+  (D.days || []).forEach(x => {
+    if (x.kwh == null) return;
+    const dt = new Date(x.d + 'T12:00:00'), m = dt.getMonth();
+    meas += x.kwh; modW += A.mon[m] / new Date(dt.getFullYear(), m + 1, 0).getDate(); nd++;
+  });
+  const ratio = nd >= 3 && modW > 0.5 ? meas / modW : null;
+  const w = A.yield > 0 ? Math.min(1, modW / A.yield) : 0;
+  const c = ratio != null ? evtCl(1 + (ratio - 1) * w, 0.3, 2) : 1;
+  const P = D.period || {};
+  return { mpv: true, i: 2, az, tilt, o, kwp, A, cap, mh: A.mh.map(r => r.map(v => v * c)), yieldY: A.yield * c, meas, modW, ratio, w, c, nd,
+    cost: mpvCost() || 0, measVal: P.value_eur, measDays: P.days, since: D.since };
+}
 // alle Varianten durchrechnen
 function pvxRun(cfg, cat) {
   const { p } = pvTheoryParams();
   const lat = parseFloat(($('pv-lat') || {}).value), lon = parseFloat(($('pv-lon') || {}).value);
   const LAT = isFinite(lat) ? lat : 51, LON = isFinite(lon) ? lon : 10, locSet = isFinite(lat) && isFinite(lon);
   const B = pvxBase35(LAT, LON);
-  const base = simulatePv({ ...p, v2h: false, cap60: false, trackMH: true, dayMix: true });
+  // ein schon vorhandener Mikro-WR gehört zum Bestand: neue Module rechnen obendrauf
+  const Mb = pvxMpv({ LAT, LON, B }, cfg), withM = mh => Mb ? mh.map((r, m) => r.map((v, h) => v + Mb.mh[m][h])) : mh;
+  const base = simulatePv({ ...p, v2h: false, cap60: false, trackMH: true, dayMix: true, extraMH: Mb ? Mb.mh : undefined });
   const price = STATE.price || 0.35, I = cat.inverters || {};
   const plugOk = (n, wp) => n <= ((I.plug || {}).maxMods || 4) && n * wp <= ((I.plug || {}).maxWp || 2000);
   const ors = PVX_ORIENT.concat(cfg.o === 'own' ? [{ id: 'own', l: `Eigene: ${fmt(cfg.tilt, 0)}°, Azimut ${cfg.az > 0 ? '+' : ''}${fmt(cfg.az, 0)}°`, tilt: evtCl(+cfg.tilt || 0, 0, 90), az: evtCl(+cfg.az || 0, -180, 180) }] : []);
@@ -15113,7 +15145,7 @@ function pvxRun(cfg, cat) {
     const inv2 = inv === 'plug' && !plugOk(n, mod.wp) ? 'reg' : inv;
     const acKw = inv2 === 'plug' ? (I.plug || {}).acKw || 0.8 : n * ((I.reg || {}).acKwPerMod || 0.4);
     const A = pvxArray({ n, wp: mod.wp, bif: mod.bif || 0, o, lat: LAT, lon: LON, base: B.m, shade: evtCl(+cfg.shade || 0, 0, 90) / 100, acKw });
-    const r = simulatePv({ ...p, v2h: false, cap60: false, extraMH: A.mh, dayMix: true });
+    const r = simulatePv({ ...p, v2h: false, cap60: false, extraMH: withM(A.mh), dayMix: true });
     const dSelf = r.self_kwh - base.self_kwh, dFeed = Math.max(0, r.feed_kwh - base.feed_kwh);
     const feedCt = inv2 === 'plug' ? 0 : (cfg.feedCt != null && isFinite(cfg.feedCt) ? +cfg.feedCt : (cat.costs || {}).feedinCt || 0);
     const ben = dSelf * price + dFeed * feedCt / 100;
@@ -15134,7 +15166,7 @@ function pvxRun(cfg, cat) {
   const allBest = cat.modules.map(md => ors.filter(o => !(o.fence && !(md.bif > 0))).map(o => one(o, md, n, cfg.inv)).sort((a, b) => a.pay - b.pay)[0]);
   const cur = byM.find(x => x.mod.id === mod.id);
   const plug4 = one(oSel, mod, 4, 'plug'), reg = one(oSel, mod, n, 'reg');
-  return { p, base, B, LAT, LON, locSet, byO, bestO, oSel, byM, byN, allBest, cur, n, mod, price, plug4, reg };
+  return { p, base, B, LAT, LON, locSet, byO, bestO, oSel, byM, byN, allBest, cur, n, mod, price, plug4, reg, mpv: Mb };
 }
 // Lücke je Monat × Stunde (kWh je Tag): gemessene Monate (≥ 5 Tage) vor dem Modell
 function pvxGapGrid(base, gap) {
@@ -15213,21 +15245,33 @@ function pvxStr(X, cfg) {
   const sim = mh => simulatePv({ ...X.p, kwp: 0, v2h: false, cap60: false, extraMH: mh, dayMix: true });
   const add = (a, b) => a.map((r, m) => r.map((v, h) => v + b[m][h]));
   const val = r => r.self_kwh * price + r.feed_kwh * feedin;
-  const r1 = sim(strs[0].mh), r2 = sim(strs[1].mh), r12 = sim(add(strs[0].mh, strs[1].mh));
-  const v1 = val(r1), v2 = val(r2), v12 = val(r12);
+  // Teile: die zwei Strings, dazu ein vorhandener Mikro-WR (v274) → Nutzen jeder Kombination
+  const M = X.mpv || null, parts = M ? strs.concat([M]) : strs.slice();
+  const N = parts.length, full = (1 << N) - 1, V = [0], RR = [null];
+  for (let m = 1; m <= full; m++) {
+    let mh = null; parts.forEach((s, i) => { if (m >> i & 1) mh = mh ? add(mh, s.mh) : s.mh; });
+    RR[m] = sim(mh); V[m] = val(RR[m]);
+  }
+  const v12 = V[3];
   if (!(v12 > 0)) { out.why = 'noval'; return out; }
+  // gemessener Fronius-Nutzen eicht das Modell (Strings zusammen); der Mikro-WR ist schon an seinen Messwerten geeicht
   const tot = E && E.Ym && E.Ym.benefit > 0 ? E.Ym.benefit : v12, f = tot / v12;
-  const phi = [(v1 + v12 - v2) / 2, (v2 + v12 - v1) / 2], marg = [v12 - v2, v12 - v1];
+  const fact = [1, 1, 2, 6], bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1);
+  const phiOf = (i, n, F) => { let x = 0; for (let S = 0; S <= F; S++) { if (S >> i & 1) continue; const k = bits(S); x += fact[k] * fact[n - k - 1] / fact[n] * (V[S | 1 << i] - V[S]); } return x; };
+  const phi2 = [(V[1] + v12 - V[2]) / 2, (V[2] + v12 - V[1]) / 2];      // nur Fronius: für „schon zurück“
   const kT = strs[0].kwp + strs[1].kwp;
-  strs.forEach((s, i) => {
-    s.ben = phi[i] * f; s.marg = marg[i] * f; s.alone = (i ? v2 : v1) * f;
-    s.cost = invest > 0 ? invest * s.kwp / kT : 0;
+  parts.forEach((s, i) => {
+    const b = 1 << i;
+    s.ben = phiOf(i, N, full) * f; s.marg = (V[full] - V[full ^ b]) * f; s.alone = V[b] * f;
+    s.cost = s.mpv ? s.cost : (invest > 0 ? invest * s.kwp / kT : 0);
     s.pay = s.cost > 0 && s.ben > 0 ? s.cost / s.ben : null;
-    s.back = E && E.Pm ? E.Pm.benefit * phi[i] / v12 : null;
-    s.self = i ? r2.self_kwh : r1.self_kwh;
+    s.back = s.mpv ? (s.measVal != null ? s.measVal : null) : (E && E.Pm ? E.Pm.benefit * phi2[i] / v12 : null);
+    s.self = RR[b].self_kwh;
   });
-  Object.assign(out, { ok: true, strs, tot, f, v12, measured: !!(E && E.Ym && E.Ym.benefit > 0), full: !!(E && E.full),
-    days: E ? E.days : 0, pay: invest > 0 ? invest / tot : null, kT, selfAll: r12.self_kwh, yieldAll: strs[0].yieldY + strs[1].yieldY });
+  const totAll = V[full] * f, costAll = invest + (M ? M.cost : 0);
+  Object.assign(out, { ok: true, strs: parts, tot: totAll, totFr: tot, f, v12, measured: !!(E && E.Ym && E.Ym.benefit > 0), full: !!(E && E.full),
+    days: E ? E.days : 0, pay: invest > 0 ? costAll / totAll : null, costAll, kT, kAll: kT + (M ? M.kwp : 0), M,
+    selfAll: RR[full].self_kwh, yieldAll: parts.reduce((a, s) => a + s.yieldY, 0) });
   return out;
 }
 function pvxStrHtml(X, cfg, E, Y) {
@@ -15240,27 +15284,42 @@ function pvxStrHtml(X, cfg, E, Y) {
     return h;
   }
   const yy = v => v == null ? '–' : Y(v);
-  const nm = s => `${pvStrLabel(s.i, Q.sCfg)} · ${esc(PV_AZ_LABEL[s.az] || s.az)}${s.az === 'F' ? '' : ` ${fmt(s.tilt, 0)}°`}`;
+  const nm = s => `${s.mpv ? '🔆 Mikro-WR' : pvStrLabel(s.i, Q.sCfg)} · ${esc(PV_AZ_LABEL[s.az] || s.az)}${s.az === 'F' ? '' : ` ${fmt(s.tilt, 0)}°`}`;
   const tr = (lab, sub, kwp, spec, ben, cost, pay, on) => `<tr class="${on ? 'on' : ''}"><td>${lab}<small>${fmt(kwp, 1)} kWp${sub ? ' · ' + sub : ''}</small></td><td>${fmt(spec, 0)}</td><td>${E(ben)}</td><td>${cost > 0 ? E(cost) : '–'}</td><td><b>${yy(pay)}</b></td></tr>`;
   h += `<table class="pvx-t"><tr><th>Bestand</th><th>kWh/kWp</th><th>€/J</th><th>Kosten</th><th>amort.</th></tr>` +
-    Q.strs.map(s => tr(nm(s), `allein ${E(s.alone)} · zuletzt ${E(s.marg)}${s.back != null ? ` · zurück ${E(s.back)}` : ''}`,
+    Q.strs.map(s => tr(nm(s), `allein ${E(s.alone)} · zuletzt ${E(s.marg)}` + (s.back != null ? (s.mpv ? ` · gemessen ${E(s.back)} in ${fmt(s.measDays || 0, 0)} T.` : ` · zurück ${E(s.back)}`) : ''),
       s.kwp, s.kwp > 0 ? s.yieldY / s.kwp : 0, s.ben, s.cost, s.pay)).join('') +
-    tr('<b>Ganze Anlage</b>', Q.measured ? (Q.full ? '12 Monate gemessen' : `${fmt(Q.days, 0)} Tage gemessen + Planer`) : 'nur Modell',
-      Q.kT, Q.kT > 0 ? Q.yieldAll / Q.kT : 0, Q.tot, Q.invest, Q.pay, true) + `</table>`;
+    tr(Q.M ? '<b>Ganze Anlage + Mikro-WR</b>' : '<b>Ganze Anlage</b>', Q.measured ? (Q.full ? '12 Monate gemessen' : `${fmt(Q.days, 0)} Tage gemessen + Planer`) : 'nur Modell',
+      Q.kAll, Q.kAll > 0 ? Q.yieldAll / Q.kAll : 0, Q.tot, Q.costAll, Q.pay, true) + `</table>`;
   const nw = X.allBest.slice().sort((a, b) => a.pay - b.pay);
-  h += `<table class="pvx-t" style="margin-top:6px"><tr><th>Neu (${X.n} Module)</th><th>kWh/kWp</th><th>€/J</th><th>Kosten</th><th>amort.</th></tr>` +
+  h += `<table class="pvx-t" style="margin-top:6px"><tr><th>Neu (${X.n} Module${Q.M ? ', zusätzlich' : ''})</th><th>kWh/kWp</th><th>€/J</th><th>Kosten</th><th>amort.</th></tr>` +
     nw.map((x, k) => tr(`${k === 0 ? '★ ' : ''}${esc(x.mod.short)}`, `${esc(x.o.l)} · ${fmt(x.selfShare * 100, 0)} % selbst`,
       x.A.kwp, x.A.kwp > 0 ? x.A.yield / x.A.kwp : 0, x.ben, x.cost.sum, x.pay, x.mod.id === X.cur.mod.id && x.o.id === X.cur.o.id)).join('') + `</table>`;
   // Einordnung
   const best = Q.strs.slice().sort((a, b) => (a.pay || 99) - (b.pay || 99)), nb = nw[0];
-  const mes = Q.strs.filter(s => s.ratio != null).map(s => `${pvStrLabel(s.i, Q.sCfg)} ${fmt(s.meas, 0)} kWh gemessen statt ${fmt(s.modW, 0)} kWh im Modell (${s.ratio >= 1 ? '+' : '−'}${fmt(Math.abs(s.ratio - 1) * 100, 0)} %)`);
-  const li = [];
-  if (Q.invest > 0) li.push(`Bestand: <b>${nm(best[0])}</b> amortisiert sich am schnellsten (${yy(best[0].pay)}), ${nm(best[1])} braucht ${yy(best[1].pay)}, die ganze Anlage ${yy(Q.pay)}`);
-  else li.push(`Für die Amortisation des Bestands die <b>Investition</b> im PV-Planer eintragen – €/Jahr stehen schon da.`);
+  const mes = Q.strs.filter(s => s.ratio != null).map(s => `${s.mpv ? 'Mikro-WR' : pvStrLabel(s.i, Q.sCfg)} ${fmt(s.meas, 0)} kWh gemessen statt ${fmt(s.modW, 0)} kWh im Modell (${s.ratio >= 1 ? '+' : '−'}${fmt(Math.abs(s.ratio - 1) * 100, 0)} %)`);
+  const li = [], ranked = best.filter(s => s.pay != null);
+  if (ranked.length >= 2) li.push(`Bestand: <b>${nm(ranked[0])}</b> amortisiert sich am schnellsten (${yy(ranked[0].pay)}), ` +
+    ranked.slice(1).map(s => `${nm(s)} braucht ${yy(s.pay)}`).join(', ') + (Q.pay ? `, alles zusammen ${yy(Q.pay)}` : ''));
+  if (!(Q.invest > 0)) li.push(`Für die Amortisation der Strings die <b>Investition</b> im PV-Planer eintragen – €/Jahr stehen schon da.`);
+  if (Q.M) {
+    const M = Q.M;
+    li.push(`<b>🔆 Mikro-WR im Bestand:</b> ${fmt(M.kwp, 1)} kWp, ${esc(PV_AZ_LABEL[M.az] || M.az)}${M.az === 'F' ? '' : ` ${fmt(M.tilt, 0)}°`}, gekappt bei ${fmt(M.cap, 0)} W → etwa <b>${fmt(M.yieldY, 0)} kWh/Jahr</b>` +
+      (M.ratio != null ? ` (Modell mit ${fmt(M.nd, 0)} gemessenen Tagen geeicht)` : ' (noch ungeeicht – zu wenig Messtage)') + `. Sein fairer Anteil sind ${E(M.ben)}/Jahr: ` +
+      `weniger als „allein“ (${E(M.alone)}), weil er mittags mit den Strings und dem Akku um denselben Verbrauch konkurriert. ` +
+      `Die neuen Module oben rechnen <b>zusätzlich</b> zu ihm. ` +
+      `<span class="pvx-in">kWp <input type="text" inputmode="decimal" data-pvx="mpk" value="${fmt(M.kwp, 1)}" aria-label="kWp Mikro-WR"></span> · ` +
+      `<span class="pvx-in"><select data-pvx="mpaz" aria-label="Ausrichtung Mikro-WR" style="width:auto;display:inline-block;padding:4px 8px;margin:0">${['S', 'SO', 'SW', 'O', 'W', 'F'].map(k => `<option value="${k}"${k === M.az ? ' selected' : ''}>${PV_AZ_LABEL[k]}</option>`).join('')}</select></span>` +
+      (M.az === 'F' ? '' : ` · <span class="pvx-in">Neigung <input type="text" inputmode="numeric" data-pvx="mpt" value="${fmt(M.tilt, 0)}" aria-label="Neigung Mikro-WR">°</span>`) +
+      ` · <span class="pvx-in">Anschaffung <input type="text" inputmode="numeric" data-pvx="mpc" value="${M.cost ? fmt(M.cost, 0) : ''}" placeholder="€" aria-label="Anschaffung Mikro-WR"> €</span>` +
+      ` · <button class="btn sec" data-pvx-b="mpOff" data-v="1" style="width:auto;display:inline-block;margin:4px 0 0;padding:4px 10px">nicht mitrechnen</button>`);
+  } else if (pvxCfg().mpOff && STATE.mpvY && STATE.mpvY.has) {
+    li.push(`Der Mikro-WR ist hier ausgeblendet. <button class="btn sec" data-pvx-b="mpOff" data-v="" style="width:auto;display:inline-block;margin:4px 0 0;padding:4px 10px">wieder mitrechnen</button>`);
+  }
   if (nb && isFinite(nb.pay)) li.push(`Neu: <b>${esc(nb.mod.short)}, ${esc(nb.o.l)}</b> mit ${Y(nb.pay)}${Q.pay ? (nb.pay > Q.pay ? ` – langsamer als deine Anlage heute, weil die neuen Module nur das bekommen, was der Bestand und der Akku noch nicht abdecken (meist Einspeisung).` : ` – sogar schneller als deine Anlage im Schnitt.`) : ''}`);
   if (mes.length) li.push(`Deine Strings: ${mes.join('; ')}. ${Q.strs[0].w < 0.25 ? 'Bisher nur ein kleiner Teil des Jahres gemessen – das fließt erst schwach ein (im Winter verschattet es stärker).' : 'Fließt anteilig ein.'}`);
-  li.push(`<b>„€/J“ beim Bestand</b> ist der faire Anteil am Nutzen der ganzen Anlage (Mittel aus „allein“ und „zuletzt dazugekommen“, zusammen = ${E(Q.tot)}/Jahr${Q.measured ? ' aus deinen Messwerten' : ''}). Kosten nach kWp aufgeteilt, Akku und Wechselrichter anteilig. ` +
-    `<b>Bei den neuen Modulen</b> ist es nur der zusätzliche Nutzen obendrauf. Neigung der Strings: ${Q.strs.map(s => s.az === 'F' ? 'flach' : `<label class="pvx-in">${pvStrLabel(s.i, Q.sCfg)} <input type="text" inputmode="numeric" data-pvx="st${s.i}t" value="${fmt(s.tilt, 0)}" aria-label="Neigung String ${s.i + 1}">°</label>`).join(' · ')}.`);
+  li.push(`<b>„€/J“ beim Bestand</b> ist der faire Anteil am Nutzen der ganzen Anlage (Shapley: Mittel über alle Reihenfolgen, in denen die Teile dazukommen; zusammen = ${E(Q.tot)}/Jahr${Q.measured ? ', geeicht an deinen Fronius-Messwerten' : ''}${Q.M ? ' – inklusive Mikro-WR' : ''}). Kosten der Strings nach kWp aufgeteilt, Akku und Wechselrichter anteilig${Q.M ? '; beim Mikro-WR deine Anschaffung' : ''}. ` +
+    `<b>Bei den neuen Modulen</b> ist es nur der zusätzliche Nutzen obendrauf. Neigung der Strings: ${Q.strs.filter(s => !s.mpv).map(s => s.az === 'F' ? 'flach' : `<label class="pvx-in">${pvStrLabel(s.i, Q.sCfg)} <input type="text" inputmode="numeric" data-pvx="st${s.i}t" value="${fmt(s.tilt, 0)}" aria-label="Neigung String ${s.i + 1}">°</label>`).join(' · ')}.`);
   h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
   return h;
 }
@@ -15367,6 +15426,8 @@ function pvxInit() {
     const t = e.target; if (!t || !t.dataset || !t.dataset.pvx) return;
     const k = t.dataset.pvx;
     if (t.tagName === 'SELECT') upd(k, t.value);
+    else if (k === 'mpk') { const v = parseFloat(String(t.value).replace(',', '.')); upd(k, isFinite(v) ? v : null); }
+    else if (k === 'mpc') { const v = parseFloat(String(t.value).replace(/\./g, '').replace(',', '.')); try { if (v > 0) localStorage.setItem('bhe_mpv_cost', String(v)); else localStorage.removeItem('bhe_mpv_cost'); } catch (err) {} renderPvExt(); }
     else { const v = parseFloat(String(t.value).replace(/\./g, '').replace(',', '.')); upd(k, isFinite(v) ? v : null); }
   });
   card.addEventListener('click', e => {
