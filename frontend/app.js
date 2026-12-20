@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v275';   // short tag shown always-on in the header
-const APP_VERSION = 'v275 · 2026-12-20 · 🔥 Wärmepumpe oder Gas? (Wärmepumpe → Heizkurve → Gebäude: neuer Reiter „WP vs. Gas“): dieselbe Wärme der letzten 12 Monate einmal mit deiner Wärmepumpe (Strom × Preis bzw. WP-Tarif, PV-Anteil mit entgangener Einspeisevergütung, Wartung) und einmal mit einem Gas-Brennwertkessel (÷ 90 %, Gaspreis 13 ct, Grundpreis, Wartung + Schornsteinfeger) – nur Betriebskosten; Urteil, gestapelte Balken, Tabelle, Gleichstand-Gaspreis, Annahmen änderbar. ' +
+const APP_BUILD = 'v276';   // short tag shown always-on in the header
+const APP_VERSION = 'v276 · 2026-12-20 · 📜 WP vs. Gas: echter Vergleich mit den Gasabrechnungen des Vorbesitzers – Jahresverbrauch (auch mehrere Jahre), alter Kessel-Nutzungsgrad, Personen damals/heute, Warmwasser je Person → Heizwärme vorher vs. heute gemessen (−x %), letzte Rechnung in ct/kWh, und drei Stufen mit eurer Familie: Haus wie vorher mit Gas → gedämmt mit Gas → gedämmt mit Wärmepumpe (was Dämmung/Fenster und was die WP sparen). Werte bleiben auf dem Gerät. ' +
+  'v275 · 2026-12-20 · 🔥 Wärmepumpe oder Gas? (Wärmepumpe → Heizkurve → Gebäude: neuer Reiter „WP vs. Gas“): dieselbe Wärme der letzten 12 Monate einmal mit deiner Wärmepumpe (Strom × Preis bzw. WP-Tarif, PV-Anteil mit entgangener Einspeisevergütung, Wartung) und einmal mit einem Gas-Brennwertkessel (÷ 90 %, Gaspreis 13 ct, Grundpreis, Wartung + Schornsteinfeger) – nur Betriebskosten; Urteil, gestapelte Balken, Tabelle, Gleichstand-Gaspreis, Annahmen änderbar. ' +
   'v274 · 2026-12-20 · ⚖️ „Was amortisiert sich wie?“ (PV → Planen) rechnet den Mikro-WR als dritten Teil des Bestands: Modell aus kWp, Ausrichtung, Neigung und 800-W-Limit, mit seinen gemessenen Tagen geeicht; fairer Anteil (Shapley über Strings + Mikro-WR), Kosten = seine Anschaffung, Amortisation, gemessener Nutzen bisher; „Ganze Anlage + Mikro-WR“; die neuen Module rechnen jetzt zusätzlich zum Mikro-WR. ' +
   'v273 · 2026-12-20 · 🔆 Mikro-Wechselrichter (Growatt NEO 800M-X & Co.): neue Karte in PV → Meine Anlage – Leistung jetzt, heute/Monat/gesamt, Tageskurve mit dem 800-W-Limit, Tagesbalken selbst genutzt/eingespeist, gespart in €, Stunden am Limit, Jahreshochrechnung und Amortisation; der echte Hausverbrauch (Fronius sieht den Mikro-WR nur als weniger Bezug). Setup → Verbindungen: Growatt-API-Token aus ShinePhone (Bridge holt alle 5 Minuten Tageskurve + Summen über die Growatt-OpenAPI, frühere Tage behutsam nach; Token bleibt in config.json). Alternativ Home Assistant (z. B. GroBro lokal). Fix: Sensor-Zuordnung der Wallbox-Karte ging bei Bridge-Neustart verloren. ' +
   'v272 · 2026-12-20 · 📅 Dein Strom 2027 · Stromsteuer sinkt (Tarif): 2,05 → 0,1 ct/kWh (Bundestag 27.11.2026, befristet bis 31.12.2027), rund 2,3 ct brutto – was das für deine Stromrechnung, den Wert deines PV-Eigenverbrauchs, die PV-Amortisation und die neuen Module heißt, aus deinem gemessenen Jahr; was zu tun ist (nichts beantragen, Preisbrief, Abschlag, Zählerstand am 1.1., WP- und Börsentarif). Setup → Stromtarif: „Neuer Preis ab …“ mit Knopf „Stromsteuer-Senkung einrechnen“ – am Stichtag stellt die App den Arbeitspreis (und den WP-Preis) selbst um. ' +
@@ -11753,6 +11754,56 @@ function vaScale(wp, gas) {
  * Gas-Brennwertkessel (Wärme ÷ 90 % × Gaspreis + Grundpreis + Wartung/Schornsteinfeger). */
 const HPG_LS = { ct: 'bhe_gas_ct', base: 'bhe_gas_base', serv: 'bhe_gas_serv', wps: 'bhe_wp_serv' };
 const HPG_DEF = { ct: 13, base: 150, serv: 250, wps: 120 };
+// v276: echter Gasverbrauch des Vorbesitzers (aus seinen Abrechnungen) – nur lokal gespeichert
+const HPP_LS = { gas: 'bhe_prev_gas', bill: 'bhe_prev_bill', pp: 'bhe_prev_pers', pn: 'bhe_now_pers', eta: 'bhe_prev_eta', dhw: 'bhe_dhw_pp' };
+const HPP_DEF = { pp: 2, pn: 2, eta: 85, dhw: 700 };
+function hppRaw(k) { try { return localStorage.getItem(HPP_LS[k]) || ''; } catch (e) { return ''; } }
+function hppNum(k) { const v = parseFloat(String(hppRaw(k)).replace(/\./g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : HPP_DEF[k]; }
+// „21.582 / 20.581 / 19.461“ → [21582, 20581, 19461]
+function hppYears() { return String(hppRaw('gas')).split(/[\/;|+]|\s{2,}|\s-\s/).map(x => parseFloat(x.replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.'))).filter(v => isFinite(v) && v >= 1000 && v <= 200000); }
+function hppCompute(C) {
+  const ys = hppYears(); if (!ys.length || !C) return null;
+  const gas = ys.reduce((a, v) => a + v, 0) / ys.length;
+  const eta = evtCl(hppNum('eta'), 50, 110) / 100, dhwPP = evtCl(hppNum('dhw'), 200, 2000);
+  const pp = evtCl(hppNum('pp'), 1, 12), pn = evtCl(hppNum('pn'), 1, 12);
+  const heat = gas * eta, dhw = Math.min(heat * 0.5, pp * dhwPP), space = heat - dhw;
+  const ourSpace = C.V.Q_H, ourDhw = C.V.Q_W;
+  const bill = parseFloat(String(hppRaw('bill')).replace(/\./g, '').replace(',', '.'));
+  const billCt = isFinite(bill) && bill > 0 ? bill / ys[ys.length - 1] * 100 : null;      // all-in, letzte Abrechnung
+  // drei Stufen mit eurer Familie (euer Warmwasser): alt + Gas → gedämmt + Gas → gedämmt + Wärmepumpe
+  const A = (space + ourDhw) / eta * C.g.ct / 100 + C.g.base + C.g.serv;
+  const B = C.gas.sum, Cw = C.wp.sum;
+  return { ys, gas, eta, dhwPP, pp, pn, heat, dhw, space, ourSpace, ourDhw, red: space > 0 ? 1 - ourSpace / space : null,
+    billCt, bill: isFinite(bill) && bill > 0 ? bill : null, todayPrev: gas * C.g.ct / 100 + C.g.base + C.g.serv, A, B, Cw };
+}
+function hppHtml(C) {
+  const P = hppCompute(C);
+  const inp = (k, l, u, ph, wide) => `<div${wide ? ' style="grid-column:1/-1"' : ''}><label>${l}</label><input type="text" inputmode="${k === 'gas' ? 'text' : 'decimal'}" data-hpp="${k}" value="${esc(hppRaw(k))}" placeholder="${ph}"> <small>${u}</small></div>`;
+  const form = `<div class="grid2" style="margin-top:8px">` +
+    inp('gas', 'Gasverbrauch laut Abrechnung', 'kWh pro Jahr – mehrere Jahre mit „/“ trennen', 'z. B. 18.000 / 17.500', true) +
+    inp('bill', 'Rechnungsbetrag letzte Abrechnung (optional)', '€ brutto, alles', 'z. B. 1.400') +
+    inp('eta', 'Nutzungsgrad des alten Kessels', '% (älterer Kessel ≈ 85, Brennwert ≈ 90)', String(HPP_DEF.eta)) +
+    inp('pp', 'Personen damals', '', String(HPP_DEF.pp)) + inp('pn', 'Personen heute', '', String(HPP_DEF.pn)) +
+    inp('dhw', 'Warmwasser je Person', 'kWh Wärme/Jahr (Schätzung damals)', String(HPP_DEF.dhw)) + `</div>`;
+  let h = `<div class="evt-sub" style="margin-top:14px">📜 Echter Vergleich: das Haus vorher mit Gas</div>`;
+  if (!P) return h + `<div class="note">Hast du die <b>Gasabrechnungen des Vorbesitzers</b>? Trag den Jahresverbrauch ein – dann siehst du, wie viel Wärme das Haus <b>vor</b> Dämmung und Fenstern gebraucht hat und was Sanierung und Wärmepumpe jeweils sparen. Die Werte bleiben bei dir (in der App und auf deiner Bridge).</div>` + form;
+  const li = [];
+  li.push(`Vorher: <b>${kwh(P.gas, 0)} Gas</b>${P.ys.length > 1 ? ` (Mittel aus ${P.ys.length} Jahren: ${P.ys.map(v => fmt(v, 0)).join(' · ')})` : ''} × ${fmt(P.eta * 100, 0)} % = <b>${kwh(P.heat, 0)} Wärme</b>, davon geschätzt ${kwh(P.dhw, 0)} Warmwasser (${fmt(P.pp, 0)} × ${fmt(P.dhwPP, 0)}) → <b>${kwh(P.space, 0)} fürs Heizen</b>.`);
+  li.push(`Heute: <b>${kwh(P.ourSpace, 0)} fürs Heizen</b> und ${kwh(P.ourDhw, 0)} Warmwasser (gemessen, ${fmt(P.pn, 0)} Personen).` +
+    (P.red != null ? ` Heizwärme <b>${P.red >= 0 ? '−' : '+'}${fmt(Math.abs(P.red) * 100, 0)} %</b> gegenüber vorher – das ist Dämmung, Fenster und Tür, aber auch Gewohnheiten (wer tagsüber zu Hause ist und wie warm) und das Wetter der Jahre.` : ''));
+  if (P.billCt != null) li.push(`Die letzte Rechnung: ${money(P.bill)} für ${kwh(P.ys[P.ys.length - 1], 0)} = <b>${fmt(P.billCt, 1)} ct/kWh</b> alles inklusive. Derselbe Verbrauch kostet mit heutigen Annahmen (${fmt(C.g.ct, 1)} ct + Grundpreis + Wartung) <b>${money(P.todayPrev)}</b> im Jahr.`);
+  else li.push(`Derselbe Verbrauch kostet mit heutigen Annahmen (${fmt(C.g.ct, 1)} ct + Grundpreis + Wartung) <b>${money(P.todayPrev)}</b> im Jahr.`);
+  const step = (l, v, sub, col) => `<div class="hpg-r"><div class="hpg-l" style="width:130px">${l}</div><div class="hpg-bar"><span style="width:${(v / Math.max(P.A, P.B, P.Cw, 1) * 100).toFixed(2)}%;background:${col}"></span></div><div class="hpg-v">${money(v)}</div></div>` + (sub ? `<div class="note" style="margin:-4px 0 4px 138px">${sub}</div>` : '');
+  h += `<div class="note" style="margin-top:4px">Mit <b>eurer Familie</b> (euer Warmwasser) und heutigen Preisen, Betriebskosten im Jahr:</div><div class="hpg-rows">` +
+    step('Haus wie vorher, Gas', P.A, '', COL.hp) +
+    step('gedämmt, Gas', P.B, `Dämmung, Fenster, Tür: ${P.A - P.B >= 0 ? '−' : '+'}${money(Math.abs(P.A - P.B))}`, COL.heat) +
+    step('gedämmt, Wärmepumpe', P.Cw, `Wärmepumpe statt Gas: ${P.B - P.Cw >= 0 ? '−' : '+'}${money(Math.abs(P.B - P.Cw))}`, COL.pv) + `</div>`;
+  h += `<div class="hpg-verdict${P.A - P.Cw >= 0 ? '' : ' bad'}">Zusammen ${P.A - P.Cw >= 0 ? 'rund' : ''} <b>${money(Math.abs(P.A - P.Cw))} ${P.A - P.Cw >= 0 ? 'weniger' : 'mehr'} im Jahr</b> als das Haus vorher mit Gas gekostet hätte.</div>`;
+  h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  h += `<div class="note">Grob: Der alte Kessel-Nutzungsgrad und das Warmwasser damals sind geschätzt, und die Abrechnungsjahre hatten anderes Wetter als eure 12 Monate (mildere Winter = weniger Gas). Stufe 1 rechnet mit dem alten Kessel, Stufe 2 mit einem neuen Brennwertkessel (90 %).</div>`;
+  return h + `<details class="evt-more"><summary>✏️ Werte vom Vorbesitzer ändern</summary>${form}</details>`;
+}
+
 function hpgGet(k) { try { const v = parseFloat(String(localStorage.getItem(HPG_LS[k]) || '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : HPG_DEF[k]; } catch (e) { return HPG_DEF[k]; } }
 function hpgCompute() {
   let est = true; try { est = (hpmGet(VA_LS.bau) || '1') === '1'; } catch (e) {}
@@ -11782,6 +11833,13 @@ function renderHpGas() {
   if (!body.dataset.init) {
     body.dataset.init = '1';
     body.addEventListener('change', e => {
+      const kp = e.target && e.target.dataset && e.target.dataset.hpp;
+      if (kp) {
+        try { const v = String(e.target.value || '').trim().slice(0, 80); if (v) localStorage.setItem(HPP_LS[kp], v); else localStorage.removeItem(HPP_LS[kp]); } catch (err) {}
+        const wasOpen = !!e.target.closest('details'); renderHpGas();
+        if (wasOpen) { const ds = body.querySelectorAll('details'); ds.forEach(d => { if (d.querySelector('[data-hpp]')) d.open = true; }); }
+        return;
+      }
       const k = e.target && e.target.dataset && e.target.dataset.hpg; if (!k) return;
       const v = parseFloat(String(e.target.value).replace(',', '.'));
       try { if (isFinite(v) && v >= 0) localStorage.setItem(HPG_LS[k], String(v)); else localStorage.removeItem(HPG_LS[k]); } catch (err) {}
@@ -11821,6 +11879,7 @@ function renderHpGas() {
   if (C.V.nEst) li.push(`${C.V.nEst} Monat${C.V.nEst > 1 ? 'e' : ''} geschätzt (Bauphase/ohne Daten, wie im Verbrauchsausweis).`);
   h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
   const inp = (k, l, u) => `<div><label>${l}</label><input type="text" inputmode="decimal" data-hpg="${k}" value="${fmt(hpgGet(k), k === 'ct' ? 1 : 0)}" placeholder="${fmt(HPG_DEF[k], k === 'ct' ? 1 : 0)}"> <small>${u}</small></div>`;
+  h += hppHtml(C);
   h += `<details class="evt-more" style="margin-top:8px"><summary>⚙️ Annahmen ändern</summary><div class="grid2" style="margin-top:8px">` +
     inp('ct', 'Gaspreis', 'ct/kWh brutto') + inp('base', 'Gas-Grundpreis', '€/Jahr') + inp('serv', 'Gas: Wartung + Schornsteinfeger', '€/Jahr') + inp('wps', 'Wärmepumpe: Wartung', '€/Jahr') +
     `</div><div class="note">Strompreis, WP-Tarif und Einspeisevergütung kommen aus Setup → Stromtarif bzw. dem PV-Planer.</div></details>`;

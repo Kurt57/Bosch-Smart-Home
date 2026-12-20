@@ -577,6 +577,29 @@ Zur Einordnung, Stand Dezember 2026:
 **Nicht drin:** Anschaffung, Förderung, Gasanschluss und Lebensdauer. Es ist eine reine
 Betriebskosten-Schätzung, ohne Gewähr.
 
+#### 📜 Echter Vergleich mit den Gasabrechnungen des Vorbesitzers (ab v276)
+
+Wer die Abrechnungen aus der Zeit vor dem Kauf hat, trägt in derselben Karte den
+**Jahresverbrauch** ein, auch mehrere Jahre mit „/“ getrennt. Optional kommen dazu der letzte
+Rechnungsbetrag, der Nutzungsgrad des alten Kessels (Standard 85 %), die Personen damals und
+heute sowie das Warmwasser je Person (Standard 700 kWh Wärme/Jahr).
+
+- **Vorher:** Gas × Nutzungsgrad = Wärme, minus geschätztes Warmwasser = Heizwärme.
+- **Heute:** gemessene Heizwärme und gemessenes Warmwasser (HomeCom). Die Veränderung der
+  Heizwärme zeigt die Wirkung von Dämmung, Fenstern und Tür, ist aber auch von
+  Gewohnheiten und vom Wetter der Jahre beeinflusst.
+- **Drei Stufen**, jeweils mit eurer Familie (euer Warmwasser) und heutigen Preisen:
+  1. Haus wie vorher, Gas (alter Kessel)
+  2. gedämmt, Gas (neuer Brennwertkessel)
+  3. gedämmt, Wärmepumpe (gemessen)
+
+  Daraus ergibt sich, was die Sanierung und was die Wärmepumpe spart.
+- Mit Rechnungsbetrag zeigt die Karte außerdem den damaligen Gaspreis „alles inklusive“ in
+  ct/kWh.
+
+Die Werte liegen nur in der App und auf der eigenen Bridge, nicht im Repo. Wetterbereinigt
+ist der Vergleich nicht.
+
 ## Warmwasser-Speicher & Legionellen
 
 Tab **Wärme → 🚿 Warmwasser**, Karte **🛁 Warmwasser-Speicher** (darunter, umgezogen aus
