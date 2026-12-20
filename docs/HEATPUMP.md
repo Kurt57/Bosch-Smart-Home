@@ -442,16 +442,15 @@ zeigt den Tag.
 
 Die Tage kommen aus den eigenen Zählerständen der Bridge (nur Tage, die zu mindestens 80 % gemessen sind) und –
 für Tage, die die Bridge nicht gesehen hat – aus dem HomeCom-Import (Stunden- oder Tageswerte mit
-Außentemperatur). Der laufende Tag fehlt, weil er noch nicht fertig ist; Tage vor dem Bauphasen-Ende aus dem
-Setup sind ausgeblendet. Endpunkt: `GET /api/heatpump/tempdays?days=90|365|730`.
+Außentemperatur). Der laufende Tag fehlt, weil er noch nicht fertig ist. Endpunkt: `GET /api/heatpump/tempdays?days=90|365|730`.
 
 ### Gebäude-Einordnung: „Real je m²“ und Abgleich mit der Bosch-App
 
 Tab **Wärme → 📈 Heizkurve**, Gebäude-Karte → Ansicht **Einordnung** (Skala in kWh/m²·a).
 
 * **Heizwärme gemessen / Heizstrom gemessen (ab v238):** zuerst aus den **Monatswerten von HomeCom** – nur Heizen,
-  ohne Warmwasser (siehe „Direkt aus HomeCom“ unten). Genommen werden die Monate der letzten 12, die nach dem
-  Bauphasen-Ende beginnen (der laufende Monat anteilig), hochgerechnet mit den üblichen Gradtagzahl-Anteilen je
+  ohne Warmwasser (siehe „Direkt aus HomeCom“ unten). Genommen werden die letzten 12 Monate (der laufende
+  Monat anteilig), hochgerechnet mit den üblichen Gradtagzahl-Anteilen je
   Monat (Promille eines Heizjahres: Jan 170, Feb 150, Mär 130, Apr 80, Mai 40, Jun–Aug je 13,3, Sep 30, Okt 80,
   Nov 120, Dez 160 – die Tabelle der Heizkostenabrechnung bei Ablesung mitten im Jahr): Heizwärme der Monate ÷
   ihr Anteil = ein durchschnittliches Heizjahr, geteilt durch die beheizte Fläche. Heizstrom genauso;
@@ -459,7 +458,7 @@ Tab **Wärme → 📈 Heizkurve**, Gebäude-Karte → Ansicht **Einordnung** (Sk
   eines Heizjahres (250 ‰); fehlen Dezember bis Februar, steht das dabei. Mit HomeCom-Werten ist der
   Zählerstands-Gegencheck darunter eingeklappt.
 * **Ersatz ohne HomeCom-Monatswerte (ab v236, ab v238 strenger):** nur aus gemessenen Tagen – kein Gebäudemodell
-  darin. Je Tag der letzten 12 Monate nach dem Bauphasen-Ende (Bridge-Zähler, sonst HomeCom-Import) Wärme
+  darin. Je Tag der letzten 12 Monate (Bridge-Zähler, sonst HomeCom-Import) Wärme
   bzw. Strom der Wärmepumpe gegen die **Heizgradtage** dieses Tages (G20/15: an Tagen unter 15 °C die
   Differenz 20 °C − mittlere Außentemperatur): *je Tag = Sockel (Warmwasser, Bereitschaft) + k × Heizgradtage*.
   Aufs Jahr: k × die Heizgradtage des Gebäudemodells (Standard 3.500 Kd/a) – wetterbereinigt auf dasselbe
@@ -538,11 +537,11 @@ bleibt):
 * Dasselbe mit der **erzeugten Wärme**: Wärme ÷ A<sub>N</sub>. Eine **Gas-Brennwertheizung** bräuchte für dieselbe
   Wärme etwa ÷ 0,9 (Jahresnutzungsgrad 90 %), Primärenergie × 1,1 – beide stehen auf der Skala.
 * Warmwasser ist gemessen; die Pauschale von 20 kWh/(m²·a) gilt nur bei unbekanntem dezentralem Warmwasser.
-* **Bauphase:** Monate vor dem Bauphasen-Ende aus dem Setup werden auf Wunsch geschätzt (Schalter, Standard an):
-  Heizen mit den üblichen Gradtagzahl-Anteilen des Monats aus den Monaten nach der Bauphase, Warmwasser mit deren
-  Tagesdurchschnitt; sonst zählen die echten Werte.
+* **Fehlende Monate:** Nur Monate ganz ohne HomeCom-Werte werden geschätzt – Heizen mit den üblichen
+  Gradtagzahl-Anteilen des Monats aus den gemessenen Monaten, Warmwasser mit deren Tagesdurchschnitt. Alle
+  anderen Monate zählen mit ihren echten Werten.
 * **Transparent:** Rechenweg Schritt für Schritt (jede Zahl mit Formel) und eine Monatstabelle; geschätzte Werte
-  kursiv mit „≈“, Bauphase-Monate mit „B“.
+  kursiv mit „≈“.
 * **Unterschiede zum echten Ausweis:** Der braucht 36 Monate (drei Abrechnungsjahre, die letzte Abrechnung höchstens
   18 Monate alt) und Abrechnungen statt der Messwerte der Wärmepumpe; der Gasvergleich ist eine Schätzung.
 
@@ -688,3 +687,15 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   [`serbanb11/homecom_alt`](https://github.com/serbanb11/homecom_alt).
 
 > Die Cloud-API ist inoffiziell/reverse-engineered und kann sich ändern.
+
+### Bauphase entfernt (ab v277)
+
+Bis v276 gab es ein einstellbares **Bauphasen-Ende** (Setup → Wärmepumpe), eine **Bauphase-Dämpfung** in der
+Hochrechnung und im Verbrauchsausweis den Schalter „Monate der Bauphase schätzen“. Mit dem ersten vollen Jahr
+nach dem Einzug ist das nicht mehr nötig und wurde überall entfernt: Alle Auswertungen (Hochrechnung, Theorie vs.
+Praxis, Strom & Wärme nach Außentemperatur, Gebäude-Einordnung, Verbrauchsausweis, WP vs. Gas) nehmen jetzt die
+**echten Messwerte** aller Monate und Tage. Geschätzt wird nur noch, wo HomeCom für einen Monat gar keine Werte
+hat. Alte Einstellungen (`bhe_bau_end`, `bhe_hp_damp`, `bhe_va_bau`) werden ignoriert.
+
+Die Karte **WP vs. Gas** nennt den Zeitraum jetzt auch in der Tabelle und weist darauf hin, dass die Bosch-App
+das Kalenderjahr zeigt, die Karte die letzten 12 vollen Monate – deshalb weichen die kWh ab, die Arbeitszahl kaum.
