@@ -11759,7 +11759,7 @@ const HPP_LS = { gas: 'bhe_prev_gas', bill: 'bhe_prev_bill', pp: 'bhe_prev_pers'
 const HPP_DEF = { pp: 2, pn: 2, eta: 85, dhw: 700 };
 function hppRaw(k) { try { return localStorage.getItem(HPP_LS[k]) || ''; } catch (e) { return ''; } }
 function hppNum(k) { const v = parseFloat(String(hppRaw(k)).replace(/\./g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : HPP_DEF[k]; }
-// „21.582 / 20.581 / 19.461“ → [21582, 20581, 19461]
+// „18.200 / 17.400 / 16.900“ → [18200, 17400, 16900]
 function hppYears() { return String(hppRaw('gas')).split(/[\/;|+]|\s{2,}|\s-\s/).map(x => parseFloat(x.replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.'))).filter(v => isFinite(v) && v >= 1000 && v <= 200000); }
 function hppCompute(C) {
   const ys = hppYears(); if (!ys.length || !C) return null;
