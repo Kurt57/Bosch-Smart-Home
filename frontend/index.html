@@ -326,6 +326,20 @@
   .pvx-rd{min-height:1.4em}
   .evx-now{font-size:13.5px; padding:8px 10px; border-radius:10px; background:var(--card2, rgba(255,255,255,.04)); margin:2px 0 8px}
   .evx-now.old{opacity:.7}
+  .hpg-verdict{font-size:14px; padding:9px 11px; border-radius:10px; background:rgba(75,224,176,.10); margin:2px 0 10px; line-height:1.45}
+  .hpg-verdict.bad{background:rgba(246,185,59,.12)}
+  .hpg-verdict small{color:var(--muted)}
+  .hpg-rows{margin:10px 0 4px}
+  .hpg-r{display:flex; align-items:center; gap:8px; margin:6px 0}
+  .hpg-l{width:86px; font-size:12.5px; color:var(--muted)}
+  .hpg-v{width:70px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums}
+  .hpg-bar{flex:1; display:flex; height:16px}
+  .hpg-bar span{display:block; height:100%; border-radius:4px}
+  .hpg-t td small{display:block; color:var(--muted); font-size:11px}
+  .hpg-t{width:100%; table-layout:fixed; font-size:12.5px}
+  .hpg-t td, .hpg-t th{overflow-wrap:anywhere; white-space:normal}
+  .hpg-t td small{white-space:normal; line-height:1.3}
+  .hpg-t tr > :first-child{width:34%}
   .evx-now small{color:var(--muted)}
   .evx-steps{margin:6px 0 8px; padding-left:20px; font-size:13px; line-height:1.45}
   .evx-steps li{margin:3px 0}
@@ -1925,7 +1939,7 @@
       <div class="note" id="hpsig-note" style="margin-top:8px"></div>
     </div>
     <div class="card cgroup" id="cg-house">
-      <div class="seg cg-seg" role="group" aria-label="Gebäude"><button data-cg="0" class="on">Theorie</button><button data-cg="1">Monate</button><button data-cg="2">Einordnung</button><button data-cg="3">Ausweis</button><button data-cg="4">Sanierung</button></div>
+      <div class="seg cg-seg" role="group" aria-label="Gebäude"><button data-cg="0" class="on">Theorie</button><button data-cg="1">Monate</button><button data-cg="2">Einordnung</button><button data-cg="3">Ausweis</button><button data-cg="4">Sanierung</button><button data-cg="5">WP vs. Gas</button></div>
       <div class="card" id="hp-theory-card">
         <h2><span class="info" data-info="theory" role="button" aria-label="Info">i</span>🏗️ Theorie vs. Praxis</h2>
         <div id="hp-theory-result"></div>
@@ -1976,6 +1990,10 @@
         <div class="note" style="margin:10px 0 4px" id="hp-theory-temp-head"></div>
         <div id="hp-theory-temp"></div>
         <div class="note" id="hp-theory-reno-note" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="hp-gas-card">
+        <h2><span class="info" data-info="hpgas" role="button" aria-label="Info">i</span>🔥 Wärmepumpe oder Gas? · Betriebskosten</h2>
+        <div id="hpg-body"><div class="note">Lade …</div></div>
       </div>
     </div>
     <div class="card" id="roomsync-card">

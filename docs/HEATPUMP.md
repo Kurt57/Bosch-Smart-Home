@@ -546,6 +546,37 @@ bleibt):
 * **Unterschiede zum echten Ausweis:** Der braucht 36 Monate (drei Abrechnungsjahre, die letzte Abrechnung höchstens
   18 Monate alt) und Abrechnungen statt der Messwerte der Wärmepumpe; der Gasvergleich ist eine Schätzung.
 
+### 🔥 Wärmepumpe oder Gas? – nur Betriebskosten (ab v275)
+
+Gebäude-Karte → Ansicht **WP vs. Gas**. Die Karte beantwortet, ob die Wärmepumpe im Betrieb
+die günstigere Wahl war. Sie nimmt dieselbe **Wärme der letzten 12 Monate** (HomeCom, Heizen
+und Warmwasser, mit denselben Monaten und Schätzungen wie der Verbrauchsausweis) und rechnet
+sie zweimal:
+
+| | Wärmepumpe | Gasheizung |
+|---|---|---|
+| Energie | ihr Strom (inkl. Heizstab) × Strompreis bzw. WP-Tarif; der Anteil, der laut Fronius von der PV kam, × Einspeisevergütung (die dir dafür entgangen ist) | Wärme ÷ 90 % (Jahresnutzungsgrad Brennwertkessel) × Gaspreis |
+| Grundpreis | nur mit eigenem WP-Zähler (WP-Tarif: Grundpreis + Zähler) | Gas-Grundpreis (Standard 150 €/Jahr) |
+| Wartung | Standard 120 €/Jahr | Wartung + Schornsteinfeger, Standard 250 €/Jahr |
+
+Angezeigt werden das Urteil („… günstiger/teurer“), zwei gestapelte Balken, eine Tabelle mit
+jeder Zahl und der **Gleichstand-Gaspreis**: der Gaspreis, bei dem beide gleich viel gekostet
+hätten. Dazu kommt, was ein Cent mehr für Gas bzw. Strom im Jahr ausmacht. Unter
+„Annahmen ändern“ lassen sich Gaspreis (Standard 13 ct/kWh brutto), Grundpreis und Wartung
+anpassen.
+
+Zur Einordnung, Stand Dezember 2026:
+- Gas für Neukunden kostet rund 13–15 ct/kWh, Bestandskunden zahlen um 12 ct
+  ([Verivox](https://www.verivox.de/gas/gaspreisentwicklung/),
+  [Finanztip](https://www.finanztip.de/gaspreisvergleich/gaspreis-gaskosten/),
+  [vergleich.de](https://www.vergleich.de/gaspreise.html)).
+- Der CO₂-Preis bleibt 2027 im Korridor 55–65 €/t, das sind etwa 1,2–1,6 ct/kWh Gas. Ab 2028
+  bildet er sich im EU-Emissionshandel ETS2 am Markt
+  ([Bundestag](https://www.bundestag.de/dokumente/textarchiv/2026/kw39-de-brennstoffemissionshandelsgesetz-1211312)).
+
+**Nicht drin:** Anschaffung, Förderung, Gasanschluss und Lebensdauer. Es ist eine reine
+Betriebskosten-Schätzung, ohne Gewähr.
+
 ## Warmwasser-Speicher & Legionellen
 
 Tab **Wärme → 🚿 Warmwasser**, Karte **🛁 Warmwasser-Speicher** (darunter, umgezogen aus
