@@ -203,6 +203,11 @@ Erzeugung vor oder nach dem Wechselrichter zählt, ist von Fronius nicht eindeut
 
 ## Gesamtverbrauch des Hauses und Zählerablesungen
 
+> **Mikro-Wechselrichter hinter dem Zähler** (Balkonkraftwerk, z. B. Growatt NEO): Fronius
+> sieht ihn nur als weniger Bezug, deshalb ist der Verbrauch hier um seine Leistung zu klein.
+> Die Karte **🔆 Mikro-Wechselrichter** (ab v273) zeigt den echten Hausverbrauch – siehe
+> [MIKRO-WR.md](MIKRO-WR.md).
+
 Seit der PV-Anlage zählt der Stromzähler des Netzbetreibers nur noch, was **aus dem Netz** kommt
 (Bezug, Register 1.8.0) und was **hineingeht** (Einspeisung, 2.8.0). Was das Haus wirklich
 verbraucht, misst der **Smart Meter** zusammen mit dem Wechselrichter („Verbrauch“ in Solar.web).

@@ -81,6 +81,8 @@ Alles ist eine **vereinfachte Schätzung ohne Gewähr**. Getestet wurde sie bish
 * Zähler-Hinweis:
   * Der Fronius-Smart-Meter sieht Mikro-Wechselrichter-Strom nur als „weniger Bezug“. Ohne eigene
     Messung (OpenDTU, Mess-Steckdose) erscheint der Hausverbrauch in der App zu niedrig.
+    Ab v273 rechnet die Karte **🔆 Mikro-Wechselrichter** (PV → Meine Anlage) das heraus, mit
+    Werten aus der Growatt-Cloud oder aus Home Assistant – siehe [MIKRO-WR.md](MIKRO-WR.md).
   * Ein GEN24 Plus kann seinen Akku auch AC-seitig laden, also auch aus diesem Überschuss.
 
 ### Faustregeln aus der Recherche (Stand Dez. 2026)

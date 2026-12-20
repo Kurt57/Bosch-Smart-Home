@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v272';   // short tag shown always-on in the header
-const APP_VERSION = 'v272 · 2026-12-20 · 📅 Dein Strom 2027 · Stromsteuer sinkt (Tarif): 2,05 → 0,1 ct/kWh (Bundestag 27.11.2026, befristet bis 31.12.2027), rund 2,3 ct brutto – was das für deine Stromrechnung, den Wert deines PV-Eigenverbrauchs, die PV-Amortisation und die neuen Module heißt, aus deinem gemessenen Jahr; was zu tun ist (nichts beantragen, Preisbrief, Abschlag, Zählerstand am 1.1., WP- und Börsentarif). Setup → Stromtarif: „Neuer Preis ab …“ mit Knopf „Stromsteuer-Senkung einrechnen“ – am Stichtag stellt die App den Arbeitspreis (und den WP-Preis) selbst um. ' +
+const APP_BUILD = 'v273';   // short tag shown always-on in the header
+const APP_VERSION = 'v273 · 2026-12-20 · 🔆 Mikro-Wechselrichter (Growatt NEO 800M-X & Co.): neue Karte in PV → Meine Anlage – Leistung jetzt, heute/Monat/gesamt, Tageskurve mit dem 800-W-Limit, Tagesbalken selbst genutzt/eingespeist, gespart in €, Stunden am Limit, Jahreshochrechnung und Amortisation; der echte Hausverbrauch (Fronius sieht den Mikro-WR nur als weniger Bezug). Setup → Verbindungen: Growatt-API-Token aus ShinePhone (Bridge holt alle 5 Minuten Tageskurve + Summen über die Growatt-OpenAPI, frühere Tage behutsam nach; Token bleibt in config.json). Alternativ Home Assistant (z. B. GroBro lokal). Fix: Sensor-Zuordnung der Wallbox-Karte ging bei Bridge-Neustart verloren. ' +
+  'v272 · 2026-12-20 · 📅 Dein Strom 2027 · Stromsteuer sinkt (Tarif): 2,05 → 0,1 ct/kWh (Bundestag 27.11.2026, befristet bis 31.12.2027), rund 2,3 ct brutto – was das für deine Stromrechnung, den Wert deines PV-Eigenverbrauchs, die PV-Amortisation und die neuen Module heißt, aus deinem gemessenen Jahr; was zu tun ist (nichts beantragen, Preisbrief, Abschlag, Zählerstand am 1.1., WP- und Börsentarif). Setup → Stromtarif: „Neuer Preis ab …“ mit Knopf „Stromsteuer-Senkung einrechnen“ – am Stichtag stellt die App den Arbeitspreis (und den WP-Preis) selbst um. ' +
   'v271 · 2026-12-20 · ⚖️ Was amortisiert sich wie? (PV → Planen, Karte „Lücke & neue Module“): deine beiden Strings einzeln – Ausrichtung aus dem String-Vergleich, Neigung einstellbar, Ertrag mit der gemessenen String-Energie abgeglichen; Nutzen der ganzen Anlage aus deinen Messwerten fair auf die Strings verteilt (Mittel aus „allein“ und „zuletzt dazugekommen“), Kosten nach kWp, Amortisation und „schon zurück“ je String – direkt neben den neuen Modulen (nur ihr zusätzlicher Nutzen). ' +
   'v270 · 2026-12-20 · 🧩 Deine Lücke & 4–6 neue Module (PV → Planen): wann du heute Strom aus dem Netz holst – Raster Monat × Stunde (Modell mit klaren, mittleren und trüben Tagen, gemessene Fronius-Monate ersetzen es), Anteile Winter/Nacht/Morgen/Mittag/Abend; 4–6 Module an anderer Stelle mit Mikro-Wechselrichter: Ausrichtung (Süd 30/60/90°, Südwest, West, Ost, Ost-West-Zaun) und Modultyp (Standard, Glas-Glas bifazial, Hocheffizient) im Vergleich – Ertrag, zusätzlicher Eigenverbrauch neben der bestehenden Anlage und dem Hausakku, Einspeisung, Kosten (Module, Mikro-WR, Aufständerung, Kabel, Elektriker bzw. Steckersolar bis 800 VA), Amortisation und 20 Jahre; Empfehlungen mit § 24 EEG und Zähler-Hinweis. 🔌 Wallbox & E-Auto: gemessen (E-Auto): Vorbereitung für Fronius Wattpilot und BMW CarData über Home Assistant – Bridge liest die zugeordneten Sensoren jede Minute, zeigt Ladungen, PV-Anteil, Monate PV vs. Netz und die Jahres-Hochrechnung, die sich in die Ladestrom-Rechnung übernehmen lässt; optional Mikro-WR-Leistung. ' +
   'v269 · 2026-12-15 · 🔌 Laden daheim & Wallbox – Steuer (☀️ Laden mit deiner PV): Firmenwagen-Ladestrom mit der Strompreispauschale je kWh (BMF 21.07.2026: 2026 34 ct, auch PV-Strom, seit 1.8.2026 nur mit kWh-Nachweis) statt der tatsächlichen Kosten – je Steuerjahr aus tax-params.json, unbekannte Jahre als Annahme oder mit eigenem Wert; gemessene kWh statt Schätzung, Ladeverluste; Wallbox mit Installation, Nebenkosten, Förderung, Kaufmonat, 10 Jahre AfA monatsgenau bzw. GWG bis 800 €, Vorsteuer, nur Firmenwagen oder Anteil; PV-Anlage mit Kosten, Förderung, Inbetriebnahme und Ertrag, Abschreibung nur eingeschaltet und bestätigt (Hinweis § 3 Nr. 72 EStG, kein Doppelansatz). Ergebnis je Kandidat: tatsächliche Ladekosten, PV-Ersparnis, steuerlich ansetzbar, Wallbox-AfA, zusätzliche Betriebsausgaben, ESt-Ersparnis pro Jahr und Monat, Vorteil inkl. PV, je Steuerjahr und über die Haltedauer; Liquidität und Monatsangaben rechnen die Pauschale und die Wallbox mit ein. ' +
@@ -600,6 +601,18 @@ const INFO = {
     '<b>unverändert seit …</b> = seitdem kam nichts Neues – der Wert gilt trotzdem, jede Änderung käme sofort an. ' +
     'Die kleine Kurve zeigt die letzten 10 Minuten, <b>heute</b> den Verbrauch seit Mitternacht (wie in „Heute – wofür und wann“). ' +
     'Steht die Live-Verbindung nicht, kommen die Werte aus der regelmäßigen Abfrage (Standard alle 30 s) – das steht dann oben rechts.',
+  'pv-mpv': () => 'Ein <b>Mikro-Wechselrichter</b> (z. B. Growatt NEO 800M-X) hängt hinter dem Fronius-Zähler an einer Steckdose oder einem eigenen Stromkreis. ' +
+    'Der Zähler sieht seinen Strom nur als <b>weniger Bezug</b> (oder mehr Einspeisung): sein Ertrag fehlt in den Fronius-PV-Zahlen, und der <b>Hausverbrauch</b> ' +
+    'laut Fronius ist um genau seine Leistung zu klein. Die Karte nimmt die Werte des Mikro-WR (Growatt-Cloud alle 5 Minuten oder ein Home-Assistant-Sensor) und rechnet: ' +
+    '<b>echter Hausverbrauch</b> = Fronius-Verbrauch + Mikro-WR; <b>eingespeist</b> = Einspeisung im selben 5-Minuten-Fenster, anteilig nach Erzeugung von Fronius und Mikro-WR ' +
+    '(der Zähler kann beide nicht trennen – eine Näherung); <b>gespart</b> = selbst genutzt × Strompreis + eingespeist × Vergütung (Preise aus den Einstellungen). ' +
+    '<b>Am Limit</b> = Zeit, in der er mit ≥ 97 % seiner Höchstleistung (800 W) lief. Die Jahreshochrechnung gewichtet die gemessenen Tage mit dem typischen Monatsprofil – ' +
+    'aus wenigen Winterwochen ist sie grob.',
+  'growatt': () => 'Growatt hat für die NEO-Serie <b>keine offizielle lokale Schnittstelle</b>; das Gerät schickt seine Werte alle ~5 Minuten in die Growatt-Cloud. ' +
+    'Die Bridge liest sie mit der offiziellen <b>Growatt OpenAPI</b> und deinem persönlichen API-Token (nur lesende Abfragen: Anlagenliste, Tageskurve, Summen). ' +
+    '<b>Achtung:</b> Der Token erlaubt grundsätzlich vollen Zugriff auf dein Growatt-Konto – er bleibt nur in <code>bridge/config.json</code> auf deinem Mac, wird nie angezeigt ' +
+    'oder an die App zurückgegeben. „Reopen“ in ShinePhone erzeugt jederzeit einen neuen (der alte ist dann ungültig). ' +
+    '<b>Ohne Cloud</b> geht es mit dem Home-Assistant-Add-on <i>GroBro</i> (fängt die Growatt-Daten im WLAN ab) – dann den Leistungssensor in der Wallbox-Karte als „Neue Module (Mikro-WR)“ zuordnen.',
   'pv-econ-live': () => 'Dieselbe Rechnung wie die Karte „Wirtschaftlichkeit“ (Unter-Tab „Kosten & Kauf“) – aber mit dem, was deine Anlage ' +
     '<b>wirklich gemessen</b> hat (Wechselrichter + Smart Meter). <b>Eigenverbrauch</b> = Strom, den du nicht kaufen musstest ' +
     '(Verbrauch − Netzbezug: Sonne direkt oder über die Batterie) mal Strompreis, <b>Einspeisung</b> mal Vergütung, ' +
@@ -15725,6 +15738,14 @@ function renderSettings() {
           ? '<b style="color:#4be0b0">Verbunden ✓</b> – die Börse-Ansicht nutzt deine echten Tibber-Preise.'
           : 'Noch nicht verbunden.';
   }
+  const gws = $('gw-status');
+  if (gws) {
+    gws.innerHTML = h.mode === 'demo'
+      ? '<b>Demo</b> – die Karte im PV-Tab zeigt einen erfundenen Mikro-WR. Verbinde auf deiner Bridge dein echtes Konto.'
+      : h.growatt_connected
+        ? '<b style="color:#4be0b0">Verbunden ✓</b> – die Bridge holt die Werte alle 5 Minuten (PV → Meine Anlage).'
+        : 'Noch nicht verbunden.';
+  }
   const has = $('ha-status');
   if (has) {
     const cnt = (STATE.ha && STATE.ha.entities || []).length;
@@ -20844,6 +20865,10 @@ function init() {
   const aegC = $('aeg-connect'); if (aegC) aegC.addEventListener('click', doAegConnect);
   const aegDis = $('aeg-disconnect'); if (aegDis) aegDis.addEventListener('click', doAegDisconnect);
   const tibC = $('tibber-connect'); if (tibC) tibC.addEventListener('click', doTibberConnect);
+  const gwC = $('gw-connect'); if (gwC) gwC.addEventListener('click', () => doGrowattConnect());
+  const gwD = $('gw-disconnect'); if (gwD) gwD.addEventListener('click', doGrowattDisconnect);
+  const gwK = $('gw-cap-save'); if (gwK) gwK.addEventListener('click', doMpvCap);
+  const gwN = $('gw-note'); if (gwN) gwN.addEventListener('click', e => { const b = e.target.closest('[data-gw-plant]'); if (b) doGrowattConnect(b.dataset.gwPlant); });
   const haC = $('ha-connect'); if (haC) haC.addEventListener('click', doHaConnect);
   const aegP = $('aeg-probe'); if (aegP) aegP.addEventListener('click', doAegProbe);
   const saveSpot = async () => {
@@ -22487,8 +22512,217 @@ function renderFlow() {
   $('ov-flow-note').innerHTML = pvHint(F.live, F);
 }
 
+/* ---- PV tab: micro-inverter (Growatt NEO & co., v273) ----------------------- */
+// The Fronius smart meter sees a micro-inverter behind it only as "less import":
+// its yield is missing from the PV numbers and the house load is too low by it.
+const MPV = { days: 30, d: null, p: null, err: null, init: false, cost: null };
+function mpvCost() { try { const v = parseFloat(localStorage.getItem('bhe_mpv_cost')); return v > 0 ? v : null; } catch (e) { return null; } }
+// Beispiel ohne Bridge: 4 Module hinter einem 800-W-Mikro-WR
+function mpvSample() {
+  const now = Math.floor(Date.now() / 1000), mid = new Date(); mid.setHours(0, 0, 0, 0);
+  const t0 = mid.getTime() / 1000, today = [], days = [];
+  const sun = h => Math.max(0, Math.cos(Math.PI * (h - 13.6) / 13.5)) ** 1.4;
+  for (let t = t0 + 300; t <= now; t += 300) {
+    const h = (t - t0) / 3600, w = Math.min(800, 1150 * sun(h) * (h > 11 && h < 12 ? 0.55 : 1));
+    today.push({ t, w: Math.round(w > 3 ? w : 0), load: Math.round(380 + 900 * (h > 11.5 && h < 12.5) + 1600 * (h > 18 && h < 19.5) + 120 * Math.sin(h)) });
+  }
+  const mon = new Date().getMonth();
+  for (let i = MPV.days - 1; i >= 0; i--) {
+    const d = new Date(t0 * 1000 - i * 86400000 + 43200000), m = d.getMonth();
+    const k = +(PV_MONTH[m] * 52 * (0.45 + ((i * 7) % 11) / 16)).toFixed(2);
+    days.push({ d: d.toISOString().slice(0, 10), kwh: k, self: +(k * 0.78).toFixed(2), exp: +(k * 0.22).toFixed(2), lim_h: m >= 3 && m <= 8 ? +(1.5 + (i % 4)).toFixed(1) : 0 });
+  }
+  const P = days.reduce((a, d) => ({ kwh: a.kwh + d.kwh, s: a.s + d.self, e: a.e + d.exp, l: a.l + d.lim_h }), { kwh: 0, s: 0, e: 0, l: 0 });
+  const tk = today.reduce((a, p) => a + p.w * 300 / 3.6e6, 0), last = today[today.length - 1] || { w: 0 };
+  return { ok: true, sample: true, demo: true, has: true, growatt: true, cap_w: 800, price: 0.35, feed: 0.08, src: 'demo',
+    now: { ts: now - 180, age_s: 180, w: last.w, src: 'demo' }, today_kwh: tk, month_kwh: PV_MONTH[mon] * 52 * 20,
+    period: { kwh: P.kwh, self_kwh: P.s, exp_kwh: P.e, cov_kwh: P.kwh, self_share: P.s / P.kwh, value_eur: P.s * 0.35 + P.e * 0.08, lim_h: P.l, days: days.length, peak_w: 800 },
+    load_today_kwh: 9.4, load_today_corr_kwh: 9.4 + tk, days, today,
+    live: { w: last.w, today_kwh: tk, total_kwh: 812.6, updated: '' }, days_req: MPV.days };
+}
+function mpvLoad(force) {
+  if (STATE.demo) { MPV.d = mpvSample(); return Promise.resolve(MPV.d); }
+  if (MPV.p && !force) return MPV.p;
+  MPV.at = Date.now();
+  MPV.p = api('/api/mpv?days=' + MPV.days).then(r => { MPV.d = r && r.ok ? r : null; MPV.err = r && !r.ok ? (r.error || 'Fehler') : null; return MPV.d; })
+    .catch(e => { MPV.d = null; MPV.err = e.message; return null; });
+  return MPV.p;
+}
+// Jahr hochrechnen: gemessene Tage gegen das typische Monatsprofil gewichten
+function mpvYear(d) {
+  let e = 0, w = 0;
+  for (const x of d.days || []) {
+    if (x.kwh == null) continue;
+    const dt = new Date(x.d + 'T12:00:00'), m = dt.getMonth(), dim = new Date(dt.getFullYear(), m + 1, 0).getDate();
+    e += x.kwh; w += PV_MONTH[m] / dim;
+  }
+  const n = (d.days || []).filter(x => x.kwh != null).length;
+  return n >= 7 && w > 0 ? e / w : null;
+}
+function mpvDayChart(d) {
+  const pts = d.today || [];
+  if (pts.length < 3) return '<div class="note">Heute noch keine Werte.</div>';
+  const step = 300, n = 288, h = 180, pad = 30, padR = 8, top = 10, base = h - 22;
+  const mid = new Date(); mid.setHours(0, 0, 0, 0); const t0 = mid.getTime() / 1000;
+  const arr = new Array(n).fill(null);
+  pts.forEach(p => { const i = Math.round((p.t - t0) / step) - 1; if (i >= 0 && i < n) arr[i] = p; });
+  const hasLoad = pts.some(p => p.load != null);
+  const sc = niceScale(Math.max(0.1, ...pts.map(p => Math.max(p.w, hasLoad && p.load != null ? p.load + p.w : 0) / 1000)));
+  const X = i => pad + (CW - pad - padR) * (i / (n - 1)), Y = w => top + (base - top) * (1 - Math.max(0, w / 1000) / sc.max);
+  const line = f => { let s = '', open = false; arr.forEach((p, i) => { const v = p ? f(p) : null; if (v == null) { open = false; return; } s += `${open ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; open = true; }); return s; };
+  let area = '', run = [];
+  const flush = () => { if (run.length > 1) area += `M${X(run[0][0]).toFixed(1)} ${base} ` + run.map(([i, v]) => `L${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ') + ` L${X(run[run.length - 1][0]).toFixed(1)} ${base} Z `; run = []; };
+  arr.forEach((p, i) => { if (p) run.push([i, p.w]); else flush(); }); flush();
+  const capY = Y(d.cap_w || 800);
+  let lab = '';
+  for (let hh = 0; hh <= 24; hh += 3) lab += `<text class="axis" x="${X(Math.min(n - 1, hh * 12)).toFixed(1)}" y="${h - 8}" text-anchor="middle">${hh}</text>`;
+  const tips = arr.map((p, i) => {
+    const hm = pvHm(i * step) + '–' + pvHm((i + 1) * step);
+    if (!p) return `<b>${hm}</b> – keine Daten`;
+    return `<b>${hm}</b> · 🔆 Mikro-WR ${kwOrW(p.w)}` + (p.load != null ? `<br>🏠 laut Fronius ${kwOrW(p.load)} · tatsächlich <b>${kwOrW(p.load + p.w)}</b>` : '');
+  });
+  return svg(h, gridLines(h, top, base, pad, sc.max, { step: sc.step, unit: 'kW' }) +
+    `<line x1="${pad}" x2="${CW - padR}" y1="${capY.toFixed(1)}" y2="${capY.toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 4" stroke-width="1" opacity=".7"/>` +
+    `<text class="axis" x="${CW - padR - 2}" y="${(capY - 4).toFixed(1)}" text-anchor="end">${fmt(d.cap_w || 800, 0)}-W-Limit</text>` +
+    (area ? `<path d="${area}" fill="${COL.heat}" opacity="0.30"/>` : '') +
+    `<path d="${line(p => p.w)}" fill="none" stroke="${COL.heat}" stroke-width="2" stroke-linejoin="round"/>` +
+    (hasLoad ? `<path d="${line(p => p.load)}" fill="none" stroke="${COL.sh}" stroke-width="1.5" stroke-dasharray="4 3" opacity=".75"/>` +
+      `<path d="${line(p => p.load == null ? null : p.load + p.w)}" fill="none" stroke="${COL.sh}" stroke-width="2" stroke-linejoin="round"/>` : '') +
+    lab, { kind: 'area', pad, padR, n, h, tips });
+}
+function mpvBars(d) {
+  const ds = d.days || [], n = Math.max(ds.length, 3), h = 140, pad = 30, top = 8, yb = h - 18;
+  const bw = (CW - pad * 2) / n, max = Math.max(0.5, ...ds.map(x => x.kwh || 0)), Y = v => (yb - top) * v / max;
+  const gap = bw > 6 ? 2 : 1;
+  let s = '';
+  const tips = ds.map((x, i) => {
+    const dt = new Date(x.d + 'T12:00:00'), lbl = dt.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const bx = pad + i * bw + gap / 2, w = Math.max(1, bw - gap);
+    if (x.kwh != null && x.kwh > 0) {
+      const split = x.self != null && x.exp != null && x.self + x.exp > 0;
+      const hs = Y(split ? x.self : x.kwh), he = split ? Y(x.exp) : 0;
+      s += `<rect x="${bx.toFixed(1)}" y="${(yb - hs).toFixed(1)}" width="${w.toFixed(1)}" height="${hs.toFixed(1)}" fill="${COL.pv}"${he < 0.5 ? ' rx="1.5"' : ''}/>`;
+      if (he >= 0.5) s += `<rect x="${bx.toFixed(1)}" y="${(yb - hs - he - 1).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0.5, he - 1).toFixed(1)}" rx="1.5" fill="${COL.heat}"/>`;
+    }
+    if (n <= 31 ? i % 7 === (n - 1) % 7 : i % 30 === (n - 1) % 30) s += `<text class="axis" x="${(bx + w / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle">${dt.getDate()}.${dt.getMonth() + 1}.</text>`;
+    if (x.kwh == null) return `<b>${lbl}</b> – keine Daten`;
+    return `<b>${lbl}</b> · <b>${fmt(x.kwh, 2)} kWh</b>` + (x.self != null && x.exp != null && x.self + x.exp > 0 ? `<br>selbst genutzt ${fmt(x.self, 2)} · eingespeist ${fmt(x.exp, 2)}` : '') +
+      (x.lim_h ? `<br>am Limit: ${fmt(x.lim_h, 1)} Std` : '');
+  });
+  for (let k = 0; k <= 2; k++) { const v = max * k / 2, y = yb - Y(v); s += `<text class="axis" x="${pad - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end">${fmt(v, 1)}</text>`; }
+  return svg(h, s, { kind: 'bar', n, pad, tips });
+}
+function mpvRender() {
+  const card = $('pv-mpv-card'), body = $('pv-mpv'); if (!card || !body) return;
+  card.hidden = false;
+  if (!MPV.d && !MPV.err) { body.innerHTML = '<div class="note">Lade Messwerte …</div>'; mpvLoad().then(() => mpvRender()); return; }
+  if (MPV.d && !STATE.demo && Date.now() - (MPV.at || 0) > 120000) { MPV.p = null; mpvLoad(true).then(() => mpvRender()); }
+  const d = MPV.d, head = $('pv-mpv-head');
+  const capIn = $('gw-cap'); if (capIn && d && d.cap_w && document.activeElement !== capIn) capIn.value = d.cap_w;
+  if (!d) { body.innerHTML = `<div class="note">⚠️ Messwerte nicht geladen${MPV.err ? ': ' + esc(MPV.err) : ''}.</div>`; if (head) head.textContent = ''; return; }
+  const connect = `<div class="note">⚙️ Verbinden: <b>Setup → Verbindungen → „Mikro-Wechselrichter (Growatt)“</b> – oder in Home Assistant als Sensor „Neue Module (Mikro-WR)“ in der Karte <i>Wallbox &amp; E-Auto</i> (E-Auto-Tab).</div>`;
+  if (!d.has) {
+    if (head) head.textContent = '';
+    body.innerHTML = `<div class="note">${d.growatt || d.ha_mapped ? 'Verbunden – die ersten Werte kommen mit der nächsten Abfrage (Growatt alle 5 Minuten; frühere Tage holt die Bridge nach und nach nach).' :
+      'Hast du einen Mikro-Wechselrichter (z. B. <b>Growatt NEO 800M-X</b>)? Der Fronius-Zähler sieht ihn nur als „weniger Strom aus dem Netz“ – sein Ertrag fehlt in den PV-Zahlen, und der Hausverbrauch wirkt um genau so viel kleiner. Verbunden zeigt diese Karte seinen Ertrag, was er spart und deinen echten Hausverbrauch.'}</div>` +
+      (d.last_error ? `<div class="note">⚠️ Letzte Abfrage: ${esc(d.last_error)}</div>` : '') + (d.growatt || d.ha_mapped ? '' : connect);
+    return;
+  }
+  const L = d.live, n = d.now, cap = d.cap_w || 800;
+  const fresh = L && L.w != null && (!L.ts || Date.now() / 1000 - L.ts < 900);
+  const wNow = fresh ? L.w : (n && n.age_s < 1200 ? n.w : null);
+  if (head) head.innerHTML = wNow != null ? `<b>${kwOrW(wNow)}</b>` : '';
+  const P = d.period || {}, src = d.src === 'ha' ? 'Home Assistant' : d.src === 'demo' ? 'Demo' : 'Growatt-Cloud';
+  let h = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundener Mikro-WR mit 4 Modulen.</div>' : '';
+  h += `<div class="evx-now${wNow != null ? '' : ' old'}"><b>Jetzt</b>: ${wNow != null ? kwOrW(wNow) : '–'}` +
+    (wNow != null && wNow >= cap * 0.97 ? ` · <b>am ${fmt(cap, 0)}-W-Limit</b>` : '') +
+    (n ? ` <small>(${src}, ${n.age_s < 1200 ? 'vor ' + fmtAgo(n.age_s) : 'letzter Wert ' + fmtWhen(n.ts)})</small>` : '') + `</div>`;
+  const today = L && L.today_kwh != null && !d.sample ? Math.max(L.today_kwh, d.today_kwh || 0) : d.today_kwh;
+  const total = L && L.total_kwh != null ? L.total_kwh : null;
+  h += `<div class="grid2" style="margin-top:8px">` +
+    evtKpi(fmt(today || 0, 2) + ' kWh', 'heute') +
+    evtKpi(fmt(d.month_kwh || 0, 1) + ' kWh', 'diesen Monat') +
+    evtKpi(total != null ? fmt(total, 0) + ' kWh' : fmt(P.kwh || 0, 1) + ' kWh', total != null ? 'gesamt (laut Growatt)' : `in ${P.days || 0} Tagen`) +
+    evtKpi(P.value_eur != null ? fmt(P.value_eur, 2) + ' €' : '–', P.value_eur != null ? `gespart in ${P.days} Tagen` : 'gespart: braucht Fronius-Daten', COL.pv) + `</div>`;
+  // Hausverbrauch korrigiert
+  if (d.load_today_kwh != null && d.load_today_corr_kwh != null && d.load_today_corr_kwh - d.load_today_kwh > 0.05) {
+    const add = d.load_today_corr_kwh - d.load_today_kwh;
+    h += `<div class="note">🏠 <b>Echter Hausverbrauch heute: ${fmt(d.load_today_corr_kwh, 1)} kWh</b> – Fronius zeigt ${fmt(d.load_today_kwh, 1)} kWh, weil es die ${fmt(add, 2)} kWh vom Mikro-WR nicht sieht (die sind schon im Haus verbraucht oder eingespeist, bevor der Zähler misst).</div>`;
+  }
+  h += `<h2 style="font-size:14px;margin-top:12px">Heute im Tagesverlauf</h2>` + mpvDayChart(d) + '<div class="legend">' +
+    legendHtml([{ label: 'Mikro-WR', color: COL.heat }].concat((d.today || []).some(p => p.load != null) ?
+      [{ label: 'Haus tatsächlich', color: COL.sh }, { label: 'Haus laut Fronius (gestrichelt)', color: COL.sh }] : [])) + '</div>';
+  h += `<div class="mchips" id="mpv-range" style="margin-top:12px">${[14, 30, 90].map(v => `<button class="chip${MPV.days === v ? ' on' : ''}" data-mpv-b="d${v}">${v} Tage</button>`).join('')}</div>`;
+  h += mpvBars(d) + '<div class="legend">' + legendHtml([{ label: 'selbst genutzt', color: COL.pv }, { label: 'eingespeist', color: COL.heat }]) + '</div>';
+  // facts
+  const facts = [];
+  if (P.self_share != null) facts.push(`<b>${fmt(P.self_share * 100, 0)} %</b> vom Mikro-WR-Strom nutzt ihr selbst (${fmt(P.self_kwh, 1)} kWh × ${fmt(d.price * 100, 1)} ct), ${fmt(P.exp_kwh, 1)} kWh gehen ins Netz (× ${fmt(d.feed * 100, 1)} ct). Die Einspeisung wird anteilig zur Erzeugung von Fronius und Mikro-WR im selben 5-Minuten-Fenster aufgeteilt – eine Näherung, der Zähler kann die beiden nicht unterscheiden.`);
+  if (P.lim_h > 0.5) facts.push(`<b>${fmt(P.lim_h, 1)} Std</b> lief er am ${fmt(cap, 0)}-W-Limit – dann liefern die Module mehr, als er abgeben darf. Bei 4 Modulen an einem 800-W-Gerät ist das normal: das Limit kappt nur die Mittagsspitze an klaren Tagen.`);
+  const yr = mpvYear(d), cost = mpvCost();
+  if (yr) {
+    const eur = P.value_eur != null && P.kwh > 0 ? yr * P.value_eur / P.kwh : null;
+    facts.push(`Aufs Jahr hochgerechnet etwa <b>${fmt(yr, 0)} kWh</b>${eur != null ? ` ≈ <b>${fmt(eur, 0)} €</b>` : ''} (gemessene Tage, mit dem typischen Monatsprofil gewichtet – grob, solange nur wenige Wochen da sind; im Sommer kappt das ${fmt(cap, 0)}-W-Limit mehr als jetzt, eher etwas weniger rechnen).` +
+      (eur && cost ? ` Bei ${fmt(cost, 0)} € Anschaffung: zurück nach rund <b>${fmt(cost / eur, 1)} Jahren</b>.` : ''));
+  }
+  if (facts.length) h += `<ul class="evt-adv">${facts.map(f => `<li>${f}</li>`).join('')}</ul>`;
+  h += `<div class="pvx-in" style="margin-top:8px"><label style="font-size:13px">Anschaffung (optional, für die Amortisation) <input type="number" inputmode="decimal" min="0" step="10" id="mpv-cost" value="${cost || ''}" placeholder="€" style="width:90px"></label></div>`;
+  h += `<div class="note" style="margin-top:8px">Quelle: ${src}${d.src === 'growatt' ? ' – alle 5 Minuten, mit einigen Minuten Verzug; frühere Tage holt die Bridge behutsam nach (ein Tag pro Abfrage, bis 45 Tage)' : ''}. ` +
+    `Der Ertrag fehlt in den Fronius-Zahlen (PV-Erzeugung, Autarkie) – diese Karte rechnet ihn getrennt.</div>`;
+  if (d.last_error) h += `<div class="note">⚠️ Letzte Abfrage: ${esc(d.last_error)}</div>`;
+  body.innerHTML = h;
+}
+function mpvInit() {
+  if (MPV.init) return;
+  const card = $('pv-mpv-card'); if (!card) return;
+  MPV.init = true;
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-mpv-b]'); if (!b) return;
+    const a = b.dataset.mpvB;
+    if (a[0] === 'd') { MPV.days = +a.slice(1); MPV.d = null; MPV.p = null; mpvRender(); }
+  });
+  card.addEventListener('change', e => {
+    if (e.target.id !== 'mpv-cost') return;
+    const v = parseFloat(e.target.value);
+    try { if (v > 0) localStorage.setItem('bhe_mpv_cost', String(v)); else localStorage.removeItem('bhe_mpv_cost'); } catch (err) {}
+    mpvRender();
+  });
+}
+// Setup → Verbindungen: Growatt-Token
+async function doGrowattConnect(plantId) {
+  const note = $('gw-note'), btn = $('gw-connect');
+  const token = $('gw-token').value.trim(), region = $('gw-region').value;
+  if (!token && !plantId) { note.textContent = 'Bitte den API-Token aus der ShinePhone-App einfügen.'; return; }
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge wird nichts gespeichert.'; return; }
+  btn.disabled = true; note.textContent = 'Verbinde mit Growatt …';
+  try {
+    const r = await postJSON('/api/growatt/connect', { token, region, plant_id: plantId || '' });
+    if (r.ok && r.choose) {
+      note.innerHTML = 'Mehrere Anlagen im Konto – welche ist der Mikro-WR? ' + r.plants.map(p => `<button class="btn sec" data-gw-plant="${esc(p.id)}" style="width:auto;margin:4px 4px 0 0">${esc(p.name)}</button>`).join('');
+    } else if (r.ok) {
+      note.innerHTML = '✅ ' + esc(r.message || 'Verbunden.') + (r.rows ? ` ${r.rows} Werte von heute geladen.` : '') + (r.test_error ? ' ⚠️ ' + esc(r.test_error) : '');
+      $('gw-token').value = '';
+      MPV.d = null; MPV.p = null; setTimeout(loadAll, 1200);
+    } else note.innerHTML = '⚠︎ ' + esc(r.error || 'Verbindung fehlgeschlagen.');
+  } catch (e) { note.textContent = 'Fehler: ' + e.message + ' – Seite von der Bridge geöffnet?'; }
+  btn.disabled = false;
+}
+async function doGrowattDisconnect() {
+  const note = $('gw-note');
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge gibt es nichts zu trennen.'; return; }
+  try { await postJSON('/api/growatt/disconnect', {}); note.textContent = 'Getrennt – der Token ist gelöscht, die gemessenen Werte bleiben.'; MPV.d = null; MPV.p = null; setTimeout(loadAll, 800); }
+  catch (e) { note.textContent = 'Fehler: ' + e.message; }
+}
+async function doMpvCap() {
+  const v = parseInt($('gw-cap').value, 10), note = $('gw-note');
+  if (!(v >= 100 && v <= 5000)) { note.textContent = 'Limit: 100–5000 W.'; return; }
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge wird nichts gespeichert.'; return; }
+  try { const r = await postJSON('/api/mpv/config', { cap_w: v }); note.textContent = r.ok ? `Gespeichert: ${v} W.` : '⚠︎ ' + (r.error || 'Fehler'); MPV.d = null; MPV.p = null; }
+  catch (e) { note.textContent = 'Fehler: ' + e.message; }
+}
+
 /* ---- PV tab: the real installation ---------------------------------------- */
 function renderPvReal() {
+  try { mpvInit(); mpvRender(); } catch (e) { console.error(e); }     // micro-inverter: also without Fronius
   const F = STATE.fr, card = $('pvr-card'); if (!card) return;
   const on = !!(F && F.connected);
   ['pvr-card', 'pvr-hist-card', 'pvr-dev-card'].forEach(id => { const c = $(id); if (c) c.hidden = !on; });

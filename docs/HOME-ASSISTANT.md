@@ -48,6 +48,14 @@ per `.gitignore` von Commits ausgeschlossen) – niemals im Code oder in der Clo
   ha-wattpilot, ein BMW über BMW CarData), sobald du die Sensoren im E-Auto-Tab zuordnest
   (`ext_entities` in `config.json`, nur Entitäts-IDs) – siehe [EAUTO.md](EAUTO.md#-wallbox--e-auto-gemessen-ab-v270).
 
+## Mikro-Wechselrichter über HA (ab v273)
+
+Einen Mikro-WR (Growatt NEO über *Growatt Server* oder lokal über **GroBro**, OpenDTU,
+Mess-Steckdose) im E-Auto-Tab, Karte „Wallbox & E-Auto“, als **„Neue Module (Mikro-WR)“**
+zuordnen. Die Bridge speichert ihn dann auch für die Karte **🔆 Mikro-Wechselrichter** im
+PV-Tab. Ab v273 bleibt diese Zuordnung auch über einen Neustart der Bridge erhalten (vorher
+ging sie verloren). Mehr dazu in [MIKRO-WR.md](MIKRO-WR.md).
+
 ## Sensoren, die „bei 0 hängen"
 
 Manche Geräte (vor allem alte **HomeKit-Steckdosen**) melden zwar eine Leistungs-

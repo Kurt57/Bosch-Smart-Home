@@ -95,6 +95,10 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     tibber = None
 try:
+    import growatt  # optional Growatt OpenAPI V1 client (micro-inverter, e.g. NEO 800M-X)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    growatt = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -172,6 +176,12 @@ def load_config(path: str) -> dict:
         # Optional Tibber account: a personal read token yields the user's REAL
         # all-in tariff price per hour (overrides the market+surcharge estimate).
         "tibber_token": "",
+        # Optional Growatt micro-inverter (NEO 800M-X & co.) via the Growatt cloud
+        # OpenAPI V1: the personal API token from the ShinePhone app (full account
+        # access – stays here, is never returned by the bridge).
+        "growatt_token": "",
+        "growatt_region": "eu",
+        "growatt_plant_id": "",
         # Optional Home Assistant: read power/energy sensors (e.g. a Koogeek plug
         # paired via HA's HomeKit Controller) over HA's REST API.
         "ha_url": "",
@@ -1169,6 +1179,10 @@ class Store:
                 "CREATE TABLE IF NOT EXISTS ext_samples(ts INTEGER PRIMARY KEY,"
                 " wb_w REAL, wb_kwh REAL, soc REAL, range_km REAL, plugged INTEGER, mpv_w REAL)"
             )
+            # micro-inverter power (v273): Growatt cloud 5-minute values or the
+            # Home Assistant sensor mapped as "mpv_w" (src 'growatt' | 'ha' | 'demo')
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS mpv_samples(ts INTEGER PRIMARY KEY, w REAL, src TEXT)")
             # PV system (Fronius): one row per minute – the mean of the live
             # readings in that minute, plus the counters at its end
             self.conn.execute(
@@ -1315,6 +1329,24 @@ class Store:
     def ext_count(self) -> int:
         with self.lock:
             return int(self.conn.execute("SELECT COUNT(*) FROM ext_samples").fetchone()[0] or 0)
+
+    def mpv_add_bulk(self, rows: list[tuple]):
+        """Micro-inverter rows (ts, W, src); the same second again replaces."""
+        if not rows:
+            return
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO mpv_samples(ts, w, src) VALUES(?,?,?)", rows)
+
+    def mpv_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        with self.lock:
+            cur = self.conn.execute("SELECT ts, w, src FROM mpv_samples WHERE ts>=? AND ts<? ORDER BY ts",
+                                    (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
+
+    def mpv_span(self) -> tuple[int, int, int]:
+        with self.lock:
+            r = self.conn.execute("SELECT MIN(ts) a, MAX(ts) b, COUNT(*) c FROM mpv_samples").fetchone()
+            return (int(r["a"] or 0), int(r["b"] or 0), int(r["c"] or 0))
 
     def pv_span(self) -> tuple[int, int, int]:
         """(first ts, last ts, rows) – 0s when empty."""
@@ -11783,6 +11815,8 @@ def ext_poll_once(cfg, store, getter=None, now=None) -> dict:
     ts = int(now if now is not None else time.time())
     ts -= ts % 60
     store.ext_add_bulk([(ts,) + tuple(vals.get(k) for k in EXT_KEYS)])
+    if vals.get("mpv_w") is not None and not growatt_configured(cfg):   # Growatt cloud wins if both
+        store.mpv_add_bulk([(ts, max(0.0, float(vals["mpv_w"])), "ha")])
     return {"ok": True, "ts": ts, "values": vals, "errors": errs}
 
 
@@ -11912,6 +11946,212 @@ def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True) -> di
             "year_kwh": round(tot["kwh"] / cov * 365) if cov >= 7 else None,
             "year_mpv_kwh": round(tot["mpv"] / cov * 365) if cov >= 330 and tot["mpv"] > 0 else None,
             "wb_in_meter": wb_in_meter}
+
+
+# -- micro-inverter, e.g. Growatt NEO 800M-X (v273) ---------------------------- #
+# The Fronius smart meter only sees a micro-inverter behind it as "less import"
+# (or more export): its production is missing from the PV numbers and the house
+# load shown by Fronius is too low by exactly that power. With the micro-
+# inverter's own values (Growatt cloud every 5 min, or a Home Assistant sensor)
+# the app shows its yield, the corrected house load and what it saves.
+MPV_POLL_S = 300              # Growatt's cloud refreshes about every 5 minutes
+MPV_BACKFILL_DAYS = 45        # earlier days fetched one per round (rate limits)
+MPV_GAP_S = 900               # longer gaps are not bridged when integrating
+_GROWATT_EMPTY_DAYS: set = set()   # days that came back empty (before the plant existed)
+
+
+def growatt_configured(cfg) -> bool:
+    return bool(growatt and str(cfg.get("growatt_token") or "").strip()
+                and str(cfg.get("growatt_plant_id") or "").strip())
+
+
+def mpv_cap(cfg) -> int:
+    """AC limit of the micro-inverter in W (NEO 800M-X: 800)."""
+    try:
+        c = int(float(cfg.get("mpv_cap_w") or 800))
+    except (TypeError, ValueError):
+        c = 800
+    return max(100, min(5000, c))
+
+
+def _local_day(ts: int) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(ts))
+
+
+def _local_midnight(ts: int) -> int:
+    lt = time.localtime(ts)
+    return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+
+
+def growatt_poll_once(cfg, store, getter=None, now=None, backfill: bool = True) -> dict:
+    """Today's 5-minute curve + the plant totals; with ``backfill`` also ONE earlier
+    day that is still missing. ``getter(path, params)`` → the V1 ``data`` part is
+    injectable for tests; by default the real client with the saved token."""
+    if not growatt_configured(cfg):
+        return {"ok": False, "error": "Growatt nicht verbunden"}
+    token = str(cfg.get("growatt_token")).strip()
+    pid = str(cfg.get("growatt_plant_id")).strip()
+    region = cfg.get("growatt_region") or "eu"
+    now = int(now if now is not None else time.time())
+    today = _local_day(now)
+    try:
+        rows = growatt.plant_day(token, pid, today, region, getter=getter)
+    except growatt.GrowattAuthError as exc:
+        return {"ok": False, "error": str(exc)}
+    except Exception as exc:
+        return {"ok": False, "error": f"Tageskurve: {exc}"}
+    rows = [(ts, w, "growatt") for ts, w in rows if ts <= now + 60]
+    store.mpv_add_bulk(rows)
+    got, errs, live, filled = len(rows), [], None, None
+    try:
+        live = growatt.plant_now(token, pid, region, getter=getter)
+        live["ts"] = now
+    except Exception as exc:                     # the curve is what matters
+        errs.append(f"Summen: {exc}")
+    if backfill and not any("limit" in e.lower() for e in errs):
+        lo = _local_midnight(now) - MPV_BACKFILL_DAYS * 86400
+        have = {_local_day(r[0]) for r in store.mpv_rows(lo, _local_midnight(now)) if r[2] == "growatt"}
+        for i in range(1, MPV_BACKFILL_DAYS + 1):
+            day = _local_day(_local_midnight(now) - i * 86400 + 43200)
+            if day in have or (pid, day) in _GROWATT_EMPTY_DAYS:
+                continue
+            try:
+                old = growatt.plant_day(token, pid, day, region, getter=getter)
+            except Exception as exc:
+                errs.append(f"{day}: {exc}")
+                break
+            if old:
+                store.mpv_add_bulk([(ts, w, "growatt") for ts, w in old])
+                got += len(old)
+            else:
+                _GROWATT_EMPTY_DAYS.add((pid, day))
+            filled = day
+            break
+    return {"ok": True, "rows": got, "live": live, "backfilled": filled, "errors": errs,
+            "error": "; ".join(errs) or None}
+
+
+def seed_demo_mpv(store: "Store", days: int = 90, now=None):
+    """Demo micro-inverter: 4 modules (~1.8 kWp) facing south-west somewhere else
+    on the plot behind an 800 W micro-inverter, every 5 minutes like the Growatt
+    cloud. Derived from the demo Fronius curve (same weather) – shifted later in
+    the day and capped at 800 W. The demo Fronius load does not contain it,
+    exactly like a real smart meter."""
+    if store.mpv_span()[2] > 0:
+        return
+    now = int(now if now is not None else time.time())
+    t0 = now - min(days, 75) * 86400
+    fr = store.pv_rows_bucketed(t0, now + 1, 300)
+    if not fr:
+        return
+    by = {(r[0] - 1) // 300: (r[2] or 0) for r in fr}
+    rnd = random.Random(273)
+    rows = []
+    for k in sorted(by):
+        later = by.get(k - 12, 0) * 0.55 + by[k] * 0.45      # ~1 h later: west-ish
+        w = min(800.0, later / DEMO_PV_KWP * 1.8 * 0.95 * rnd.uniform(0.95, 1.03))   # W per kWp × 1.8 kWp
+        ts = (k + 1) * 300
+        if ts <= now:
+            rows.append((ts, round(w, 1) if w >= 3 else 0.0, "demo"))
+    store.mpv_add_bulk(rows)
+    print(f"[demo] inserted {len(rows)} micro-inverter rows (Growatt demo).")
+
+
+def compute_mpv(store, days: int = 30, now=None, price: float = 0.35, feed: float = 0.08,
+                cap_w: int = 800) -> dict:
+    """Micro-inverter yield per day, today's curve with the corrected house load,
+    the split into self-use and export (export shared out in proportion to the
+    production at that moment), hours at the AC limit and the money saved."""
+    now = int(now if now is not None else time.time())
+    mid = _local_midnight(now)
+    since = _local_midnight(mid - (days - 1) * 86400 + 43200)
+    lt = time.localtime(now)
+    m0 = int(time.mktime((lt.tm_year, lt.tm_mon, 1, 0, 0, 0, 0, 0, -1)))
+    lo = min(since, m0)
+    span = store.mpv_span()
+    rows = store.mpv_rows(lo, now + 1)
+    base = {"ok": True, "days_req": days, "cap_w": cap_w, "price": price, "feed": feed,
+            "since": span[0] or None, "rows": span[2]}
+    if not rows:
+        base.update({"has": False})
+        return base
+    fb = {(r[0] - 1) // 300: r for r in store.pv_rows_bucketed(lo, now + 1, 300)}
+    per = {}
+    month = {"kwh": 0.0}
+    lim_w = 0.97 * cap_w
+    prev = None
+    peak = (0.0, None)
+    for ts, w, _src in rows:
+        w = max(0.0, w or 0.0)
+        if w > peak[0] and ts >= since:
+            peak = (w, ts)
+        if prev and 0 < ts - prev[0] <= MPV_GAP_S:
+            dt = ts - prev[0]
+            wa = (w + prev[1]) / 2
+            e = wa * dt / 3.6e6
+            if ts - 1 >= m0:
+                month["kwh"] += e
+            if ts - 1 >= since:
+                d = per.setdefault(_local_day(ts - 1), {"kwh": 0.0, "self": 0.0, "exp": 0.0, "cov": 0.0,
+                                                        "lim_s": 0, "load": 0.0})
+                d["kwh"] += e
+                b = fb.get((ts - 1) // 300)
+                if b is not None:
+                    pv, ex_all = max(0.0, b[2] or 0.0), max(0.0, b[18] or 0.0)
+                    ex = min(wa, ex_all * wa / (pv + wa)) if pv + wa > 0 else 0.0
+                    d["exp"] += ex * dt / 3.6e6
+                    d["self"] += (wa - ex) * dt / 3.6e6
+                    d["cov"] += e
+                if min(w, prev[1]) >= lim_w:
+                    d["lim_s"] += dt
+        prev = (ts, w)
+    # Fronius house load today (what Fronius shows) – the corrected one adds the micro-PV
+    load_today = sum(max(0.0, b[4] or 0.0) * 300 for k, b in fb.items() if b[0] > mid) / 3.6e6
+    out_days, tot = [], {"kwh": 0.0, "self": 0.0, "exp": 0.0, "cov": 0.0, "lim_s": 0}
+    for i in range(days):
+        day = _local_day(since + i * 86400 + 43200)
+        d = per.get(day)
+        out_days.append({"d": day, "kwh": round(d["kwh"], 3) if d else None,
+                         "self": round(d["self"], 3) if d else None, "exp": round(d["exp"], 3) if d else None,
+                         "lim_h": round(d["lim_s"] / 3600, 2) if d else None})
+        if d:
+            for k in tot:
+                tot[k] += d[k]
+    td = per.get(_local_day(now)) or {"kwh": 0.0, "cov": 0.0, "self": 0.0, "exp": 0.0, "lim_s": 0}
+    # today's curve in 5-minute steps: micro-PV and Fronius load ± micro-PV
+    agg = {}
+    for ts, w, _src in rows:
+        if ts > mid:
+            a = agg.setdefault((ts - 1) // 300, [0.0, 0])
+            a[0] += max(0.0, w or 0.0)
+            a[1] += 1
+    curve = []
+    for k in sorted(agg):
+        w = agg[k][0] / agg[k][1]
+        b = fb.get(k)
+        load = max(0.0, b[4] or 0.0) if b is not None else None
+        curve.append({"t": (k + 1) * 300, "w": round(w), "load": round(load) if load is not None else None})
+    share = (tot["self"] / tot["cov"]) if tot["cov"] > 0.05 else None
+    value = round(tot["kwh"] * (share * price + (1 - share) * feed), 2) if share is not None else None
+    last = rows[-1]
+    covered = sum(1 for d in out_days if d["kwh"] is not None)
+    base.update({
+        "has": True,
+        "now": {"ts": last[0], "age_s": now - last[0], "w": round(max(0.0, last[1] or 0.0)), "src": last[2]},
+        "src": last[2],
+        "today_kwh": round(td["kwh"], 3), "month_kwh": round(month["kwh"], 2),
+        "period": {"kwh": round(tot["kwh"], 2), "self_kwh": round(tot["self"], 2), "exp_kwh": round(tot["exp"], 2),
+                   "cov_kwh": round(tot["cov"], 2), "self_share": round(share, 3) if share is not None else None,
+                   "value_eur": value, "lim_h": round(tot["lim_s"] / 3600, 1), "days": covered,
+                   "peak_w": round(peak[0]), "peak_ts": peak[1]},
+        "load_today_kwh": round(load_today, 2) if fb else None,
+        "load_today_corr_kwh": round(load_today + td["cov"], 2) if fb else None,
+        "days": out_days, "today": curve,
+        "demo_live": {"w": round(max(0.0, last[1] or 0.0)), "today_kwh": round(td["kwh"], 2),
+                      "month_kwh": round(month["kwh"], 1), "total_kwh": round(312.4 + tot["kwh"], 1),
+                      "updated": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(last[0])), "ts": now},
+    })
+    return base
 
 
 def compute_pv_gap(store: "Store", days: int = 400, now: int | None = None) -> dict:
@@ -14497,6 +14737,8 @@ class Runtime:
         self.ha_cache = None            # {"data":..., "ts":...}
         self.ha_last_error = None
         self.ext_last_error = None          # wallbox/car poller (v270)
+        self.mpv_live = None                # Growatt plant/data (v273) – today / total kWh
+        self.mpv_last_error = None
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
         self.led = None                 # LedRunner (LED strip as a signal display)
@@ -14871,6 +15113,31 @@ class Runtime:
             self.calc_clear("spothist")
         return {"rows": got, "requests": req}
 
+    def start_mpv_poller(self):
+        """Growatt micro-inverter (v273): every 5 minutes today's curve + the
+        plant totals from the Growatt cloud, plus ONE missing earlier day per
+        round (gentle on Growatt's rate limits) – live only, once a token is set."""
+        if getattr(self, "_mpv_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(20)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and growatt_configured(self.cfg):
+                    try:
+                        res = growatt_poll_once(self.cfg, self.store)
+                        self.mpv_last_error = None if res.get("ok") else res.get("error")
+                        if res.get("live"):
+                            self.mpv_live = res["live"]
+                        if res.get("rows"):
+                            self.calc_clear("mpv")
+                    except Exception as exc:          # never let the poller die
+                        self.mpv_last_error = str(exc)
+                        print(f"[growatt] poll: {exc}", file=sys.stderr)
+                self._warm_stop.wait(MPV_POLL_S)
+        self._mpv_thread = threading.Thread(target=loop, daemon=True, name="growatt-poller")
+        self._mpv_thread.start()
+
     def start_ext_poller(self):
         """Wallbox/car (v270): read the mapped HA sensors once a minute – only
         live and only when sensors are mapped; nothing runs otherwise."""
@@ -14934,6 +15201,7 @@ class Runtime:
         seed_demo(self.store, days)
         seed_demo_pv(self.store, days)
         seed_demo_ext(self.store, days)
+        seed_demo_mpv(self.store, days)
         self.cfg["_demo"] = True
         self.mode = "demo"
         self.poller = DemoPoller(self.store, int(self.cfg.get("poll_interval", 30)),
@@ -15142,7 +15410,9 @@ def save_config(cfg: dict, path: str):
             "tibber_token", "ha_url", "ha_token", "ha_entities", "contact_room_map",
             "fronius_host", "fronius_interval", "calendar_urls",
             "awb_street_code", "awb_building_number", "awb_label",
-            "ledstrip", "govee_api_key")
+            "ledstrip", "govee_api_key",
+            # v273: the wallbox/car sensor mapping (v270) was not kept across restarts
+            "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -15408,6 +15678,7 @@ class Handler(BaseHTTPRequestHandler):
             "carbon_available": carbon is not None,
             "tibber_available": tibber is not None,
             "tibber_connected": bool(self.cfg.get("tibber_token")),
+            "growatt_connected": growatt_configured(self.cfg),
             "ha_available": ha is not None,
             "ha_connected": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
             "ha_url": self.cfg.get("ha_url", ""),
@@ -15972,6 +16243,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_tibber_connect(body)
             if parsed.path == "/api/ext/config":
                 return self._post_ext_config(body)
+            if parsed.path == "/api/growatt/connect":
+                return self._post_growatt_connect(body)
+            if parsed.path == "/api/growatt/disconnect":
+                return self._post_growatt_disconnect(body)
+            if parsed.path == "/api/mpv/config":
+                return self._post_mpv_config(body)
             if parsed.path == "/api/ha/connect":
                 return self._post_ha_connect(body)
             if parsed.path == "/api/fronius/connect":
@@ -16442,6 +16719,75 @@ class Handler(BaseHTTPRequestHandler):
         save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
         return self._send_json({"ok": True, "connected": False,
                                 "message": "AEG/Electrolux deaktiviert."})
+
+    def _post_growatt_connect(self, body):
+        """Save + verify a Growatt API token (plant/list). Several plants → the
+        app picks one (plant_id in a second call). The token is never sent back."""
+        if not growatt:
+            return self._send_json({"ok": False, "error": "Growatt-Modul fehlt (growatt.py)."}, 500)
+        token = str(body.get("token") or "").strip() or (self.cfg.get("growatt_token") or "")
+        region = str(body.get("region") or self.cfg.get("growatt_region") or "eu").lower()
+        if region not in growatt.SERVERS:
+            region = "eu"
+        if not token:
+            return self._send_json({"ok": False, "error": "Growatt-API-Token ist erforderlich."}, 400)
+        if len(token) > 200 or any(c.isspace() for c in token):
+            return self._send_json({"ok": False, "error": "Das sieht nicht nach einem Growatt-Token aus."}, 400)
+        try:
+            plants = growatt.plants(token, region)
+        except growatt.GrowattAuthError as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, 200)
+        except Exception as exc:
+            return self._send_json({"ok": False, "error": f"Verbindung fehlgeschlagen: {exc}"}, 200)
+        if not plants:
+            return self._send_json({"ok": False, "error": "Token gültig, aber keine Anlage im Konto gefunden."}, 200)
+        want = str(body.get("plant_id") or "").strip()
+        pick = next((p for p in plants if p["id"] == want), None) or (plants[0] if len(plants) == 1 else None)
+        self.cfg["growatt_token"] = token
+        self.cfg["growatt_region"] = region
+        if pick:
+            self.cfg["growatt_plant_id"] = pick["id"]
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.mpv_last_error = None
+        if not pick:
+            return self._send_json({"ok": True, "connected": False, "choose": True,
+                                    "plants": [{"id": p["id"], "name": p["name"]} for p in plants],
+                                    "message": "Mehrere Anlagen im Konto – bitte eine wählen."})
+        test = None
+        if self.ctx.mode != "demo":
+            try:
+                test = growatt_poll_once(self.cfg, self.store, backfill=False)
+                if test.get("live"):
+                    self.ctx.mpv_live = test["live"]
+                self.ctx.calc_clear("mpv")
+            except Exception as exc:
+                test = {"ok": False, "error": str(exc)}
+        return self._send_json({"ok": True, "connected": True, "plant": pick["name"],
+                                "rows": (test or {}).get("rows"), "test_error": (test or {}).get("error"),
+                                "message": f"Verbunden mit Growatt ({pick['name']})."})
+
+    def _post_growatt_disconnect(self, body):
+        """Forget the token (the stored measurements stay)."""
+        for k in ("growatt_token", "growatt_plant_id"):
+            self.cfg[k] = ""
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.mpv_live = None
+        self.ctx.mpv_last_error = None
+        self.ctx.calc_clear("mpv")
+        return self._send_json({"ok": True, "connected": False})
+
+    def _post_mpv_config(self, body):
+        """The micro-inverter's AC limit in W (800 for a NEO 800M-X)."""
+        try:
+            cap = int(float(body.get("cap_w")))
+        except (TypeError, ValueError):
+            return self._send_json({"ok": False, "error": "cap_w fehlt"}, 400)
+        if not 100 <= cap <= 5000:
+            return self._send_json({"ok": False, "error": "100–5000 W"}, 400)
+        self.cfg["mpv_cap_w"] = cap
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.calc_clear("mpv")
+        return self._send_json({"ok": True, "cap_w": cap})
 
     def _post_tibber_connect(self, body):
         """Save + verify a Tibber personal token (real all-in tariff prices)."""
@@ -17933,6 +18279,23 @@ class Handler(BaseHTTPRequestHandler):
                             "ha": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
                             "configured": demo or bool(ents),
                             "last_error": getattr(self.ctx, "ext_last_error", None)})
+                return self._send_json(res)
+            if path == "/api/mpv":
+                try: mdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: mdays = 30
+                price, feed = self._pv_prices(qs)
+                cap = mpv_cap(self.cfg)
+                res = dict(self.ctx.calc_get(("mpv", mdays, price, feed, cap), 60, lambda: compute_mpv(
+                    self.store, mdays, price=price, feed=feed, cap_w=cap)))
+                demo = self.ctx.mode == "demo"
+                live = self.ctx.mpv_live if not demo else res.get("demo_live")
+                res.pop("demo_live", None)
+                res.update({"demo": demo, "live": live,
+                            "growatt": demo or growatt_configured(self.cfg),
+                            "growatt_available": growatt is not None,
+                            "region": self.cfg.get("growatt_region") or "eu",
+                            "ha_mapped": bool(ext_entities(self.cfg).get("mpv_w")),
+                            "last_error": self.ctx.mpv_last_error})
                 return self._send_json(res)
             if path == "/api/ext/candidates":
                 return self._send_json(self._ext_candidates())
@@ -21687,6 +22050,7 @@ def cmd_serve(args, cfg):
     ctx.start_rollup()
     ctx.start_warmer()
     ctx.start_spot_keeper()                   # exchange prices: collected also without the app
+    ctx.start_mpv_poller()                    # Growatt micro-inverter – only once a token is saved
     ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not

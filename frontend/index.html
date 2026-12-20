@@ -2307,6 +2307,10 @@
       <div id="pv-econ-live-back" style="margin-top:12px"></div>
       <div class="note" id="pv-econ-live-note" style="margin-top:10px"></div>
     </div>
+    <div class="card" id="pv-mpv-card" hidden data-sub="anlage">
+      <h2><span class="info" data-info="pv-mpv" role="button" aria-label="Info">i</span>🔆 Mikro-Wechselrichter <span class="r" id="pv-mpv-head"></span></h2>
+      <div id="pv-mpv"></div>
+    </div>
     <div class="card" id="pv-tp-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-tp" role="button" aria-label="Info">i</span>🔬 Theorie vs. Praxis <span class="r" id="pv-tp-head"></span></h2>
       <div class="note" id="pv-tp-basis" style="margin-bottom:8px"></div>
@@ -3161,6 +3165,34 @@
              placeholder="Token aus developer.tibber.com">
       <button class="btn" id="tibber-connect" style="margin-top:8px">Verbinden</button>
       <div class="note" id="tibber-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="gw-card" data-sub="verb">
+      <h2><span class="info" data-info="growatt" role="button" aria-label="Info">i</span>🔆 Mikro-Wechselrichter (Growatt) verbinden</h2>
+      <div class="note" id="gw-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Für Growatt-Mikro-WR wie den <b>NEO 800M-X</b> – die Werte kommen aus der <b>Growatt-Cloud</b> (alle ~5 Minuten), nur lesend. So bekommst du den Token:<br>
+        1. <b>ShinePhone</b>-App öffnen → <b>Ich</b> (unten rechts) → auf deinen <b>Benutzernamen</b> tippen →
+        2. <b>API Token</b> → Schalter <b>„Use Status“</b> einschalten → Token kopieren (<b>„Reopen“</b> erzeugt einen neuen) →
+        3. hier einfügen. Klappt nur mit dem Hauptkonto, nicht mit einem Besucherzugang.<br>
+        ⚠️ Der Token gibt <b>vollen Zugriff</b> auf dein Growatt-Konto. Er bleibt <b>nur</b> auf der Bridge (<code>config.json</code>) und wird nie angezeigt.
+      </div>
+      <label>Server</label>
+      <select id="gw-region"><option value="eu" selected>Europa (openapi.growatt.com)</option><option value="us">USA (openapi-us)</option><option value="cn">China (openapi-cn)</option></select>
+      <label style="margin-top:8px">Growatt API-Token</label>
+      <input id="gw-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token aus ShinePhone → Ich → API Token">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+        <button class="btn" id="gw-connect" style="flex:1; min-width:140px">Verbinden</button>
+        <button class="btn sec" id="gw-disconnect" style="flex:1; min-width:140px">Trennen</button>
+      </div>
+      <div class="note" id="gw-note" style="margin-top:8px"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px">Höchstleistung &amp; Alternativen</summary>
+        <label style="margin-top:8px">Höchstleistung des Mikro-WR (W)</label>
+        <div style="display:flex; gap:8px"><input id="gw-cap" type="number" inputmode="numeric" min="100" max="5000" step="50" value="800" style="flex:1">
+          <button class="btn sec" id="gw-cap-save" style="width:auto; margin-top:0">Speichern</button></div>
+        <div class="note" style="margin-top:8px; line-height:1.6">NEO 800M-X: 800 W. <b>Ohne Cloud:</b> das Home-Assistant-Add-on <i>GroBro</i> liest den NEO lokal im WLAN;
+          den Leistungssensor dann im E-Auto-Tab, Karte „Wallbox &amp; E-Auto“, als <b>„Neue Module (Mikro-WR)“</b> zuordnen. Eine Mess-Steckdose in HA geht genauso.</div>
+      </details>
     </div>
     <div class="card" data-sub="dash">
       <h2>📺 Wohn-Dashboard</h2>

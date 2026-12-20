@@ -36,6 +36,10 @@ Auf der **Übersicht** erscheinen zusätzlich verbundene **AEG/Electrolux-Hausha
 (Waschmaschine, Trockner) mit **Zustand, Strom pro Waschgang und Gesamtzähler** – siehe
 **[docs/AEG.md](docs/AEG.md)**. Mit einem **Tibber**-Konto nutzt der Tarif-Tab deine
 **echten Tarifpreise** statt der Börse-Schätzung – siehe **[docs/TIBBER.md](docs/TIBBER.md)**.
+Ein **Mikro-Wechselrichter** (z. B. **Growatt NEO 800M-X**) hinter dem Zähler bekommt ab v273 eine
+eigene Karte in PV → Meine Anlage: Ertrag, gespart, Stunden am 800-W-Limit und der **echte
+Hausverbrauch**. Die Werte kommen per Growatt-API-Token aus der Cloud oder über Home Assistant
+(lokal mit GroBro) – siehe **[docs/MIKRO-WR.md](docs/MIKRO-WR.md)**.
 Ein **Fronius-Wechselrichter** (GEN24, Tauro, Symo/Primo) wird direkt im Heimnetz über die
 **Solar API** gelesen – PV, Batterie, Smart Meter und der Sonnenanteil der Wärmepumpe – siehe
 **[docs/FRONIUS.md](docs/FRONIUS.md)**.
