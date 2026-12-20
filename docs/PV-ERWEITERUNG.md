@@ -1,4 +1,4 @@
-# 🧩 Deine Lücke & 4–6 neue Module (ab v270)
+# 🧩 Deine Lücke & 4–6 neue Module (ab v270, Bestand je String ab v271)
 
 Die Karte steht in **PV → 🧮 Planen**, direkt unter der Ausrichtungs-Empfehlung. Sie beantwortet
 zwei Fragen:
@@ -102,6 +102,39 @@ Alles ist eine **vereinfachte Schätzung ohne Gewähr**. Getestet wurde sie bish
   * [homeandsmart – 800 VA](https://www.homeandsmart.de/balkonkraftwerk-leistungsgrenze-erhoehung-erklaert-0038-325290)
   * [heise – HMS-1600-4T](https://preisvergleich.heise.de/hoymiles-hms-1600-a2863706.html?va=b)
   * [Fronius GEN24 Plus](https://www.fronius.com/de-de/germany/solarenergie/installateure-partner/technische-daten/alle-produkte/wechselrichter/fronius-primo-gen24-plus/fronius-primo-gen24-6-0-plus)
+
+## ⚖️ Was amortisiert sich wie? Bestand je String und neue Module (ab v271)
+
+Diese Tabelle steht in derselben Karte über den Empfehlungen. Sie beantwortet zwei Fragen: Wie schnell zahlen sich deine **heutigen Module je Ausrichtung** ab? Und wie schneiden die **geplanten Module** im Vergleich ab?
+
+* **Voraussetzung:** Unter **PV → Meine Anlage → 🧵 String-Vergleich** ist für beide Strings die
+  **Ausrichtung** eingetragen. kWp je String kommen von dort: eingetragen, aus der Modulzahl oder
+  geschätzt aus den String-Spannungen. Die **Neigung** stellst du hier ein (Standard 35°, „flach“ = 10°).
+  Für Kosten und Amortisation braucht es außerdem die **Investition** im PV-Planer.
+* **Ertrag je String:** Einstrahlungsmodell für Ausrichtung und Neigung, auf deinen PVGIS-Ertrag
+  skaliert. Abgeglichen wird mit der **gemessenen Energie des MPP-Trackers**: Gezeigt wird
+  „gemessen statt Modell“ in Prozent. Die Abweichung zählt aber nur so stark, wie vom Modelljahr
+  schon gemessen ist. So verbiegen ein paar Wintermonate mit tief stehender Sonne und mehr
+  Schatten nicht das ganze Jahr.
+* **Nutzen je String:** Der Planer rechnet stundenweise mit deinem Verbrauch, dem Akku und einer
+  Mischung aus klaren, mittleren und trüben Tagen. Er rechnet drei Fälle: String 1 allein,
+  String 2 allein, beide zusammen.
+  * **Fairer Anteil:** Jeder String bekommt das Mittel aus „allein“ und „zuletzt dazugekommen“
+    (Shapley-Wert). Die beiden Anteile ergeben zusammen genau den Nutzen der ganzen Anlage.
+  * **Am Messwert verankert:** Diese Summe wird auf den Jahres-Vorteil aus „💶 Wirtschaftlichkeit ·
+    gemessen“ skaliert, also gemessene Monate plus Planer für den Rest.
+  * In der Zeile stehen auch „allein“, „zuletzt“ und „schon zurück“ (der Anteil am bisher gemessenen
+    Vorteil).
+* **Kosten je String:** die Investition, nach kWp aufgeteilt. Akku und Wechselrichter fließen anteilig mit ein.
+* **Neue Module:** €/Jahr ist hier nur der **zusätzliche** Nutzen zu deiner Anlage samt Akku.
+  Deshalb sind sie direkt mit „zuletzt“ beim Bestand vergleichbar. Ihre Amortisation kann trotzdem
+  kürzer sein, weil Freiflächen-Module mit Mikro-WR pro kWp oft billiger sind als die
+  Gesamtanlage samt Akku.
+* **Grenzen:**
+  * Die Kosten sind nach kWp aufgeteilt. Ein String mit teurerem Gerüst oder Kabelweg sieht deshalb
+    zu günstig aus.
+  * Ost- und West-Strings bringen ihren Strom morgens und abends, wenn du ihn eher selbst
+    brauchst. Das steckt in „allein“ und „zuletzt“, also auch im fairen Anteil.
 
 ## Technik
 

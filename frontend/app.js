@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v270';   // short tag shown always-on in the header
-const APP_VERSION = 'v270 · 2026-12-20 · 🧩 Deine Lücke & 4–6 neue Module (PV → Planen): wann du heute Strom aus dem Netz holst – Raster Monat × Stunde (Modell mit klaren, mittleren und trüben Tagen, gemessene Fronius-Monate ersetzen es), Anteile Winter/Nacht/Morgen/Mittag/Abend; 4–6 Module an anderer Stelle mit Mikro-Wechselrichter: Ausrichtung (Süd 30/60/90°, Südwest, West, Ost, Ost-West-Zaun) und Modultyp (Standard, Glas-Glas bifazial, Hocheffizient) im Vergleich – Ertrag, zusätzlicher Eigenverbrauch neben der bestehenden Anlage und dem Hausakku, Einspeisung, Kosten (Module, Mikro-WR, Aufständerung, Kabel, Elektriker bzw. Steckersolar bis 800 VA), Amortisation und 20 Jahre; Empfehlungen mit § 24 EEG und Zähler-Hinweis. 🔌 Wallbox & E-Auto: gemessen (E-Auto): Vorbereitung für Fronius Wattpilot und BMW CarData über Home Assistant – Bridge liest die zugeordneten Sensoren jede Minute, zeigt Ladungen, PV-Anteil, Monate PV vs. Netz und die Jahres-Hochrechnung, die sich in die Ladestrom-Rechnung übernehmen lässt; optional Mikro-WR-Leistung. ' +
+const APP_BUILD = 'v271';   // short tag shown always-on in the header
+const APP_VERSION = 'v271 · 2026-12-20 · ⚖️ Was amortisiert sich wie? (PV → Planen, Karte „Lücke & neue Module“): deine beiden Strings einzeln – Ausrichtung aus dem String-Vergleich, Neigung einstellbar, Ertrag mit der gemessenen String-Energie abgeglichen; Nutzen der ganzen Anlage aus deinen Messwerten fair auf die Strings verteilt (Mittel aus „allein“ und „zuletzt dazugekommen“), Kosten nach kWp, Amortisation und „schon zurück“ je String – direkt neben den neuen Modulen (nur ihr zusätzlicher Nutzen). ' +
+  'v270 · 2026-12-20 · 🧩 Deine Lücke & 4–6 neue Module (PV → Planen): wann du heute Strom aus dem Netz holst – Raster Monat × Stunde (Modell mit klaren, mittleren und trüben Tagen, gemessene Fronius-Monate ersetzen es), Anteile Winter/Nacht/Morgen/Mittag/Abend; 4–6 Module an anderer Stelle mit Mikro-Wechselrichter: Ausrichtung (Süd 30/60/90°, Südwest, West, Ost, Ost-West-Zaun) und Modultyp (Standard, Glas-Glas bifazial, Hocheffizient) im Vergleich – Ertrag, zusätzlicher Eigenverbrauch neben der bestehenden Anlage und dem Hausakku, Einspeisung, Kosten (Module, Mikro-WR, Aufständerung, Kabel, Elektriker bzw. Steckersolar bis 800 VA), Amortisation und 20 Jahre; Empfehlungen mit § 24 EEG und Zähler-Hinweis. 🔌 Wallbox & E-Auto: gemessen (E-Auto): Vorbereitung für Fronius Wattpilot und BMW CarData über Home Assistant – Bridge liest die zugeordneten Sensoren jede Minute, zeigt Ladungen, PV-Anteil, Monate PV vs. Netz und die Jahres-Hochrechnung, die sich in die Ladestrom-Rechnung übernehmen lässt; optional Mikro-WR-Leistung. ' +
   'v269 · 2026-12-15 · 🔌 Laden daheim & Wallbox – Steuer (☀️ Laden mit deiner PV): Firmenwagen-Ladestrom mit der Strompreispauschale je kWh (BMF 21.07.2026: 2026 34 ct, auch PV-Strom, seit 1.8.2026 nur mit kWh-Nachweis) statt der tatsächlichen Kosten – je Steuerjahr aus tax-params.json, unbekannte Jahre als Annahme oder mit eigenem Wert; gemessene kWh statt Schätzung, Ladeverluste; Wallbox mit Installation, Nebenkosten, Förderung, Kaufmonat, 10 Jahre AfA monatsgenau bzw. GWG bis 800 €, Vorsteuer, nur Firmenwagen oder Anteil; PV-Anlage mit Kosten, Förderung, Inbetriebnahme und Ertrag, Abschreibung nur eingeschaltet und bestätigt (Hinweis § 3 Nr. 72 EStG, kein Doppelansatz). Ergebnis je Kandidat: tatsächliche Ladekosten, PV-Ersparnis, steuerlich ansetzbar, Wallbox-AfA, zusätzliche Betriebsausgaben, ESt-Ersparnis pro Jahr und Monat, Vorteil inkl. PV, je Steuerjahr und über die Haltedauer; Liquidität und Monatsangaben rechnen die Pauschale und die Wallbox mit ein. ' +
   'v268 · 2026-12-15 · ⏱️ Wann ist das Geld wieder drin? Unter dem Verkaufsplan: je Kandidat eine Linie „Konto mit neuem Auto minus Konto beim Behalten“ Monat für Monat (Verkauf, Ablöse, Sonderzahlung, laufende Kosten, Restraten, Steuern zum Termin), Punkt = ab hier wieder drin; Tabelle mit „weniger pro Monat“ (effektiv), tiefstem Loch und Monat, Faustregel Loch ÷ Ersparnis. Ablöse höher als Erlös heißt jetzt „zahlst du drauf“. ' +
   'v267 · 2026-12-15 · 💶 Monatsangaben effektiv: Als Selbständiger stehen Aussagen wie „… €/Monat weniger als heute“ jetzt netto nach Vorsteuer und nach Einkommensteuer (Abzüge der laufenden Kosten, Leasing und Zinsen sparen Steuer, Privatnutzung kostet; Abschreibung, Förderung und Verkauf zählen bei „auf Dauer“). Vergleichstabelle mit „Monatlich effektiv“, „Langfristig effektiv“ und „vs. heute (effektiv)“, ebenso Zusammenfassung, Fazit, Vor-/Nachteile, Alternativen und Zeitplan; „vom Konto“ bleibt als Liquidität daneben. ' +
@@ -836,7 +837,9 @@ const INFO = {
     'Boden-Reflexion; bifaziale Module bekommen die Rückseite dazu), auf deinen PVGIS-Ertrag skaliert, dazu Kappung am Mikro-WR. Gerechnet wird mit deiner ' +
     'bestehenden Anlage und dem Hausakku zusammen: Die neuen Module zählen nur, was sie <b>zusätzlich</b> an Eigenverbrauch bringen; der Rest wird eingespeist. ' +
     '<b>Amortisation</b> = Kosten ÷ (gesparter Netzbezug × Strompreis + Einspeisung × Vergütung). Beim Steckersolargerät (bis 800 VA, 2.000 Wp) gibt es keine ' +
-    'Vergütung. Preise sind grobe Marktpreise (pv-ext.json, Stand siehe Preisliste) – trag deine Angebote unter „Preise anpassen“ ein. Ohne Gewähr.',
+    'Vergütung. Preise sind grobe Marktpreise (pv-ext.json, Stand siehe Preisliste) – trag deine Angebote unter „Preise anpassen“ ein. ' +
+    '<b>Bestand je String</b> (⚖️): Nutzen der ganzen Anlage aus deinen Messwerten, fair aufgeteilt (Mittel aus „allein“ und „zuletzt dazugekommen“), Kosten nach kWp; ' +
+    'bei den neuen Modulen zählt nur der zusätzliche Nutzen. Ohne Gewähr.',
   'evt-pv': () => 'Wie viel vom Laden daheim deine PV übernimmt – aus deiner <b>gemessenen Einspeisung</b> je Viertelstunde (bis 1 Jahr zurück). ' +
     'Gezählt wird nur, was heute ins Netz geht, und nur, wenn das Auto daheim ist. Laden geht ab dem kleinsten Ladestrom (6 A): ' +
     '<b>1,4 kW</b> einphasig, <b>4,1 kW</b> dreiphasig – darum hilft eine Wallbox mit <b>Phasenumschaltung</b>. Einphasig ladende Autos ' +
@@ -15032,6 +15035,92 @@ function pvxMonBars(base, X) {
   for (let k = 0; k <= 2; k++) { const v = max * k / 2, y = yb - Y(v); s += `<text class="axis" x="${pad - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end">${fmt(v, 0)}</text>`; }
   return svg(h, s, { kind: 'bar', n, pad, tips });
 }
+// ⚖️ Bestand je String (Ausrichtung) vs. neue Module (v271)
+// Nutzen der bestehenden Anlage fair auf die beiden Strings verteilt (Shapley: Mittel aus
+// „allein“ und „zuletzt dazugekommen“), am gemessenen/hochgerechneten Jahr verankert;
+// Kosten nach kWp. Neue Module zählen nur, was sie ZUSÄTZLICH bringen.
+function pvxStr(X, cfg) {
+  const F = STATE.fr || {}, R = STATE.pvYear || null;
+  let E = null; try { E = pvEconLive(); } catch (e) { E = null; }
+  const S = (R && R.strings) || (STATE.pv && STATE.pv.strings) || null;
+  const sCfg = pvStrCfg(), sK = pvStrKwp(sCfg, S, F);
+  const price = X.price, feedin = X.p.feedin != null ? X.p.feedin : 0.08;
+  const invest = E && E.invest > 0 ? E.invest : (X.p.invest > 0 ? X.p.invest : 0);
+  const out = { E, invest, price, feedin, sCfg, sK, ok: false };
+  if (!F.connected) { out.why = 'nofr'; return out; }
+  if (!sK || !sCfg[0].az || !sCfg[1].az) { out.why = 'nocfg'; return out; }
+  // gemessene Abdeckung je Kalendermonat (für den Vergleich gemessen ↔ Modell)
+  const cov = new Array(12).fill(0);
+  ((R && R.monthly) || []).forEach(m => {
+    const y = +m.month.slice(0, 4), mo = +m.month.slice(5, 7) - 1, dim = new Date(y, mo + 1, 0).getDate();
+    cov[mo] += Math.min(1, (m.pv_days != null ? m.pv_days : m.days || 0) / dim);
+  });
+  const strs = [0, 1].map(i => {
+    const az = sCfg[i].az, flat = az === 'F', tilt = flat ? 10 : evtCl(+cfg['st' + i + 't'] || 35, 0, 90);
+    const o = { tilt, az: flat ? 0 : PV_AZ[az] };
+    const A = pvxArray({ n: 1, wp: sK.k[i] * 1000, bif: 0, o, lat: X.LAT, lon: X.LON, base: X.B.m, shade: 0, acKw: Infinity });
+    const modW = A.mon.reduce((a, v, m) => a + v * Math.min(1, cov[m]), 0);
+    const meas = S ? S['mpp' + (i + 1) + '_kwh'] : null;
+    const ratio = meas != null && modW > 5 ? meas / modW : null;
+    // gemessen zählt so stark, wie vom Modelljahr schon gemessen ist – ein Winter verbiegt nicht das Jahr
+    const w = A.yield > 0 ? Math.min(1, modW / A.yield) : 0;
+    const c = ratio != null ? evtCl(1 + (ratio - 1) * w, 0.3, 2) : 1;
+    return { i, az, tilt, o, kwp: sK.k[i], A, mh: A.mh.map(r => r.map(v => v * c)), yieldY: A.yield * c, meas, modW, ratio, w, c };
+  });
+  const sim = mh => simulatePv({ ...X.p, kwp: 0, v2h: false, cap60: false, extraMH: mh, dayMix: true });
+  const add = (a, b) => a.map((r, m) => r.map((v, h) => v + b[m][h]));
+  const val = r => r.self_kwh * price + r.feed_kwh * feedin;
+  const r1 = sim(strs[0].mh), r2 = sim(strs[1].mh), r12 = sim(add(strs[0].mh, strs[1].mh));
+  const v1 = val(r1), v2 = val(r2), v12 = val(r12);
+  if (!(v12 > 0)) { out.why = 'noval'; return out; }
+  const tot = E && E.Ym && E.Ym.benefit > 0 ? E.Ym.benefit : v12, f = tot / v12;
+  const phi = [(v1 + v12 - v2) / 2, (v2 + v12 - v1) / 2], marg = [v12 - v2, v12 - v1];
+  const kT = strs[0].kwp + strs[1].kwp;
+  strs.forEach((s, i) => {
+    s.ben = phi[i] * f; s.marg = marg[i] * f; s.alone = (i ? v2 : v1) * f;
+    s.cost = invest > 0 ? invest * s.kwp / kT : 0;
+    s.pay = s.cost > 0 && s.ben > 0 ? s.cost / s.ben : null;
+    s.back = E && E.Pm ? E.Pm.benefit * phi[i] / v12 : null;
+    s.self = i ? r2.self_kwh : r1.self_kwh;
+  });
+  Object.assign(out, { ok: true, strs, tot, f, v12, measured: !!(E && E.Ym && E.Ym.benefit > 0), full: !!(E && E.full),
+    days: E ? E.days : 0, pay: invest > 0 ? invest / tot : null, kT, selfAll: r12.self_kwh, yieldAll: strs[0].yieldY + strs[1].yieldY });
+  return out;
+}
+function pvxStrHtml(X, cfg, E, Y) {
+  let Q; try { Q = pvxStr(X, cfg); } catch (e) { return `<div class="note">⚠️ Bestand nicht berechnet: ${esc(e.message)}</div>`; }
+  let h = `<div class="evt-sub" style="margin-top:14px" id="pvx-str">⚖️ Was amortisiert sich wie? Deine Strings und die neuen Module</div>`;
+  if (!Q.ok) {
+    h += `<div class="note">${Q.why === 'nofr' ? 'Für den Bestand braucht es den verbundenen Fronius-Wechselrichter.' :
+      Q.why === 'nocfg' ? 'Trag unter <b>PV → Meine Anlage → 🧵 String-Vergleich</b> für beide Strings die <b>Ausrichtung</b> ein (und kWp oder Modulzahl, falls der Wechselrichter sie nicht kennt) – dann rechne ich jeden String einzeln.' :
+      'Für den Bestand fehlen noch Werte.'}</div>`;
+    return h;
+  }
+  const yy = v => v == null ? '–' : Y(v);
+  const nm = s => `${pvStrLabel(s.i, Q.sCfg)} · ${esc(PV_AZ_LABEL[s.az] || s.az)}${s.az === 'F' ? '' : ` ${fmt(s.tilt, 0)}°`}`;
+  const tr = (lab, sub, kwp, spec, ben, cost, pay, on) => `<tr class="${on ? 'on' : ''}"><td>${lab}<small>${fmt(kwp, 1)} kWp${sub ? ' · ' + sub : ''}</small></td><td>${fmt(spec, 0)}</td><td>${E(ben)}</td><td>${cost > 0 ? E(cost) : '–'}</td><td><b>${yy(pay)}</b></td></tr>`;
+  h += `<table class="pvx-t"><tr><th>Bestand</th><th>kWh/kWp</th><th>€/J</th><th>Kosten</th><th>amort.</th></tr>` +
+    Q.strs.map(s => tr(nm(s), `allein ${E(s.alone)} · zuletzt ${E(s.marg)}${s.back != null ? ` · zurück ${E(s.back)}` : ''}`,
+      s.kwp, s.kwp > 0 ? s.yieldY / s.kwp : 0, s.ben, s.cost, s.pay)).join('') +
+    tr('<b>Ganze Anlage</b>', Q.measured ? (Q.full ? '12 Monate gemessen' : `${fmt(Q.days, 0)} Tage gemessen + Planer`) : 'nur Modell',
+      Q.kT, Q.kT > 0 ? Q.yieldAll / Q.kT : 0, Q.tot, Q.invest, Q.pay, true) + `</table>`;
+  const nw = X.allBest.slice().sort((a, b) => a.pay - b.pay);
+  h += `<table class="pvx-t" style="margin-top:6px"><tr><th>Neu (${X.n} Module)</th><th>kWh/kWp</th><th>€/J</th><th>Kosten</th><th>amort.</th></tr>` +
+    nw.map((x, k) => tr(`${k === 0 ? '★ ' : ''}${esc(x.mod.short)}`, `${esc(x.o.l)} · ${fmt(x.selfShare * 100, 0)} % selbst`,
+      x.A.kwp, x.A.kwp > 0 ? x.A.yield / x.A.kwp : 0, x.ben, x.cost.sum, x.pay, x.mod.id === X.cur.mod.id && x.o.id === X.cur.o.id)).join('') + `</table>`;
+  // Einordnung
+  const best = Q.strs.slice().sort((a, b) => (a.pay || 99) - (b.pay || 99)), nb = nw[0];
+  const mes = Q.strs.filter(s => s.ratio != null).map(s => `${pvStrLabel(s.i, Q.sCfg)} ${fmt(s.meas, 0)} kWh gemessen statt ${fmt(s.modW, 0)} kWh im Modell (${s.ratio >= 1 ? '+' : '−'}${fmt(Math.abs(s.ratio - 1) * 100, 0)} %)`);
+  const li = [];
+  if (Q.invest > 0) li.push(`Bestand: <b>${nm(best[0])}</b> amortisiert sich am schnellsten (${yy(best[0].pay)}), ${nm(best[1])} braucht ${yy(best[1].pay)}, die ganze Anlage ${yy(Q.pay)}`);
+  else li.push(`Für die Amortisation des Bestands die <b>Investition</b> im PV-Planer eintragen – €/Jahr stehen schon da.`);
+  if (nb && isFinite(nb.pay)) li.push(`Neu: <b>${esc(nb.mod.short)}, ${esc(nb.o.l)}</b> mit ${Y(nb.pay)}${Q.pay ? (nb.pay > Q.pay ? ` – langsamer als deine Anlage heute, weil die neuen Module nur das bekommen, was der Bestand und der Akku noch nicht abdecken (meist Einspeisung).` : ` – sogar schneller als deine Anlage im Schnitt.`) : ''}`);
+  if (mes.length) li.push(`Deine Strings: ${mes.join('; ')}. ${Q.strs[0].w < 0.25 ? 'Bisher nur ein kleiner Teil des Jahres gemessen – das fließt erst schwach ein (im Winter verschattet es stärker).' : 'Fließt anteilig ein.'}`);
+  li.push(`<b>„€/J“ beim Bestand</b> ist der faire Anteil am Nutzen der ganzen Anlage (Mittel aus „allein“ und „zuletzt dazugekommen“, zusammen = ${E(Q.tot)}/Jahr${Q.measured ? ' aus deinen Messwerten' : ''}). Kosten nach kWp aufgeteilt, Akku und Wechselrichter anteilig. ` +
+    `<b>Bei den neuen Modulen</b> ist es nur der zusätzliche Nutzen obendrauf. Neigung der Strings: ${Q.strs.map(s => s.az === 'F' ? 'flach' : `<label class="pvx-in">${pvStrLabel(s.i, Q.sCfg)} <input type="text" inputmode="numeric" data-pvx="st${s.i}t" value="${fmt(s.tilt, 0)}" aria-label="Neigung String ${s.i + 1}">°</label>`).join(' · ')}.`);
+  h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  return h;
+}
 function renderPvExt() {
   const card = $('pv-ext-card'); if (!card) return;
   const body = $('pv-ext-body');
@@ -15107,6 +15196,8 @@ function renderPvExt() {
   // 6) Anzahl
   h += `<div class="evt-sub" style="margin-top:12px">4, 5 oder 6 Module? (${esc(C.o.l)})</div>` + thead('Anzahl') +
     X.byN.map(x => row(x, `${x.n} Module<small>${x.inv === 'plug' ? 'Steckersolar' : 'fest angeschlossen'} · ${E(x.cost.sum)}</small>`, x.n === X.n)).join('') + `</table>`;
+  // 6b) Bestand je String vs. neu
+  h += pvxStrHtml(X, cfg, E, Y);
   // 7) Empfehlung
   const b = X.bestO, modShare = C.cost.parts[0][1] / C.cost.sum;
   const rec = [];
