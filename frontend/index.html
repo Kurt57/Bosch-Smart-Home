@@ -2771,6 +2771,10 @@
 
   <!-- BÖRSE (dynamischer Tarif) ------------------------------------------->
   <section class="view" id="v-borse">
+    <div class="card" id="p27-card">
+      <h2><span class="info" data-info="p27" role="button" aria-label="Info">i</span>📅 Dein Strom 2027 · Stromsteuer sinkt</h2>
+      <div id="p27-body"><div class="note">Rechne …</div></div>
+    </div>
     <div class="card" id="borse-off-card" hidden>
       <h2>⚡ Börsenstrom (dynamischer Tarif)</h2>
       <div class="note" style="line-height:1.6">
@@ -3092,6 +3096,15 @@
       <h2><span class="info" data-info="tariff" role="button" aria-label="Info">i</span>Stromtarif</h2>
       <label>Arbeitspreis Haushalt pro kWh (<span id="cur">€</span>)</label>
       <input id="price" type="number" step="0.01" inputmode="decimal" value="0.35">
+      <details class="evt-more" id="pnext-det" style="margin-top:8px"><summary>📅 Neuer Preis ab … (z. B. Stromsteuer 2027)</summary>
+        <div class="grid2" style="margin-top:6px">
+          <div><label>Gilt ab</label><input id="pnext-from" type="date"></div>
+          <div><label>Arbeitspreis neu (€/kWh)</label><input id="pnext-price" type="number" step="0.0001" min="0" inputmode="decimal" placeholder="aus dem Preisbrief"></div>
+        </div>
+        <div class="grid2" id="pnext-wp-row" hidden><div><label>WP-Arbeitspreis neu (€/kWh)</label><input id="pnext-wp" type="number" step="0.0001" min="0" inputmode="decimal"></div></div>
+        <div class="evx-btns"><button class="btn sec" id="pnext-st">Stromsteuer-Senkung einrechnen (−2,3 ct)</button><button class="btn sec" id="pnext-clear">Löschen</button></div>
+        <div class="note" id="pnext-note"></div>
+      </details>
       <label style="margin-top:10px; display:block">Grundpreis Haushalt (€ / Jahr)</label>
       <input id="tar-hhbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 120">
       <label style="margin-top:12px; display:flex; align-items:center; gap:8px; cursor:pointer">

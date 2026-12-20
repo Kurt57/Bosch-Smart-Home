@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v271';   // short tag shown always-on in the header
-const APP_VERSION = 'v271 · 2026-12-20 · ⚖️ Was amortisiert sich wie? (PV → Planen, Karte „Lücke & neue Module“): deine beiden Strings einzeln – Ausrichtung aus dem String-Vergleich, Neigung einstellbar, Ertrag mit der gemessenen String-Energie abgeglichen; Nutzen der ganzen Anlage aus deinen Messwerten fair auf die Strings verteilt (Mittel aus „allein“ und „zuletzt dazugekommen“), Kosten nach kWp, Amortisation und „schon zurück“ je String – direkt neben den neuen Modulen (nur ihr zusätzlicher Nutzen). ' +
+const APP_BUILD = 'v272';   // short tag shown always-on in the header
+const APP_VERSION = 'v272 · 2026-12-20 · 📅 Dein Strom 2027 · Stromsteuer sinkt (Tarif): 2,05 → 0,1 ct/kWh (Bundestag 27.11.2026, befristet bis 31.12.2027), rund 2,3 ct brutto – was das für deine Stromrechnung, den Wert deines PV-Eigenverbrauchs, die PV-Amortisation und die neuen Module heißt, aus deinem gemessenen Jahr; was zu tun ist (nichts beantragen, Preisbrief, Abschlag, Zählerstand am 1.1., WP- und Börsentarif). Setup → Stromtarif: „Neuer Preis ab …“ mit Knopf „Stromsteuer-Senkung einrechnen“ – am Stichtag stellt die App den Arbeitspreis (und den WP-Preis) selbst um. ' +
+  'v271 · 2026-12-20 · ⚖️ Was amortisiert sich wie? (PV → Planen, Karte „Lücke & neue Module“): deine beiden Strings einzeln – Ausrichtung aus dem String-Vergleich, Neigung einstellbar, Ertrag mit der gemessenen String-Energie abgeglichen; Nutzen der ganzen Anlage aus deinen Messwerten fair auf die Strings verteilt (Mittel aus „allein“ und „zuletzt dazugekommen“), Kosten nach kWp, Amortisation und „schon zurück“ je String – direkt neben den neuen Modulen (nur ihr zusätzlicher Nutzen). ' +
   'v270 · 2026-12-20 · 🧩 Deine Lücke & 4–6 neue Module (PV → Planen): wann du heute Strom aus dem Netz holst – Raster Monat × Stunde (Modell mit klaren, mittleren und trüben Tagen, gemessene Fronius-Monate ersetzen es), Anteile Winter/Nacht/Morgen/Mittag/Abend; 4–6 Module an anderer Stelle mit Mikro-Wechselrichter: Ausrichtung (Süd 30/60/90°, Südwest, West, Ost, Ost-West-Zaun) und Modultyp (Standard, Glas-Glas bifazial, Hocheffizient) im Vergleich – Ertrag, zusätzlicher Eigenverbrauch neben der bestehenden Anlage und dem Hausakku, Einspeisung, Kosten (Module, Mikro-WR, Aufständerung, Kabel, Elektriker bzw. Steckersolar bis 800 VA), Amortisation und 20 Jahre; Empfehlungen mit § 24 EEG und Zähler-Hinweis. 🔌 Wallbox & E-Auto: gemessen (E-Auto): Vorbereitung für Fronius Wattpilot und BMW CarData über Home Assistant – Bridge liest die zugeordneten Sensoren jede Minute, zeigt Ladungen, PV-Anteil, Monate PV vs. Netz und die Jahres-Hochrechnung, die sich in die Ladestrom-Rechnung übernehmen lässt; optional Mikro-WR-Leistung. ' +
   'v269 · 2026-12-15 · 🔌 Laden daheim & Wallbox – Steuer (☀️ Laden mit deiner PV): Firmenwagen-Ladestrom mit der Strompreispauschale je kWh (BMF 21.07.2026: 2026 34 ct, auch PV-Strom, seit 1.8.2026 nur mit kWh-Nachweis) statt der tatsächlichen Kosten – je Steuerjahr aus tax-params.json, unbekannte Jahre als Annahme oder mit eigenem Wert; gemessene kWh statt Schätzung, Ladeverluste; Wallbox mit Installation, Nebenkosten, Förderung, Kaufmonat, 10 Jahre AfA monatsgenau bzw. GWG bis 800 €, Vorsteuer, nur Firmenwagen oder Anteil; PV-Anlage mit Kosten, Förderung, Inbetriebnahme und Ertrag, Abschreibung nur eingeschaltet und bestätigt (Hinweis § 3 Nr. 72 EStG, kein Doppelansatz). Ergebnis je Kandidat: tatsächliche Ladekosten, PV-Ersparnis, steuerlich ansetzbar, Wallbox-AfA, zusätzliche Betriebsausgaben, ESt-Ersparnis pro Jahr und Monat, Vorteil inkl. PV, je Steuerjahr und über die Haltedauer; Liquidität und Monatsangaben rechnen die Pauschale und die Wallbox mit ein. ' +
   'v268 · 2026-12-15 · ⏱️ Wann ist das Geld wieder drin? Unter dem Verkaufsplan: je Kandidat eine Linie „Konto mit neuem Auto minus Konto beim Behalten“ Monat für Monat (Verkauf, Ablöse, Sonderzahlung, laufende Kosten, Restraten, Steuern zum Termin), Punkt = ab hier wieder drin; Tabelle mit „weniger pro Monat“ (effektiv), tiefstem Loch und Monat, Faustregel Loch ÷ Ersparnis. Ablöse höher als Erlös heißt jetzt „zahlst du drauf“. ' +
@@ -824,6 +825,10 @@ const INFO = {
     'Sonderzahlung und Überführung auf die Monate um – je kleiner, desto besser. <b>Restwert</b> ohne Angabe: nach 3 Jahren ~51,5 % ' +
     'des Listenpreises (DAT-Auswertung, März 2026), danach rechne ich mit ~14 % weniger je Jahr (Annahme) – bei E-Autos schwankt das stark. ' +
     'Steht ein Restwert im Angebot oder kennst du einen Händlerpreis, trag ihn beim Kandidaten ein.',
+  'p27': () => 'Was ein neuer Strompreis für dein Jahr heißt – voreingestellt die <b>Stromsteuer-Senkung 2027</b>: 2,05 → 0,1 ct/kWh netto, mit 19 % MwSt. rund ' +
+    '<b>2,3 ct/kWh weniger</b>, befristet bis 31.12.2027 (Bundestag 27.11.2026). Gerechnet mit deinem Jahr aus „💶 Wirtschaftlichkeit · gemessen“ (gemessene Monate + Planer): ' +
+    'Netzbezug × Preis ist die Rechnung; selbst genutzter PV-Strom spart pro kWh den Strompreis – sinkt der Preis, spart er etwas weniger und die PV ' +
+    'amortisiert sich ein wenig langsamer; die Einspeisevergütung bleibt. Mit „Neuer Preis ab …“ im Setup stellt die App am Stichtag selbst um. Ohne Gewähr.',
   'evt-ext': () => 'Echte Messwerte von Wallbox und Auto, sobald sie da sind. Der Weg: <b>Fronius Wattpilot</b> → Home Assistant (Community-Integration ' +
     '<i>ha-wattpilot</i>; Fronius hat keine offizielle lokale Schnittstelle, die Integration nutzt das inoffizielle WebSocket-Protokoll) und <b>dein E-Auto</b> → ' +
     'Home Assistant, bei BMW über <i>BMW CarData</i> (offizieller Daten-Stream von BMW, im myBMW-Konto freizuschalten). Die Bridge liest die zugeordneten Sensoren jede Minute ' +
@@ -2982,7 +2987,132 @@ function spotPriceGrid() {
   return { grid, hours: sp.hist_hours || 0 };
 }
 
+// ---- 📅 Neuer Strompreis ab Stichtag + Stromsteuer-Senkung 2027 (v272) ------------
+// Stand 20.12.2026: Bundestag 27.11.2026 (Haushaltsbegleitgesetz 2027) – Stromsteuer für alle
+// von 2,05 auf 0,1 ct/kWh, befristet bis 31.12.2027; maßgeblich ist das Bundesgesetzblatt.
+const STROMST = { from: '2027-01-01', until: '2027-12-31', oldCt: 2.05, newCt: 0.1, vat: 19, asOf: '2026-12-20' };
+const stromstDelta = () => (STROMST.oldCt - STROMST.newCt) * (1 + STROMST.vat / 100) / 100;   // €/kWh brutto ≈ 0,0232
+const PNEXT_LS = 'bhe_price_next', PPREV_LS = 'bhe_price_prev';
+const STROMST_SRC = [
+  ['Bundesregierung', 'https://www.bundesregierung.de/breg-de/bundesregierung/bundeskanzleramt/stromsteuer-spritpreisdeckel-2461514'],
+  ['netz-trends (Bundestag)', 'https://www.netz-trends.de/stromsteuer-senkung-bundestag-november-2026/'],
+  ['t-online', 'https://www.t-online.de/finanzen/energie/id_101551750/stromsteuer-sinkt-2027-das-bedeutet-die-entlastung-fuer-ihren-haushalt.html'],
+  ['Netzentgelt-Zuschuss', 'https://www.netz-trends.de/stromnetzentgelte-bundeszuschuss-2027/'],
+];
+function pnextGet(k) {
+  let o = null; try { o = JSON.parse(localStorage.getItem(k || PNEXT_LS) || 'null'); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(o.from || '') || !(+o.price > 0 && +o.price < 3)) return null;
+  return { from: o.from, price: +o.price, wp: +o.wp > 0 && +o.wp < 3 ? +o.wp : null, st: !!o.st, old: +o.old > 0 ? +o.old : null, oldWp: +o.oldWp > 0 ? +o.oldWp : null };
+}
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// Arbeitspreis aus dem Speicher – ist der Stichtag erreicht, gilt ab jetzt der neue Preis (der alte bleibt als „vorher“)
+function lsPrice() {
+  const n = pnextGet();
+  if (n && todayIso() >= n.from) {
+    try {
+      localStorage.setItem(PPREV_LS, JSON.stringify({ from: n.from, price: n.old || parseFloat(localStorage.getItem(LS.price) || '0.35'), wp: n.oldWp || parseFloat(localStorage.getItem(TAR_LS.wpct)) || null, st: n.st }));
+      localStorage.setItem(LS.price, String(n.price));
+      if (n.wp) localStorage.setItem(TAR_LS.wpct, String(n.wp));
+      localStorage.removeItem(PNEXT_LS);
+    } catch (e) {}
+  }
+  return parseFloat(localStorage.getItem(LS.price) || '0.35');
+}
+function pnextFormInit() {
+  const d = $('pnext-det'); if (!d || d.dataset.init) return; d.dataset.init = '1';
+  const f = $('pnext-from'), p = $('pnext-price'), w = $('pnext-wp');
+  const fill = () => {
+    const n = pnextGet();
+    f.value = n ? n.from : STROMST.from; p.value = n ? n.price : ''; w.value = n && n.wp ? n.wp : '';
+    $('pnext-wp-row').hidden = !tariffData().wp;
+    const pr = pnextGet(PPREV_LS);
+    $('pnext-note').innerHTML = n ? `Ab ${evtDe(n.from) || n.from} rechnet die App mit <b>${fmt(n.price * 100, 2)} ct/kWh</b>${n.wp ? ` (Wärmepumpe ${fmt(n.wp * 100, 2)} ct)` : ''} – am Stichtag stellt sie selbst um.` :
+      pr ? `Seit ${evtDe(pr.from) || pr.from} gilt der neue Preis (vorher ${fmt(pr.price * 100, 2)} ct/kWh).` : 'Kein neuer Preis geplant.';
+    d.open = d.open || !!n;
+  };
+  const save = () => {
+    const pv = parseFloat(String(p.value).replace(',', '.')), wv = parseFloat(String(w.value).replace(',', '.'));
+    if (!(pv > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(f.value)) { try { localStorage.removeItem(PNEXT_LS); } catch (e) {} }
+    else {
+      const o = pnextGet() || {};
+      try { localStorage.setItem(PNEXT_LS, JSON.stringify({ from: f.value, price: pv, wp: wv > 0 ? wv : null, st: !!o.st, old: STATE.price, oldWp: tariffData().wp ? tariffData().wpPrice : null })); } catch (e) {}
+    }
+    if (todayIso() >= f.value && pv > 0) { STATE.price = lsPrice(); $('price').value = STATE.price; }
+    fill(); try { renderP27(); } catch (e) {}
+  };
+  [f, p, w].forEach(el => el.addEventListener('change', save));
+  $('pnext-st').addEventListener('click', () => {
+    const T = tariffData(), dl = stromstDelta();
+    f.value = STROMST.from; p.value = (Math.round((STATE.price - dl) * 10000) / 10000).toFixed(4);
+    w.value = T.wp ? (Math.round((T.wpPrice - dl) * 10000) / 10000).toFixed(4) : '';
+    save();
+    try { const o = pnextGet(); if (o) localStorage.setItem(PNEXT_LS, JSON.stringify(Object.assign({}, o, { st: true, old: STATE.price, oldWp: T.wp ? T.wpPrice : null }))); } catch (e) {}
+    fill(); try { renderP27(); } catch (e) {}
+  });
+  $('pnext-clear').addEventListener('click', () => { try { localStorage.removeItem(PNEXT_LS); } catch (e) {} fill(); try { renderP27(); } catch (e) {} });
+  fill();
+}
+// Jahr mit Preis p rechnen: Netzbezug, Eigenverbrauch, PV-Amortisation
+function p27Year(price) {
+  let E = null; try { E = pvEconLive(); } catch (e) { E = null; }
+  if (E) {
+    const ben = E.Y.self * price + E.Y.feed * E.feedin;
+    return { src: E.full ? 'gemessen (12 Monate)' : 'gemessen + Planer', grid: E.Y.grid, self: E.Y.self, feed: E.Y.feed, feedin: E.feedin,
+      bill: E.Y.grid * price, selfVal: E.Y.self * price, ben, invest: E.invest, pay: E.invest > 0 && ben > 0 ? E.invest / ben : null };
+  }
+  const load = ((typeof shAvgDaily === 'function' ? shAvgDaily() : 0) + (typeof hpAvgDaily === 'function' ? hpAvgDaily() : 0)) * 365;
+  return { src: 'Verbrauch (ohne PV-Messung)', grid: load, self: 0, feed: 0, feedin: 0, bill: load * price, selfVal: 0, ben: 0, invest: 0, pay: null };
+}
+function renderP27() {
+  const body = $('p27-body'); if (!body) return;
+  const n = pnextGet(), pr = pnextGet(PPREV_LS), dl = stromstDelta();
+  const applied = !n && pr && todayIso() >= pr.from;
+  const p0 = applied ? pr.price : STATE.price;
+  const p1 = n ? n.price : applied ? STATE.price : Math.max(0.01, STATE.price - dl);
+  const assumed = !n && !applied;
+  const A = p27Year(p0), B = p27Year(p1);
+  if (!(A.grid > 0)) { body.innerHTML = '<div class="note">Noch keine Verbrauchsdaten – sobald die Bridge misst, rechne ich dein 2027.</div>'; return; }
+  const E = v => (isFinite(v) ? fmt(Math.round(v), 0) + ' €' : '–'), ct = v => fmt(v * 100, 2) + ' ct';
+  // Δ = b − a; good: true, wenn weniger gut ist (Rechnung), false, wenn weniger schlecht ist (Nutzen)
+  const d = (a, b, lessGood = true) => { const x = b - a, ok = lessGood ? x <= 0 : x >= 0; return `<b style="color:${ok ? COL.pv : COL.hp}">${x <= 0 ? '−' : '+'}${E(Math.abs(x))}</b>`; };
+  const T = tariffData();
+  let h = `<div class="note" style="margin-bottom:6px">${assumed ? `Annahme: dein Anbieter gibt genau die Steuersenkung weiter – <b>${ct(p0)} → ${ct(p1)}</b>/kWh (−${ct(dl)} brutto). Trag den echten Preis aus dem Preisbrief unter <b>Setup → Stromtarif → „Neuer Preis ab …“</b> ein.` :
+    `Dein Preis: <b>${ct(p0)} → ${ct(p1)}</b>/kWh ab ${evtDe((n || pr).from) || (n || pr).from}${(n || pr).st ? ' (Stromsteuer eingerechnet)' : ''}${applied ? ' – gilt schon' : ' – die App stellt am Stichtag selbst um'}.`}</div>`;
+  h += `<div class="grid2">` + evtKpi(d(A.bill, B.bill), 'Stromrechnung pro Jahr') +
+    (A.self > 0 ? evtKpi(d(A.selfVal, B.selfVal, false), 'Wert deines PV-Eigenverbrauchs') : evtKpi(fmt(A.grid, 0) + ' kWh', 'Netzbezug pro Jahr')) + `</div>`;
+  const row = (l, a, b, x) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td><td>${x}</td></tr>`;
+  h += `<table class="pvx-t" style="margin-top:8px"><tr><th></th><th>bisher</th><th>2027</th><th>Δ</th></tr>` +
+    row(`Netzbezug<small>${fmt(A.grid, 0)} kWh/Jahr · ${esc(A.src)}</small>`, E(A.bill), E(B.bill), d(A.bill, B.bill)) +
+    (A.self > 0 ? row(`PV selbst genutzt<small>${fmt(A.self, 0)} kWh/Jahr – spart pro kWh den Strompreis</small>`, E(A.selfVal), E(B.selfVal), d(A.selfVal, B.selfVal, false)) +
+      row(`Einspeisung<small>${fmt(A.feed, 0)} kWh × ${ct(A.feedin)} – bleibt gleich</small>`, E(A.feed * A.feedin), E(B.feed * B.feedin), '±0 €') +
+      row('<b>PV-Vorteil</b>', E(A.ben), E(B.ben), d(A.ben, B.ben, false)) +
+      (A.pay ? row('PV-Amortisation', fmt(A.pay, 1) + ' J.', fmt(B.pay, 1) + ' J.', `+${fmt(B.pay - A.pay, 1)} J.`) : '') : '');
+  // neue Module mit dem neuen Preis
+  if (PVX.cat) {
+    try {
+      const c = pvxCfg(), keep = STATE.price;
+      STATE.price = p0; const X0 = pvxRun(c, PVX.cat); STATE.price = p1; const X1 = pvxRun(c, PVX.cat); STATE.price = keep;
+      const b0 = X0.allBest.slice().sort((a, b) => a.pay - b.pay)[0], b1 = X1.allBest.slice().sort((a, b) => a.pay - b.pay)[0];
+      if (b0 && b1 && isFinite(b0.pay)) h += row(`Neue Module<small>${X0.n} × ${esc(b0.mod.short)}, ${esc(b0.o.l)}</small>`, fmt(b0.pay, 1) + ' J.', fmt(b1.pay, 1) + ' J.', `+${fmt(b1.pay - b0.pay, 1)} J.`);
+    } catch (e) {}
+  } else pvxLoad().then(cc => { if (cc) renderP27(); });
+  h += `</table>`;
+  const li = [];
+  if (A.self > 0) li.push(`<b>Unterm Strich zahlst du ${E(A.bill - B.bill)} pro Jahr weniger.</b> Ohne PV wären es ${E((A.grid + A.self) * (p0 - p1))} – deine PV „spart“ also ${E(A.selfVal - B.selfVal)} weniger als bisher, weil jede selbst genutzte kWh jetzt weniger wert ist. Das ist kein Verlust, nur eine etwas längere Amortisation.`);
+  li.push(`<b>Du musst nichts beantragen</b> – der Anbieter muss die Senkung weitergeben. Prüf den Preisbrief (mit Preisgarantie: sind Steuern ausgenommen? meist ja) und lass den <b>Abschlag</b> anpassen.`);
+  li.push(`<b>Zählerstand am 1.1.</b> notieren (Foto) – dann ist sauber getrennt, was noch zum alten Satz abgerechnet wird.`);
+  if (T.wp) li.push(`Dein <b>Wärmepumpen-Tarif</b> sinkt genauso (Stromsteuer gilt auch dort)${n && n.wp ? ` – eingetragen: ${ct(n.wp)}` : ` – um ~${ct(dl)}`}.`);
+  if (STATE.spot && STATE.spot.enabled) li.push(`<b>Börsentarif</b>: der Aufschlag im Setup enthält die Stromsteuer – ab 1.1. um ~${ct(dl)} senken (mit Tibber schätzt die Bridge ihn aus deinen echten Preisen).`);
+  li.push(`<b>Befristet bis ${evtDe(STROMST.until) || STROMST.until}</b>; die Netzentgelte 2027 stehen erst zum Jahreswechsel fest, der Bundeszuschuss sinkt (5,5 statt 6,5 Mrd. €) – das kann einen Teil wieder auffressen.`);
+  li.push(`Firmenwagen-Laden: die <b>Strompreispauschale 2027</b> legt das BMF fest; sie folgt dem Haushaltsstrompreis und dürfte sinken – in der App bis dahin als Annahme.`);
+  h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  h += `<div class="note">Stand ${evtDe(STROMST.asOf) || STROMST.asOf}: Bundestag 27.11.2026, ${fmt(STROMST.oldCt, 2)} → ${fmt(STROMST.newCt, 2)} ct/kWh netto; maßgeblich ist das Bundesgesetzblatt. Ohne Gewähr. Quellen: ` +
+    STROMST_SRC.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener">${l}</a>`).join(', ') + `.</div>`;
+  body.innerHTML = h;
+}
+
 function renderBorse() {
+  try { renderP27(); } catch (e) { try { console.error(e); } catch (err) {} }
   const sp = STATE.spot;
   const off = $('borse-off-card');
   const cards = ['borse-now-card', 'borse-price-card', 'borse-best-wrap', 'borse-batt-card'];
@@ -20752,6 +20882,7 @@ function init() {
     const s = localStorage.getItem(key); if (s !== null) el.value = s;
     el.addEventListener('input', () => { try { localStorage.setItem(key, el.value); } catch (e) {} renderKonzept(); });
   });
+  pnextFormInit();
   // finance inputs (Konzept): investment prefilled from the PV planner
   const finFields = [['fin-invest', FIN_LS.invest], ['fin-rate', FIN_LS.rate],
     ['fin-years', FIN_LS.years], ['fin-infl', FIN_LS.infl]];
@@ -21163,6 +21294,7 @@ function init() {
   $('price').addEventListener('change', () => {
     STATE.price = parseFloat($('price').value) || 0.35;
     localStorage.setItem(LS.price, String(STATE.price));
+    try { renderP27(); } catch (e) {}
     loadAll();
   });
   const ti = $('hp-theory-inputs');
@@ -25186,7 +25318,7 @@ async function bootApp() {
   if (!bootP) {
     // demo mode, or a page that did not send the early request: classic start
     await syncSettings();
-    STATE.price = parseFloat(localStorage.getItem(LS.price) || '0.35');
+    STATE.price = lsPrice();
     STATE.demo = localStorage.getItem(LS.demo) === '1';
     init();
     return;
@@ -25199,14 +25331,14 @@ async function bootApp() {
   await (snap ? Promise.race([settled, new Promise(r => setTimeout(r, 250))]) : settled);
   _bootDriven = true;
   if (boot) await applyServerSettings(boot.settings);
-  STATE.price = parseFloat(localStorage.getItem(LS.price) || '0.35');
+  STATE.price = lsPrice();
   init();
   if (boot) { await useBoot(boot); return; }
   if (snap) { applyCoreState(snap, snap.health, 'snap'); PERF.mark('paint_old'); }
   if (!failed) await settled;          // slow bridge: wait for it now that something is on screen
   if (boot) {
     await applyServerSettings(boot.settings);
-    STATE.price = parseFloat(localStorage.getItem(LS.price) || '0.35');
+    STATE.price = lsPrice();
     await useBoot(boot);
   } else {
     // no usable answer (bridge down, or an older bridge without /api/boot)
