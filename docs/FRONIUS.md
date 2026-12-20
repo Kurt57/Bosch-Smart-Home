@@ -323,6 +323,8 @@ Format ab, lässt es sich damit schnell anpassen. Dasselbe liefert `/api/fronius
 * Endpunkte der Bridge: `/api/fronius` (live + heute), `/api/pv?days=N` (Auswertung),
   `/api/fronius/discover`, `/api/fronius/probe`, `POST /api/fronius/connect`
   (`{"host": "192.168.x.y"}`), `POST /api/fronius/disconnect`.
+* Ab v270: `/api/pv/gap?days=400` – Netzbezug, Einspeisung, Verbrauch, PV und Akku je Monat und
+  Stunde für die Karte **🧩 Deine Lücke & 4–6 neue Module** (siehe [PV-ERWEITERUNG.md](PV-ERWEITERUNG.md)).
 * Die Solar API ist im Heimnetz ohne Passwort lesbar – das ist bei Fronius so vorgesehen;
   sie kann nur lesen, nichts verstellen.
 * Im **Demo-Modus** (`serve --demo`) zeigt die App eine simulierte Anlage (9,9 kWp,

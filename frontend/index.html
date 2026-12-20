@@ -318,6 +318,27 @@
   .evt-bars .evt-bv{fill:var(--ink); font-size:8.5px}
   .evt-adv{margin:10px 0 0; padding-left:18px; font-size:13px; line-height:1.5}
   .evt-adv li{margin:5px 0}
+  .pvx-sum{font-size:13.5px; line-height:1.55; margin:2px 0 8px}
+  .pvx-heat{display:block; width:100%; height:auto}
+  .pvx-heat rect.pvx-on{stroke:var(--text); stroke-width:1.5}
+  .pvx-scale{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); margin:4px 0 0}
+  .pvx-scale i{flex:1; height:8px; border-radius:4px}
+  .pvx-rd{min-height:1.4em}
+  .evx-now{font-size:13.5px; padding:8px 10px; border-radius:10px; background:var(--card2, rgba(255,255,255,.04)); margin:2px 0 8px}
+  .evx-now.old{opacity:.7}
+  .evx-now small{color:var(--muted)}
+  .evx-steps{margin:6px 0 8px; padding-left:20px; font-size:13px; line-height:1.45}
+  .evx-steps li{margin:3px 0}
+  .evx-btns{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0}
+  .evx-take{display:flex; flex-direction:column; gap:4px; margin:10px 0 4px}
+  .evx-take small{color:var(--muted); font-size:12px}
+  .pvx-t{width:100%; border-collapse:collapse; font-size:13px; margin-top:4px}
+  .pvx-t th{font-weight:500; color:var(--muted); font-size:11.5px; text-align:right; padding:3px 4px; border-bottom:1px solid var(--line)}
+  .pvx-t th:first-child, .pvx-t td:first-child{text-align:left; padding-left:0}
+  .pvx-t td{text-align:right; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; white-space:nowrap}
+  .pvx-t td:first-child{white-space:normal}
+  .pvx-t td small{display:block; color:var(--muted); font-size:11.5px; font-weight:400}
+  .pvx-t tr.on td{background:rgba(75,224,176,.07)}
   .evt-cht{margin:8px 0 0; font-size:13px}
   .evt-chr{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid var(--line)}
   .evt-chr span{min-width:0}
@@ -2423,6 +2444,11 @@
       <div id="pv-orient-body"></div>
       <div class="note" id="pv-orient-note" style="margin-top:10px"></div>
     </div>
+    <div class="card" id="pv-ext-card" data-sub="planen">
+      <h2><span class="info" data-info="pv-ext" role="button" aria-label="Info">i</span>🧩 Deine Lücke &amp; 4–6 neue Module</h2>
+      <div class="note" style="margin-bottom:8px">Wo du noch Strom aus dem Netz holst – und welche Ausrichtung und welche Module (mit Mikro-Wechselrichter, z. B. frei im Garten) das am günstigsten füllen.</div>
+      <div id="pv-ext-body"></div>
+    </div>
     <div class="card" id="pv-surf-card" data-sub="planen">
       <h2><span class="info" data-info="pv-surf" role="button" aria-label="Info">i</span>🏠 Meine Flächen belegen</h2>
       <div class="note" style="margin-bottom:10px">Trag ein, <b>welche Flächen</b> du hast (Dach, Garten, Wand, Terrasse) –
@@ -2730,6 +2756,10 @@
       <div id="evt-pv"></div>
       <div id="evt-chg"></div>
       <details class="evt-more" id="evt-chg-det"><summary>🔌 Eingaben: Ladestrom, Wallbox &amp; PV (Steuer)</summary><div id="evt-chg-form"></div></details>
+    </div>
+    <div class="card" id="evt-ext-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-ext" role="button" aria-label="Info">i</span>🔌 Wallbox &amp; E-Auto: gemessen</h2>
+      <div id="evt-ext"></div>
     </div>
     <div class="card" id="evt-setup-card" data-sub="eauto">
       <h2>⚙️ Annahmen</h2>

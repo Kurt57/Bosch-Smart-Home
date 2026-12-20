@@ -44,6 +44,9 @@ per `.gitignore` von Commits ausgeschlossen) – niemals im Code oder in der Clo
 * Erkannt werden Sensoren mit `device_class: power` (W/kW → W) und
   `device_class: energy` (Wh/kWh → kWh); Einheiten werden normalisiert.
 * Bridge-Routen: `POST /api/ha/connect`, `GET /api/ha` (gecacht ~20 s).
+* Ab v270 liest die Bridge über dieselbe Verbindung auch **Wallbox und Auto** (Fronius Wattpilot über
+  ha-wattpilot, ein BMW über BMW CarData), sobald du die Sensoren im E-Auto-Tab zuordnest
+  (`ext_entities` in `config.json`, nur Entitäts-IDs) – siehe [EAUTO.md](EAUTO.md#-wallbox--e-auto-gemessen-ab-v270).
 
 ## Sensoren, die „bei 0 hängen"
 

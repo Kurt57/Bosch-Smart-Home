@@ -1,4 +1,4 @@
-# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266, effektive Monatswerte ab v267, „wann wieder drin“ ab v268, Ladestrom-Pauschale und Wallbox ab v269)
+# 🚗 E-Auto-Auswahl (ab v261, Modell-Katalog ab v262, Entscheidungshilfe ab v263, Tank- und Kreditbelege ab v264, Firma oder privat ab v265, Zeitplan-Grafiken ab v266, effektive Monatswerte ab v267, „wann wieder drin“ ab v268, Ladestrom-Pauschale und Wallbox ab v269, Wallbox- und Auto-Messwerte ab v270)
 
 **Wo:** PV → Unter-Tab **🚗 E-Auto** (direkt mit `#eauto`, oder über den Knopf
 „Konkrete E-Autos und Angebote vergleichen“ in den **E-Auto-Vorteilen** unter 💶 Kosten & Kauf).
@@ -304,6 +304,57 @@ Dazu steht, was die Rechnung insgesamt effektiv ergibt: x €/Monat weniger oder
 * Einkommensteuer-Ersparnis: **369,60 €/Jahr = 30,80 €/Monat**.
 
 Vereinfachte Schätzung, **ohne Gewähr**. Bitte prüf das mit deinem Steuerberater.
+
+#### 🔌 Wallbox & E-Auto: gemessen (ab v270)
+
+Diese Karte ist eine Vorbereitung für die Zeit, wenn **Wallbox (**Fronius Wattpilot**) und **E-Auto** da sind. Sie
+liegt im E-Auto-Tab unter „☀️ Laden mit deiner PV“.
+
+* **Der Weg führt über Home Assistant.** Fronius bietet für den Wattpilot **keine offizielle lokale
+  Schnittstelle**.
+  * **Wattpilot:** Die Community-Integration [ha-wattpilot](https://github.com/ruaan-deysel/ha-wattpilot)
+    (HACS, lokal) nutzt das inoffizielle WebSocket-Protokoll der App. Sie liefert Ladeleistung,
+    Energie und Autostatus. Weitere Projekte mit demselben Protokoll:
+    [wattpilot (Python)](https://github.com/joscha82/wattpilot),
+    [openHAB-Binding](https://www.openhab.org/addons/bindings/froniuswattpilot/).
+  * **E-Auto (BMW):** **BMW CarData** ist der offizielle, kostenlose Daten-Stream von BMW. Du schaltest ihn
+    im myBMW-Konto frei; in HA landet er z. B. über
+    [BimmerData Streamline](https://community.home-assistant.io/t/bimmerdata-streamline-bmw-cardata-for-home-assistant/939911)
+    oder [direkt per MQTT](https://community.home-assistant.io/t/bmw-cardata-directly-via-mqtt/999864).
+    Ob dein Auto Ladezustand und Reichweite liefert, siehst du in der Datenliste im CarData-Portal.
+  * **Optional:** die Leistung der **neuen Module am Mikro-Wechselrichter** (OpenDTU/AhoyDTU oder
+    eine Mess-Steckdose in HA).
+* **Zuordnen:** „⚙️ Wallbox & Auto verbinden“ → „🔍 Sensoren in HA suchen“ (macht Vorschläge nach
+  Name und Einheit) → prüfen → „💾 Speichern“. Danach liest die Bridge jede Minute die Werte und
+  speichert sie in der Tabelle `ext_samples`. Tokens und Passwörter bleiben in Home Assistant; in
+  `config.json` stehen nur die Entitäts-IDs (`ext_entities`).
+* **Anzeige:**
+  * jetzt: lädt mit x kW, angesteckt, Ladezustand, Reichweite;
+  * 30 Tage, 90 Tage oder 1 Jahr: geladene kWh, Anzahl der Ladungen, **Anteil PV/Hausakku**, Netz;
+  * Monatsbalken PV vs. Netz;
+  * die letzten Ladungen mit Dauer, kWh, max. kW, PV-Anteil und Ladezustand vorher und nachher;
+  * **Hochrechnung kWh/Jahr**.
+* **PV-Anteil:** Der Fronius-Zähler sitzt am Netzanschluss und enthält die Wallbox. Was während
+  einer Ladung nicht aus dem Netz kommt (`min(Wallbox, Netzbezug)`), stammt von PV oder Hausakku.
+  Ohne Fronius-Werte zu diesem Zeitpunkt zählt die Ladung als „ohne PV-Daten“.
+* **„📥 … kWh/Jahr in die Steuer-Rechnung übernehmen“** trägt die Hochrechnung als „Gemessen: kWh
+  daheim pro Jahr“ in die Ladestrom-Rechnung ein (v269, Pauschale braucht seit 1.8.2026 einen
+  kWh-Nachweis). Die Hochrechnung ist geladene kWh ÷ gemessene Tage × 365. Das ist grob, solange
+  nur wenige Wochen da sind, denn im Winter braucht das Auto mehr.
+* Misst die Bridge die Wallbox, kannst du in „Lastspitzen“ die angenommene 11-kW-Wallbox
+  weglassen. Sie steckt dann schon in den echten Spitzen.
+* **Grenzen:** Ungetestet mit echter Hardware, bisher nur mit Demo-Daten geprüft. Die Integrationen
+  sind Community-Projekte und können bei Firmware-Updates brechen. Ob dein Gerät jedes Feld
+  liefert, hängt von der Integration ab.
+* **Technik:**
+  * `GET /api/ext?days=30|90|365`: jetzt, Ladungen, Monate, Summen, `year_kwh`.
+  * `GET /api/ext/candidates`: passende HA-Sensoren.
+  * `POST /api/ext/config` mit `{"entities": {"wb_w": "sensor.…", …}}`; erlaubt sind die Felder
+    `wb_w`, `wb_kwh`, `plugged`, `soc`, `range_km`, `mpv_w`.
+  * Einheiten werden umgerechnet: kW → W, Wh → kWh, Meilen → km. Der Wattpilot-Status „car“
+    (1 = frei, 2–4 = Auto da) wird zu angesteckt ja/nein.
+  * Im Demo-Modus erfindet die Bridge ein E-SUV mit Abendladungen (11 kW) und PV-Überschuss am
+    Wochenende.
 
 #### ⏱️ Wann ist das Geld wieder drin? (ab v268)
 

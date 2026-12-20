@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v269';   // short tag shown always-on in the header
-const APP_VERSION = 'v269 · 2026-12-15 · 🔌 Laden daheim & Wallbox – Steuer (☀️ Laden mit deiner PV): Firmenwagen-Ladestrom mit der Strompreispauschale je kWh (BMF 21.07.2026: 2026 34 ct, auch PV-Strom, seit 1.8.2026 nur mit kWh-Nachweis) statt der tatsächlichen Kosten – je Steuerjahr aus tax-params.json, unbekannte Jahre als Annahme oder mit eigenem Wert; gemessene kWh statt Schätzung, Ladeverluste; Wallbox mit Installation, Nebenkosten, Förderung, Kaufmonat, 10 Jahre AfA monatsgenau bzw. GWG bis 800 €, Vorsteuer, nur Firmenwagen oder Anteil; PV-Anlage mit Kosten, Förderung, Inbetriebnahme und Ertrag, Abschreibung nur eingeschaltet und bestätigt (Hinweis § 3 Nr. 72 EStG, kein Doppelansatz). Ergebnis je Kandidat: tatsächliche Ladekosten, PV-Ersparnis, steuerlich ansetzbar, Wallbox-AfA, zusätzliche Betriebsausgaben, ESt-Ersparnis pro Jahr und Monat, Vorteil inkl. PV, je Steuerjahr und über die Haltedauer; Liquidität und Monatsangaben rechnen die Pauschale und die Wallbox mit ein. ' +
+const APP_BUILD = 'v270';   // short tag shown always-on in the header
+const APP_VERSION = 'v270 · 2026-12-20 · 🧩 Deine Lücke & 4–6 neue Module (PV → Planen): wann du heute Strom aus dem Netz holst – Raster Monat × Stunde (Modell mit klaren, mittleren und trüben Tagen, gemessene Fronius-Monate ersetzen es), Anteile Winter/Nacht/Morgen/Mittag/Abend; 4–6 Module an anderer Stelle mit Mikro-Wechselrichter: Ausrichtung (Süd 30/60/90°, Südwest, West, Ost, Ost-West-Zaun) und Modultyp (Standard, Glas-Glas bifazial, Hocheffizient) im Vergleich – Ertrag, zusätzlicher Eigenverbrauch neben der bestehenden Anlage und dem Hausakku, Einspeisung, Kosten (Module, Mikro-WR, Aufständerung, Kabel, Elektriker bzw. Steckersolar bis 800 VA), Amortisation und 20 Jahre; Empfehlungen mit § 24 EEG und Zähler-Hinweis. 🔌 Wallbox & E-Auto: gemessen (E-Auto): Vorbereitung für Fronius Wattpilot und BMW CarData über Home Assistant – Bridge liest die zugeordneten Sensoren jede Minute, zeigt Ladungen, PV-Anteil, Monate PV vs. Netz und die Jahres-Hochrechnung, die sich in die Ladestrom-Rechnung übernehmen lässt; optional Mikro-WR-Leistung. ' +
+  'v269 · 2026-12-15 · 🔌 Laden daheim & Wallbox – Steuer (☀️ Laden mit deiner PV): Firmenwagen-Ladestrom mit der Strompreispauschale je kWh (BMF 21.07.2026: 2026 34 ct, auch PV-Strom, seit 1.8.2026 nur mit kWh-Nachweis) statt der tatsächlichen Kosten – je Steuerjahr aus tax-params.json, unbekannte Jahre als Annahme oder mit eigenem Wert; gemessene kWh statt Schätzung, Ladeverluste; Wallbox mit Installation, Nebenkosten, Förderung, Kaufmonat, 10 Jahre AfA monatsgenau bzw. GWG bis 800 €, Vorsteuer, nur Firmenwagen oder Anteil; PV-Anlage mit Kosten, Förderung, Inbetriebnahme und Ertrag, Abschreibung nur eingeschaltet und bestätigt (Hinweis § 3 Nr. 72 EStG, kein Doppelansatz). Ergebnis je Kandidat: tatsächliche Ladekosten, PV-Ersparnis, steuerlich ansetzbar, Wallbox-AfA, zusätzliche Betriebsausgaben, ESt-Ersparnis pro Jahr und Monat, Vorteil inkl. PV, je Steuerjahr und über die Haltedauer; Liquidität und Monatsangaben rechnen die Pauschale und die Wallbox mit ein. ' +
   'v268 · 2026-12-15 · ⏱️ Wann ist das Geld wieder drin? Unter dem Verkaufsplan: je Kandidat eine Linie „Konto mit neuem Auto minus Konto beim Behalten“ Monat für Monat (Verkauf, Ablöse, Sonderzahlung, laufende Kosten, Restraten, Steuern zum Termin), Punkt = ab hier wieder drin; Tabelle mit „weniger pro Monat“ (effektiv), tiefstem Loch und Monat, Faustregel Loch ÷ Ersparnis. Ablöse höher als Erlös heißt jetzt „zahlst du drauf“. ' +
   'v267 · 2026-12-15 · 💶 Monatsangaben effektiv: Als Selbständiger stehen Aussagen wie „… €/Monat weniger als heute“ jetzt netto nach Vorsteuer und nach Einkommensteuer (Abzüge der laufenden Kosten, Leasing und Zinsen sparen Steuer, Privatnutzung kostet; Abschreibung, Förderung und Verkauf zählen bei „auf Dauer“). Vergleichstabelle mit „Monatlich effektiv“, „Langfristig effektiv“ und „vs. heute (effektiv)“, ebenso Zusammenfassung, Fazit, Vor-/Nachteile, Alternativen und Zeitplan; „vom Konto“ bleibt als Liquidität daneben. ' +
   'v266 · 2026-12-15 · 🗓️ Grafiken zum Autowechsel: Verkaufserlös als Balken (Ablöse · Umsatzsteuer · Einkommensteuer · bleibt dir wirklich, mit Klammer „kommt aufs Konto“) und Zeitplan rund um den Wechsel (💧 Liquidität): 6 Monate vorher mit den Kosten deines jetzigen Autos (vor heute fiktiv), Wechselmonat mit Verkauf, Kreditablöse und Leasing-Sonderzahlung bzw. Kauf, danach die laufenden Kosten und die Steuertermine als nummerierte Marken mit Liste. Wechsel wählbar: nächster Monat, in 3, 6 oder 12 Monaten – Verkaufswert mit Wertverlust bis dahin, Restschuld nach den weiteren Raten, alle Termine ab dem Wechsel. ' +
@@ -822,6 +823,20 @@ const INFO = {
     'Sonderzahlung und Überführung auf die Monate um – je kleiner, desto besser. <b>Restwert</b> ohne Angabe: nach 3 Jahren ~51,5 % ' +
     'des Listenpreises (DAT-Auswertung, März 2026), danach rechne ich mit ~14 % weniger je Jahr (Annahme) – bei E-Autos schwankt das stark. ' +
     'Steht ein Restwert im Angebot oder kennst du einen Händlerpreis, trag ihn beim Kandidaten ein.',
+  'evt-ext': () => 'Echte Messwerte von Wallbox und Auto, sobald sie da sind. Der Weg: <b>Fronius Wattpilot</b> → Home Assistant (Community-Integration ' +
+    '<i>ha-wattpilot</i>; Fronius hat keine offizielle lokale Schnittstelle, die Integration nutzt das inoffizielle WebSocket-Protokoll) und <b>dein E-Auto</b> → ' +
+    'Home Assistant, bei BMW über <i>BMW CarData</i> (offizieller Daten-Stream von BMW, im myBMW-Konto freizuschalten). Die Bridge liest die zugeordneten Sensoren jede Minute ' +
+    'und speichert sie – Passwörter und Tokens bleiben in Home Assistant. <b>PV-Anteil</b>: Der Fronius-Zähler sitzt am Netzanschluss und enthält die Wallbox; ' +
+    'was während einer Ladung nicht aus dem Netz kommt, stammt von PV oder Hausakku. Die <b>Jahres-Hochrechnung</b> ist geladene kWh ÷ gemessene Tage × 365 – ' +
+    'grob, solange nur wenige Wochen da sind. Mit „übernehmen“ landet sie als gemessene kWh daheim in der Ladestrom-Rechnung (Pauschale/Steuer). ' +
+    'Ungetestet mit echter Hardware – bisher nur mit Demo-Daten geprüft.',
+  'pv-ext': () => 'Zwei Fragen: <b>Wann</b> holst du heute Strom aus dem Netz (deine Lücke), und lohnen sich <b>4–6 Module</b> an einer anderen Stelle mit Mikro-Wechselrichter? ' +
+    '<b>Lücke</b>: Netzbezug je Monat und Stunde aus deinem Verbrauch und deiner Anlage (Modell mit klaren, mittleren und trüben Tagen); Monate mit mindestens 5 gemessenen ' +
+    'Tagen ersetzt die Bridge durch echte Fronius-Werte (• im Raster). <b>Neue Module</b>: Einstrahlung je Stunde auf die Modulfläche (Sonnenstand, direkt/diffus, ' +
+    'Boden-Reflexion; bifaziale Module bekommen die Rückseite dazu), auf deinen PVGIS-Ertrag skaliert, dazu Kappung am Mikro-WR. Gerechnet wird mit deiner ' +
+    'bestehenden Anlage und dem Hausakku zusammen: Die neuen Module zählen nur, was sie <b>zusätzlich</b> an Eigenverbrauch bringen; der Rest wird eingespeist. ' +
+    '<b>Amortisation</b> = Kosten ÷ (gesparter Netzbezug × Strompreis + Einspeisung × Vergütung). Beim Steckersolargerät (bis 800 VA, 2.000 Wp) gibt es keine ' +
+    'Vergütung. Preise sind grobe Marktpreise (pv-ext.json, Stand siehe Preisliste) – trag deine Angebote unter „Preise anpassen“ ein. Ohne Gewähr.',
   'evt-pv': () => 'Wie viel vom Laden daheim deine PV übernimmt – aus deiner <b>gemessenen Einspeisung</b> je Viertelstunde (bis 1 Jahr zurück). ' +
     'Gezählt wird nur, was heute ins Netz geht, und nur, wenn das Auto daheim ist. Laden geht ab dem kleinsten Ladestrom (6 A): ' +
     '<b>1,4 kW</b> einphasig, <b>4,1 kW</b> dreiphasig – darum hilft eine Wallbox mit <b>Phasenumschaltung</b>. Einphasig ladende Autos ' +
@@ -13261,6 +13276,11 @@ function simulatePv(p) {
   const monthly = [];
   const evDayBase = p.evAnnual / 365;
   const useReal = !!hpRealMonthMap();
+  // v270: extra modules (12×24 kWh of an average day, e.g. a micro-inverter array) and the hourly grid import per month
+  const XMH = p.extraMH || null, gridMH = p.trackMH ? [] : null, feedMH = p.trackMH ? [] : null;
+  // optional weather mix (v270): clear / medium / dull days (1,6 / 1,0 / 0,35 × the mean day, 3 : 4 : 3, mean ≈ 1)
+  // interleaved, so a battery sees sunny and dull days – instead of the same average day all month
+  const DMIX = p.dayMix ? [1.6, 1.0, 0.35, 1.0, 1.6, 0.35, 1.0, 1.6, 0.35, 1.0].map(f => f / 0.985) : null;
   const acShare = normFrac(AC_MONTH);
   for (let m = 0; m < 12; m++) {
     const days = new Date(2025, m + 1, 0).getDate();
@@ -13274,10 +13294,11 @@ function simulatePv(p) {
     let battery = 0, carBatt = 0, mDirect = 0, mBatt = 0, mFeed = 0, mGrid = 0, mPv = 0, mLoad = 0;
     let mSh = 0, mHp = 0, mEv = 0, mAc = 0;
     let dPv = null, dLoad = null;
+    const gRow = gridMH ? (gridMH[m] = new Array(24).fill(0)) : null, fRow = feedMH ? (feedMH[m] = new Array(24).fill(0)) : null;
     for (let d = 0; d < days; d++) {
-      const capturePv = [], captureLoad = [];
+      const capturePv = [], captureLoad = [], wf = DMIX ? DMIX[d % 10] : 1;
       for (let h = 0; h < 24; h++) {
-        const pv = dayPv * pvH[h];
+        const pv = (dayPv * pvH[h] + (XMH ? XMH[m][h] : 0)) * wf;
         const lSh = shDaily * shShape[h], lHp = p.noHp ? 0 : dayHp * hpShape[h], lEv = dayEv * EV_SHAPE[h], lAc = dayAc * AC_SHAPE[h];
         const load = lSh + lHp + lEv + lAc;
         mSh += lSh; mHp += lHp; mEv += lEv; mAc += lAc;
@@ -13296,6 +13317,7 @@ function simulatePv(p) {
         const grid = deficit;
         if (PG && grid > 0) { const row = PG[m]; if (row && row[h] != null) spotCt += grid * row[h]; }
         mDirect += direct; mBatt += dis + carDis; mFeed += feed; mGrid += grid; mPv += pv; mLoad += load;
+        if (gRow) { gRow[h] += grid; fRow[h] += feed; }
         if ((m === 6 || m === 0) && d === Math.floor(days / 2)) { capturePv.push(pv); captureLoad.push(load); }
       }
       if (capturePv.length) { dPv = capturePv; dLoad = captureLoad; }
@@ -13316,7 +13338,7 @@ function simulatePv(p) {
     self_rate: Y > 0 ? S / Y : 0, autarky: L > 0 ? S / L : 0,
     savings: S * STATE.price, feed_rev: feedFinal * p.feedin, benefit: S * STATE.price + feedFinal * p.feedin,
     spot_cost: PG ? spotCt / 100 : null,       // €/year on a spot tariff (grid import, hourly-weighted)
-    monthly, repDay, repDayW,
+    monthly, repDay, repDayW, gridMH, feedMH,
   };
 }
 
@@ -14600,6 +14622,7 @@ function renderPv() {
 
   renderBuildCompare(p);
   renderPvOrient();
+  pvxInit(); renderPvExt();
   renderSurfaces();
   try { renderBalcony(); } catch (e) {}
   try { renderProductPick(); } catch (e) {}
@@ -14824,6 +14847,300 @@ function ppSpecTable(entries) {
   }).join('');
   return `<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12px">Technische Daten & alle Modelle</summary>` +
     `<div style="margin-top:6px">${rows.join('')}${meta}</div></details>`;
+}
+// ---- 🧩 Deine Lücke & neue Module mit Mikro-Wechselrichter (v270) -----------------------
+// Wo kommt noch Strom aus dem Netz (gemessen + Modell), und was decken 4–6 zusätzliche Module je
+// Ausrichtung davon? Ertrag je Ausrichtung aus einem Sonnenstands-Modell (Vorder- und Rückseite),
+// skaliert auf den Standort-Ertrag des Planers (PVGIS, sonst 1.000 kWh/kWp Süd 35°); Eigenverbrauch
+// aus der Planer-Simulation mit und ohne die neuen Module. Preise aus pv-ext.json (überschreibbar).
+const PVX_URL = './pv-ext.json', PVX_LS = 'bhe_pv_ext';
+const PVX_DEF = { n: 4, mod: 'gg', inv: 'reg', o: 'auto', tilt: 45, az: 0, shade: 0, cable: 20,
+  eurMod: null, rack: null, cablePerM: null, elec: null, feedCt: null };
+// Anteil der Direktstrahlung an der Globalstrahlung je Monat (Deutschland, grobe Annahme): Winter fast nur diffus
+const PVX_KB = [0.25, 0.32, 0.40, 0.47, 0.52, 0.53, 0.54, 0.52, 0.47, 0.38, 0.27, 0.22];
+const PVX_DOY = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344];
+const PVX_ORIENT = [
+  { id: 'south30', l: 'Süd, 30° aufgeständert', tilt: 30, az: 0 },
+  { id: 'south60', l: 'Süd, steil 60°', tilt: 60, az: 0, hint: 'mehr im Winter' },
+  { id: 'south90', l: 'Süd, senkrecht (Zaun/Wand)', tilt: 90, az: 0, hint: 'Winter, kein Schnee' },
+  { id: 'sw30', l: 'Südwest, 30°', tilt: 30, az: 45 },
+  { id: 'west30', l: 'West, 30°', tilt: 30, az: 90, hint: 'Nachmittag/Abend' },
+  { id: 'east30', l: 'Ost, 30°', tilt: 30, az: -90, hint: 'Morgen' },
+  { id: 'ewfence', l: 'Ost-West-Zaun senkrecht', tilt: 90, az: -90, hint: 'morgens + abends, nur bifazial', fence: 1 },
+];
+const PVX = { cat: null, catP: null, err: '', gap: null, gapP: null, sel: null };
+function pvxCfg() {
+  let c = {}; try { c = JSON.parse(localStorage.getItem(PVX_LS) || '{}') || {}; } catch (e) { c = {}; }
+  return Object.assign({}, PVX_DEF, c && typeof c === 'object' && !Array.isArray(c) ? c : {});
+}
+function pvxSave(c) { try { localStorage.setItem(PVX_LS, JSON.stringify(c)); } catch (e) {} }
+function pvxLoad() {
+  if (PVX.cat) return Promise.resolve(PVX.cat);
+  if (!PVX.catP) PVX.catP = fetch(PVX_URL, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => (PVX.cat = j && Array.isArray(j.modules) ? j : null))
+    .catch(e => { PVX.catP = null; PVX.err = e.message || 'Fehler'; return null; });
+  return PVX.catP;
+}
+function pvxGapLoad() {
+  if (!PVX.gapP) PVX.gapP = api('/api/pv/gap?days=400').then(r => (PVX.gap = r && r.ok ? r : null)).catch(() => (PVX.gap = null));
+  return PVX.gapP;
+}
+// Sonnenstand: Tag n, Uhrzeit (lokal, MEZ/MESZ) → cos(Zenit), Azimut (0 = Süd, + = West)
+function pvxSun(lat, lon, n, clockH, tz) {
+  const rad = Math.PI / 180, B = 2 * Math.PI * (n - 81) / 364;
+  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const dec = 23.45 * rad * Math.sin(2 * Math.PI * (284 + n) / 365);
+  const w = ((clockH + (4 * lon - 60 * tz + eot) / 60) - 12) * 15 * rad, phi = lat * rad;
+  const cz = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(w);
+  const saz = Math.atan2(Math.sin(w), Math.cos(w) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));
+  return { cz, saz };
+}
+// Einstrahlung auf die Modulfläche je Stunde eines mittleren Tages (relativ): Direkt + diffus + Boden,
+// bifazial dazu die Rückseite (× Bifazialität × 0,7 für Gestell, Abschattung des Bodens, Mismatch)
+function pvxPoa(o, m, lat, lon, bif) {
+  const rad = Math.PI / 180, n = PVX_DOY[m], tz = m >= 3 && m <= 9 ? 2 : 1, kb = PVX_KB[m], rho = 0.2, rhoB = 0.15;
+  const b = o.tilt * rad, g = o.az * rad, cb = Math.cos(b), sb = Math.sin(b);
+  const h24 = new Array(24).fill(0);
+  for (let h = 0; h < 24; h++) for (let q = 0; q < 4; q++) {
+    const S = pvxSun(lat, lon, n, h + 0.125 + q * 0.25, tz);
+    if (S.cz <= 0.01) continue;
+    const am = 1 / (S.cz + 0.50572 * Math.pow(96.07995 - Math.acos(S.cz) / rad, -1.6364));
+    const ghi = 1.1 * 1353 * Math.pow(0.7, Math.pow(am, 0.678)) * S.cz;
+    const dni = kb * ghi / S.cz, dif = (1 - kb) * ghi;
+    const ct = S.cz * cb + Math.sqrt(Math.max(0, 1 - S.cz * S.cz)) * sb * Math.cos(S.saz - g);
+    const front = dni * Math.max(0, ct) + dif * (1 + cb) / 2 + ghi * rho * (1 - cb) / 2;
+    const back = bif > 0 ? dni * Math.max(0, -ct) + dif * (1 - cb) / 2 + ghi * rhoB * (1 + cb) / 2 : 0;
+    h24[h] += (front + bif * 0.7 * back) / 4;
+  }
+  return { h: h24, sum: h24.reduce((a, v) => a + v, 0) };
+}
+// Standort-Ertrag kWh/kWp je Monat für Süd 35° (Referenz): aus PVGIS des Planers, sonst 1.000 kWh/kWp
+function pvxBase35(lat, lon) {
+  const sel = $('pv-orient'), opt = sel && sel.selectedOptions && sel.selectedOptions[0];
+  if (opt && opt.dataset && opt.dataset.pvgis) {
+    const spec = parseFloat(sel.value) || 1000, pm = pvMonth();
+    const po = { tilt: parseFloat(($('pv-tilt') || {}).value) || 35, az: parseFloat(($('pv-az') || {}).value) || 0 };
+    return { m: pm.map((f, m) => spec * f * pvxPoa({ tilt: 35, az: 0 }, m, lat, lon, 0).sum / Math.max(1e-9, pvxPoa(po, m, lat, lon, 0).sum)), src: 'PVGIS (Planer)' };
+  }
+  return { m: normFrac(PV_MONTH).map(f => 1000 * f), src: 'Standard 1.000 kWh/kWp (Süd 35°)' };
+}
+// eine Zusatzanlage: Ertrag je Monat und Stunde (mittlerer Tag), mit Kappung am Mikro-Wechselrichter
+function pvxArray(p) {
+  const { n, wp, bif, o, lat, lon, base, shade, acKw } = p, kwp = n * wp / 1000;
+  const mh = [], mon = [];
+  let clip = 0, gross = 0;
+  for (let m = 0; m < 12; m++) {
+    const days = new Date(2025, m + 1, 0).getDate();
+    const P = pvxPoa(o, m, lat, lon, o.fence || bif ? bif : 0), R = pvxPoa({ tilt: 35, az: 0 }, m, lat, lon, 0);
+    const kwhM = kwp * base[m] * P.sum / Math.max(1e-9, R.sum) * (1 - shade);
+    const sh = normFrac(P.h);
+    // Kappung: ~30 % klare Tage tragen ~55 % des Monats, der Rest verteilt sich auf trübere Tage
+    const dC = kwhM * 0.55 / (days * 0.3), dA = kwhM * 0.45 / (days * 0.7);
+    let lC = 0, lA = 0; sh.forEach(s => { lC += Math.max(0, dC * s - acKw); lA += Math.max(0, dA * s - acKw); });
+    const loss = Math.min(kwhM, lC * days * 0.3 + lA * days * 0.7), f = kwhM > 0 ? 1 - loss / kwhM : 0;
+    mh.push(sh.map(s => kwhM * f * s / days)); mon.push(kwhM * f); clip += loss; gross += kwhM;
+  }
+  return { kwp, mh, mon, yield: mon.reduce((a, v) => a + v, 0), clip, gross };
+}
+// Kosten einer Variante
+function pvxCost(cfg, cat, mod, inv) {
+  const C = cat.costs || {}, I = cat.inverters || {}, n = cfg.n;
+  const v = (x, d) => (x != null && isFinite(x) && x >= 0 ? +x : d);
+  const eurMod = mod.id === cfg.mod ? v(cfg.eurMod, mod.eur) : mod.eur;
+  const invEur = inv === 'plug' ? (I.plug || {}).eur || 0 : Math.floor(n / 4) * ((I.reg || {}).eur4 || 0) + Math.ceil((n % 4) / 2) * ((I.reg || {}).eur2 || 0);
+  const parts = [['Module', n * eurMod], ['Mikro-Wechselrichter', invEur], ['Aufständerung', n * v(cfg.rack, C.rackPerMod || 0)],
+    ['Kabel', v(cfg.cable, 20) * v(cfg.cablePerM, C.cablePerM || 0)], ['Monitoring (DTU)', C.dtu || 0],
+    inv === 'plug' ? ['Einspeisesteckdose', C.plugSocket || 0] : ['Elektriker + Anmeldung', v(cfg.elec, C.elecReg || 0)]];
+  return { parts, sum: parts.reduce((a, x) => a + x[1], 0) };
+}
+// alle Varianten durchrechnen
+function pvxRun(cfg, cat) {
+  const { p } = pvTheoryParams();
+  const lat = parseFloat(($('pv-lat') || {}).value), lon = parseFloat(($('pv-lon') || {}).value);
+  const LAT = isFinite(lat) ? lat : 51, LON = isFinite(lon) ? lon : 10, locSet = isFinite(lat) && isFinite(lon);
+  const B = pvxBase35(LAT, LON);
+  const base = simulatePv({ ...p, v2h: false, cap60: false, trackMH: true, dayMix: true });
+  const price = STATE.price || 0.35, I = cat.inverters || {};
+  const plugOk = (n, wp) => n <= ((I.plug || {}).maxMods || 4) && n * wp <= ((I.plug || {}).maxWp || 2000);
+  const ors = PVX_ORIENT.concat(cfg.o === 'own' ? [{ id: 'own', l: `Eigene: ${fmt(cfg.tilt, 0)}°, Azimut ${cfg.az > 0 ? '+' : ''}${fmt(cfg.az, 0)}°`, tilt: evtCl(+cfg.tilt || 0, 0, 90), az: evtCl(+cfg.az || 0, -180, 180) }] : []);
+  const one = (o, mod, n, inv) => {
+    const inv2 = inv === 'plug' && !plugOk(n, mod.wp) ? 'reg' : inv;
+    const acKw = inv2 === 'plug' ? (I.plug || {}).acKw || 0.8 : n * ((I.reg || {}).acKwPerMod || 0.4);
+    const A = pvxArray({ n, wp: mod.wp, bif: mod.bif || 0, o, lat: LAT, lon: LON, base: B.m, shade: evtCl(+cfg.shade || 0, 0, 90) / 100, acKw });
+    const r = simulatePv({ ...p, v2h: false, cap60: false, extraMH: A.mh, dayMix: true });
+    const dSelf = r.self_kwh - base.self_kwh, dFeed = Math.max(0, r.feed_kwh - base.feed_kwh);
+    const feedCt = inv2 === 'plug' ? 0 : (cfg.feedCt != null && isFinite(cfg.feedCt) ? +cfg.feedCt : (cat.costs || {}).feedinCt || 0);
+    const ben = dSelf * price + dFeed * feedCt / 100;
+    const cost = pvxCost(Object.assign({}, cfg, { n }), cat, mod, inv2);
+    let s20 = -cost.sum; for (let t = 0; t < 20; t++) s20 += ben * Math.pow(1 - (mod.deg || 0.4) / 100, t);
+    const dMon = r.monthly.map((x, m) => base.monthly[m].grid - x.grid);
+    return { o, mod, n, inv: inv2, invWant: inv, A, r, dSelf, dFeed, ben, cost, pay: ben > 0 ? cost.sum / ben : Infinity, s20,
+      selfShare: A.yield > 0 ? dSelf / A.yield : 0, dMon, feedCt };
+  };
+  const mod = cat.modules.find(x => x.id === cfg.mod) || cat.modules[0];
+  const n = [4, 5, 6].includes(+cfg.n) ? +cfg.n : 4;
+  const byO = ors.filter(o => !(o.fence && !(mod.bif > 0))).map(o => one(o, mod, n, cfg.inv));
+  const bestO = byO.slice().sort((a, b) => a.pay - b.pay)[0];
+  const oSel = cfg.o === 'auto' ? bestO.o : (ors.find(o => o.id === cfg.o) || bestO.o);
+  const byM = cat.modules.map(md => one(oSel.fence && !(md.bif > 0) ? bestO.o : oSel, md, n, cfg.inv));
+  const byN = [4, 5, 6].map(k => one(oSel, mod, k, cfg.inv));
+  // alle Module an ihrer jeweils besten Ausrichtung (für „welche amortisieren sich schneller“)
+  const allBest = cat.modules.map(md => ors.filter(o => !(o.fence && !(md.bif > 0))).map(o => one(o, md, n, cfg.inv)).sort((a, b) => a.pay - b.pay)[0]);
+  const cur = byM.find(x => x.mod.id === mod.id);
+  const plug4 = one(oSel, mod, 4, 'plug'), reg = one(oSel, mod, n, 'reg');
+  return { p, base, B, LAT, LON, locSet, byO, bestO, oSel, byM, byN, allBest, cur, n, mod, price, plug4, reg };
+}
+// Lücke je Monat × Stunde (kWh je Tag): gemessene Monate (≥ 5 Tage) vor dem Modell
+function pvxGapGrid(base, gap) {
+  const meas = {};
+  ((gap && gap.months) || []).forEach(x => { const m = +x.ym.slice(5, 7) - 1; if (x.days >= 5 && (!meas[m] || x.ym > meas[m].ym)) meas[m] = x; });
+  return base.gridMH.map((row, m) => {
+    const days = new Date(2025, m + 1, 0).getDate(), M = meas[m];
+    return { m, meas: M ? M.ym : null, days: M ? M.days : null, h: M ? M.imp.map(v => v / M.days) : row.map(v => v / days),
+      model: row.map(v => v / days), empty: M ? M.empty : null };
+  });
+}
+function pvxHeat(G) {
+  const h = 250, left = 30, top = 4, cw = (CW - left - 4) / 24, ch = (h - top - 18) / 12;
+  let max = 0; G.forEach(r => r.h.forEach(v => { if (v > max) max = v; }));
+  const col = t => { const a = [27, 39, 71], b = [239, 108, 77], k = Math.sqrt(Math.max(0, Math.min(1, t))); return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(',')})`; };
+  let s = '';
+  G.forEach((r, m) => {
+    r.h.forEach((v, hh) => {
+      const tip = `${MON[m]} · ${hh}–${hh + 1} Uhr: ${fmt(v, 2)} kWh/Tag aus dem Netz${r.meas ? ' (gemessen)' : ' (Modell)'}`;
+      s += `<rect x="${(left + hh * cw).toFixed(1)}" y="${(top + m * ch).toFixed(1)}" width="${(cw - 1).toFixed(1)}" height="${(ch - 1).toFixed(1)}" rx="1.5" fill="${col(max ? v / max : 0)}" data-t="${esc(tip)}"/>`;
+    });
+    s += `<text class="axis" x="0" y="${(top + m * ch + ch / 2 + 3).toFixed(1)}"${r.meas ? ' style="fill:var(--text);font-weight:600"' : ''}>${MON[m]}${r.meas ? '•' : ''}</text>`;
+  });
+  for (let hh = 0; hh <= 24; hh += 6) s += `<text class="axis" x="${(left + hh * cw).toFixed(1)}" y="${h - 4}" text-anchor="${hh === 0 ? 'start' : hh === 24 ? 'end' : 'middle'}">${hh}</text>`;
+  return `<svg viewBox="0 0 ${CW} ${h}" class="pvx-heat" role="img" aria-label="Netzbezug je Monat und Stunde">${s}</svg>` +
+    `<div class="pvx-scale"><span>0</span><i style="background:linear-gradient(90deg,${col(0)},${col(0.25)},${col(1)})"></i><span>${fmt(max, 2)} kWh/Tag</span></div>`;
+}
+function pvxMonBars(base, X) {
+  const h = 170, pad = 30, n = 12, bw = (CW - pad * 2) / n, top = 8, yb = h - 18;
+  const tot = base.monthly.map(x => x.grid), cov = X.dMon.map(v => Math.max(0, v));
+  const max = Math.max(1, ...tot), Y = v => (yb - top) * v / max;
+  let s = '', tips = [];
+  for (let m = 0; m < n; m++) {
+    const x = pad + m * bw + 3, w = bw - 6, rest = Math.max(0, tot[m] - cov[m]);
+    const h1 = Y(rest), h2 = Y(cov[m]);
+    s += `<rect x="${x.toFixed(1)}" y="${(yb - h1).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0, h1).toFixed(1)}" fill="${COL.hp}" opacity="0.85"/>`;
+    if (h2 > 0.5) s += `<rect x="${x.toFixed(1)}" y="${(yb - h1 - h2 - (h1 > 0 ? 2 : 0)).toFixed(1)}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" rx="2" fill="${COL.pv}"/>`;
+    s += `<text class="axis" x="${(x + w / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle">${MON[m].slice(0, 1)}</text>`;
+    tips.push(`<b>${MON[m]}</b><br>Netzbezug heute (Modell): ${fmt(tot[m], 0)} kWh<br>davon decken die neuen Module: <b>${fmt(cov[m], 0)} kWh</b>`);
+  }
+  for (let k = 0; k <= 2; k++) { const v = max * k / 2, y = yb - Y(v); s += `<text class="axis" x="${pad - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end">${fmt(v, 0)}</text>`; }
+  return svg(h, s, { kind: 'bar', n, pad, tips });
+}
+function renderPvExt() {
+  const card = $('pv-ext-card'); if (!card) return;
+  const body = $('pv-ext-body');
+  if (!(shAvgDaily() > 0 || hpAvgDaily() > 0)) { body.innerHTML = '<div class="note">Noch keine Verbrauchsdaten – sobald die Bridge misst, rechne ich deine Lücke.</div>'; return; }
+  if (!PVX.cat) {
+    body.innerHTML = `<div class="note">${PVX.err ? '⚠️ Preisliste (pv-ext.json) nicht geladen: ' + esc(PVX.err) : 'Lade Preisliste …'}</div>`;
+    pvxLoad().then(c => { if (c) renderPvExt(); });
+    return;
+  }
+  if (!PVX.gapP) pvxGapLoad().then(() => renderPvExt());
+  const cfg = pvxCfg(), cat = PVX.cat;
+  let X; try { X = pvxRun(cfg, cat); } catch (e) { body.innerHTML = '<div class="note">⚠️ Rechnung fehlgeschlagen: ' + esc(e.message) + '</div>'; return; }
+  const G = pvxGapGrid(X.base, PVX.gap), C = X.cur;
+  // Lücke einordnen: Winter, Nacht (keine Sonne im Modell), Tag
+  const pvH = m => pvxPoa({ tilt: 35, az: 0 }, m, X.LAT, X.LON, 0).h;
+  let gT = 0, gW = 0, gN = 0, gMo = 0, gMi = 0, gEv = 0;
+  X.base.gridMH.forEach((row, m) => { const sh = pvH(m); row.forEach((v, h) => {
+    gT += v; if ([10, 11, 0, 1].includes(m)) gW += v;
+    if (sh[h] <= 0) gN += v; else if (h < 11) gMo += v; else if (h < 15) gMi += v; else gEv += v; }); });
+  const pc = v => fmt(gT > 0 ? v / gT * 100 : 0, 0) + ' %';
+  const nMeas = G.filter(r => r.meas).length;
+  const sel = (k, opts, v) => `<select data-pvx="${k}">${opts.map(([a, l]) => `<option value="${a}"${String(v) === String(a) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const chips = (k, opts, v) => `<div class="seg evt-seg" role="group">${opts.map(([a, l]) => `<button data-pvx-b="${k}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}" aria-pressed="${String(v) === String(a)}">${l}</button>`).join('')}</div>`;
+  const inp = (l, k, v, ph) => `<div class="evt-f"><label>${l}</label><input type="text" inputmode="decimal" data-pvx="${k}" value="${v == null ? '' : esc(String(v).replace('.', ','))}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
+  const E = v => (isFinite(v) ? fmt(Math.round(v), 0) + ' €' : '–'), Y = v => (isFinite(v) && v < 99 ? fmt(v, 1).replace(',0', '') + ' J.' : 'nie');
+  const plugBad = cfg.inv === 'plug' && C.inv !== 'plug';
+  let h = '';
+  // 1) die Lücke
+  h += `<div class="pvx-sum"><b>Deine Lücke:</b> ${fmt(gT, 0)} kWh/Jahr aus dem Netz (Modell mit ${fmt(X.p.kwp, 1)} kWp${X.p.batt ? ` und ${fmt(X.p.batt, 1)} kWh Akku` : ''}). ` +
+    `<b>${pc(gW)}</b> davon Nov–Feb, <b>${pc(gN)}</b> nachts (da hilft kein Modul – das ist Akku oder Verbrauch verschieben). ` +
+    `Tagsüber bleibt: morgens bis 11 Uhr <b>${pc(gMo)}</b>, mittags <b>${pc(gMi)}</b>, ab 15 Uhr <b>${pc(gEv)}</b>.</div>`;
+  h += `<div class="evt-sub">Netzbezug je Monat und Stunde (kWh je Tag) ${nMeas ? `· • = gemessen (${nMeas} Monat${nMeas > 1 ? 'e' : ''})` : '· Modell'}</div>` +
+    pvxHeat(G) + `<div class="note pvx-rd" id="pvx-rd">Tipp auf ein Feld zeigt den Wert.</div>`;
+  const cmp = G.filter(r => r.meas).map(r => ({ m: r.m, meas: r.h.reduce((a, v) => a + v, 0), model: r.model.reduce((a, v) => a + v, 0) }));
+  if (cmp.length) h += `<div class="note">Gemessen vs. Modell (kWh/Tag Netzbezug): ${cmp.map(x => `${MON[x.m]} ${fmt(x.meas, 1)} statt ${fmt(x.model, 1)}`).join(' · ')}. ` +
+    (cmp.some(x => x.model > 0 && Math.abs(x.meas / x.model - 1) > 0.3) ? 'Weicht über 30 % ab – Verbrauch im Planer prüfen, die Rechnung unten nutzt das Modell.' : 'Passt grob – die Rechnung unten nutzt das Modell fürs ganze Jahr.') + '</div>';
+  // 2) Eingaben
+  h += `<div class="evt-sub" style="margin-top:12px">Neue Module</div>` +
+    chips('n', [[4, '4 Module'], [5, '5 Module'], [6, '6 Module']], X.n) +
+    chips('inv', [['plug', 'Steckersolar 800 VA'], ['reg', 'Fest angeschlossen']], cfg.inv) +
+    `<div class="evt-g" style="margin-top:8px">` +
+    `<div class="evt-f w"><label>Modul</label>${sel('mod', cat.modules.map(m => [m.id, `${m.name} · ${m.wp} W · ~${m.eur} €`]), X.mod.id)}</div>` +
+    `<div class="evt-f w"><label>Ausrichtung</label>${sel('o', [['auto', `automatisch: ${X.bestO.o.l}`]].concat(PVX_ORIENT.map(o => [o.id, o.l]), [['own', 'eigene (Neigung/Azimut)']]), cfg.o)}</div>` +
+    (cfg.o === 'own' ? inp('Neigung (°)', 'tilt', cfg.tilt, '45') + inp('Azimut (0 = Süd, −90 = Ost, 90 = West)', 'az', cfg.az, '0') : '') +
+    inp('Verschattung (%)', 'shade', cfg.shade || null, '0') + inp('Kabelweg zum Haus (m)', 'cable', cfg.cable, '20') + `</div>` +
+    (plugBad ? `<div class="note">⚠️ ${X.n} × ${X.mod.wp} W = ${fmt(X.n * X.mod.wp, 0)} Wp: über 4 Module bzw. 2.000 Wp ist Steckersolar nicht erlaubt – gerechnet als <b>fest angeschlossen</b>.</div>` : '') +
+    `<details class="evt-more"><summary>Preise anpassen</summary><div class="evt-g">` +
+    inp(`Preis je Modul (€)`, 'eurMod', cfg.eurMod, String(X.mod.eur)) + inp('Aufständerung je Modul (€)', 'rack', cfg.rack, String(cat.costs.rackPerMod)) +
+    inp('Kabel je m (€)', 'cablePerM', cfg.cablePerM, String(cat.costs.cablePerM)) + inp('Elektriker + Anmeldung (€)', 'elec', cfg.elec, String(cat.costs.elecReg)) +
+    inp('Einspeisevergütung (ct/kWh)', 'feedCt', cfg.feedCt, String(cat.costs.feedinCt)) + `</div>` +
+    `<div class="note">Stand ${esc(evtDe(cat.asOf) || cat.asOf)}: ${esc(cat.note || '')}</div></details>`;
+  // 3) Ergebnis der gewählten Variante
+  h += `<div class="grid2" style="margin-top:10px">` +
+    evtKpi(Y(C.pay), 'Amortisation', C.pay < 10 ? '#4be0b0' : C.pay < 15 ? '#f6b93b' : '#ef6c4d') +
+    evtKpi(E(C.ben), 'Nutzen pro Jahr') +
+    evtKpi(fmt(C.A.yield, 0) + ' kWh', `Ertrag/Jahr (${fmt(C.A.kwp, 2)} kWp)`) +
+    evtKpi(fmt(C.selfShare * 100, 0) + ' %', 'davon selbst genutzt') + `</div>`;
+  h += `<div class="note" style="margin-top:6px"><b>${esc(C.o.l)}</b>, ${X.n} × ${esc(C.mod.short || C.mod.name)}, ${C.inv === 'plug' ? 'Steckersolar 800 VA' : 'fest angeschlossen'}: ` +
+    `kostet ~<b>${E(C.cost.sum)}</b> (${C.cost.parts.filter(x => x[1] > 0).map(x => `${x[0]} ${E(x[1])}`).join(' · ')}), ` +
+    `spart ${fmt(C.dSelf, 0)} kWh Netzstrom × ${fmt(X.price * 100, 1)} ct${C.dFeed > 1 ? ` + ${fmt(C.dFeed, 0)} kWh Einspeisung × ${fmt(C.feedCt, 1)} ct` : ''}` +
+    `${C.A.clip > 5 ? `; ${fmt(C.A.clip, 0)} kWh/Jahr kappt der Wechselrichter` : ''}. Nach 20 Jahren: <b>${C.s20 >= 0 ? '+' : '−'}${E(Math.abs(C.s20))}</b>.</div>`;
+  h += `<div class="evt-sub">Netzbezug je Monat · rot bleibt, grün decken die neuen Module</div>` + pvxMonBars(X.base, C) +
+    `<div class="legend"><div class="it"><span class="sw" style="background:${COL.hp}"></span>bleibt aus dem Netz</div><div class="it"><span class="sw" style="background:${COL.pv}"></span>decken die neuen Module</div></div>`;
+  // 4) Ausrichtungen
+  const row = (x, lab, on) => `<tr class="${on ? 'on' : ''}"><td>${lab}</td><td>${fmt(x.A.yield, 0)}</td><td>${fmt(x.selfShare * 100, 0)} %</td><td>${E(x.ben)}</td><td><b>${Y(x.pay)}</b></td></tr>`;
+  const thead = a => `<table class="pvx-t"><tr><th>${a}</th><th>kWh/J</th><th>selbst</th><th>€/J</th><th>amort.</th></tr>`;
+  h += `<div class="evt-sub" style="margin-top:12px">Welche Ausrichtung füllt deine Lücke? (${X.n} × ${esc(X.mod.short)})</div>` + thead('Ausrichtung') +
+    X.byO.slice().sort((a, b) => a.pay - b.pay).map(x => row(x, `${x === X.byO.slice().sort((a, b) => a.pay - b.pay)[0] ? '★ ' : ''}${esc(x.o.l)}${x.o.hint ? `<small>${esc(x.o.hint)}</small>` : ''}`, x.o.id === C.o.id)).join('') + `</table>`;
+  // 5) Module
+  const fastest = X.allBest.slice().sort((a, b) => a.pay - b.pay)[0];
+  h += `<div class="evt-sub" style="margin-top:12px">Welche Module amortisieren sich schneller? (je an ihrer besten Ausrichtung)</div>` + thead('Modul') +
+    X.allBest.slice().sort((a, b) => a.pay - b.pay).map(x => row(x, `${x === fastest ? '★ ' : ''}${esc(x.mod.short)} · ${x.mod.wp} W<small>${esc(x.o.l)} · ${E(x.cost.sum)} · 20 J.: ${x.s20 >= 0 ? '+' : '−'}${E(Math.abs(x.s20))}</small>`, x.mod.id === X.mod.id)).join('') + `</table>`;
+  // 6) Anzahl
+  h += `<div class="evt-sub" style="margin-top:12px">4, 5 oder 6 Module? (${esc(C.o.l)})</div>` + thead('Anzahl') +
+    X.byN.map(x => row(x, `${x.n} Module<small>${x.inv === 'plug' ? 'Steckersolar' : 'fest angeschlossen'} · ${E(x.cost.sum)}</small>`, x.n === X.n)).join('') + `</table>`;
+  // 7) Empfehlung
+  const b = X.bestO, modShare = C.cost.parts[0][1] / C.cost.sum;
+  const rec = [];
+  rec.push(`★ <b>${esc(b.o.l)}</b> passt am besten zu deiner Lücke: ${fmt(b.selfShare * 100, 0)} % des Ertrags nutzt du selbst, Amortisation ${Y(b.pay)}`);
+  const feedEur = C.dFeed * C.feedCt / 100;
+  if (C.ben > 0 && feedEur / C.ben > 0.35) rec.push(`Nur ${fmt(C.selfShare * 100, 0)} % des Ertrags nutzt du selbst – ${E(feedEur)} der ${E(C.ben)} pro Jahr kommen aus der <b>Einspeisung</b>. ` +
+    `Ob es die Vergütung gibt (und in welcher Höhe, § 24 EEG fasst neue Module mit deiner Anlage zusammen), entscheidet mit – Wert unter „Preise anpassen“. ` +
+    `Zum Vergleich Steckersolar mit 4 Modulen ohne Vergütung: ${E(X.plug4.cost.sum)}, ${E(X.plug4.ben)}/Jahr, Amortisation ${Y(X.plug4.pay)}`);
+  if (gN / Math.max(1, gT) > 0.4) rec.push(`${pc(gN)} deines Netzbezugs fallen <b>nachts</b> an – den deckt kein Modul. Dafür hilft ein größerer Akku, das E-Auto tagsüber laden oder die Wärmepumpe mittags.`);
+  rec.push(`Das Modul selbst ist nur ~${fmt(modShare * 100, 0)} % der Kosten – Ausrichtung, Verschattung und Kabelweg entscheiden mehr als die Modulwahl. Am schnellsten amortisiert sich <b>${esc(fastest.mod.short)}</b> (${Y(fastest.pay)}).`);
+  if (X.byN[0].inv === 'plug' || cfg.inv === 'plug') rec.push('Steckersolar (bis 4 Module, 800 VA, 2.000 Wp) spart den Elektriker; die Kappung bei 800 VA kostet im Sommer Ertrag, im Winter kaum.');
+  rec.push('Der Smart Meter sieht die neuen Module nur als weniger Netzbezug – ohne eigene Messung zählt die App sie im Hausverbrauch nicht mit. Ein eigener Zähler (oder OpenDTU am Mikro-WR) macht sie sichtbar; der GEN24-Akku kann ihren Überschuss AC-seitig laden.');
+  if (!X.locSet) rec.push('Standort fehlt: gerechnet mit 51° N / 10° O. Trag oben unter PVGIS deine Koordinaten ein, dann stimmen Sonnenstand und Ertrag besser.');
+  h += `<ul class="evt-adv">${rec.map(r => `<li>${r}</li>`).join('')}</ul>` +
+    `<div class="note">Ertrag: Sonnenstands-Modell je Monat (Direkt-/Diffusanteil, Boden, Rückseite bei bifazial), skaliert auf ${esc(X.B.src)}; Eigenverbrauch: Planer mit und ohne die neuen Module, ` +
+    `mit deinem Verbrauchsprofil${X.p.evAnnual > 0 ? `, E-Auto ${fmt(X.p.evAnnual, 0)} kWh/Jahr` : ' (E-Auto: km im Planer eintragen, E-SUV ≈ 17 kWh/100 km)'} und Akku, im Mix aus klaren, mittleren und trüben Tagen; ohne Strompreissteigerung – Schätzung, ohne Gewähr. ` +
+    `Quellen: ${(cat.sources || []).filter(x => evtHttps(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(', ')}.</div>`;
+  body.innerHTML = h;
+}
+function pvxInit() {
+  const card = $('pv-ext-card'); if (!card || card.dataset.init) return; card.dataset.init = '1';
+  const upd = (k, v) => { const c = pvxCfg(); c[k] = v; pvxSave(c); renderPvExt(); };
+  card.addEventListener('change', e => {
+    const t = e.target; if (!t || !t.dataset || !t.dataset.pvx) return;
+    const k = t.dataset.pvx;
+    if (t.tagName === 'SELECT') upd(k, t.value);
+    else { const v = parseFloat(String(t.value).replace(/\./g, '').replace(',', '.')); upd(k, isFinite(v) ? v : null); }
+  });
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-pvx-b]');
+    if (b) { const k = b.dataset.pvxB, v = b.dataset.v; upd(k, k === 'n' ? +v : v); return; }
+    const r = e.target.closest('rect[data-t]'), rd = $('pvx-rd');
+    if (r && rd) { rd.textContent = r.dataset.t; card.querySelectorAll('rect.pvx-on').forEach(x => x.classList.remove('pvx-on')); r.classList.add('pvx-on'); }
+  });
 }
 // Render the orientation/sizing recommendation.
 function renderPvOrient() {
@@ -17001,6 +17318,183 @@ function evtRenderForms() {
   set('evt-w', evtWeightsHtml(cfg));
   set('evt-featimp', evtFeatImpHtml(cfg));
 }
+// ---- 🔌 Wallbox & iX1 (v270): Messwerte aus Home Assistant -------------------
+// Fronius Wattpilot (Community-Integration ha-wattpilot) + Ladezustand über BMW
+// CarData. Die Bridge liest die zugeordneten HA-Sensoren jede Minute und
+// speichert sie; hier: jetzt, Ladevorgänge, Monate PV vs. Netz, Jahresprognose.
+const EVX = { days: 90, d: null, p: null, err: null, cand: null, msg: '', init: false };
+const EVX_F = [
+  ['wb_w', 'Wallbox: Ladeleistung', 'W oder kW'],
+  ['wb_kwh', 'Wallbox: Energie gesamt', 'kWh-Zähler'],
+  ['plugged', 'Auto angesteckt / Status', 'an/aus oder Status'],
+  ['soc', 'Auto: Ladezustand', '%'],
+  ['range_km', 'Auto: Reichweite', 'km'],
+  ['mpv_w', 'Neue Module (Mikro-WR), optional', 'W, z. B. OpenDTU'],
+];
+// Beispiel ohne Bridge (Demo-Modus der App): ein paar erfundene Ladevorgänge
+function evxSample() {
+  const now = Math.floor(Date.now() / 1000), d = 86400, ses = [];
+  const add = (ago, h, kwh, pv, kw, s0, s1) => ses.push({ start: now - ago * d + h * 3600 - 43200, end: now - ago * d + h * 3600 - 43200 + kwh / kw * 3600, kwh, pv, grid: kwh - pv, unk: 0, max_kw: kw, soc0: s0, soc1: s1 });
+  add(2, 19, 22, 0, 11, 41, 75); add(6, 12, 9.5, 8.1, 4.2, 52, 66); add(9, 20, 33, 0, 11, 28, 79);
+  add(13, 11, 12.4, 11.0, 5.6, 47, 66); add(17, 19, 26, 0, 11, 35, 75); add(23, 21, 18, 0, 11, 50, 78);
+  const mo = o => { const t = new Date(); t.setMonth(t.getMonth() - o); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
+  return { ok: true, sample: true, demo: true, configured: true, cov_days: 30, n_sessions: ses.length, sessions: ses,
+    now: { ts: now - 120, age_s: 120, wb_w: 0, soc: 62, range_km: 254, plugged: 1, mpv_w: 310 },
+    months: [{ m: mo(1), kwh: 142, pv: 18, grid: 124, unk: 0, mpv: 41, n: 7 }, { m: mo(0), kwh: 121, pv: 19, grid: 102, unk: 0, mpv: 24, n: 6 }],
+    total: { kwh: 120.9, pv: 19.1, grid: 101.8, unk: 0, mpv: 24 }, year_kwh: 1470, entities: {} };
+}
+function evxLoad(force) {
+  if (STATE.demo) { EVX.d = evxSample(); return Promise.resolve(EVX.d); }
+  if (EVX.p && !force) return EVX.p;
+  EVX.p = api('/api/ext?days=' + EVX.days).then(r => { EVX.d = r && r.ok ? r : null; EVX.err = r && !r.ok ? (r.error || 'Fehler') : null; return EVX.d; })
+    .catch(e => { EVX.d = null; EVX.err = e.message; return null; });
+  return EVX.p;
+}
+// Mikro-PV aufs Jahr hochrechnen – mit dem Monatsprofil, sonst zählt ein Winter wie ein Jahr
+function evxMpvYear(d) {
+  const ms = (d.months || []).filter(m => m.mpv > 0);
+  if (!ms.length || !(d.cov_days >= 14)) return null;
+  let e = 0, w = 0;
+  for (const m of ms) {
+    const mi = +m.m.slice(5, 7) - 1, [yy, mm] = [+m.m.slice(0, 4), mi];
+    const dim = new Date(yy, mm + 1, 0).getDate();
+    const t0 = Math.max(new Date(yy, mm, 1).getTime() / 1000, (d.ts || Date.now() / 1000) - d.days * 86400);
+    const t1 = Math.min(new Date(yy, mm + 1, 1).getTime() / 1000, d.ts || Date.now() / 1000);
+    const frac = Math.max(0, Math.min(1, (t1 - t0) / (dim * 86400)));
+    e += m.mpv; w += PV_MONTH[mi] * frac;
+  }
+  return w > 0.01 ? e / w : null;
+}
+function evxBars(months) {
+  const ms = months.slice(-12), n = Math.max(ms.length, 3), h = 150, pad = 30, top = 8, yb = h - 18;
+  const bw = (CW - pad * 2) / n, max = Math.max(1, ...ms.map(m => m.kwh)), Y = v => (yb - top) * v / max;
+  let s = '', tips = [];
+  ms.forEach((m, i) => {
+    const x = pad + i * bw + 4, w = bw - 8, g = m.grid + (m.unk || 0), h1 = Y(g), h2 = Y(m.pv);
+    if (h1 > 0.5) s += `<rect x="${x.toFixed(1)}" y="${(yb - h1).toFixed(1)}" width="${w.toFixed(1)}" height="${h1.toFixed(1)}" fill="${COL.hp}" opacity="0.85"/>`;
+    if (h2 > 0.5) s += `<rect x="${x.toFixed(1)}" y="${(yb - h1 - h2 - (h1 > 0.5 ? 2 : 0)).toFixed(1)}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" rx="2" fill="${COL.pv}"/>`;
+    const mi = +m.m.slice(5, 7) - 1;
+    s += `<text class="axis" x="${(x + w / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle">${MON[mi].slice(0, 3)}</text>`;
+    tips.push(`<b>${MON[mi]} ${m.m.slice(0, 4)}</b><br>geladen: <b>${fmt(m.kwh, 0)} kWh</b> (${m.n} ×)<br>☀️ PV/Akku: ${fmt(m.pv, 0)} kWh<br>🔌 Netz: ${fmt(m.grid, 0)} kWh` +
+      (m.unk > 0.05 ? `<br>ohne PV-Daten: ${fmt(m.unk, 0)} kWh` : '') + (m.mpv > 0.05 ? `<br>neue Module: ${fmt(m.mpv, 0)} kWh` : ''));
+  });
+  for (let k = 0; k <= 2; k++) { const v = max * k / 2, y = yb - Y(v); s += `<text class="axis" x="${pad - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end">${fmt(v, 0)}</text>`; }
+  return `<div class="legend" style="margin-top:6px"><div class="it"><span class="sw" style="background:${COL.pv}"></span>PV / Hausakku</div><div class="it"><span class="sw" style="background:${COL.hp}"></span>Netz</div></div>` +
+    svg(h, s, { kind: 'bar', n, pad, tips });
+}
+function evxSetupHtml(d) {
+  const ents = (d && d.entities) || {}, cand = EVX.cand && EVX.cand.items || [];
+  const dl = cand.length ? `<datalist id="evx-dl">${cand.map(c => `<option value="${esc(c.entity_id)}">${esc(c.name)}${c.unit ? ' · ' + esc(c.unit) : ''} · ${esc(c.state)}</option>`).join('')}</datalist>` : '';
+  const val = k => ents[k] || (EVX.guess && EVX.guess[k]) || '';
+  return `<ol class="evx-steps">` +
+    `<li><b>Home Assistant</b> mit der App verbinden (Einstellungen → Home Assistant) – falls noch nicht.</li>` +
+    `<li><b>Wattpilot</b> in HA einbinden: Community-Integration <i>ha-wattpilot</i> (HACS, lokal im WLAN). Fronius bietet keine offizielle lokale Schnittstelle; die Integration nutzt das inoffizielle WebSocket-Protokoll der Wattpilot-App.</li>` +
+    `<li><b>E-Auto</b> (BMW): im <i>BMW CarData</i>-Portal (myBMW-Konto) Streaming aktivieren und eine HA-Integration dafür einrichten. Ob dein Auto Ladezustand und Reichweite liefert, siehst du dort in der Datenliste.</li>` +
+    `<li>Optional: <b>neue Module</b> über OpenDTU/AhoyDTU oder eine Mess-Steckdose in HA – sonst sieht der Fronius-Zähler sie nur als „weniger Bezug“.</li>` +
+    `<li>Hier die Sensoren zuordnen und speichern. Die Bridge liest sie dann jede Minute.</li></ol>` +
+    `<div class="evt-g">${EVX_F.map(([k, l, ph]) => `<div class="evt-f w"><label>${l}</label><input type="text" data-evx="${k}" list="evx-dl" value="${esc(val(k))}" placeholder="sensor.… (${ph})" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`).join('')}</div>${dl}` +
+    `<div class="evx-btns"><button class="btn sec" data-evx-b="find">🔍 Sensoren in HA suchen</button><button class="btn sec" data-evx-b="save">💾 Speichern</button></div>` +
+    (EVX.msg ? `<div class="note">${EVX.msg}</div>` : '');
+}
+function evxRender() {
+  const body = $('evt-ext'); if (!body) return;
+  if (!EVX.d && !EVX.err) {
+    body.innerHTML = '<div class="note">Lade Messwerte …</div>';
+    evxLoad().then(() => evxRender());
+    return;
+  }
+  const d = EVX.d;
+  if (!d) { body.innerHTML = `<div class="note">⚠️ Messwerte nicht geladen${EVX.err ? ': ' + esc(EVX.err) : ''}.</div>`; return; }
+  const setup = `<details class="evt-more" id="evx-setup"${!d.configured ? ' open' : ''}><summary>⚙️ Wallbox &amp; Auto verbinden</summary>${evxSetupHtml(d)}</details>`;
+  const tag = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundene Ladevorgänge.</div>' : '';
+  if (!d.configured) {
+    body.innerHTML = `<div class="note">Noch nicht verbunden. Sobald Wattpilot und das Auto in Home Assistant sind, zeigt diese Karte jede Ladung: wie viel kWh, wie viel davon von deiner PV, und was das aufs Jahr macht – ` +
+      `diese Zahl kann direkt in die Steuer-Rechnung oben (Ladestrom-Pauschale) übernommen werden.</div>` + setup;
+    return;
+  }
+  const n = d.now, live = n && n.age_s < 900, T = d.total || { kwh: 0, pv: 0, grid: 0, unk: 0 };
+  const known = T.kwh - (T.unk || 0), pvSh = known > 0.5 ? T.pv / known : null;
+  const st = n ? (n.wb_w >= 500 ? `⚡ lädt mit ${fmt(n.wb_w / 1000, 1)} kW` : n.plugged ? '🔌 angesteckt' : n.plugged === 0 ? '🚗 nicht angesteckt' : '–') : '–';
+  let h = tag;
+  h += `<div class="evx-now${live ? '' : ' old'}"><b>Jetzt</b>: ${st}` + (n && n.soc != null ? ` · 🔋 ${fmt(n.soc, 0)} %` : '') + (n && n.range_km != null ? ` · ${fmt(n.range_km, 0)} km` : '') +
+    (n && n.mpv_w != null ? ` · neue Module ${fmt(n.mpv_w, 0)} W` : '') + (n ? ` <small>(${live ? 'vor ' + fmtAgo(n.age_s) : 'letzter Wert ' + fmtWhen(n.ts)})</small>` : '') + `</div>`;
+  h += `<div class="mchips" id="evx-range">${[30, 90, 365].map(v => `<button class="chip${EVX.days === v ? ' on' : ''}" data-evx-b="d${v}">${v === 365 ? '1 Jahr' : v + ' Tage'}</button>`).join('')}</div>`;
+  if (!T.kwh) {
+    h += `<div class="note">In diesem Zeitraum noch keine Ladung gemessen${d.rows ? ` (${fmt(d.rows, 0)} Messwerte)` : ''}.</div>`;
+  } else {
+    h += `<div class="grid2" style="margin-top:8px">` + evtKpi(fmt(T.kwh, 0) + ' kWh', `geladen · ${d.n_sessions} ×`) +
+      evtKpi(pvSh == null ? '–' : fmt(pvSh * 100, 0) + ' %', 'von PV / Hausakku', COL.pv) +
+      evtKpi(fmt(T.grid, 0) + ' kWh', 'aus dem Netz', COL.hp) +
+      evtKpi(d.year_kwh ? fmt(d.year_kwh, 0) : '–', d.year_kwh ? 'kWh/Jahr (hochgerechnet)' : 'Jahr: ab 7 Tagen') + `</div>`;
+    if (d.months && d.months.length) h += evxBars(d.months);
+    const rows = (d.sessions || []).slice(0, 8).map(s => {
+      const k = s.kwh - (s.unk || 0), p = k > 0.1 ? s.pv / k : null, t = new Date(s.start * 1000);
+      return `<tr><td>${t.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}<small>${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} · ${fmtDur(s.end - s.start)}</small></td>` +
+        `<td class="r">${fmt(s.kwh, 1)}</td><td class="r">${fmt(s.max_kw, 1)}</td><td class="r">${p == null ? '–' : fmt(p * 100, 0) + ' %'}</td>` +
+        `<td class="r">${s.soc0 != null && s.soc1 != null ? fmt(s.soc0, 0) + '→' + fmt(s.soc1, 0) : '–'}</td></tr>`;
+    }).join('');
+    h += `<table class="pvx-t"><thead><tr><th>Ladung</th><th class="r">kWh</th><th class="r">max kW</th><th class="r">PV</th><th class="r">SoC %</th></tr></thead><tbody>${rows}</tbody></table>`;
+    if (d.n_sessions > 8) h += `<div class="note">Die letzten 8 von ${d.n_sessions} Ladungen.</div>`;
+  }
+  const mY = evxMpvYear(d);
+  if (T.mpv > 0.05) h += `<div class="note">🧩 Neue Module (Mikro-WR): ${fmt(T.mpv, 0)} kWh gemessen` + (mY ? ` · übers Jahr etwa <b>${fmt(mY, 0)} kWh</b> (mit dem Monatsprofil hochgerechnet – grob, solange nur wenige Monate da sind)` : '') + `.</div>`;
+  // In die Steuer-Rechnung übernehmen (v269: gemessene kWh daheim pro Jahr)
+  const meas = EVT.cfg && EVT.cfg.chg && EVT.cfg.chg.kwhMeas;
+  if (d.year_kwh) {
+    h += `<div class="evx-take"><button class="btn sec" data-evx-b="take">📥 ${fmt(d.year_kwh, 0)} kWh/Jahr in die Steuer-Rechnung übernehmen</button>` +
+      `<small>${meas ? `Eingetragen: ${fmt(meas, 0)} kWh/Jahr.` : 'Bisher rechnet sie mit einer Schätzung.'} Hochrechnung aus ${fmt(d.cov_days, 0)} Tagen – im Winter braucht das Auto mehr.</small></div>`;
+  }
+  h += `<div class="note">ℹ️ Der Fronius-Zähler am Netzanschluss enthält die Wallbox schon. „PV/Hausakku“ ist, was während der Ladung <b>nicht</b> aus dem Netz kam. ` +
+    `Misst die Bridge die Wallbox, kannst du in „Lastspitzen“ die angenommene 11-kW-Wallbox weglassen – sie steckt dann schon in den echten Spitzen.</div>`;
+  if (d.last_error) h += `<div class="note">⚠️ Letzte Abfrage: ${esc(d.last_error)}</div>`;
+  body.innerHTML = h + setup;
+}
+function evxInit() {
+  if (EVX.init) return;
+  const card = $('evt-ext-card'); if (!card) return;
+  EVX.init = true;
+  card.addEventListener('click', async e => {
+    const b = e.target.closest('[data-evx-b]'); if (!b) return;
+    const a = b.dataset.evxB;
+    if (a[0] === 'd') { EVX.days = +a.slice(1); EVX.d = null; EVX.p = null; evxRender(); return; }
+    if (a === 'take') {
+      if (!EVX.d || !EVX.d.year_kwh) return;
+      if (!EVT.cfg) EVT.cfg = evtCfg();
+      EVT.cfg.chg = Object.assign({}, EVT_CHG_DEF, EVT.cfg.chg || {}, { kwhMeas: EVX.d.year_kwh });
+      evtCfgSave(); try { evtRenderForms(); evtRefresh(); } catch (err) {}
+      evxRender(); return;
+    }
+    if (a === 'find') {
+      EVX.msg = 'Suche …'; evxRender(); const det = $('evx-setup'); if (det) det.open = true;
+      if (STATE.demo) { EVX.msg = 'Im Demo-Modus ohne Bridge gibt es keine Sensoren.'; evxRender(); return; }
+      try {
+        const r = await api('/api/ext/candidates');
+        if (r && r.ok) {
+          EVX.cand = r; EVX.guess = {};
+          for (const it of r.items) if (it.guess && !EVX.guess[it.guess]) EVX.guess[it.guess] = it.entity_id;
+          EVX.msg = r.items.length ? `${r.items.length} passende Sensoren gefunden – Vorschläge eingetragen, bitte prüfen.` : 'Keine passenden Sensoren gefunden. Sind Wattpilot und das Auto schon in Home Assistant?';
+        } else EVX.msg = '⚠️ ' + esc((r && r.error) || 'Fehler');
+      } catch (err) { EVX.msg = '⚠️ ' + esc(err.message); }
+      evxRender(); const det2 = $('evx-setup'); if (det2) det2.open = true; return;
+    }
+    if (a === 'save') {
+      const ents = {};
+      card.querySelectorAll('input[data-evx]').forEach(i => { ents[i.dataset.evx] = i.value.trim(); });
+      if (STATE.demo) { EVX.msg = 'Im Demo-Modus ohne Bridge wird nichts gespeichert.'; evxRender(); return; }
+      try {
+        const r = await postJSON('/api/ext/config', { entities: ents });
+        if (r && r.ok) {
+          const t = r.test;
+          EVX.msg = !Object.keys(r.entities).length ? 'Zuordnung gelöscht.' : t && t.ok ? '✅ Gespeichert – erster Messwert gelesen.' :
+            t ? '💾 Gespeichert, aber noch kein Wert: ' + esc(t.error || '') : '💾 Gespeichert.';
+          EVX.d = null; EVX.p = null; EVX.guess = null;
+        } else EVX.msg = '⚠️ ' + esc((r && r.error) || 'Fehler');
+      } catch (err) { EVX.msg = '⚠️ ' + esc(err.message); }
+      evxRender(); const det3 = $('evx-setup'); if (det3) det3.open = true;
+    }
+  });
+}
+
 function renderEvTool() {
   if (!$('evt-cands')) return;
   evtInit();
@@ -17018,6 +17512,7 @@ function renderEvTool() {
     const d4 = $('evt-biz-det'); if (d4) d4.open = !!(EVT.cfg.biz && EVT.cfg.biz.on);
   }
   evtLoadDocs(); evtLoadSurplus();
+  evxInit(); evxRender();
 }
 
 // ---- editing --------------------------------------------------------------

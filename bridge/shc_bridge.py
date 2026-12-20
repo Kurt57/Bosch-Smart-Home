@@ -1163,6 +1163,12 @@ class Store:
                 "CREATE TABLE IF NOT EXISTS weather_day(day TEXT PRIMARY KEY, lat REAL, lon REAL,"
                 " data TEXT, ts INTEGER)"
             )
+            # wallbox + car (v270): Fronius Wattpilot and the car's SoC, read
+            # through Home Assistant (ha-wattpilot, BMW CarData) – one row a minute
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS ext_samples(ts INTEGER PRIMARY KEY,"
+                " wb_w REAL, wb_kwh REAL, soc REAL, range_km REAL, plugged INTEGER, mpv_w REAL)"
+            )
             # PV system (Fronius): one row per minute – the mean of the live
             # readings in that minute, plus the counters at its end
             self.conn.execute(
@@ -1287,6 +1293,28 @@ class Store:
             r = self.conn.execute(
                 f"SELECT {','.join(self.PV_COLS)} FROM pv_samples ORDER BY ts DESC LIMIT 1").fetchone()
             return dict(zip(self.PV_COLS, tuple(r))) if r else None
+
+    EXT_COLS = ("ts", "wb_w", "wb_kwh", "soc", "range_km", "plugged", "mpv_w")
+
+    def ext_add_bulk(self, rows: list[tuple]):
+        """Wallbox/car rows in EXT_COLS order; a second row in the same second replaces."""
+        if not rows:
+            return
+        with self.lock, self.conn:
+            self.conn.executemany(
+                "INSERT OR REPLACE INTO ext_samples(ts, wb_w, wb_kwh, soc, range_km, plugged, mpv_w)"
+                " VALUES(?,?,?,?,?,?,?)", rows)
+
+    def ext_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ts, wb_w, wb_kwh, soc, range_km, plugged, mpv_w FROM ext_samples"
+                " WHERE ts>=? AND ts<? ORDER BY ts", (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
+
+    def ext_count(self) -> int:
+        with self.lock:
+            return int(self.conn.execute("SELECT COUNT(*) FROM ext_samples").fetchone()[0] or 0)
 
     def pv_span(self) -> tuple[int, int, int]:
         """(first ts, last ts, rows) – 0s when empty."""
@@ -11674,6 +11702,279 @@ def _pv_day_result(a: dict, price: float, feedin: float) -> dict:
     return out
 
 
+# -- wallbox & car (v270) ------------------------------------------------------ #
+# What the app reads once a Fronius Wattpilot and the car are in Home Assistant:
+# ha-wattpilot (community, reverse-engineered local WebSocket) gives the charging
+# power and energy, BMW CarData (official stream, e.g. via an HA integration)
+# the state of charge. Optional: a separate micro-inverter meter (OpenDTU or a
+# plug) for modules the Fronius smart meter only sees as "less import".
+EXT_KEYS = ("wb_w", "wb_kwh", "soc", "range_km", "plugged", "mpv_w")
+EXT_ENTITY_RE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
+EXT_GUESS = (  # (key, regex on entity id / name, wanted unit family)
+    ("wb_w", r"wattpilot|go_?e|wallbox|charger", "w"),
+    ("wb_kwh", r"wattpilot|go_?e|wallbox|charger", "kwh"),
+    ("soc", r"bmw|cardata|battery_level|state_of_charge|soc", "%"),
+    ("range_km", r"bmw|cardata|range|reichweite", "km"),
+    ("plugged", r"plug|car_state|connected|stecker|cable", ""),
+    ("mpv_w", r"opendtu|hoymiles|ahoy|micro|mikro|balkon|steckersolar", "w"),
+)
+
+
+def _ext_parse(key, state, unit):
+    """One Home Assistant state → our unit (W, kWh, %, km, 0/1) or None."""
+    s = str(state if state is not None else "").strip().lower()
+    if s in ("", "unknown", "unavailable", "none"):
+        return None
+    if key == "plugged":
+        try:
+            v = float(s)
+            return 0 if v <= 1 else 1        # go-e/Wattpilot "car": 1 idle, 2 charging, 3 wait, 4 complete
+        except ValueError:
+            pass
+        if s in ("on", "true", "yes", "connected", "charging", "complete", "plugged", "verbunden", "lädt"):
+            return 1
+        if s.startswith("wait") or s.startswith("plugged"):
+            return 1
+        if s in ("off", "false", "no", "idle", "disconnected", "unplugged", "getrennt"):
+            return 0
+        return None
+    try:
+        v = float(s)
+    except ValueError:
+        return None
+    u = (unit or "").strip().lower()
+    if key in ("wb_w", "mpv_w"):
+        return v * 1000.0 if u == "kw" else v
+    if key == "wb_kwh":
+        return v / 1000.0 if u == "wh" else (v * 1000.0 if u == "mwh" else v)
+    if key == "range_km":
+        return v * 1.609344 if u in ("mi", "miles") else v
+    return v
+
+
+def ext_entities(cfg) -> dict:
+    ent = cfg.get("ext_entities") or {}
+    if not isinstance(ent, dict):
+        return {}
+    return {k: v for k, v in ent.items() if k in EXT_KEYS and isinstance(v, str) and EXT_ENTITY_RE.match(v)}
+
+
+def ext_poll_once(cfg, store, getter=None, now=None) -> dict:
+    """Read the mapped HA entities once and store one row. ``getter(path)`` →
+    JSON is injectable for tests; by default the HA client with the saved token."""
+    ents = ext_entities(cfg)
+    if not ents:
+        return {"ok": False, "error": "keine Sensoren zugeordnet"}
+    if getter is None:
+        if not ha or not (cfg.get("ha_url") and cfg.get("ha_token")):
+            return {"ok": False, "error": "Home Assistant nicht verbunden"}
+        url, token = cfg["ha_url"], cfg["ha_token"]
+        getter = lambda p: ha._get(url, token, p)          # noqa: E731
+    vals, errs = {}, []
+    for key, eid in ents.items():
+        try:
+            st = getter("/api/states/" + eid)
+            unit = ((st or {}).get("attributes") or {}).get("unit_of_measurement")
+            vals[key] = _ext_parse(key, (st or {}).get("state"), unit)
+        except Exception as exc:                            # one missing sensor must not stop the rest
+            errs.append(f"{eid}: {exc}")
+    if not any(v is not None for v in vals.values()):
+        return {"ok": False, "error": "; ".join(errs) or "keine Werte"}
+    ts = int(now if now is not None else time.time())
+    ts -= ts % 60
+    store.ext_add_bulk([(ts,) + tuple(vals.get(k) for k in EXT_KEYS)])
+    return {"ok": True, "ts": ts, "values": vals, "errors": errs}
+
+
+def seed_demo_ext(store: "Store", days: int = 90, now=None):
+    """Demo history for the wallbox card: an electric SUV with ~65 kWh usable,
+    charged in the evening at 11 kW on some weekdays and with PV surplus (the
+    Wattpilot's PV mode, 1.4–11 kW) at the weekend. The demo PV rows do not
+    contain the wallbox, so compute_ext reads them with wb_in_meter=False."""
+    if store.ext_count() > 0:
+        return
+    rnd = random.Random(270)
+    now = int(now if now is not None else time.time())
+    t0 = now - min(days, 75) * 86400
+    t0 -= t0 % 300
+    grid = {}
+    for r in store.pv_rows_bucketed(t0, now + 1, 300):
+        g = r[_PV_I["grid_w"]]
+        if g is not None:
+            grid[(int(r[0]) - 1) // 300] = g
+    cap, soc, ekwh = 64.7, 55.0, 1520.0
+    rows, plan, day_key = [], None, None
+    t = t0
+    while t <= now:
+        lt = time.localtime(t)
+        dk = (lt.tm_year, lt.tm_yday)
+        if dk != day_key:
+            day_key = dk
+            wk = lt.tm_wday >= 5
+            plan = {"pv": wk and rnd.random() < 0.8, "eve": (not wk) and rnd.random() < 0.35,
+                    "drive": rnd.uniform(4, 14) if rnd.random() < 0.85 else 0.0,
+                    "eve_h": rnd.choice((18, 19, 20, 21))}
+        h = lt.tm_hour + lt.tm_min / 60
+        if 7.5 <= h < 8.0 or 17.0 <= h < 17.5:               # driving: the car is away
+            soc = max(8.0, soc - plan["drive"] / 2 / 6 * 100 / cap)
+            plugged, w = 0, 0.0
+        else:
+            plugged = 1 if (h >= 17.5 or h < 7.5 or (plan["pv"] and 10 <= h < 16)) else 0
+            w = 0.0
+            if plugged and soc < 80:
+                if plan["eve"] and plan["eve_h"] <= h < plan["eve_h"] + 4:
+                    w = 11000.0
+                elif plan["pv"] and 10 <= h < 16:
+                    surplus = -(grid.get((t - 1) // 300) or 0.0)
+                    w = min(11000.0, surplus) if surplus >= 1400 else 0.0
+            if w:
+                e = w * 300 / 3600 / 1000
+                ekwh += e
+                soc = min(100.0, soc + e * 0.92 / cap * 100)
+        mpv = 0.0                                             # 4 × 450 W elsewhere on the plot (demo)
+        mi = lt.tm_mon - 1
+        hl = (4, 5, 6, 6.5, 7.5, 8, 8, 7, 6, 5, 4, 3.8)[mi]  # half the day length with sun on the modules
+        if abs(h - 12.75) < hl:
+            pk = 1800 * (0.2, 0.3, 0.45, 0.6, 0.65, 0.67, 0.67, 0.6, 0.5, 0.35, 0.22, 0.18)[mi]
+            mpv = pk * math.cos(math.pi / 2 * (h - 12.75) / hl) * (0.35 + 0.65 * ((t // 86400) % 3 != 0))
+        rows.append((t, round(w), round(ekwh, 3), round(soc, 1), round(soc * cap / 100 * 6.3),
+                     plugged, round(mpv)))
+        t += 300
+    store.ext_add_bulk(rows)
+
+
+def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True) -> dict:
+    """Charging sessions, months and a yearly projection from ext_samples, with
+    the share the house's own PV/battery covered: the wallbox draws from the grid
+    only what the grid meter imports at that moment (the meter sits at the grid
+    connection, so it contains the wallbox – ``wb_in_meter``)."""
+    now = int(now if now is not None else time.time())
+    since = now - days * 86400
+    rows = store.ext_rows(since, now + 1)
+    grid = {}
+    if rows:
+        for r in store.pv_rows_bucketed(rows[0][0] - 300, now + 1, 300):
+            g = r[_PV_I["grid_w"]]
+            if g is not None:
+                grid[(int(r[0]) - 1) // 300] = g
+    sessions, months, cur, last_ch = [], {}, None, None
+    tot = {"kwh": 0.0, "pv": 0.0, "grid": 0.0, "unk": 0.0, "mpv": 0.0}
+    for i, r in enumerate(rows):
+        ts, wb, _ek, soc, _rk, _pl, mpv = r
+        nxt = rows[i + 1][0] if i + 1 < len(rows) else ts + 60
+        dt = max(0, min(nxt - ts, 600))
+        mk = time.strftime("%Y-%m", time.localtime(ts))
+        m = months.setdefault(mk, {"m": mk, "kwh": 0.0, "pv": 0.0, "grid": 0.0, "unk": 0.0, "mpv": 0.0, "n": 0})
+        if mpv:
+            e = mpv * dt / 3.6e6
+            m["mpv"] += e
+            tot["mpv"] += e
+        w = wb or 0.0
+        if w >= 500:
+            e = w * dt / 3.6e6
+            g = grid.get((ts - 1) // 300)
+            if g is None:
+                eg, ep, eu = 0.0, 0.0, e
+            else:
+                gw = min(w, max(0.0, g if wb_in_meter else g + w))
+                eg = gw * dt / 3.6e6
+                ep, eu = e - eg, 0.0
+            for d in (m, tot):
+                d["kwh"] += e; d["grid"] += eg; d["pv"] += ep; d["unk"] += eu
+            if cur is None or ts - last_ch > 1800:
+                cur = {"start": ts, "end": ts, "kwh": 0.0, "pv": 0.0, "grid": 0.0, "unk": 0.0,
+                       "max_kw": 0.0, "soc0": soc, "soc1": soc}
+                sessions.append(cur)
+                m["n"] += 1
+            cur["end"] = ts + dt
+            cur["kwh"] += e; cur["grid"] += eg; cur["pv"] += ep; cur["unk"] += eu
+            cur["max_kw"] = max(cur["max_kw"], w / 1000)
+            if soc is not None:
+                cur["soc1"] = soc
+            last_ch = ts
+    rnd = lambda v: round(v, 2)                              # noqa: E731
+    for s in sessions:
+        for k in ("kwh", "pv", "grid", "unk", "max_kw"):
+            s[k] = rnd(s[k])
+    for m in months.values():
+        for k in ("kwh", "pv", "grid", "unk", "mpv"):
+            m[k] = rnd(m[k])
+    cov = (rows[-1][0] - rows[0][0]) / 86400 if len(rows) > 1 else 0.0
+    last = rows[-1] if rows else None
+    now_v = None
+    if last:
+        now_v = dict(zip(Store.EXT_COLS, last))
+        now_v["age_s"] = now - last[0]
+    return {"ok": True, "ts": now, "days": days, "rows": len(rows), "cov_days": round(cov, 1),
+            "now": now_v, "sessions": sessions[::-1][:40], "n_sessions": len(sessions),
+            "months": [months[k] for k in sorted(months)],
+            "total": {k: rnd(v) for k, v in tot.items()},
+            "year_kwh": round(tot["kwh"] / cov * 365) if cov >= 7 else None,
+            "year_mpv_kwh": round(tot["mpv"] / cov * 365) if cov >= 330 and tot["mpv"] > 0 else None,
+            "wb_in_meter": wb_in_meter}
+
+
+def compute_pv_gap(store: "Store", days: int = 400, now: int | None = None) -> dict:
+    """Where the grid still has to help (v270): the measured energies per calendar
+    month and clock hour – import, export, load, PV, battery discharge and how
+    often the battery was empty – from the stored minute rows (SQLite averages
+    15-minute buckets). The PV planner puts these months over its model year to
+    show the gap and what new modules could still fill."""
+    now = int(now or time.time())
+    days = max(1, min(400, int(days)))
+    first_ts, last_ts, n_rows = store.pv_span()
+    base = {"ok": True, "ts": now, "days": days, "since": first_ts or None, "last": last_ts or None}
+    if not n_rows:
+        return {**base, "months": [], "empty": True}
+    start = max(first_ts, _local_midnight(now) - (days - 1) * 86400)
+    rows = store.pv_rows_bucketed(start, now + 1, 900)
+    I, XI = _PV_I, _PV_XI
+    probe = store.pv_rows(start, start + 6 * 3600)
+    diffs = sorted(b[0] - a[0] for a, b in zip(probe, probe[1:]) if b[0] > a[0])
+    step = diffs[len(diffs) // 2] if diffs else PV_STORE_EVERY
+    M: dict = {}
+    for r in rows:
+        ts, n = r[0], r[1] or 0
+        if not n:
+            continue
+        w = min(1.0, n * step / 900.0) * 0.25              # hours this bucket stands for
+        dt = datetime.fromtimestamp(ts - 1)
+        key, h = dt.strftime("%Y-%m"), dt.hour
+        m = M.get(key)
+        if m is None:
+            m = M[key] = {"ym": key, "dates": set(), "hrs": 0.0, "imp": [0.0] * 24, "exp": [0.0] * 24,
+                          "load": [0.0] * 24, "pv": [0.0] * 24, "dis": [0.0] * 24, "ch": [0.0] * 24,
+                          "empty": [0.0] * 24, "cov": [0.0] * 24, "has_load": False, "has_soc": False}
+        m["dates"].add(dt.day)
+        m["hrs"] += w
+        m["cov"][h] += w
+        f = lambda v: max(0.0, float(v or 0.0))
+        m["imp"][h] += f(r[XI["imp_w"]]) * w / 1000
+        m["exp"][h] += f(r[XI["exp_w"]]) * w / 1000
+        m["pv"][h] += f(r[I["pv_w"]]) * w / 1000
+        m["dis"][h] += f(r[XI["dis_w"]]) * w / 1000
+        m["ch"][h] += f(r[XI["ch_w"]]) * w / 1000
+        if r[I["load_w"]] is not None:
+            m["has_load"] = True
+            m["load"][h] += f(r[I["load_w"]]) * w / 1000
+        soc = r[I["soc"]]
+        if soc is not None:
+            m["has_soc"] = True
+            if soc <= 8:
+                m["empty"][h] += w
+    out = []
+    for key in sorted(M):
+        m = M[key]
+        cov = m.pop("cov")
+        m["empty"] = [round(m["empty"][h] / cov[h], 3) if cov[h] > 0 else None for h in range(24)]
+        m["days"] = round(m.pop("hrs") / 24, 1)            # covered days (24 h each)
+        m["ndates"] = len(m.pop("dates"))
+        for k in ("imp", "exp", "load", "pv", "dis", "ch"):
+            m[k] = [round(v, 3) for v in m[k]]
+        out.append(m)
+    return {**base, "months": out}
+
+
 def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: float = 0.08,
                now: int | None = None) -> dict:
     """Everything the PV views show, from the stored minute rows:
@@ -14195,6 +14496,7 @@ class Runtime:
         self.tibber_last_error = None
         self.ha_cache = None            # {"data":..., "ts":...}
         self.ha_last_error = None
+        self.ext_last_error = None          # wallbox/car poller (v270)
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
         self.led = None                 # LedRunner (LED strip as a signal display)
@@ -14569,6 +14871,28 @@ class Runtime:
             self.calc_clear("spothist")
         return {"rows": got, "requests": req}
 
+    def start_ext_poller(self):
+        """Wallbox/car (v270): read the mapped HA sensors once a minute – only
+        live and only when sensors are mapped; nothing runs otherwise."""
+        if getattr(self, "_ext_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(15)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and ext_entities(self.cfg):
+                    try:
+                        res = ext_poll_once(self.cfg, self.store)
+                        self.ext_last_error = None if res.get("ok") else res.get("error")
+                        if res.get("ok"):
+                            self.calc_clear("ext")
+                    except Exception as exc:          # never let the poller die
+                        self.ext_last_error = str(exc)
+                        print(f"[ext] poll: {exc}", file=sys.stderr)
+                self._warm_stop.wait(60)
+        self._ext_thread = threading.Thread(target=loop, daemon=True, name="ext-poller")
+        self._ext_thread.start()
+
     def start_spot_keeper(self):
         """Collect the day-ahead prices in the background: every 3 hours (and
         on start) today/tomorrow plus any missing day of the last two years –
@@ -14609,6 +14933,7 @@ class Runtime:
         self.stop()
         seed_demo(self.store, days)
         seed_demo_pv(self.store, days)
+        seed_demo_ext(self.store, days)
         self.cfg["_demo"] = True
         self.mode = "demo"
         self.poller = DemoPoller(self.store, int(self.cfg.get("poll_interval", 30)),
@@ -15645,6 +15970,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_electrolux_probe(body)
             if parsed.path == "/api/tibber/connect":
                 return self._post_tibber_connect(body)
+            if parsed.path == "/api/ext/config":
+                return self._post_ext_config(body)
             if parsed.path == "/api/ha/connect":
                 return self._post_ha_connect(body)
             if parsed.path == "/api/fronius/connect":
@@ -16624,6 +16951,75 @@ class Handler(BaseHTTPRequestHandler):
             self.ctx.fr_state.clear()
         return self._send_json({"ok": True})
 
+    def _ext_candidates(self):
+        """HA sensors that look like the wallbox, the car or a micro-inverter –
+        entity id, name, unit and state, plus our guess which field they fit."""
+        if self.ctx.mode == "demo":
+            demo = [("sensor.wattpilot_power", "Wattpilot Leistung", "kW", "0.0", "wb_w"),
+                    ("sensor.wattpilot_total_energy", "Wattpilot Energie gesamt", "kWh", "1520.4", "wb_kwh"),
+                    ("sensor.wattpilot_car_state", "Wattpilot Auto", None, "Idle", "plugged"),
+                    ("sensor.car_battery_level", "Auto Ladezustand", "%", "62", "soc"),
+                    ("sensor.car_range", "Auto Reichweite", "km", "254", "range_km"),
+                    ("sensor.opendtu_ac_power", "OpenDTU AC-Leistung", "W", "0", "mpv_w")]
+            return {"ok": True, "demo": True, "items": [
+                {"entity_id": e, "name": n, "unit": u, "state": s, "guess": g} for e, n, u, s, g in demo]}
+        if not ha or not (self.cfg.get("ha_url") and self.cfg.get("ha_token")):
+            return {"ok": False, "error": "Home Assistant ist nicht verbunden (Einstellungen → Home Assistant)."}
+        try:
+            states = ha._get(self.cfg["ha_url"], self.cfg["ha_token"], "/api/states")
+        except Exception as exc:
+            return {"ok": False, "error": f"Home Assistant nicht erreichbar ({exc})."}
+        items = []
+        for s in states if isinstance(states, list) else []:
+            eid = str(s.get("entity_id") or "")
+            if not EXT_ENTITY_RE.match(eid) or not eid.split(".")[0] in ("sensor", "binary_sensor"):
+                continue
+            attrs = s.get("attributes") or {}
+            name = str(attrs.get("friendly_name") or eid)
+            unit = attrs.get("unit_of_measurement")
+            u = (unit or "").lower()
+            hay = (eid + " " + name).lower()
+            guess = None
+            for key, rx, fam in EXT_GUESS:
+                if not re.search(rx, hay):
+                    continue
+                if fam == "w" and u in ("w", "kw") or fam == "kwh" and u in ("wh", "kwh") \
+                        or fam == "%" and u == "%" or fam == "km" and u in ("km", "mi") \
+                        or fam == "" and (eid.startswith("binary_sensor.") or not u):
+                    guess = key
+                    break
+            if guess:
+                items.append({"entity_id": eid, "name": name[:60], "unit": unit,
+                              "state": str(s.get("state"))[:20], "guess": guess})
+        return {"ok": True, "items": items[:60]}
+
+    def _post_ext_config(self, body):
+        """Save which HA entity is which wallbox/car field (no secrets – the HA
+        token stays where it is); an empty value removes the field."""
+        ents = body.get("entities")
+        if not isinstance(ents, dict):
+            return self._send_json({"ok": False, "error": "entities fehlt"}, 400)
+        out = {}
+        for k, v in ents.items():
+            v = str(v or "").strip()
+            if k not in EXT_KEYS:
+                continue
+            if v and not EXT_ENTITY_RE.match(v):
+                return self._send_json({"ok": False, "error": f"Ungültige Entität: {v[:40]}"}, 400)
+            if v:
+                out[k] = v
+        self.cfg["ext_entities"] = out
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.calc_clear("ext")
+        self.ctx.ext_last_error = None
+        test = None
+        if out and self.ctx.mode != "demo":
+            try:
+                test = ext_poll_once(self.cfg, self.store)
+            except Exception as exc:
+                test = {"ok": False, "error": str(exc)}
+        return self._send_json({"ok": True, "entities": out, "test": test})
+
     def _post_ha_connect(self, body):
         """Save + verify Home Assistant URL and token, return discovered
         power/energy entities."""
@@ -17492,6 +17888,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self.ctx.calc_get(
                     ("pv", pdays, price, feedin), 60,
                     lambda: compute_pv(self.store, pdays, price, feedin)))
+            if path == "/api/pv/gap":
+                try:
+                    gdays = max(1, min(400, int(qs.get("days", ["400"])[0])))
+                except ValueError:
+                    gdays = 400
+                return self._send_json(self.ctx.calc_get(("pvgap", gdays), 600,
+                                                         lambda: compute_pv_gap(self.store, gdays)))
             if path == "/api/pvweather":
                 def fq(name):
                     try:
@@ -17519,6 +17922,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._fronius_discover(qs))
             if path == "/api/fronius/probe":
                 return self._send_json(self._fronius_probe(qs))
+            if path == "/api/ext":
+                try: edays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: edays = 30
+                demo = self.ctx.mode == "demo"
+                res = dict(self.ctx.calc_get(("ext", edays), 60, lambda: compute_ext(
+                    self.store, edays, wb_in_meter=not demo)))
+                ents = ext_entities(self.cfg)
+                res.update({"demo": demo, "entities": ents,
+                            "ha": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
+                            "configured": demo or bool(ents),
+                            "last_error": getattr(self.ctx, "ext_last_error", None)})
+                return self._send_json(res)
+            if path == "/api/ext/candidates":
+                return self._send_json(self._ext_candidates())
             if path == "/api/ha":
                 data = self.ctx.ha_values()
                 connected = bool(self.cfg.get("ha_token") and self.cfg.get("ha_url")) or self.ctx.mode == "demo"
@@ -21270,6 +21687,7 @@ def cmd_serve(args, cfg):
     ctx.start_rollup()
     ctx.start_warmer()
     ctx.start_spot_keeper()                   # exchange prices: collected also without the app
+    ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not
     # in the demo, which must never touch the real accounts (single-use tokens)
