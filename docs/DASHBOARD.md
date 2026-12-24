@@ -273,13 +273,15 @@ Setup eine Fehlermeldung. Die Adresse bleibt lokal und geht nur an awbkoeln.de
 
 ## 🧊 3D-Haus (`…/#dash3`, ab v279)
 
-Dein Haus zum **Drehen**: eine Doppelhaushälfte mit Satteldach (PV-Module auf der Straßenseite vom Kamin bis
-zum Giebel, links zwei kleine verschieferte Gauben mit Rollläden, verschieferter Kamin), verschiefertem Giebel,
-rechts ein großer **Flachdach-Flügel** mit weißer Attika und hellem Anbau mit Oberlichtern dahinter, Eingang unter
-einem Schiefer-Vordach, Klinkerweg mit Briefkasten-Säule, Einfahrt mit E-Auto (SUV im M-Stil) und Wallbox bis zur
-Doppelgarage hinten, die **Wärmepumpe vorne links an der Grenzmauer zur anderen Hälfte (Lüfter zur Straße)**,
-Garten mit Terrasse, achteckigem Pavillon und Gartenlampe. Es ist allgemeine Geometrie, kein Foto: Maße und Farben
-sind angenähert.
+Dein Haus zum **Drehen**, ab v280 nach Katasterplan, Luftbild und Straßenansicht vermessen: eine
+Doppelhaushälfte mit steilem Satteldach (etwa 8,3 × 7 m; PV-Module auf der Straßenseite vom Kamin bis zum Giebel,
+links zwei kleine verschieferte Gauben mit Rollläden, verschieferter Kamin und Giebel), **dahinter ein
+Flachdach-Block**, der zur Einfahrt hin breiter ist und vorne eine Schiefer-Blende hat. Die **Haustür** sitzt vorne an
+diesem Vorsprung unter dem Vordach mit Stütze. Ganz hinten liegt ein heller Anbau mit Oberlichtern und Terrasse.
+Beim Nachbarn steht ein großer Flachdach-Block. Das Grundstück ist rund 18 × 55 m groß: Einfahrt mit E-Auto
+(SUV im M-Stil) und Wallbox am Block bis zur Garage, Ziegelmauer zum Nachbargrundstück, Heckenstreifen, achteckiger
+Pavillon, Gartenhaus hinten. Die **Wärmepumpe** steht vorne links an der Grenzmauer zur anderen Hälfte, der Lüfter
+zeigt zur Straße. Es ist allgemeine Geometrie, kein Foto: Maße und Farben sind angenähert.
 
 **Zwei Darstellungen** (⚙️ → Darstellung): **Illustration** (Standard) – isometrisch wie eine Grafik, dunkelblauer
 Hintergrund, das Grundstück als Platte, mit **Wert-Kacheln** (PV live, Haus, Akku, Netz, Wärmepumpe, Auto, außen)
