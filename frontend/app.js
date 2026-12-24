@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v281';   // short tag shown always-on in the header
-const APP_VERSION = 'v281 · 2026-12-24 · 🧊 3D-Haus: ⏸/▶-Knopf zum Anhalten des Drehens (bleibt gespeichert). 🪟 Rollläden aus dem Smart Home: zu, halb oder offen am Fenster zu sehen, Licht scheint nur durch den offenen Teil, beim Hoch- und Runterfahren läuft der Rollladen sichtbar mit (Zuordnung nach Raum oder je Fenster in ⚙️). 🚗 Doppelgarage ganz hinten mit zwei Toren nach Osten; offen/zu per Tür-/Fensterkontakt oder Torsteuerung, das Tor fährt sichtbar auf und zu. Haus nach deiner Beschreibung: vorne zwei Fenster, eine Gaube vorne (Südwest) und eine hinten (Nordost), Fenster in der Ostwand neben dem Eingang, Dreierfenster am Anbau nach Osten, zwei Hebe-Schiebe-Türen nach Norden zur Terrasse, Sonnenschirm statt Pavillon, keine Garage mehr mitten im Grundstück. Wärmepumpe pustet nach Osten, Wallbox auf einem Metall-Ständer im Beet am Eingang, Akku-Kachel „im Keller“. ☀️ PV: 12 Module auf dem Satteldach, 22 auf dem Flachdach (15° nach Osten); in ⚙️ jedem Feld einen String (MPP 1/2) zuordnen – die Kacheln zeigen dann die Leistung je String live vom Wechselrichter (sonst nach Modulzahl geteilt), Modulzahl und Ausrichtung landen in den String-Einstellungen, wo diese noch leer sind. Schornstein genau auf der Grenze der beiden Haushälften. Hinten statt Anbau eine offene Terrassen-Überdachung auf Stützen, die Hebe-Schiebe-Türen sitzen in der Hauswand. Weglicht links der Einfahrt: zwei 30-cm-Poller und eine Laterne mit drei Birnen vor der Garage (eigenes Gerät wählbar, sonst wie das Gartenlicht). Bridge: Rollläden (ShutterControl) in /api/house. ' +
+const APP_BUILD = 'v282';   // short tag shown always-on in the header
+const APP_VERSION = 'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
+  'v281 · 2026-12-24 · 🧊 3D-Haus: ⏸/▶-Knopf zum Anhalten des Drehens (bleibt gespeichert). 🪟 Rollläden aus dem Smart Home: zu, halb oder offen am Fenster zu sehen, Licht scheint nur durch den offenen Teil, beim Hoch- und Runterfahren läuft der Rollladen sichtbar mit (Zuordnung nach Raum oder je Fenster in ⚙️). 🚗 Doppelgarage ganz hinten mit zwei Toren nach Osten; offen/zu per Tür-/Fensterkontakt oder Torsteuerung, das Tor fährt sichtbar auf und zu. Haus nach deiner Beschreibung: vorne zwei Fenster, eine Gaube vorne (Südwest) und eine hinten (Nordost), Fenster in der Ostwand neben dem Eingang, Dreierfenster am Anbau nach Osten, zwei Hebe-Schiebe-Türen nach Norden zur Terrasse, Sonnenschirm statt Pavillon, keine Garage mehr mitten im Grundstück. Wärmepumpe pustet nach Osten, Wallbox auf einem Metall-Ständer im Beet am Eingang, Akku-Kachel „im Keller“. ☀️ PV: 12 Module auf dem Satteldach, 22 auf dem Flachdach (15° nach Osten); in ⚙️ jedem Feld einen String (MPP 1/2) zuordnen – die Kacheln zeigen dann die Leistung je String live vom Wechselrichter (sonst nach Modulzahl geteilt), Modulzahl und Ausrichtung landen in den String-Einstellungen, wo diese noch leer sind. Schornstein genau auf der Grenze der beiden Haushälften. Hinten statt Anbau eine offene Terrassen-Überdachung auf Stützen, die Hebe-Schiebe-Türen sitzen in der Hauswand. Weglicht links der Einfahrt: zwei 30-cm-Poller und eine Laterne mit drei Birnen vor der Garage (eigenes Gerät wählbar, sonst wie das Gartenlicht). Bridge: Rollläden (ShutterControl) in /api/house. ' +
   'v280 · 2026-12-24 · 🧊 3D-Haus nach Kataster, Luftbild und Straßenansicht neu vermessen: Satteldach-Haus 8,3 × 7 m, dahinter der Flachdach-Block (zur Einfahrt hin breiter, vorne mit Schiefer-Blende), Eingangstür vorne an diesem Vorsprung unter dem Vordach mit Stütze, heller Anbau mit Oberlichtern ganz hinten mit Terrasse, beim Nachbarn der große Flachdach-Block, Grundstück rund 18 × 55 m mit Einfahrt bis zur Garage, Gartenhaus hinten, Pavillon und Heckenstreifen an der Einfahrt, Ziegelmauer zum Nachbargrundstück. Steileres Dach, Kamin, PV vom Kamin bis zum Giebel, Solarthermie beim Nachbarn, Wallbox und Auto neben dem Block. Fallrohr, Briefkasten-Säule und Klinkerweg an der richtigen Stelle. Neues Fenster „Eingang, Fenster neben der Tür“. ' +
   'v279 · 2026-12-24 · 🧊 3D-Haus (…/#dash3, Setup → Wohn-Dashboard oder dritter Punkt unten): dein Haus zum Drehen und Zoomen – als Illustration (isometrisch, Wert-Kacheln für PV, Haus, Akku, Netz, Wärmepumpe und Auto, Energiefluss-Linien) oder realistisch. Doppelhaushälfte mit PV auf der Straßenseite, zwei Gauben, Schiefergiebel, Flachdach-Flügel, Eingang unter dem Vordach, Einfahrt mit E-Auto und Wallbox bis zur Doppelgarage, Wärmepumpe vorne links an der Grenzmauer (Lüfter zur Straße), Garten mit Pavillon. Live: Fenster leuchten, wenn im Raum dahinter Licht an ist (Fenster antippen = Raum zuordnen, bleibt lokal), Gauben-Rollläden nachts unten, offene Fenster orange, Garten- und Eingangslicht, Auto zu Hause oder unterwegs, Scheinwerfer, Lade-Animation Wallbox → Auto, Lüfter der Wärmepumpe dreht (Dampf bei Kälte), PV-Leistung, Sonnenstand mit Schatten, Wolken, Regen, Schnee, Nebel, Gewitter und Wind von Open-Meteo, Tag/Nacht mit Sternen und Mond; jedes Wetter auch als Vorschau. Bridge: neuer Endpunkt /api/house (Lampen, Fensterkontakte, Wetter jetzt, Auto). ' +
   'v278 · 2026-12-24 · 🚗 Auto direkt über BMW CarData – ohne Home Assistant: Setup → Verbindungen → „🚗 Auto (BMW CarData)“: Client-ID aus dem myBMW-Webportal einfügen, Anmelden, Code bei BMW bestätigen. Die Bridge holt alle 40 Minuten Akku, Reichweite, Kilometerstand, Ladestatus und Vorklimatisierung (BMW erlaubt etwa 50 Abrufe am Tag, die Bridge hört bei 46 auf). Neue Karte PV → E-Auto → „🚗 Dein Auto: Akku & Kilometer“ mit km im Jahr aus dem echten Kilometerstand. Anmeldung nur auf der Bridge, die GPS-Position wird nicht gespeichert (nur zu Hause/unterwegs). ' +
@@ -6151,7 +6152,7 @@ function h3Cfg() {
   try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
   return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, style: 'illu', shut: {}, gar1: '', gar2: '' }, c);
 }
-function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; }
+function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
 
 /* --- vector helpers --- */
 const v3 = (x, y, z) => [x, y, z];
@@ -7016,6 +7017,36 @@ function h3StrFill(c) {
   const set = (i, mods, o) => { if (!arr[i].mods) arr[i].mods = mods; if (!arr[i].az) arr[i].az = o; };
   set(r, 12, az(c.face)); set(f, 22, az(c.face - 90));
   try { localStorage.setItem(PVSTR_KEY, JSON.stringify(arr)); } catch (e) { /* private mode */ }
+}
+// Apple TV: the house as plain data (polygons, decals, sprites, the car) – the TV app draws it itself.
+// Always the illustration; rounded to millimetres. The bridge keeps it (/api/house3d/scene).
+function h3Export() {
+  const cfg = Object.assign({}, h3Cfg(), { style: 'illu' });
+  const sc = h3Scene(cfg), car = h3Car(cfg, { head: true, tail: true, cabin: true }, true);
+  const r = x => Math.round(x * 1000) / 1000, V = p => p.map(r);
+  const rgba = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const a = m[1].split(',').map(Number); return [a[0], a[1], a[2], a.length > 3 ? a[3] : 1]; };
+  const P = p => {
+    const o = { v: p.v.map(V), c: p.c.map(x => Math.round(x)), n: V(p.n) };
+    if (p.kind) o.k = p.kind; if (p.two) o.t = 1; if (p.bias) o.b = r(p.bias); if (p.layer === 0) o.g = 1;
+    if (p.win) o.w = p.win; if (p.shutter) o.s = 1; if (p.gid) o.d = p.gid; if (p.field) o.f = p.field; if (p.nb) o.nb = 1;
+    if (p.lines && p.lines.length) { o.ln = p.lines.map(l => l.map(V)); o.lc = rgba(p.lc) || [0, 0, 0, 0.3]; o.lw = p.lw || 1; }
+    if (p.dec && p.dec.length) o.dec = p.dec.map(P);
+    return o;
+  };
+  const Sp = x => { const o = { k: x.kind, p: V(x.p), r: r(x.r || 0) }; if (x.win) o.w = x.win; if (x.n) o.n = V(x.n); if (x.big) o.big = 1; if (x.far) o.far = 1; if (x.ph) o.ph = r(x.ph); return o; };
+  const out = { v: 1, face: cfg.face, neighbor: !!cfg.neighbor, P: sc.P.map(P), S: sc.S.map(Sp), car: { P: car.P.map(P), S: car.S.map(Sp), port: V(car.port) } };
+  const js = JSON.stringify(out);
+  let h = 2166136261; for (let i = 0; i < js.length; i++) { h ^= js.charCodeAt(i); h = Math.imul(h, 16777619); }
+  out.hash = (h >>> 0).toString(16) + '-' + js.length;
+  return out;
+}
+async function h3PushScene() {
+  if (STATE.demo || typeof api !== 'function') return;
+  try {
+    const sc = h3Export(), meta = await api('/api/house3d/scene?meta=1');
+    if (meta && meta.hash === sc.hash) return;
+    await postJSON('/api/house3d/scene', sc);
+  } catch (e) { /* bridge too old or offline – next start */ }
 }
 function h3RotBtn() {
   const b = $('h3-rot'); if (!b) return;
@@ -26959,5 +26990,7 @@ async function bootApp() {
   }
 }
 document.addEventListener('DOMContentLoaded', bootApp);
+// the 3D house for the Apple TV app: hand the bridge the current shape once it is up
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { h3PushScene(); } catch (e) {} }, 8000));
 // Feier-Modus: on the day set in Setup, a greeting with confetti (once per device)
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { partyGreetApp(); } catch (e) {} }, 2500));

@@ -340,3 +340,7 @@ Mit den Knöpfen unter dem Titel siehst du jedes Wetter als **Vorschau** (☀️
 Flächen mit Lichtberechnung, nach Abstand sortiert; Fenster, Türen und Module hängen an ihrer Wand bzw. ihrem Dach,
 Büsche, Bäume, Wolken und Leuchten sind „Sprites“, Regen und Schnee Partikel. Schatten werden in Sonnenrichtung auf
 den Boden projiziert. Der Zeichen-Takt läuft nur, solange das 3D-Haus offen ist.
+
+**Auf dem Apple TV (ab v282):** dasselbe Haus im Vollbild in der TV-App („🏠 Zuhause in 3D“, ganz unten auf der Seite
+oder direkt beim Start) – die App gibt der Bridge dafür die Hausform, die Bridge rechnet den Zustand mit deinen
+Zuordnungen von hier. Details in [APPLETV.md](APPLETV.md).

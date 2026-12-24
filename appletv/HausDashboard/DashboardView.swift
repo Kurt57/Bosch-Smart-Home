@@ -184,7 +184,7 @@ private func barColor(_ tone: String?) -> Color {
 
 /// Moves the page by a few points every minute – a picture that stands still
 /// for hours can burn into OLED TVs. The safe-area margin leaves room for it.
-private func burnInShift(_ date: Date) -> CGSize {
+func burnInShift(_ date: Date) -> CGSize {
     let steps: [(Double, Double)] = [(0, 0), (6, 3), (3, 7), (-4, 5), (-7, 0), (-3, -6), (4, -5), (7, -2)]
     let i = Calendar.current.component(.minute, from: date) % steps.count
     return CGSize(width: steps[i].0, height: steps[i].1)
@@ -319,6 +319,10 @@ struct DashboardView: View {
     @State private var partyTaps = 0
     /// the hidden Technik page (heat pump and PV system in detail)
     @State private var showTech = false
+    /// Zuhause in 3D – full screen (Einstellungen: „Beim Start das 3D-Haus zeigen“)
+    @State private var showHouse = false
+    @AppStorage("start3D") private var start3D = false
+    @State private var startChecked = false
     @Environment(\.tvTheme) private var theme
 
     /// 0 … 1: how much of the house the sun covers right now (warms the light).
@@ -383,12 +387,22 @@ struct DashboardView: View {
                                      timer: { routine, start in
                                          Task { await model.routineTimer(routine: routine, start: start) }
                                      },
-                                     openTech: { showTech = true })
+                                     openTech: { showTech = true },
+                                     openHouse: { showHouse = true })
                         .padding(.bottom, 40)
                     }
                 }
             }
             .scrollClipDisabled()
+            .fullScreenCover(isPresented: $showHouse) {
+                House3DView(close: { showHouse = false })
+                    .preferredColorScheme(.dark)
+            }
+        }
+        .onAppear {
+            // a wall display can start straight in the 3D house
+            if start3D && !startChecked && !(UserDefaults.standard.string(forKey: "bridgeURL") ?? "").isEmpty { showHouse = true }
+            startChecked = true
         }
         .background(AmbientBackground(warmth: warmth, party: model.payload?.party != nil).ignoresSafeArea())
         .overlay(ConfettiLayer(partyID: model.payload?.party?.title, tick: confettiTick + partyTaps,
@@ -484,6 +498,7 @@ private struct MoreSections: View {
     let toggle: (String, String, String) -> Void          // routine, kid, item
     let timer: (String, Bool) -> Void                     // routine, start (false: stop)
     var openTech: () -> Void = {}                         // the hidden Technik page
+    var openHouse: () -> Void = {}                        // Zuhause in 3D
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
@@ -515,6 +530,8 @@ private struct MoreSections: View {
                     WeatherCard(weather: weather)
                 }
             }
+            // the house in 3D, full screen
+            House3DEntryCard(open: openHouse)
             // the very last card: heat pump and PV system in detail
             TechEntryCard(open: openTech)
         }
@@ -2442,6 +2459,38 @@ private struct TechEdgeBody: View {
             }
             .scaleEffect(pressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.2), value: isFocused)
+    }
+}
+
+/// The way into the 3D house (full screen) – below the weather.
+private struct House3DEntryCard: View {
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 18) {
+                Text("🏠")
+                    .font(.system(size: 36))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Zuhause in 3D")
+                        .font(.system(size: 28, weight: .bold))
+                    Text("Das Haus im Vollbild: Licht in den Fenstern, Rollläden, Garagentore, Sonne je Dach, Auto und Wetter – dreht sich langsam")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 12)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+        }
+        .buttonStyle(TechCardStyle())
+        .focusEffectDisabled()
     }
 }
 

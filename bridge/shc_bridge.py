@@ -15932,6 +15932,67 @@ class Handler(BaseHTTPRequestHandler):
             return out
         return self.ctx.calc_get(("tvlite",) if lite else ("tv",), 20, build)
 
+    def _house3d_scene_get(self, qs):
+        """The house shape for the TV (?meta=1: only its hash, for the app)."""
+        raw = self.store.kv_get(H3_SCENE_KEY)
+        if (qs.get("meta", [""])[0] or "") == "1":
+            try:
+                h = json.loads(raw).get("hash") if raw else None
+            except (TypeError, ValueError, AttributeError):
+                h = None
+            return self._send_json({"ok": True, "hash": h})
+        if not raw:
+            return self._send_json({"ok": False, "error": "Noch keine Hausform – einmal die App öffnen (Dashboard → 🏠 3D)."}, 404)
+        return self._send_bytes(200, raw.encode("utf-8"), "application/json; charset=utf-8")
+
+    def _post_house3d_scene(self, body):
+        if not isinstance(body, dict) or not isinstance(body.get("P"), list) or not isinstance(body.get("hash"), str):
+            return self._send_json({"ok": False, "error": "ungültige Hausform"}, 400)
+        raw = json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+        if len(raw) > H3_SCENE_MAX:
+            return self._send_json({"ok": False, "error": "Hausform zu groß"}, 400)
+        self.store.kv_set(H3_SCENE_KEY, raw)
+        return self._send_json({"ok": True, "hash": body["hash"]})
+
+    def _tv_house3d(self) -> dict:
+        """/api/tv/house3d – the live state of the 3D house for the TV (cached 10 s)."""
+        def build():
+            now = time.time()
+            st = self._settings_load() or {}
+            cfg = h3_cfg(st)
+            house = self._house_payload({})
+            fr = self._fronius_payload() or {}
+            tv = self._tv_payload(lite=True) or {}
+            live = tv.get("live")
+            inv = ((fr.get("details") or {}).get("inverters")) or {}
+            one = inv.get("1") or next((v for v in inv.values() if isinstance(v, dict) and v.get("strings")), {}) or {}
+            hp = self._hp_live() or {}
+            hp_w = (live or {}).get("hp_w")
+            hp_on = (hp_w is not None and hp_w > 120) or (hp_w is None and bool(hp.get("heating_now")))
+            if house.get("demo"):
+                hp_on = True
+                if not live:
+                    house["pv_demo"] = 2400 if 8 <= datetime.now().hour < 16 else 0
+            wb = None
+            for d in self._tv_devices_now():
+                if re.search(r"wallbox|wall-box|ladestation|ladepunkt|ladebox|e-?auto|elektroauto", d.get("name") or "", re.I):
+                    if d.get("w") is not None and now - (d.get("ts") or 0) < 900:
+                        wb = max(0.0, float(d["w"]))
+                    break
+            try:
+                lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
+            except (TypeError, ValueError):
+                lat, lon = 51.0, 10.0
+            out = compute_house3d(house, cfg, live, one.get("strings"), hp_on, hp_w, wb, h3_sun(now, lat, lon), now)
+            raw = self.store.kv_get(H3_SCENE_KEY)
+            try:
+                out["scene"] = json.loads(raw).get("hash") if raw else None
+            except (TypeError, ValueError, AttributeError):
+                out["scene"] = None
+            out["errors"] = house.get("errors") or []
+            return out
+        return self.ctx.calc_get(("house3d",), 10, build)
+
     def _tv_tech(self) -> dict:
         """The hidden Technik page of the Apple TV app – heat pump and PV system
         in detail (see compute_tv_tech). Cached 20 s; the heat-pump analytics
@@ -16771,6 +16832,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_heatload(body)
             if parsed.path == "/api/settings":
                 return self._post_settings(body)
+            if parsed.path == "/api/house3d/scene":
+                return self._post_house3d_scene(body)
             if parsed.path == "/api/automeasure/arm":
                 return self._post_automeasure("arm", body)
             if parsed.path == "/api/automeasure/disarm":
@@ -18410,6 +18473,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._tv_consumers_preview())
             if path == "/api/tv/tech":
                 return self._send_json(self._tv_tech())
+            if path == "/api/tv/house3d":
+                return self._send_json(self._tv_house3d())
+            if path in ("/api/tv/house3d/scene", "/api/house3d/scene"):
+                return self._house3d_scene_get(qs)
             if path == "/api/plugs/live":
                 return self._send_json(self._plugs_live())
             if path == "/api/music/meta":
@@ -21777,6 +21844,162 @@ def compute_tv_tech(hp_live: dict | None, hp_an: dict | None, hp_day: dict | Non
             "hp": hp, "pv": pv,
             "empty": None if (hp or pv) else "Weder Wärmepumpe noch Wechselrichter verbunden – "
                                              "einrichten in der App unter Setup."}
+
+
+# Apple TV: the 3D house (/api/tv/house3d). The web app hands the bridge the
+# house shape as plain polygons (/api/house3d/scene, built from the same code as
+# the 3D view in the app); the TV draws it itself. What changes – lamps, roller
+# shutters, garage doors, PV per string, the car – the bridge works out here,
+# with the same rules and settings (bhe_h3d) as the app.
+H3_WIN_IDS = ("w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w8", "w10")
+H3_WIN_GUESS = {"w1": "Küche", "w2": "Wohnzimmer", "w3": "Kinderzimmer 1", "w4": "Kinderzimmer 2", "w5": "Schlafzimmer",
+                "w6": "Flur", "w9": "Eingang", "w13": "Büro", "w8": "Wohnzimmer", "w10": "Esszimmer"}
+H3_SCENE_KEY = "house3d_scene"
+H3_SCENE_MAX = 4_000_000
+
+
+def h3_sun(ts: float, lat: float, lon: float) -> tuple:
+    """Sun elevation and azimuth (degrees, azimuth from north clockwise) – the
+    same short formula as the app's 3D view."""
+    rad = math.pi / 180
+    n = (ts * 1000 - 946728000000) / 86400000
+    L = (280.46 + 0.9856474 * n) % 360
+    g = ((357.528 + 0.9856003 * n) % 360) * rad
+    lam = (L + 1.915 * math.sin(g) + 0.02 * math.sin(2 * g)) * rad
+    eps = (23.439 - 0.0000004 * n) * rad
+    ra = math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))
+    dec = math.asin(math.sin(eps) * math.sin(lam))
+    gmst = (18.697374558 + 24.06570982441908 * n) % 24
+    H = (gmst * 15 + lon) * rad - ra
+    la = lat * rad
+    el = math.asin(math.sin(la) * math.sin(dec) + math.cos(la) * math.cos(dec) * math.cos(H))
+    az = math.atan2(-math.sin(H), math.tan(dec) * math.cos(la) - math.sin(la) * math.cos(H))
+    return el / rad, ((az / rad) + 360) % 360
+
+
+def h3_weather(w: dict | None) -> dict:
+    """Open-Meteo style current weather → what the scene shows (rain, snow …)."""
+    w = w or {}
+    code = w.get("code") if w.get("code") is not None else 2
+    cloud = w.get("cloud") if w.get("cloud") is not None else 40
+    temp = w.get("temp")
+    rain = 51 <= code <= 67 or 80 <= code <= 82 or code >= 95
+    snow = 71 <= code <= 77 or code in (85, 86)
+    inten = 0.45 if code in (51, 61, 80, 71, 85) else 0.75 if code in (53, 63, 81, 73) else 1.0
+    fog = code in (45, 48)
+    text = ("☀️ klar" if code == 0 else "⛅ heiter bis wolkig" if code <= 2 else "☁️ bedeckt" if code == 3 else
+            "🌫️ Nebel" if fog else "⛈️ Gewitter" if code >= 95 else "❄️ Schnee" if snow else
+            "🌦️ Nieselregen" if 51 <= code <= 57 else "🌧️ Regen" if rain else "☁️ wolkig")
+    return {"code": code, "cloud": cloud, "temp": temp, "wind": w.get("wind_kmh") if w.get("wind_kmh") is not None else 8,
+            "dir": w.get("wind_dir") if w.get("wind_dir") is not None else 240, "rain": rain, "snow": snow,
+            "storm": code >= 95, "fog": fog, "inten": inten, "text": text,
+            "snow_cover": snow or (temp is not None and temp <= 0.5 and (w.get("snow_cm") or 0) > 0)}
+
+
+def h3_cfg(settings: dict | None) -> dict:
+    """The 3D settings from the app (bhe_h3d), with the app's defaults."""
+    c = {}
+    try:
+        c = json.loads((settings or {}).get("bhe_h3d") or "{}")
+    except (TypeError, ValueError):
+        c = {}
+    if not isinstance(c, dict):
+        c = {}
+    base = {"win": {}, "garden": "", "entry": "", "path": "", "car": "grau", "face": 180, "neighbor": True,
+            "auto": True, "labels": True, "shut": {}, "gar1": "", "gar2": "", "pvStr": {}}
+    base.update(c)
+    for k in ("win", "shut", "pvStr"):
+        if not isinstance(base.get(k), dict):
+            base[k] = {}
+    return base
+
+
+def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | None, hp_on: bool, hp_w,
+                    wb_w, sun: tuple, now: float) -> dict:
+    """What the TV's 3D house shows right now – the same rules as h3State in the app."""
+    lights = house.get("lights") or []
+    wins = house.get("windows") or []
+    shutters = house.get("shutters") or []
+    txt = lambda x: f"{x.get('name') or ''} {x.get('room') or ''}"
+    rooms = {l.get("room") for l in lights if l.get("room")}
+    m = dict(cfg.get("win") or {})
+    for wid in H3_WIN_IDS:
+        if m.get(wid) is None and H3_WIN_GUESS[wid] in rooms:
+            m[wid] = H3_WIN_GUESS[wid]
+    room_on = lambda r: bool(r) and any(l.get("room") == r and l.get("light") and l.get("on") for l in lights)
+    lit = {w: room_on(m.get(w)) for w in H3_WIN_IDS}
+    opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in H3_WIN_IDS}
+
+    def find(dev_id, rx, nrx=None):
+        if dev_id:
+            l = next((x for x in lights if x.get("id") == dev_id), None)
+            return bool(l and l.get("on") is True)
+        l = next((x for x in lights if re.search(rx, txt(x), re.I) and not (nrx and re.search(nrx, txt(x), re.I))), None)
+        return bool(l and l.get("on") is True)
+    garden = find(cfg.get("garden"), r"garten|terrasse", r"eingang|haust")
+    pdev = (next((x for x in lights if x.get("id") == cfg.get("path")), None) if cfg.get("path")
+            else next((x for x in lights if re.search(r"\bweg|poller|laterne|einfahrt", txt(x), re.I)), None))
+    path = (pdev.get("on") is True) if pdev else garden
+    entry = find(cfg.get("entry"), r"eingang|haustür|haustuer")
+    shut, sp = {}, cfg.get("shut") or {}
+    for wid in H3_WIN_IDS:
+        if sp.get(wid) == "-":
+            continue
+        lst = ([x for x in shutters if x.get("id") == sp[wid]] if sp.get(wid) else
+               [x for x in shutters if x.get("room") == m.get(wid)] if m.get(wid) else [])
+        lst = [x for x in lst if x.get("level") is not None]
+        if lst:
+            shut[wid] = round(1 - sum(float(x["level"]) for x in lst) / len(lst), 3)
+    is_g = lambda x: re.search(r"garag|\btor\b", txt(x), re.I)
+    gc = [f"c:{w.get('id')}" for w in wins if is_g(w)] + [f"s:{x.get('id')}" for x in shutters if is_g(x)]
+
+    def gval(ref):
+        if not ref or ref == "-":
+            return None
+        rid = ref[2:]
+        if ref[0] == "c":
+            w = next((x for x in wins if x.get("id") == rid), None)
+            return None if w is None else (1.0 if w.get("open") else 0.0)
+        x = next((y for y in shutters if y.get("id") == rid), None)
+        return float(x["level"]) if x and x.get("level") is not None else None
+    g1 = cfg.get("gar1") or (gc[0] if gc else None)
+    g2 = cfg.get("gar2") or (next((r for r in gc if r != cfg.get("gar1")), None) if cfg.get("gar1") else (gc[1] if len(gc) > 1 else None))
+    gar = [gval(g1), gval(g2)]
+    # PV: 12 modules on the pitched roof, 22 on the flat roof, each field on one MPP tracker
+    pv_w = max(0.0, float(live["pv_w"])) if live and live.get("pv_w") is not None else house.get("pv_demo")
+    ps = cfg.get("pvStr") or {}
+    rs = int(ps.get("roof")) if str(ps.get("roof", "")).strip() in ("0", "1") else 0
+    fs = int(ps.get("flat")) if str(ps.get("flat", "")).strip() in ("0", "1") else 1
+
+    def sp_w(i):
+        x = next((y for y in strings or [] if y.get("n") == i + 1), None)
+        return max(0.0, float(x["p_w"])) if x and x.get("p_w") is not None else None
+    roof = pv_w * 12 / 34 if pv_w is not None else None
+    flat = pv_w * 22 / 34 if pv_w is not None else None
+    str_live = False
+    if rs != fs and sp_w(rs) is not None and sp_w(fs) is not None:
+        roof, flat, str_live = sp_w(rs), sp_w(fs), True
+    car = house.get("car") or None
+    ex = (car or {}).get("extra") or {}
+    car_home = not car or car.get("at_home") != 0
+    charging = bool(car and car.get("charging")) or bool(wb_w is not None and wb_w > 300)
+    wx = h3_weather(house.get("weather"))
+    el, az = sun
+    rnd = lambda v: None if v is None else round(float(v))
+    return {
+        "ok": True, "ts": int(now), "face": cfg.get("face", 180), "labels": cfg.get("labels", True) is not False,
+        "auto": cfg.get("auto", True) is not False, "sun": {"el": round(el, 2), "az": round(az, 2)},
+        "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "gar": gar,
+        "garden": garden, "path": path, "entry": entry,
+        "rooms": {w: m.get(w) or "" for w in H3_WIN_IDS},
+        "car": {"home": car_home, "known": car is not None, "soc": (car or {}).get("soc"), "charging": charging,
+                "wb_w": rnd(wb_w), "head": bool(ex.get("lights") or ex.get("moving")),
+                "tail": bool(ex.get("lights") or ex.get("moving")), "cabin": bool(car and car.get("climate_on"))},
+        "pv": {"w": rnd(pv_w), "roof": rnd(roof), "flat": rnd(flat), "live": str_live, "rs": rs, "fs": fs},
+        "hp": {"on": bool(hp_on), "w": rnd(hp_w)},
+        "live": {k: (live or {}).get(k) for k in ("load_w", "grid_w", "batt_w", "soc")},
+        "demo": bool(house.get("demo")),
+    }
 
 
 def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: dict | None,

@@ -88,6 +88,31 @@ und Fälligkeit („📅 heute“, „📅 Freitag“, überfällig als „⏰ �
 die noch nicht dran sind, fehlen) und „… zu tun · … in Arbeit · heute … erledigt“. Auf dem Fernseher nur zum
 Anschauen – geändert wird in der App oder auf dem Wand-iPad (…/#board).
 
+**Zuhause in 3D 🏠 (Vollbild, ab v282):** Das 3D-Haus aus dem Wohn-Dashboard der App (`…/#dash3`) als eigene Ansicht
+auf dem Fernseher – ganz unten auf der Seite (unter „Sonne & Wetter“) die Karte **Zuhause in 3D** anklicken, oder in den
+Einstellungen (⚙︎) **„Beim Start das 3D-Haus zeigen“** einschalten, dann öffnet die App direkt im Vollbild (gut für einen
+Fernseher, der als Wandbild läuft). Zu sehen ist dasselbe wie in der App: Fenster leuchten, wenn im Raum Licht an ist
+(nur durch den offenen Teil des Rollladens), Rollläden und Garagentore fahren sichtbar, Garten- und Weglicht, PV mit
+einer Kachel je Dach bzw. String, Akku, Netz, Haus, Wärmepumpe mit drehendem Lüfter, Auto mit Ladekabel, Sonnenstand,
+Wolken, Regen, Schnee, Nebel und Gewitter. Das Haus dreht sich langsam.
+
+| Fernbedienung | Wirkung |
+|---|---|
+| ◀︎ ▶︎ (wischen oder drücken) | um das Haus drehen (das automatische Drehen pausiert 6 Sekunden) |
+| ▲ ▼ | steiler von oben / flacher von der Seite |
+| ▶︎❙❙ | automatisches Drehen an/aus |
+| Klick auf die Mitte | Kacheln (Werte und Energiefluss) an/aus |
+| Menü (Zurück) | zurück zum Dashboard |
+
+So kommt das Haus auf den Fernseher: tvOS kann keine Webseiten anzeigen, deshalb zeichnet die TV-App das Haus selbst
+(nach denselben Regeln wie die App: Illustration, Flächen nach Abstand sortiert). Die **Form** des Hauses gibt die App der
+Bridge – einmal ein paar Sekunden nach dem Start und nach jeder Änderung in den 3D-Einstellungen (`POST /api/house3d/scene`,
+gespeichert in der Bridge-Datenbank, etwa 130 kB). Den **Zustand** rechnet die Bridge alle 10 Sekunden mit denselben
+Zuordnungen wie die App aus (Fenster → Raum, Rollläden, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
+`bhe_h3d`), die TV-App holt ihn mit `GET /api/tv/house3d`, die Form mit `GET /api/tv/house3d/scene`. Steht dort
+„Noch keine Hausform“, öffne einmal die App auf dem iPhone oder iPad mit dieser Bridge. Auf dem Fernseher ist es immer
+der Illustrations-Stil.
+
 **Technik 🔧 (versteckte Seite):** Wärmepumpe und Sonne im Detail, auf einer eigenen Seite. Zwei Wege dorthin:
 auf der ersten Seite aus der Spalte mit Radio, Räumen und Terminen **nach rechts wischen** – am rechten Rand leuchtet
 „🔧 Technik ›“ auf (sonst ist dort nur ein feiner Strich), ein Klick öffnet die Seite –, oder ganz unten nach

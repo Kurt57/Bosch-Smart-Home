@@ -26,7 +26,7 @@ die neue Stelle).
 
 Das **Wohn-Dashboard** (Hinweis-Kacheln, Kalender, Müllabfuhr AWB Köln, Musik-Kacheln für YouTube Music,
 **Kinder-Routine** morgens/abends mit Countdown und Sternekonto, **Familien-Board** als Kanban mit Fälligkeiten, Wiederholungen, Sternen und Ziehen & Ablegen):
-**[docs/DASHBOARD.md](docs/DASHBOARD.md)** – ab v279 mit dem **🧊 3D-Haus** (`…/#dash3`): dein Haus zum Drehen, Fenster leuchten mit dem Licht im Raum, Auto mit Lade-Animation, Wärmepumpe, Sonnenstand und Wetter live –, als Apple-TV-App (mit versteckter Seite **🔧 Technik**: Wärmepumpe mit COP neben Datenblatt und Praxis, Sonne mit Strings, Batterie und Kurven von heute): **[docs/APPLETV.md](docs/APPLETV.md)**.
+**[docs/DASHBOARD.md](docs/DASHBOARD.md)** – ab v279 mit dem **🧊 3D-Haus** (`…/#dash3`): dein Haus zum Drehen, Fenster leuchten mit dem Licht im Raum, Auto mit Lade-Animation, Wärmepumpe, Sonnenstand und Wetter live –, als Apple-TV-App (ab v282 auch mit dem **🏠 3D-Haus im Vollbild**, und mit versteckter Seite **🔧 Technik**: Wärmepumpe mit COP neben Datenblatt und Praxis, Sonne mit Strings, Batterie und Kurven von heute): **[docs/APPLETV.md](docs/APPLETV.md)**.
 Eine **LED-Leiste** zeigt dieselben Hinweise in Farbe – Govee über die Cloud (Segmente einzeln) oder lokal im
 WLAN (eine Farbe), oder **WLED** (jede LED einzeln); die Leiste wird in Felder geteilt, jedes Feld zeigt ein Signal
 (Fenster, Tonnen, Sonnen-Überschuss, Akku, Strompreis, Wärmepumpe …), auch **mehrere Leisten** (alle dasselbe oder
