@@ -95,6 +95,14 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     tibber = None
 try:
+    import growatt  # optional Growatt OpenAPI V1 client (micro-inverter, e.g. NEO 800M-X)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    growatt = None
+try:
+    import bmw_cardata  # optional BMW CarData client (official customer data access, v278)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    bmw_cardata = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -118,6 +126,10 @@ try:
     import ytmusic  # optional YouTube Music playlist links for the dashboard (metadata only)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ytmusic = None
+try:
+    import evdocs  # E-Auto-Auswahl: offer documents (type check, PDF text, Mac text recognition)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    evdocs = None
 
 DEFAULT_FRONTEND = os.path.normpath(os.path.join(HERE, "..", "frontend"))
 DEFAULT_DB = os.path.join(HERE, "energy.db")
@@ -168,6 +180,21 @@ def load_config(path: str) -> dict:
         # Optional Tibber account: a personal read token yields the user's REAL
         # all-in tariff price per hour (overrides the market+surcharge estimate).
         "tibber_token": "",
+        # Optional Growatt micro-inverter (NEO 800M-X & co.) via the Growatt cloud
+        # OpenAPI V1: the personal API token from the ShinePhone app (full account
+        # access – stays here, is never returned by the bridge).
+        "growatt_token": "",
+        "growatt_region": "eu",
+        "growatt_plant_id": "",
+        # Optional BMW CarData (v278): the client ID from the myBMW portal; the
+        # tokens of the device-code sign-in stay here only (never returned).
+        "bmw_client_id": "",
+        "bmw_tokens": {},
+        "bmw_vin": "",
+        "bmw_container": "",
+        "bmw_container_keys": "",
+        "bmw_interval_min": 40,        # BMW allows about 50 requests a day
+        "bmw_extra": {},               # role → extra descriptor (lights, moving, locked, doors_open)
         # Optional Home Assistant: read power/energy sensors (e.g. a Koogeek plug
         # paired via HA's HomeKit Controller) over HA's REST API.
         "ha_url": "",
@@ -649,6 +676,90 @@ class SHCClient:
             out.append({"id": dev_id, "name": name, "room": room,
                         "model": dev.get("deviceModel") or "",
                         "state": state})
+        out.sort(key=lambda d: (d["room"], d["name"]))
+        return out
+
+    def list_lights(self) -> list[dict]:
+        """Everything that can be on or off for the 3D house: PowerSwitch
+        (light switches, flush-mounted light control, plugs) and BinarySwitch
+        (Hue and other lamps the controller knows), with room and state – read
+        only, one bulk request. "light" guesses from model and name whether it is
+        a lamp (the app lets the user pick anyway)."""
+        devices = self.get("/smarthome/devices") or []
+        rooms = {}
+        try:
+            raw = self.get("/smarthome/rooms") or []
+            if isinstance(raw, dict):
+                raw = raw.get("rooms") or raw.get("items") or []
+            for r in raw:
+                if isinstance(r, dict):
+                    rooms[r.get("id")] = r.get("name")
+        except Exception:
+            pass
+        st = {}
+        try:
+            bulk = self.get("/smarthome/services")
+        except Exception:
+            bulk = None
+        if isinstance(bulk, list):
+            for x in bulk:
+                if not isinstance(x, dict) or not x.get("deviceId"):
+                    continue
+                if x.get("id") == "PowerSwitch":
+                    st[x["deviceId"]] = str((x.get("state") or {}).get("switchState") or "").upper() == "ON"
+                elif x.get("id") == "BinarySwitch" and x["deviceId"] not in st:
+                    st[x["deviceId"]] = bool((x.get("state") or {}).get("on"))
+        out = []
+        for dev in devices:
+            ids = dev.get("deviceServiceIds") or []
+            if "PowerSwitch" not in ids and "BinarySwitch" not in ids:
+                continue
+            did = dev.get("id")
+            model, name = str(dev.get("deviceModel") or ""), str(dev.get("name") or did)
+            light = bool(re.search(r"LIGHT|HUE|LEDVANCE|BULB|DIMMER", model, re.I)
+                         or re.search(r"licht|lampe|leuchte|spot|strahler|led|deckenl", name, re.I))
+            out.append({"id": did, "name": name, "room": rooms.get(dev.get("roomId"), ""),
+                        "model": model, "light": light, "on": st.get(did)})
+        out.sort(key=lambda d: (not d["light"], d["room"], d["name"]))
+        return out
+
+    def list_shutters(self) -> list[dict]:
+        """Roller shutters and other ShutterControl devices (shutter control,
+        Light/Shutter Control II) for the 3D house: level 1.0 = open, 0.0 =
+        closed, plus whether it is moving – read only, one bulk request."""
+        devices = self.get("/smarthome/devices") or []
+        rooms = {}
+        try:
+            raw = self.get("/smarthome/rooms") or []
+            if isinstance(raw, dict):
+                raw = raw.get("rooms") or raw.get("items") or []
+            for r in raw:
+                if isinstance(r, dict):
+                    rooms[r.get("id")] = r.get("name")
+        except Exception:
+            pass
+        st = {}
+        try:
+            bulk = self.get("/smarthome/services")
+        except Exception:
+            bulk = None
+        if isinstance(bulk, list):
+            for x in bulk:
+                if isinstance(x, dict) and x.get("id") == "ShutterControl" and x.get("deviceId"):
+                    st[x["deviceId"]] = x.get("state") or {}
+        out = []
+        for dev in devices:
+            if "ShutterControl" not in (dev.get("deviceServiceIds") or []):
+                continue
+            did = dev.get("id")
+            s = st.get(did) or {}
+            try:
+                level = max(0.0, min(1.0, float(s.get("level"))))
+            except (TypeError, ValueError):
+                level = None
+            op = str(s.get("operationState") or "").upper()
+            out.append({"id": did, "name": str(dev.get("name") or did), "room": rooms.get(dev.get("roomId"), ""),
+                        "level": level, "moving": op in ("MOVING", "OPENING", "CLOSING")})
         out.sort(key=lambda d: (d["room"], d["name"]))
         return out
 
@@ -1159,6 +1270,22 @@ class Store:
                 "CREATE TABLE IF NOT EXISTS weather_day(day TEXT PRIMARY KEY, lat REAL, lon REAL,"
                 " data TEXT, ts INTEGER)"
             )
+            # wallbox + car (v270): Fronius Wattpilot and the car's SoC, read
+            # through Home Assistant (ha-wattpilot, BMW CarData) – one row a minute
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS ext_samples(ts INTEGER PRIMARY KEY,"
+                " wb_w REAL, wb_kwh REAL, soc REAL, range_km REAL, plugged INTEGER, mpv_w REAL)"
+            )
+            # micro-inverter power (v273): Growatt cloud 5-minute values or the
+            # Home Assistant sensor mapped as "mpv_w" (src 'growatt' | 'ha' | 'demo')
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS mpv_samples(ts INTEGER PRIMARY KEY, w REAL, src TEXT)")
+            # the car via BMW CarData (v278): one row per poll (~every 40 min).
+            # No GPS position – only whether the car is at home.
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS car_samples(ts INTEGER PRIMARY KEY, soc REAL, range_km REAL,"
+                " odo_km REAL, charging INTEGER, plugged INTEGER, climate_on INTEGER, at_home INTEGER,"
+                " status TEXT, extra TEXT, src TEXT)")
             # PV system (Fronius): one row per minute – the mean of the live
             # readings in that minute, plus the counters at its end
             self.conn.execute(
@@ -1171,7 +1298,9 @@ class Store:
             pvcols = [r[1] for r in self.conn.execute("PRAGMA table_info(pv_samples)")]
             # string voltages (v203): compare the strings and spot a lost module;
             # the highest 15-s reading of the minute (v205): real load peaks
-            for col in ("mpp1_v", "mpp2_v", "load_max_w", "grid_max_w"):
+            # current per phase at the grid meter (v260): what the main switch
+            # (SLS) in the meter cabinet sees, phase by phase
+            for col in ("mpp1_v", "mpp2_v", "load_max_w", "grid_max_w") + self.PV_PHASE_COLS:
                 if col not in pvcols:
                     self.conn.execute(f"ALTER TABLE pv_samples ADD COLUMN {col} REAL")
             # hardware product catalog (PV inverters / batteries / all-in-one),
@@ -1182,6 +1311,14 @@ class Store:
                 " id TEXT PRIMARY KEY, brand TEXT, category TEXT, name TEXT,"
                 " data TEXT, updated INTEGER)"
             )
+            # E-Auto-Auswahl (v261): Angebote/Screenshots je Kandidat – bleiben
+            # nur hier in der lokalen Datenbank; text = ausgelesener/eingefügter Text
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS ev_docs("
+                " id TEXT PRIMARY KEY, cand TEXT, name TEXT, mime TEXT, size INTEGER,"
+                " ts INTEGER, data BLOB, text TEXT, text_src TEXT)"
+            )
+            self.conn.execute("CREATE INDEX IF NOT EXISTS idx_ev_docs_cand ON ev_docs(cand)")
 
     # -- PV system (Fronius) --------------------------------------------- #
     PV_COLS = ("ts", "n", "pv_w", "grid_w", "load_w", "batt_w", "soc", "inv_w",
@@ -1190,23 +1327,38 @@ class Store:
     # extra columns of pv_rows_bucketed (after the PV_COLS ones)
     PV_BUCKET_EXTRA = ("imp_w", "exp_w", "ch_w", "dis_w", "gch_w", "vw1", "wv1", "vw2", "wv2",
                        "inv_pos_w", "mpp1_max", "mpp2_max", "pv_max")
+    # current per phase at the grid meter, A, + import / − export – a snapshot
+    # once a minute (the meter is read with the details). Kept out of PV_COLS so
+    # pv_rows / pv_rows_bucketed and their column indices stay as they are.
+    PV_PHASE_COLS = ("i1_a", "i2_a", "i3_a")
 
     def pv_add(self, row: dict):
+        cols = self.PV_COLS + self.PV_PHASE_COLS
         with self.lock, self.conn:
             self.conn.execute(
-                f"INSERT OR REPLACE INTO pv_samples({','.join(self.PV_COLS)})"
-                f" VALUES({','.join('?' * len(self.PV_COLS))})",
-                tuple(row.get(c) for c in self.PV_COLS))
+                f"INSERT OR REPLACE INTO pv_samples({','.join(cols)})"
+                f" VALUES({','.join('?' * len(cols))})",
+                tuple(row.get(c) for c in cols))
 
     def pv_add_bulk(self, rows: list[tuple]):
-        """rows in PV_COLS order – demo seeding. Shorter rows (written before a
-        column was added) get None for the missing columns."""
-        n = len(self.PV_COLS)
-        rows = [tuple(r) + (None,) * (n - len(r)) if len(r) < n else tuple(r) for r in rows]
+        """rows in PV_COLS (+ PV_PHASE_COLS) order – demo seeding. Shorter rows
+        (written before a column was added) get None for the missing columns."""
+        cols = self.PV_COLS + self.PV_PHASE_COLS
+        n = len(cols)
+        rows = [tuple(r) + (None,) * (n - len(r)) if len(r) < n else tuple(r)[:n] for r in rows]
         with self.lock, self.conn:
             self.conn.executemany(
-                f"INSERT OR REPLACE INTO pv_samples({','.join(self.PV_COLS)})"
+                f"INSERT OR REPLACE INTO pv_samples({','.join(cols)})"
                 f" VALUES({','.join('?' * n)})", rows)
+
+    def pv_phase_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        """(ts, i1_a, i2_a, i3_a) of the rows with a current per phase, oldest first."""
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ts, i1_a, i2_a, i3_a FROM pv_samples WHERE ts>=? AND ts<?"
+                " AND (i1_a IS NOT NULL OR i2_a IS NOT NULL OR i3_a IS NOT NULL) ORDER BY ts",
+                (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
 
     def pv_rows(self, since_ts: int, until_ts: int | None = None) -> list[tuple]:
         """Rows (PV_COLS order) with since ≤ ts < until, oldest first."""
@@ -1258,6 +1410,80 @@ class Store:
             r = self.conn.execute(
                 f"SELECT {','.join(self.PV_COLS)} FROM pv_samples ORDER BY ts DESC LIMIT 1").fetchone()
             return dict(zip(self.PV_COLS, tuple(r))) if r else None
+
+    EXT_COLS = ("ts", "wb_w", "wb_kwh", "soc", "range_km", "plugged", "mpv_w")
+
+    def ext_add_bulk(self, rows: list[tuple]):
+        """Wallbox/car rows in EXT_COLS order; a second row in the same second replaces."""
+        if not rows:
+            return
+        with self.lock, self.conn:
+            self.conn.executemany(
+                "INSERT OR REPLACE INTO ext_samples(ts, wb_w, wb_kwh, soc, range_km, plugged, mpv_w)"
+                " VALUES(?,?,?,?,?,?,?)", rows)
+
+    def ext_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ts, wb_w, wb_kwh, soc, range_km, plugged, mpv_w FROM ext_samples"
+                " WHERE ts>=? AND ts<? ORDER BY ts", (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
+
+    def ext_count(self) -> int:
+        with self.lock:
+            return int(self.conn.execute("SELECT COUNT(*) FROM ext_samples").fetchone()[0] or 0)
+
+    def mpv_add_bulk(self, rows: list[tuple]):
+        """Micro-inverter rows (ts, W, src); the same second again replaces."""
+        if not rows:
+            return
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO mpv_samples(ts, w, src) VALUES(?,?,?)", rows)
+
+    def mpv_rows(self, since_ts: int, until_ts: int) -> list[tuple]:
+        with self.lock:
+            cur = self.conn.execute("SELECT ts, w, src FROM mpv_samples WHERE ts>=? AND ts<? ORDER BY ts",
+                                    (since_ts, until_ts))
+            return [tuple(r) for r in cur.fetchall()]
+
+    def car_add(self, ts: int, v: dict, src: str = "bmw"):
+        extra = {k: v[k] for k in ("soc_target", "time_remaining_min", "climate", "lights", "moving",
+                                   "locked", "doors_open", "data_ts") if v.get(k) is not None}
+        with self.lock, self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO car_samples(ts, soc, range_km, odo_km, charging, plugged, climate_on,"
+                " at_home, status, extra, src) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (int(ts), v.get("soc"), v.get("range_km"), v.get("odo_km"), v.get("charging"), v.get("plugged"),
+                 v.get("climate_on"), v.get("at_home"), v.get("charge_status"),
+                 json.dumps(extra, ensure_ascii=False) if extra else None, src))
+
+    def car_add_bulk(self, rows: list[tuple]):
+        with self.lock, self.conn:
+            self.conn.executemany(
+                "INSERT OR REPLACE INTO car_samples(ts, soc, range_km, odo_km, charging, plugged, climate_on,"
+                " at_home, status, extra, src) VALUES(?,?,?,?,?,?,?,?,?,?,?)", rows)
+
+    def car_rows(self, since_ts: int, until_ts: int) -> list[dict]:
+        with self.lock:
+            cur = self.conn.execute("SELECT * FROM car_samples WHERE ts>=? AND ts<? ORDER BY ts", (since_ts, until_ts))
+            out = []
+            for r in cur.fetchall():
+                d = dict(r)
+                try:
+                    d["extra"] = json.loads(d["extra"]) if d.get("extra") else {}
+                except (TypeError, ValueError):
+                    d["extra"] = {}
+                out.append(d)
+            return out
+
+    def car_count(self) -> int:
+        with self.lock:
+            return int(self.conn.execute("SELECT COUNT(*) c FROM car_samples").fetchone()["c"] or 0)
+
+    def mpv_span(self) -> tuple[int, int, int]:
+        with self.lock:
+            r = self.conn.execute("SELECT MIN(ts) a, MAX(ts) b, COUNT(*) c FROM mpv_samples").fetchone()
+            return (int(r["a"] or 0), int(r["b"] or 0), int(r["c"] or 0))
 
     def pv_span(self) -> tuple[int, int, int]:
         """(first ts, last ts, rows) – 0s when empty."""
@@ -1332,7 +1558,7 @@ class Store:
     def hp_counter_around(self, ts: int, col: str) -> tuple:
         """The last reading at/before ts and the first after it that carry the
         cumulative counter `col` ({ts, v} or None) – reads a counter at a moment."""
-        if col not in ("energy_kwh", "heat_kwh", "eheater_kwh"):
+        if col not in ("energy_kwh", "heat_kwh", "eheater_kwh", "starts"):
             raise ValueError(col)
         with self.lock:
             a = self.conn.execute(
@@ -1582,6 +1808,14 @@ class Store:
                 (since_ts,))
             return [dict(r) for r in cur.fetchall()]
 
+    def window_log_before(self, ts: int):
+        """The last change row before `ts` (the open set at that moment)."""
+        with self.lock:
+            r = self.conn.execute(
+                "SELECT ts,open_count,rooms,doors FROM window_log WHERE ts<? ORDER BY ts DESC LIMIT 1",
+                (ts,)).fetchone()
+            return dict(r) if r else None
+
     def window_log_last(self):
         with self.lock:
             r = self.conn.execute(
@@ -1624,6 +1858,34 @@ class Store:
                 " FROM aeg_samples WHERE appliance_id=? ORDER BY ts DESC LIMIT 1",
                 (appliance_id,)).fetchone()
         return dict(r) if r else None
+
+    def aeg_window(self, appliance_id: str, t0: int, t1: int) -> tuple:
+        """(first, last) {ts, total_kwh, cycles} readings for [t0, t1): the last
+        one at/before t0 as the base (else the first inside), the last inside."""
+        q = ("SELECT ts,total_kwh,cycles FROM aeg_samples WHERE appliance_id=? AND"
+             " (total_kwh IS NOT NULL OR cycles IS NOT NULL) AND ")
+        with self.lock:
+            a = self.conn.execute(q + "ts<=? ORDER BY ts DESC LIMIT 1", (appliance_id, t0)).fetchone() or \
+                self.conn.execute(q + "ts>=? AND ts<? ORDER BY ts ASC LIMIT 1", (appliance_id, t0, t1)).fetchone()
+            b = self.conn.execute(q + "ts<? ORDER BY ts DESC LIMIT 1", (appliance_id, t1)).fetchone()
+        return (dict(a) if a else None), (dict(b) if b else None)
+
+    def first_data_ts(self) -> int | None:
+        """The oldest reading of any kind (plugs, heat pump, PV, imported
+        heat-pump history) – where the years to look back on begin."""
+        out = []
+        with self.lock:
+            for t in ("samples", "hp_samples", "pv_samples"):
+                r = self.conn.execute(f"SELECT MIN(ts) m FROM {t}").fetchone()
+                if r and r["m"] is not None:
+                    out.append(int(r["m"]))
+            r = self.conn.execute("SELECT MIN(date) m FROM hp_history").fetchone()
+        if r and r["m"]:
+            try:
+                out.append(int(datetime.strptime(str(r["m"])[:10], "%Y-%m-%d").timestamp()))
+            except ValueError:
+                pass
+        return min(out) if out else None
 
     def aeg_total_since(self, appliance_id: str, since_ts: int):
         """kWh consumed since `since_ts` from the cumulative counter growth
@@ -1746,6 +2008,77 @@ class Store:
                     pass
             return out
 
+    # -- E-Auto-Auswahl: Dokumente ---------------------------------------- #
+    EV_DOC_META = "id, cand, name, mime, size, ts, text_src, LENGTH(text) AS text_len"
+
+    def ev_doc_add(self, doc_id: str, cand: str, name: str, mime: str, data: bytes,
+                   text: str = "", text_src: str = ""):
+        with self.lock, self.conn:
+            self.conn.execute(
+                "INSERT INTO ev_docs(id,cand,name,mime,size,ts,data,text,text_src) VALUES(?,?,?,?,?,?,?,?,?)",
+                (doc_id, cand, name, mime, len(data), int(time.time()), sqlite3.Binary(data),
+                 text or "", text_src or ""))
+
+    def ev_doc_list(self, cand: str | None = None, with_text: bool = True,
+                    text_max: int = 60000) -> list[dict]:
+        cols = self.EV_DOC_META + (f", SUBSTR(text, 1, {int(text_max)}) AS text" if with_text else "")
+        with self.lock:
+            if cand:
+                cur = self.conn.execute(f"SELECT {cols} FROM ev_docs WHERE cand=? ORDER BY ts, id", (cand,))
+            else:
+                cur = self.conn.execute(f"SELECT {cols} FROM ev_docs ORDER BY ts, id")
+            return [dict(r) for r in cur.fetchall()]
+
+    def ev_doc_get(self, doc_id: str) -> dict | None:
+        with self.lock:
+            r = self.conn.execute(
+                "SELECT id, cand, name, mime, size, ts, data, text, text_src FROM ev_docs WHERE id=?",
+                (doc_id,)).fetchone()
+            return dict(r) if r else None
+
+    def ev_doc_meta(self, doc_id: str) -> dict | None:
+        with self.lock:
+            r = self.conn.execute(
+                f"SELECT {self.EV_DOC_META}, text FROM ev_docs WHERE id=?", (doc_id,)).fetchone()
+            return dict(r) if r else None
+
+    def ev_doc_set_text(self, doc_id: str, text: str, src: str) -> bool:
+        with self.lock, self.conn:
+            return self.conn.execute("UPDATE ev_docs SET text=?, text_src=? WHERE id=?",
+                                     (text, src, doc_id)).rowcount > 0
+
+    def ev_doc_move(self, doc_id: str, cand: str) -> bool:
+        with self.lock, self.conn:
+            return self.conn.execute("UPDATE ev_docs SET cand=? WHERE id=?", (cand, doc_id)).rowcount > 0
+
+    def ev_doc_delete(self, doc_id: str | None = None, cand: str | None = None) -> int:
+        with self.lock, self.conn:
+            if doc_id:
+                return self.conn.execute("DELETE FROM ev_docs WHERE id=?", (doc_id,)).rowcount
+            if cand:
+                return self.conn.execute("DELETE FROM ev_docs WHERE cand=?", (cand,)).rowcount
+            return 0
+
+    def ev_doc_usage(self, cand: str | None = None) -> tuple[int, int]:
+        """(documents, bytes) – of one candidate or of all."""
+        with self.lock:
+            if cand:
+                r = self.conn.execute("SELECT COUNT(*) c, COALESCE(SUM(size),0) s FROM ev_docs WHERE cand=?",
+                                      (cand,)).fetchone()
+            else:
+                r = self.conn.execute("SELECT COUNT(*) c, COALESCE(SUM(size),0) s FROM ev_docs").fetchone()
+            return int(r["c"] or 0), int(r["s"] or 0)
+
+    def pv_export_buckets(self, since_ts: int, until_ts: int, bucket: int = 900) -> list[tuple]:
+        """(bucket start, rows, mean export W, mean battery charging W) per bucket –
+        what went into the grid (and into the home battery) in each quarter hour."""
+        with self.lock:
+            cur = self.conn.execute(
+                "SELECT ((ts - 1) / ?) * ?, COUNT(*), AVG(MAX(-grid_w, 0)), AVG(MAX(-COALESCE(batt_w, 0), 0))"
+                " FROM pv_samples WHERE ts>=? AND ts<? AND grid_w IS NOT NULL GROUP BY (ts - 1) / ? ORDER BY 1",
+                (bucket, bucket, since_ts, until_ts, bucket))
+            return [tuple(r) for r in cur.fetchall()]
+
     # -- generic key/value app state ------------------------------------- #
     def kv_get(self, key: str):
         with self.lock:
@@ -1757,6 +2090,12 @@ class Store:
             self.conn.execute(
                 "INSERT INTO kv(key,value) VALUES(?,?)"
                 " ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+
+    def kv_add(self, key: str, value: str) -> bool:
+        """Stores `value` only while `key` has none (True when it did)."""
+        with self.lock, self.conn:
+            return self.conn.execute("INSERT INTO kv(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
+                                     (key, value)).rowcount > 0
 
     def kv_del(self, key: str):
         with self.lock, self.conn:
@@ -1811,6 +2150,11 @@ class Store:
                 "SELECT ts,market_ct FROM spot_prices WHERE ts>=? AND ts<=? ORDER BY ts ASC",
                 (int(ts_from), int(ts_to))).fetchall()
         return [dict(r) for r in rows]
+
+    def spot_min_ts(self) -> int | None:
+        with self.lock:
+            r = self.conn.execute("SELECT MIN(ts) m FROM spot_prices").fetchone()
+        return r["m"] if r and r["m"] is not None else None
 
     def spot_max_ts(self) -> int | None:
         with self.lock:
@@ -3194,6 +3538,21 @@ def _carnot_cop(tout: float, tflow: float) -> float:
     return (tc + 273.15) / max(8.0, tc - (tout - COP_DE))
 
 
+def hp_dhw_flow(tf, rt, tk):
+    """Flow temperature of a hot-water charge for the datasheet model. HomeCom's
+    supply sensor often sits in the heating circuit and reads the cooling pipe
+    (~30 °C) while the tank charges: then the return from the tank coil (+5 K)
+    or the tank temperature (+6 K) tells more, else a fixed 50 °C.
+    → (flow °C, source) – source None when the sensor reading stands."""
+    if rt is not None and rt >= 40.0 and (tf is None or rt > tf + 3.0):
+        return rt + DHW_RETURN_DT, "ret"
+    if tk is not None and (tf is None or tf < tk + 2.0):
+        return tk + DHW_FLOW_ABOVE_TANK, "tank"
+    if tk is None and (tf is None or tf < 40.0):
+        return DHW_FLOW_FALLBACK, "fixed"
+    return tf, None
+
+
 def hp_cop_model(pts):
     """COP(outdoor °C, flow °C) from datasheet points [(outdoor, flow, COP), …]
     → (function, [(outdoor, share of Carnot)])."""
@@ -3345,12 +3704,9 @@ def compute_hp_cop_theory(store: "Store", days: float = 30, spec: dict | None = 
             if rt is not None and dh > 0:
                 a["tr"] += rt * dh
                 a["h_tr"] += dh
-            if rt is not None and rt >= 40.0 and (tf is None or rt > tf + 3.0):
-                tf, est, src = rt + DHW_RETURN_DT, True, "ret"
-            elif tk is not None and (tf is None or tf < tk + 2.0):
-                tf, est, src = tk + DHW_FLOW_ABOVE_TANK, True, "tank"
-            elif tk is None and (tf is None or tf < 40.0):
-                tf, est, src = DHW_FLOW_FALLBACK, True, "fixed"
+            tf2, src2 = hp_dhw_flow(tf, rt, tk)
+            if src2:
+                tf, est, src = tf2, True, src2
         if m == "heating" and to is not None and to >= 15.0:
             warm_e += de
             warm_h += dh
@@ -3720,8 +4076,120 @@ def compute_hp_checkup(store: "Store", days: float = 30, design_c: float | None 
     return out
 
 
+# --------------------------------------------------------------------------- #
+# E-Auto-Auswahl (v261): Angebote/Screenshots je Kandidat + gemessener PV-Überschuss
+# --------------------------------------------------------------------------- #
+EV_CAND_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")
+EV_DOC_ID_RE = re.compile(r"[0-9a-f]{16}")
+EV_DOC_PER_CAND = 30                     # documents per candidate
+EV_DOC_PER_TANK = 120                    # fuel receipts of today's car (pseudo-candidate "tank")
+
+
+def ev_doc_limit(cand: str) -> int:
+    return EV_DOC_PER_TANK if cand == "tank" else EV_DOC_PER_CAND
+EV_DOC_TOTAL = 300 * 1024 * 1024         # all documents together
+EV_DOC_MIMES = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg",
+                "image/webp": ".webp", "image/gif": ".gif", "image/heic": ".heic", "image/avif": ".avif"}
+EV_SURPLUS_MIN_SLOTS = 64                # a day counts with ≥ 16 h of quarter hours measured
+
+
+def compute_ev_surplus(store: "Store", days: int = 365) -> dict:
+    """Measured PV surplus per quarter hour of each local day: the mean power fed
+    into the grid (``ex``, W) and – where a home battery exists – the mean power
+    charging it (``bc``, W). The E-Auto tool simulates per candidate how much of
+    this an e-car at home could have soaked up (charger limits, presence, its
+    battery as a buffer). Quarter hours without data count as no surplus."""
+    now = int(time.time())
+    rows = store.pv_export_buckets(now - int(days) * 86400, now, 900)
+    by_day: dict[str, dict] = {}
+    for b0, n, ex, bc in rows:
+        if not n or n < 2 or ex is None:
+            continue
+        lt = time.localtime(int(b0))
+        key = time.strftime("%Y-%m-%d", lt)
+        d = by_day.get(key)
+        if d is None:
+            d = by_day[key] = {"d": key, "wd": lt.tm_wday, "m": lt.tm_mon,
+                               "ex": [0] * 96, "bc": [0] * 96, "slots": 0}
+        slot = min(95, (lt.tm_hour * 60 + lt.tm_min) // 15)
+        d["ex"][slot] = int(round(max(0.0, float(ex)) / 10.0) * 10)
+        d["bc"][slot] = int(round(max(0.0, float(bc or 0)) / 10.0) * 10)
+        d["slots"] += 1
+    out_days, kwh_ex, kwh_bc = [], 0.0, 0.0
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    for key in sorted(by_day):
+        d = by_day[key]
+        if d["slots"] < EV_SURPLUS_MIN_SLOTS or key == today:      # today is not over yet
+            continue
+        e_ex, e_bc = sum(d["ex"]) / 4000.0, sum(d["bc"]) / 4000.0
+        kwh_ex += e_ex
+        kwh_bc += e_bc
+        day = {"d": key, "wd": d["wd"], "m": d["m"], "ex": d["ex"]}
+        if e_bc > 0.05:
+            day["bc"] = d["bc"]
+        out_days.append(day)
+    months = sorted({d["m"] for d in out_days})
+    return {"ok": True, "step": 900, "n_days": len(out_days), "days": out_days, "months": months,
+            "first": out_days[0]["d"] if out_days else None, "last": out_days[-1]["d"] if out_days else None,
+            "kwh_export": round(kwh_ex, 1), "kwh_batt": round(kwh_bc, 1),
+            "has_batt": kwh_bc > 1.0}
+
+
 LP_LEVELS = (600, 800, 1200, 2000, 3600, 5000, 8000, 10000, 15000)
 LP_SM_MIN_S = 6 * 3600          # smart-meter data needed in the window to use it
+LP_HIST_STEP_W = 100            # W – bins of the load histogram (time above any level)
+
+
+def _lp_hist(pairs, step: float) -> dict | None:
+    """Seconds per ``step``-wide bin of (value, seconds) pairs, from 0 up. The
+    app reads the time above ANY level off it (main switch + wallbox, chosen
+    in the app) without asking again. Values below 0 count into the first bin."""
+    bins: list = []
+    for v, d in pairs:
+        if v is None or d <= 0:
+            continue
+        k = max(0, int(v // step))
+        if k >= len(bins):
+            bins.extend([0.0] * (k + 1 - len(bins)))
+        bins[k] += d
+    return {"step": step, "s": [int(round(x)) for x in bins]} if bins else None
+
+
+def _lp_phases(store: "Store", since: int, now: int) -> dict | None:
+    """The current per phase at the grid meter in the window – what the main
+    switch (SLS) carries, phase by phase. Snapshots once a minute (the meter is
+    read with the details), so the true peak of a phase can be a little higher.
+    Import only (export is bounded by the inverter): highest value + when, and
+    a 1-A histogram per phase for the time above any limit."""
+    rows = store.pv_phase_rows(since, now + 1)
+    if not rows:
+        return None
+    ts = [r[0] for r in rows]
+    diffs = sorted(b - a for a, b in zip(ts, ts[1:]) if b > a)
+    step = diffs[len(diffs) // 2] if diffs else PV_STORE_EVERY
+    cap = max(90.0, 2.5 * step)
+    mx, mx_ts, pairs = [None] * 3, [None] * 3, ([], [], [])
+    prev, tot = None, 0.0
+    for r in rows:
+        dt = r[0] - prev if prev is not None else step
+        prev = r[0]
+        d = float(dt if 0 < dt <= cap else step)
+        tot += d
+        for p in range(3):
+            v = r[1 + p]
+            if v is None:
+                continue
+            imp = max(0.0, float(v))
+            pairs[p].append((imp, d))
+            if mx[p] is None or imp > mx[p]:
+                mx[p], mx_ts[p] = imp, int(r[0])
+    last = rows[-1]
+    fresh = now - last[0] <= 180
+    return {"n": len(rows), "since": int(rows[0][0]), "hours": round(tot / 3600.0, 1),
+            "max_a": [None if v is None else round(v, 1) for v in mx], "max_ts": mx_ts,
+            "hist": [_lp_hist(pairs[p], 1.0) for p in range(3)],
+            "now_a": [None if v is None else round(v, 1) for v in last[1:4]] if fresh else None,
+            "now_ts": int(last[0]) if fresh else None}
 
 
 def _load_peaks_smartmeter(store: "Store", days: float, since: int, now: int, sources: dict) -> dict | None:
@@ -3841,7 +4309,14 @@ def _load_peaks_smartmeter(store: "Store", days: float, since: int, now: int, so
     bt = [(x["batt"], x["ts"]) for x in rows if x["batt"] is not None]
     bmax = max(bt) if bt else None
     first = rows[0]["ts"] - rows[0]["dur"]
+    try:
+        phases = _lp_phases(store, since, now)
+    except Exception as exc:                  # never lose the card over it
+        print(f"[loadpeaks] phases: {exc}", file=sys.stderr)
+        phases = None
     return {"ok": True, "days": days, "bin_s": step, "n": n, "hours": round(total_s / 3600.0, 1),
+            "load_hist": _lp_hist(((x["load"], x["dur"]) for x in rows), LP_HIST_STEP_W),
+            "phases": phases,
             "sources": len(sources), "peak_w": peak_w, "peak_ts": int(pk_row["ts"]),
             "peak_mean_w": round(max(vals), 0), "p99_w": pct(0.01), "p95_w": pct(0.05), "p50_w": pct(0.5),
             "ldc": ldc, "levels": levels, "events": events[:10], "basis": "smartmeter",
@@ -4012,6 +4487,7 @@ def compute_load_peaks(store: "Store", days: float = 7, hp_live: dict | None = N
             i += 1
     events.sort(key=lambda e: -e["peak_w"])
     return {"ok": True, "days": days, "bin_s": bin_s, "n": n,
+            "load_hist": _lp_hist(((v, bin_s) for v in total), LP_HIST_STEP_W),
             "hours": round(n * bin_s / 3600.0, 1), "sources": len(sources),
             "peak_w": peak_w, "p99_w": pct(0.01), "p95_w": pct(0.05),
             "p50_w": pct(0.5), "ldc": ldc, "levels": levels, "events": events[:10],
@@ -4588,6 +5064,82 @@ def _hp_cop_by_temp(rows: list[dict]) -> list[dict]:
             for k, v in sorted(bins.items()) if v[0] > 0.5 and v[1] > 0]
 
 
+def hp_cop_recent(rows: list[dict], tank: list[dict] | None = None, now: int | None = None,
+                  window_s: int = 3600) -> dict | None:
+    """COP of the last hour from the heat pump's own counters (heat ÷
+    electricity) – steadier than the 5-minute value, whose counters can move in
+    steps of 0.1 or 1 kWh. With how long the compressor ran and in which mode,
+    and the mean outdoor and flow temperature while it ran (hot water: the flow
+    the datasheet model needs, see hp_dhw_flow), so the app can put the
+    datasheet COP next to it. None without a gap-free hour of readings."""
+    now = int(now or time.time())
+    rs = sorted((r for r in rows if r.get("ts") and now - window_s - 900 <= r["ts"] <= now + 60
+                 and r.get("energy_kwh") is not None and r.get("heat_kwh") is not None),
+                key=lambda r: r["ts"])
+    if len(rs) < 4 or now - rs[-1]["ts"] > 1200:
+        return None
+    start = 0                                   # the last reading at or before 1 h ago
+    for i, r in enumerate(rs):
+        if r["ts"] <= rs[-1]["ts"] - window_s:
+            start = i
+    rs = rs[start:]
+    a, b = rs[0], rs[-1]
+    span = b["ts"] - a["ts"]
+    d = sorted(y["ts"] - x["ts"] for x, y in zip(rs, rs[1:]) if y["ts"] > x["ts"])
+    if span < 0.75 * window_s or not d or d[-1] > max(900, 3 * d[len(d) // 4]):
+        return None
+    de, dh = b["energy_kwh"] - a["energy_kwh"], b["heat_kwh"] - a["heat_kwh"]
+    if de < 0.05 or dh <= 0 or dh / de > 9:
+        return None
+    tk = [(int(t["ts"]), float(t["temp"])) for t in (tank or []) if t.get("temp") is not None]
+    tk_ts = [t for t, _ in tk]
+
+    def tank_at(ts):
+        i = bisect.bisect_left(tk_ts, ts)
+        near = [j for j in (i - 1, i) if 0 <= j < len(tk) and abs(tk[j][0] - ts) <= 900]
+        return tk[min(near, key=lambda j: abs(tk[j][0] - ts))][1] if near else None
+    run = {"heating": 0.0, "dhw": 0.0, "other": 0.0}
+    tot = o_s = o_w = f_s = f_w = 0.0
+    est = False
+    for p, c in zip(rs, rs[1:]):
+        dt = c["ts"] - p["ts"]
+        if dt <= 0:
+            continue
+        tot += dt
+        if (c.get("modulation") or 0) <= 0:
+            continue
+        m = (c.get("mode") or "").lower()
+        k = "dhw" if _is_dhw_mode(m) else "heating" if m in ("ch", "heating", "heat") else "other"
+        run[k] += dt
+        if c.get("outdoor_c") is not None:
+            o_s += c["outdoor_c"] * dt
+            o_w += dt
+        tf = c.get("supply_c")
+        if k == "dhw":
+            tf2, src = hp_dhw_flow(tf, c.get("return_c"), tank_at(c["ts"]))
+            if src:
+                tf, est = tf2, True
+        if tf is not None:
+            f_s += tf * dt
+            f_w += dt
+    ran = sum(run.values())
+    mode = "off" if ran <= 0 else "heating" if run["heating"] >= 0.85 * ran \
+        else "dhw" if run["dhw"] >= 0.85 * ran else "mixed"
+    # how coarse the counters are against what moved: ± one step each. Only a
+    # step of 0.01/0.1/1/10 kWh is a counter resolution – an even load also
+    # moves a fine counter by equal amounts
+    def res(step):
+        return next((x for x in (0.01, 0.1, 1.0, 10.0) if step and abs(step / x - 1) <= 0.03), None)
+    sh = res(_counter_step([r["heat_kwh"] for r in rs]))
+    se = res(_counter_step([r["energy_kwh"] for r in rs]))
+    unc = (sh or 0) / dh + (se or 0) / de if (sh or se) else None
+    return {"cop": round(dh / de, 2), "min": round(span / 60), "elec_kwh": round(de, 3),
+            "heat_kwh": round(dh, 3), "mode": mode, "run_share": round(ran / tot, 2) if tot else 0.0,
+            "outdoor_c": round(o_s / o_w, 1) if o_w else None,
+            "flow_c": round(f_s / f_w, 1) if f_w else None, "flow_est": est,
+            "unc": round(unc, 2) if unc is not None else None}
+
+
 def compute_hp_analytics(store: Store, days: int, price: float,
                          live: dict | None = None) -> dict:
     """Heat-pump history & profile, derived from the polled cumulative counters
@@ -4780,6 +5332,16 @@ def compute_hp_analytics(store: Store, days: int, price: float,
     except Exception as exc:
         print(f"[hp] flow: {exc}", file=sys.stderr)
         flow = None
+    # the live COP next to the datasheet: which flow the model needs right now
+    # (hot water: see hp_dhw_flow) and the steadier COP of the last hour
+    cop_flow = (live.get("supply_c"), None)
+    if _is_dhw_mode((live.get("mode") or "").lower()):
+        cop_flow = hp_dhw_flow(live.get("supply_c"), live.get("return_c"), live.get("dhw_c"))
+    try:
+        cop_recent = hp_cop_recent(rows, store.dhw_log_since(now - 5400), now)
+    except Exception as exc:
+        print(f"[hp] cop recent: {exc}", file=sys.stderr)
+        cop_recent = None
     return {
         "generated_at": now,
         "window_days": days,
@@ -4789,6 +5351,9 @@ def compute_hp_analytics(store: Store, days: int, price: float,
             "power_w": live.get("power_w"),
             "heat_w": live.get("heat_w"),
             "cop_live": live.get("cop_live"),
+            "dhw_c": live.get("dhw_c"),
+            "cop_flow_c": cop_flow[0], "cop_flow_src": cop_flow[1],
+            "cop_recent": cop_recent,
             "cop_lifetime": live.get("cop_lifetime"),
             "modulation": live.get("modulation"),
             "mode": live.get("mode"),
@@ -7549,45 +8114,55 @@ def compute_hp_years(store: "Store", now: int | None = None) -> dict:
             continue
         row = {"year": y, "running": t1 == now, "to": _local_day(t1 - 1),
                "days": round((t1 - t0) / 86400.0, 1)}
-        span = t1 - t0
-        for col, key in (("energy_kwh", "elec"), ("heat_kwh", "heat")):
-            ik = "e" if key == "elec" else "h"
-            has_day = lambda ts, ik=ik: (imp.get(_local_day(ts)) or {}).get(ik) is not None
-            part = _hp_year_counter(store, t0, t1, col, has_day)
-            kwh, cov, n_csv = 0.0, 0.0, 0
-            if part:
-                kwh, cov = part["kwh"], part["e"] - part["s"]
-            for d, v in imp.items():
-                if v.get(ik) is None:
-                    continue
-                ds = int(datetime.strptime(d, "%Y-%m-%d").timestamp())
-                de = int((datetime.strptime(d, "%Y-%m-%d") + timedelta(days=1)).timestamp())
-                if ds < t0 or de > t1 or (part and de > part["s"] and ds < part["e"]):
-                    continue                                  # outside the year, or the counter has it
-                kwh += v[ik]
-                cov += de - ds
-                n_csv += 1
-            got = cov > 0
-            row[f"{key}_kwh"] = round(kwh, 1) if got else None
-            row[f"{key}_cov"] = round(min(1.0, cov / span), 3) if got else 0.0
-            row[f"{key}_csv_days"] = n_csv
-            row[f"{key}_from"] = _local_day(part["s"]) if part else None
-        # e-heater share: only the counter knows it (not in the CSV export)
-        ph = _hp_year_counter(store, t0, t1, "eheater_kwh", lambda ts: False)
-        row["eheater_kwh"] = row["heater_share"] = row["heater_from"] = row["heater_cov"] = None
-        if ph:
-            e0, e1 = _hp_counter_at(store, ph["s"], "energy_kwh"), _hp_counter_at(store, ph["e"], "energy_kwh")
-            if e0 is not None and e1 is not None and e1 - e0 > 1.0:
-                row["eheater_kwh"] = round(ph["kwh"], 1)
-                row["heater_share"] = round(ph["kwh"] / (e1 - e0), 3)
-                row["heater_from"] = _local_day(ph["s"])
-                row["heater_cov"] = round((ph["e"] - ph["s"]) / span, 3)
-        ok = (row["elec_kwh"] and row["heat_kwh"] is not None
-              and abs(row["elec_cov"] - row["heat_cov"]) <= 0.005)
-        row["cop"] = round(row["heat_kwh"] / row["elec_kwh"], 2) if ok else None
+        row.update(_hp_window(store, t0, t1, imp))
         if row["elec_kwh"] is not None or row["heat_kwh"] is not None:
             out.append(row)
     return {"ok": True, "years": out}
+
+
+def _hp_window(store: "Store", t0: int, t1: int, imp: dict | None = None) -> dict:
+    """What the heat pump used and made in [t0, t1): the counters' growth where
+    the bridge read them, imported whole days (HomeCom CSV) for the rest – the
+    same math as the calendar years, for any window (a year, a month)."""
+    imp = _hp_imported_days(store) if imp is None else imp
+    span = max(1, t1 - t0)
+    row: dict = {}
+    for col, key in (("energy_kwh", "elec"), ("heat_kwh", "heat")):
+        ik = "e" if key == "elec" else "h"
+        has_day = lambda ts, ik=ik: (imp.get(_local_day(ts)) or {}).get(ik) is not None
+        part = _hp_year_counter(store, t0, t1, col, has_day)
+        kwh, cov, n_csv = 0.0, 0.0, 0
+        if part:
+            kwh, cov = part["kwh"], part["e"] - part["s"]
+        for d, v in imp.items():
+            if v.get(ik) is None:
+                continue
+            ds = int(datetime.strptime(d, "%Y-%m-%d").timestamp())
+            de = int((datetime.strptime(d, "%Y-%m-%d") + timedelta(days=1)).timestamp())
+            if ds < t0 or de > t1 or (part and de > part["s"] and ds < part["e"]):
+                continue                                  # outside the window, or the counter has it
+            kwh += v[ik]
+            cov += de - ds
+            n_csv += 1
+        got = cov > 0
+        row[f"{key}_kwh"] = round(kwh, 1) if got else None
+        row[f"{key}_cov"] = round(min(1.0, cov / span), 3) if got else 0.0
+        row[f"{key}_csv_days"] = n_csv
+        row[f"{key}_from"] = _local_day(part["s"]) if part else None
+    # e-heater share: only the counter knows it (not in the CSV export)
+    ph = _hp_year_counter(store, t0, t1, "eheater_kwh", lambda ts: False)
+    row["eheater_kwh"] = row["heater_share"] = row["heater_from"] = row["heater_cov"] = None
+    if ph:
+        e0, e1 = _hp_counter_at(store, ph["s"], "energy_kwh"), _hp_counter_at(store, ph["e"], "energy_kwh")
+        if e0 is not None and e1 is not None and e1 - e0 > 1.0:
+            row["eheater_kwh"] = round(ph["kwh"], 1)
+            row["heater_share"] = round(ph["kwh"] / (e1 - e0), 3)
+            row["heater_from"] = _local_day(ph["s"])
+            row["heater_cov"] = round((ph["e"] - ph["s"]) / span, 3)
+    ok = (row["elec_kwh"] and row["heat_kwh"] is not None
+          and abs(row["elec_cov"] - row["heat_cov"]) <= 0.005)
+    row["cop"] = round(row["heat_kwh"] / row["elec_kwh"], 2) if ok else None
+    return row
 
 
 # HomeCom's own year values per purpose (heating / hot water) – what the Bosch
@@ -10808,6 +11383,33 @@ PV_IDENT_EVERY = 6 * 3600      # s – model / installed power (rarely changes)
 PV_FEEDIN_DEFAULT_CT = 8.0     # same default as the PV planner's input
 
 
+def _meter_phase_amps(meter: dict | None) -> list:
+    """Current per phase of a smart meter reading, A: + import, − export (the
+    sign from the phase power – most meters report the current without one;
+    without a phase power a signed current keeps its own sign).
+    [L1, L2, L3], None where the meter has no value."""
+    out = [None, None, None]
+    for p in (meter or {}).get("phases") or []:
+        n = p.get("n") if isinstance(p, dict) else None
+        if n not in (1, 2, 3):
+            continue
+        i, pw, u = p.get("i_a"), p.get("p_w"), p.get("u_v")
+        try:
+            if i is None and pw is not None and u:
+                i = abs(float(pw)) / float(u)
+            if i is None:
+                continue
+            raw = float(i)
+            i = abs(raw)
+            if (float(pw) < 0) if pw is not None else (raw < 0):
+                i = -i
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(i) and abs(i) < 1000:
+            out[n - 1] = round(i, 2)
+    return out
+
+
 class FroniusPoller(threading.Thread):
     """Reads the inverter's power flow every few seconds (live view) and keeps
     one averaged row per minute; once a minute also the inverter strings, the
@@ -10825,6 +11427,7 @@ class FroniusPoller(threading.Thread):
         self._last_store = time.time()
         self._last_details = 0.0
         self._last_ident = 0.0
+        self._phase_ts = 0                 # meter reading whose phase currents were stored last
         self.fails = 0
 
     def _accumulate(self, flow: dict):
@@ -10866,6 +11469,13 @@ class FroniusPoller(threading.Thread):
             gm = next((m for m in det.get("meters") or [] if m.get("location") == "grid"), None)
             if gm:
                 row["imp_wh"], row["exp_wh"] = gm.get("import_wh"), gm.get("export_wh")
+                # the current per phase – what the main switch (SLS) carries.
+                # One snapshot per meter reading: never the same one twice.
+                if det.get("ts") and det.get("ts") != self._phase_ts:
+                    amps = _meter_phase_amps(gm)
+                    if any(a is not None for a in amps):
+                        row["i1_a"], row["i2_a"], row["i3_a"] = amps
+                        self._phase_ts = det.get("ts")
             invs = det.get("inverters") or {}
             inv = invs.get("1") or next((v for _k, v in sorted(invs.items()) if (v or {}).get("strings")), None) or {}
             # by tracker number – an empty slot (GEN24: null) must not shift
@@ -11007,6 +11617,27 @@ def _demo_pv_step(st: dict, ts: float, dt_s: float) -> dict:
             "inv_w": round(inv_ac, 1), "soc": round(st["soc"], 1)}
 
 
+DEMO_PHASE_V = (230.4, 231.2, 229.8)
+
+
+def _demo_phase_split(ts: float) -> tuple:
+    """How the demo home's grid power splits over L1–L3 (sums to 1): the heat
+    pump on all three, the evening kitchen mostly on L1 and L2 (a cooker on two
+    phases), the morning kettle on L3."""
+    lt = time.localtime(ts)
+    h = lt.tm_hour + lt.tm_min / 60.0
+    eve = math.exp(-((h - 18.6) ** 2) / 1.6)
+    mor = math.exp(-((h - 7.1) ** 2) / 0.5)
+    f = (0.33 + 0.10 * eve, 0.34 + 0.08 * eve, 0.33 + 0.12 * mor)
+    s = sum(f)
+    return tuple(x / s for x in f)
+
+
+def _demo_phase_amps(grid_w: float, ts: float) -> tuple:
+    """Current per phase at the demo grid meter, A (+ import, − export)."""
+    return tuple(round(grid_w * f / u, 2) for f, u in zip(_demo_phase_split(ts), DEMO_PHASE_V))
+
+
 def seed_demo_pv(store: "Store", days: int = 90):
     """Demo history for the PV views (5-min rows), once."""
     if store.pv_span()[2] > 0:
@@ -11020,7 +11651,8 @@ def seed_demo_pv(store: "Store", days: int = 90):
         v = _demo_pv_step(st, t, 300)
         (p1, u1), (p2, u2) = _demo_strings(v["pv_w"])
         rows.append((t, 1, v["pv_w"], v["grid_w"], v["load_w"], v["batt_w"], v["soc"], v["inv_w"],
-                     round(st["etot"], 1), round(st["imp"], 1), round(st["exp"], 1), p1, p2, u1, u2))
+                     round(st["etot"], 1), round(st["imp"], 1), round(st["exp"], 1), p1, p2, u1, u2,
+                     None, None) + _demo_phase_amps(v["grid_w"], t))
         t += 300
     store.pv_add_bulk(rows)
     print(f"[demo] inserted {len(rows)} PV rows (Fronius demo installation).")
@@ -11090,8 +11722,8 @@ class DemoFronius:
         v = self.v or self._advance()
         pv, grid = v["pv_w"], v["grid_w"]
         (s1, u1), (s2, u2) = _demo_strings(pv)
-        ph = [{"n": i + 1, "p_w": round(grid * f, 1), "u_v": u, "i_a": round(abs(grid * f) / 230.0, 2)}
-              for i, (f, u) in enumerate(((0.34, 230.4), (0.38, 231.2), (0.28, 229.8)))]
+        ph = [{"n": i + 1, "p_w": round(grid * f, 1), "u_v": u, "i_a": round(abs(grid * f) / u, 2)}
+              for i, (f, u) in enumerate(zip(_demo_phase_split(time.time()), DEMO_PHASE_V))]
         return {"inverters": {"1": {"pac_w": v["inv_w"], "sac_va": round(v["inv_w"] + 35, 1),
                                     "iac_a": round(v["inv_w"] / 690.0, 2), "uac_v": 230.8, "fac_hz": 50.0,
                                     "day_wh": None, "year_wh": None, "total_wh": round(self.st["etot"], 1),
@@ -11237,6 +11869,715 @@ def _pv_day_result(a: dict, price: float, feedin: float) -> dict:
     out["hp_sun_kwh"] = k(a["hp_sun"]) if a["hp_cov"] > 0 else None
     out["hp_sun_share"] = round(a["hp_sun"] / a["hp"], 3) if a["hp"] > 50 else None
     return out
+
+
+# -- wallbox & car (v270) ------------------------------------------------------ #
+# What the app reads once a Fronius Wattpilot and the car are in Home Assistant:
+# ha-wattpilot (community, reverse-engineered local WebSocket) gives the charging
+# power and energy, BMW CarData (official stream, e.g. via an HA integration)
+# the state of charge. Optional: a separate micro-inverter meter (OpenDTU or a
+# plug) for modules the Fronius smart meter only sees as "less import".
+EXT_KEYS = ("wb_w", "wb_kwh", "soc", "range_km", "plugged", "mpv_w")
+EXT_ENTITY_RE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
+EXT_GUESS = (  # (key, regex on entity id / name, wanted unit family)
+    ("wb_w", r"wattpilot|go_?e|wallbox|charger", "w"),
+    ("wb_kwh", r"wattpilot|go_?e|wallbox|charger", "kwh"),
+    ("soc", r"bmw|cardata|battery_level|state_of_charge|soc", "%"),
+    ("range_km", r"bmw|cardata|range|reichweite", "km"),
+    ("plugged", r"plug|car_state|connected|stecker|cable", ""),
+    ("mpv_w", r"opendtu|hoymiles|ahoy|micro|mikro|balkon|steckersolar", "w"),
+)
+
+
+def _ext_parse(key, state, unit):
+    """One Home Assistant state → our unit (W, kWh, %, km, 0/1) or None."""
+    s = str(state if state is not None else "").strip().lower()
+    if s in ("", "unknown", "unavailable", "none"):
+        return None
+    if key == "plugged":
+        try:
+            v = float(s)
+            return 0 if v <= 1 else 1        # go-e/Wattpilot "car": 1 idle, 2 charging, 3 wait, 4 complete
+        except ValueError:
+            pass
+        if s in ("on", "true", "yes", "connected", "charging", "complete", "plugged", "verbunden", "lädt"):
+            return 1
+        if s.startswith("wait") or s.startswith("plugged"):
+            return 1
+        if s in ("off", "false", "no", "idle", "disconnected", "unplugged", "getrennt"):
+            return 0
+        return None
+    try:
+        v = float(s)
+    except ValueError:
+        return None
+    u = (unit or "").strip().lower()
+    if key in ("wb_w", "mpv_w"):
+        return v * 1000.0 if u == "kw" else v
+    if key == "wb_kwh":
+        return v / 1000.0 if u == "wh" else (v * 1000.0 if u == "mwh" else v)
+    if key == "range_km":
+        return v * 1.609344 if u in ("mi", "miles") else v
+    return v
+
+
+def ext_entities(cfg) -> dict:
+    ent = cfg.get("ext_entities") or {}
+    if not isinstance(ent, dict):
+        return {}
+    return {k: v for k, v in ent.items() if k in EXT_KEYS and isinstance(v, str) and EXT_ENTITY_RE.match(v)}
+
+
+def ext_poll_once(cfg, store, getter=None, now=None) -> dict:
+    """Read the mapped HA entities once and store one row. ``getter(path)`` →
+    JSON is injectable for tests; by default the HA client with the saved token."""
+    ents = ext_entities(cfg)
+    if not ents:
+        return {"ok": False, "error": "keine Sensoren zugeordnet"}
+    if getter is None:
+        if not ha or not (cfg.get("ha_url") and cfg.get("ha_token")):
+            return {"ok": False, "error": "Home Assistant nicht verbunden"}
+        url, token = cfg["ha_url"], cfg["ha_token"]
+        getter = lambda p: ha._get(url, token, p)          # noqa: E731
+    vals, errs = {}, []
+    for key, eid in ents.items():
+        try:
+            st = getter("/api/states/" + eid)
+            unit = ((st or {}).get("attributes") or {}).get("unit_of_measurement")
+            vals[key] = _ext_parse(key, (st or {}).get("state"), unit)
+        except Exception as exc:                            # one missing sensor must not stop the rest
+            errs.append(f"{eid}: {exc}")
+    if not any(v is not None for v in vals.values()):
+        return {"ok": False, "error": "; ".join(errs) or "keine Werte"}
+    ts = int(now if now is not None else time.time())
+    ts -= ts % 60
+    store.ext_add_bulk([(ts,) + tuple(vals.get(k) for k in EXT_KEYS)])
+    if vals.get("mpv_w") is not None and not growatt_configured(cfg):   # Growatt cloud wins if both
+        store.mpv_add_bulk([(ts, max(0.0, float(vals["mpv_w"])), "ha")])
+    return {"ok": True, "ts": ts, "values": vals, "errors": errs}
+
+
+def seed_demo_ext(store: "Store", days: int = 90, now=None):
+    """Demo history for the wallbox card: an electric SUV with ~65 kWh usable,
+    charged in the evening at 11 kW on some weekdays and with PV surplus (the
+    Wattpilot's PV mode, 1.4–11 kW) at the weekend. The demo PV rows do not
+    contain the wallbox, so compute_ext reads them with wb_in_meter=False."""
+    if store.ext_count() > 0:
+        return
+    rnd = random.Random(270)
+    now = int(now if now is not None else time.time())
+    t0 = now - min(days, 75) * 86400
+    t0 -= t0 % 300
+    grid = {}
+    for r in store.pv_rows_bucketed(t0, now + 1, 300):
+        g = r[_PV_I["grid_w"]]
+        if g is not None:
+            grid[(int(r[0]) - 1) // 300] = g
+    cap, soc, ekwh = 64.7, 55.0, 1520.0
+    rows, plan, day_key = [], None, None
+    t = t0
+    while t <= now:
+        lt = time.localtime(t)
+        dk = (lt.tm_year, lt.tm_yday)
+        if dk != day_key:
+            day_key = dk
+            wk = lt.tm_wday >= 5
+            plan = {"pv": wk and rnd.random() < 0.8, "eve": (not wk) and rnd.random() < 0.35,
+                    "drive": rnd.uniform(4, 14) if rnd.random() < 0.85 else 0.0,
+                    "eve_h": rnd.choice((18, 19, 20, 21))}
+        h = lt.tm_hour + lt.tm_min / 60
+        if 7.5 <= h < 8.0 or 17.0 <= h < 17.5:               # driving: the car is away
+            soc = max(8.0, soc - plan["drive"] / 2 / 6 * 100 / cap)
+            plugged, w = 0, 0.0
+        else:
+            plugged = 1 if (h >= 17.5 or h < 7.5 or (plan["pv"] and 10 <= h < 16)) else 0
+            w = 0.0
+            if plugged and soc < 80:
+                if plan["eve"] and plan["eve_h"] <= h < plan["eve_h"] + 4:
+                    w = 11000.0
+                elif plan["pv"] and 10 <= h < 16:
+                    surplus = -(grid.get((t - 1) // 300) or 0.0)
+                    w = min(11000.0, surplus) if surplus >= 1400 else 0.0
+            if w:
+                e = w * 300 / 3600 / 1000
+                ekwh += e
+                soc = min(100.0, soc + e * 0.92 / cap * 100)
+        mpv = 0.0                                             # 4 × 450 W elsewhere on the plot (demo)
+        mi = lt.tm_mon - 1
+        hl = (4, 5, 6, 6.5, 7.5, 8, 8, 7, 6, 5, 4, 3.8)[mi]  # half the day length with sun on the modules
+        if abs(h - 12.75) < hl:
+            pk = 1800 * (0.2, 0.3, 0.45, 0.6, 0.65, 0.67, 0.67, 0.6, 0.5, 0.35, 0.22, 0.18)[mi]
+            mpv = pk * math.cos(math.pi / 2 * (h - 12.75) / hl) * (0.35 + 0.65 * ((t // 86400) % 3 != 0))
+        rows.append((t, round(w), round(ekwh, 3), round(soc, 1), round(soc * cap / 100 * 6.3),
+                     plugged, round(mpv)))
+        t += 300
+    store.ext_add_bulk(rows)
+
+
+def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True) -> dict:
+    """Charging sessions, months and a yearly projection from ext_samples, with
+    the share the house's own PV/battery covered: the wallbox draws from the grid
+    only what the grid meter imports at that moment (the meter sits at the grid
+    connection, so it contains the wallbox – ``wb_in_meter``)."""
+    now = int(now if now is not None else time.time())
+    since = now - days * 86400
+    rows = store.ext_rows(since, now + 1)
+    grid = {}
+    if rows:
+        for r in store.pv_rows_bucketed(rows[0][0] - 300, now + 1, 300):
+            g = r[_PV_I["grid_w"]]
+            if g is not None:
+                grid[(int(r[0]) - 1) // 300] = g
+    sessions, months, cur, last_ch = [], {}, None, None
+    tot = {"kwh": 0.0, "pv": 0.0, "grid": 0.0, "unk": 0.0, "mpv": 0.0}
+    for i, r in enumerate(rows):
+        ts, wb, _ek, soc, _rk, _pl, mpv = r
+        nxt = rows[i + 1][0] if i + 1 < len(rows) else ts + 60
+        dt = max(0, min(nxt - ts, 600))
+        mk = time.strftime("%Y-%m", time.localtime(ts))
+        m = months.setdefault(mk, {"m": mk, "kwh": 0.0, "pv": 0.0, "grid": 0.0, "unk": 0.0, "mpv": 0.0, "n": 0})
+        if mpv:
+            e = mpv * dt / 3.6e6
+            m["mpv"] += e
+            tot["mpv"] += e
+        w = wb or 0.0
+        if w >= 500:
+            e = w * dt / 3.6e6
+            g = grid.get((ts - 1) // 300)
+            if g is None:
+                eg, ep, eu = 0.0, 0.0, e
+            else:
+                gw = min(w, max(0.0, g if wb_in_meter else g + w))
+                eg = gw * dt / 3.6e6
+                ep, eu = e - eg, 0.0
+            for d in (m, tot):
+                d["kwh"] += e; d["grid"] += eg; d["pv"] += ep; d["unk"] += eu
+            if cur is None or ts - last_ch > 1800:
+                cur = {"start": ts, "end": ts, "kwh": 0.0, "pv": 0.0, "grid": 0.0, "unk": 0.0,
+                       "max_kw": 0.0, "soc0": soc, "soc1": soc}
+                sessions.append(cur)
+                m["n"] += 1
+            cur["end"] = ts + dt
+            cur["kwh"] += e; cur["grid"] += eg; cur["pv"] += ep; cur["unk"] += eu
+            cur["max_kw"] = max(cur["max_kw"], w / 1000)
+            if soc is not None:
+                cur["soc1"] = soc
+            last_ch = ts
+    rnd = lambda v: round(v, 2)                              # noqa: E731
+    for s in sessions:
+        for k in ("kwh", "pv", "grid", "unk", "max_kw"):
+            s[k] = rnd(s[k])
+    for m in months.values():
+        for k in ("kwh", "pv", "grid", "unk", "mpv"):
+            m[k] = rnd(m[k])
+    cov = (rows[-1][0] - rows[0][0]) / 86400 if len(rows) > 1 else 0.0
+    last = rows[-1] if rows else None
+    now_v = None
+    if last:
+        now_v = dict(zip(Store.EXT_COLS, last))
+        now_v["age_s"] = now - last[0]
+    return {"ok": True, "ts": now, "days": days, "rows": len(rows), "cov_days": round(cov, 1),
+            "now": now_v, "sessions": sessions[::-1][:40], "n_sessions": len(sessions),
+            "months": [months[k] for k in sorted(months)],
+            "total": {k: rnd(v) for k, v in tot.items()},
+            "year_kwh": round(tot["kwh"] / cov * 365) if cov >= 7 else None,
+            "year_mpv_kwh": round(tot["mpv"] / cov * 365) if cov >= 330 and tot["mpv"] > 0 else None,
+            "wb_in_meter": wb_in_meter}
+
+
+# -- micro-inverter, e.g. Growatt NEO 800M-X (v273) ---------------------------- #
+# The Fronius smart meter only sees a micro-inverter behind it as "less import"
+# (or more export): its production is missing from the PV numbers and the house
+# load shown by Fronius is too low by exactly that power. With the micro-
+# inverter's own values (Growatt cloud every 5 min, or a Home Assistant sensor)
+# the app shows its yield, the corrected house load and what it saves.
+MPV_POLL_S = 300              # Growatt's cloud refreshes about every 5 minutes
+MPV_BACKFILL_DAYS = 45        # earlier days fetched one per round (rate limits)
+MPV_GAP_S = 900               # longer gaps are not bridged when integrating
+_GROWATT_EMPTY_DAYS: set = set()   # days that came back empty (before the plant existed)
+
+
+def growatt_configured(cfg) -> bool:
+    return bool(growatt and str(cfg.get("growatt_token") or "").strip()
+                and str(cfg.get("growatt_plant_id") or "").strip())
+
+
+def mpv_cap(cfg) -> int:
+    """AC limit of the micro-inverter in W (NEO 800M-X: 800)."""
+    try:
+        c = int(float(cfg.get("mpv_cap_w") or 800))
+    except (TypeError, ValueError):
+        c = 800
+    return max(100, min(5000, c))
+
+
+def _local_day(ts: int) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(ts))
+
+
+def _local_midnight(ts: int) -> int:
+    lt = time.localtime(ts)
+    return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+
+
+def growatt_poll_once(cfg, store, getter=None, now=None, backfill: bool = True) -> dict:
+    """Today's 5-minute curve + the plant totals; with ``backfill`` also ONE earlier
+    day that is still missing. ``getter(path, params)`` → the V1 ``data`` part is
+    injectable for tests; by default the real client with the saved token."""
+    if not growatt_configured(cfg):
+        return {"ok": False, "error": "Growatt nicht verbunden"}
+    token = str(cfg.get("growatt_token")).strip()
+    pid = str(cfg.get("growatt_plant_id")).strip()
+    region = cfg.get("growatt_region") or "eu"
+    now = int(now if now is not None else time.time())
+    today = _local_day(now)
+    try:
+        rows = growatt.plant_day(token, pid, today, region, getter=getter)
+    except growatt.GrowattAuthError as exc:
+        return {"ok": False, "error": str(exc)}
+    except Exception as exc:
+        return {"ok": False, "error": f"Tageskurve: {exc}"}
+    rows = [(ts, w, "growatt") for ts, w in rows if ts <= now + 60]
+    store.mpv_add_bulk(rows)
+    got, errs, live, filled = len(rows), [], None, None
+    try:
+        live = growatt.plant_now(token, pid, region, getter=getter)
+        live["ts"] = now
+    except Exception as exc:                     # the curve is what matters
+        errs.append(f"Summen: {exc}")
+    if backfill and not any("limit" in e.lower() for e in errs):
+        lo = _local_midnight(now) - MPV_BACKFILL_DAYS * 86400
+        have = {_local_day(r[0]) for r in store.mpv_rows(lo, _local_midnight(now)) if r[2] == "growatt"}
+        for i in range(1, MPV_BACKFILL_DAYS + 1):
+            day = _local_day(_local_midnight(now) - i * 86400 + 43200)
+            if day in have or (pid, day) in _GROWATT_EMPTY_DAYS:
+                continue
+            try:
+                old = growatt.plant_day(token, pid, day, region, getter=getter)
+            except Exception as exc:
+                errs.append(f"{day}: {exc}")
+                break
+            if old:
+                store.mpv_add_bulk([(ts, w, "growatt") for ts, w in old])
+                got += len(old)
+            else:
+                _GROWATT_EMPTY_DAYS.add((pid, day))
+            filled = day
+            break
+    return {"ok": True, "rows": got, "live": live, "backfilled": filled, "errors": errs,
+            "error": "; ".join(errs) or None}
+
+
+# -- the car via BMW CarData (v278) --------------------------------------------- #
+# BMW's official customer data access, without Home Assistant: device-code
+# sign-in in the app, then every ~40 minutes one telematicData request (BMW
+# allows about 50 a day; a daily counter stops at BMW_SOFT_LIMIT).
+BMW_SOFT_LIMIT = 46
+BMW_KV_QUOTA = "bmw_quota"
+BMW_EXTRA_ROLES = ("lights", "moving", "locked", "doors_open")
+_BMW_KEY_RE = re.compile(r"^vehicle\.[A-Za-z0-9_.]{3,160}$")
+
+
+def bmw_configured(cfg) -> bool:
+    t = cfg.get("bmw_tokens") or {}
+    return bool(bmw_cardata and str(cfg.get("bmw_client_id") or "").strip()
+                and isinstance(t, dict) and t.get("refresh_token"))
+
+
+def bmw_quota(store, now=None) -> dict:
+    day = _local_day(int(now if now is not None else time.time()))
+    try:
+        q = json.loads(store.kv_get(BMW_KV_QUOTA) or "{}")
+    except (TypeError, ValueError):
+        q = {}
+    if q.get("day") != day:
+        q = {"day": day, "n": 0}
+    return q
+
+
+def bmw_quota_use(store, n: int = 1, now=None) -> dict:
+    q = bmw_quota(store, now)
+    q["n"] = int(q.get("n", 0)) + int(n)
+    store.kv_set(BMW_KV_QUOTA, json.dumps(q))
+    return q
+
+
+def bmw_extra(cfg) -> dict:
+    ex = cfg.get("bmw_extra") or {}
+    return {k: str(ex[k]) for k in BMW_EXTRA_ROLES if isinstance(ex, dict) and ex.get(k)
+            and _BMW_KEY_RE.match(str(ex[k]))}
+
+
+def bmw_descriptors(cfg) -> list[str]:
+    return sorted(set(bmw_cardata.DESCRIPTORS) | set(bmw_extra(cfg).values()))
+
+
+def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -> dict:
+    """One round: refresh the token if needed, find the car and our container
+    once, then one telematicData request → car_samples. Never more than
+    BMW_SOFT_LIMIT requests a (local) day."""
+    if not bmw_configured(cfg):
+        return {"ok": False, "error": "BMW nicht verbunden"}
+    now = int(now if now is not None else time.time())
+    save = save or (lambda: None)
+
+    def room(n):
+        if bmw_quota(store, now)["n"] + n > BMW_SOFT_LIMIT:
+            raise bmw_cardata.CarDataRateLimit(
+                f"Heute schon {bmw_quota(store, now)['n']} Abrufe – BMW erlaubt etwa 50 am Tag, morgen geht es weiter.")
+    cid = str(cfg["bmw_client_id"]).strip()
+    tok = dict(cfg.get("bmw_tokens") or {})
+    if float(tok.get("expires_at") or 0) <= now or not tok.get("access_token"):
+        tok = bmw_cardata.refresh(cid, tok.get("refresh_token", ""), opener=opener, now=now)
+        cfg["bmw_tokens"] = tok
+        save()
+    at = tok["access_token"]
+    if not cfg.get("bmw_vin"):
+        room(1)
+        bmw_quota_use(store, 1, now)
+        vins = bmw_cardata.vehicles(at, opener=opener)
+        if not vins:
+            return {"ok": False, "error": "Im BMW-Konto ist kein Fahrzeug für CarData freigeschaltet."}
+        cfg["bmw_vin"] = vins[0]
+        save()
+    keys = bmw_descriptors(cfg)
+    ksig = hashlib.sha1("|".join(keys).encode()).hexdigest()[:12]
+    if not cfg.get("bmw_container") or cfg.get("bmw_container_keys") != ksig:
+        room(2)
+        cont, used = bmw_cardata.ensure_container(at, keys, opener=opener)
+        bmw_quota_use(store, used, now)
+        cfg["bmw_container"], cfg["bmw_container_keys"] = cont, ksig
+        save()
+    room(1)
+    bmw_quota_use(store, 1, now)
+    try:
+        tele = bmw_cardata.telematics(at, cfg["bmw_vin"], cfg["bmw_container"], opener=opener)
+    except bmw_cardata.CarDataError as exc:
+        if "CU-121" in str(exc) or "CU-105" in str(exc):   # container gone → set up again next round
+            cfg["bmw_container"] = ""
+            save()
+        raise
+    st = settings or {}
+    try:
+        home = (float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon")))
+    except (TypeError, ValueError):
+        home = None
+    v = bmw_cardata.interpret(tele, home, bmw_extra(cfg))
+    if not any(v.get(k) is not None for k in ("soc", "range_km", "odo_km", "charging", "plugged")):
+        return {"ok": False, "error": "BMW lieferte keine Werte (Datenliste im CarData-Portal prüfen).",
+                "keys": len(tele)}
+    store.car_add(now, v)
+    return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele)}
+
+
+# --------------------------------------------------------------------------- #
+# 3D house (v279): one request with what the scene shows – lamps, window
+# contacts, the weather now and the car. PV, heat pump and wallbox come from
+# the app's own live data.
+# --------------------------------------------------------------------------- #
+HOUSE_DEMO_LIGHTS = (("demo-l-wz", "Deckenlicht", "Wohnzimmer"), ("demo-l-ku", "Küchenlicht", "Küche"),
+                     ("demo-l-ez", "Esstischlampe", "Esszimmer"), ("demo-l-fl", "Flurlicht", "Flur"),
+                     ("demo-l-ba", "Spiegelschrank", "Bad"), ("demo-l-sz", "Deckenlicht", "Schlafzimmer"),
+                     ("demo-l-k1", "Deckenlicht", "Kinderzimmer 1"), ("demo-l-k2", "Leselampe", "Kinderzimmer 2"),
+                     ("demo-l-bu", "Schreibtischlampe", "Büro"), ("demo-l-ga", "Gartenlampe", "Garten"),
+                     ("demo-l-ei", "Außenlicht Eingang", "Eingang"))
+
+
+def house_demo(now: int | None = None) -> dict:
+    """An invented evening/day pattern so the scene has something to show."""
+    now = int(now or time.time())
+    lt = time.localtime(now)
+    h = lt.tm_hour + lt.tm_min / 60.0
+    dark = h < 7.5 or h >= 16.5
+    on = {"demo-l-wz": dark and h >= 16.5, "demo-l-ku": (6.5 <= h < 8) or (17 <= h < 20.5),
+          "demo-l-ez": 18 <= h < 20, "demo-l-fl": dark and (h >= 16.5 and h < 22.5),
+          "demo-l-ba": (6.5 <= h < 7.3) or (19.5 <= h < 20.2), "demo-l-sz": 21.5 <= h < 23,
+          "demo-l-k1": 18.5 <= h < 19.8, "demo-l-k2": 19 <= h < 20.5, "demo-l-bu": 8 <= h < 12 and lt.tm_wday < 5,
+          "demo-l-ga": dark and h < 23, "demo-l-ei": dark and h >= 16.5 and h < 23}
+    lights = [{"id": i, "name": n, "room": r, "model": "DEMO", "light": True, "on": bool(on.get(i))}
+              for i, n, r in HOUSE_DEMO_LIGHTS]
+    lights.append({"id": "demo-plug-2", "name": "Trockner", "room": "Hauswirtschaft", "model": "PSM", "light": False, "on": True})
+    windows = [{"id": "demo-w-ku", "name": "Fenster Küche", "room": "Küche", "open": 7 <= h < 7.5 or 12 <= h < 12.3},
+               {"id": "demo-w-sz", "name": "Fenster Schlafzimmer", "room": "Schlafzimmer", "open": False},
+               {"id": "demo-c-gt1", "name": "Garagentor 1", "room": "Garage", "open": (7.3 <= h < 7.6) or (17 <= h < 17.3)},
+               {"id": "demo-c-gt2", "name": "Garagentor 2", "room": "Garage", "open": False}]
+    # roller shutters: up in the morning, down after dusk; the bedroom later, one half closed against the sun
+    up = 7.2 <= h < 17.0
+    shutters = [{"id": "demo-s-" + k, "name": "Rollladen " + r, "room": r, "moving": False,
+                 "level": lv} for k, r, lv in (
+                    ("wz", "Wohnzimmer", 1.0 if up else 0.0), ("ku", "Küche", 1.0 if 6.5 <= h < 21 else 0.0),
+                    ("sz", "Schlafzimmer", 1.0 if 7.5 <= h < 21.5 else 0.0),
+                    ("k1", "Kinderzimmer 1", 0.5 if 13 <= h < 15.5 else (1.0 if 7 <= h < 19.8 else 0.0)),
+                    ("k2", "Kinderzimmer 2", 1.0 if 7 <= h < 20.5 else 0.0), ("bu", "Büro", 1.0 if up else 0.0))]
+    # weather: a plausible December day – frost in the morning, clouds, a shower in the afternoon
+    seq = [(0, 3, 90, -1.5), (7, 2, 60, -0.5), (10, 1, 25, 2.5), (13, 3, 85, 4.0), (15, 61, 100, 3.5), (17, 3, 95, 2.5), (21, 2, 50, 1.0)]
+    code, cloud, temp = seq[0][1:]
+    for start, c, cl, t in seq:
+        if h >= start:
+            code, cloud, temp = c, cl, t
+    wx = {"code": code, "cloud": cloud, "temp": temp, "wind_kmh": 14.0, "wind_dir": 240.0, "gust_kmh": 31.0,
+          "precip_mm": 0.6 if code >= 51 else 0.0, "snow_cm": 0.0, "is_day": 8.3 <= h < 16.5, "ts": now}
+    return {"lights": lights, "windows": windows, "shutters": shutters, "weather": wx}
+
+
+def seed_demo_car(store: "Store", days: int = 90, now=None):
+    """Demo car (an electric compact SUV, ~65 kWh): one row every 40 minutes
+    like the BMW poller. Weekdays a commute (out 7:30–17:00, ~38 km), weekends
+    shorter trips, charged at home when the battery is below ~60 % – in the
+    afternoon with PV, else in the evening. Heading lights on while driving
+    in the dark, preconditioning on winter mornings."""
+    if store.car_count() > 0:
+        return
+    now = int(now if now is not None else time.time())
+    step = 2400
+    t = (now - days * 86400) // step * step
+    rnd = random.Random(278)
+    soc, odo, charging = 72.0, 18250.0, False
+    rows = []
+    while t <= now:
+        lt = time.localtime(t)
+        h = lt.tm_hour + lt.tm_min / 60
+        wd = lt.tm_wday < 5
+        away = (wd and 7.5 <= h < 17) or (not wd and 13 <= h < 16 and lt.tm_yday % 3 == 0)
+        drive = away and ((wd and (h < 8.2 or h >= 16.3)) or (not wd and (h < 13.6 or h >= 15.4)))
+        winter = lt.tm_mon in (11, 12, 1, 2)
+        if drive:
+            km = rnd.uniform(11, 15) if wd else rnd.uniform(5, 9)
+            odo += km
+            soc = max(8.0, soc - km * (0.30 if winter else 0.24))
+            charging = False
+        elif not away:
+            want = soc < 60 and (13 <= h < 16.5 or h >= 21 or h < 5)
+            if charging or want:
+                charging = soc < 85
+                if charging:
+                    soc = min(85.0, soc + (rnd.uniform(4, 7) if 13 <= h < 16.5 else 9.5))
+        else:
+            charging = False
+        dark = h < 7.8 or h > 16.6 if winter else h < 5.8 or h > 20.8
+        clim = 1 if (winter and wd and 7.0 <= h < 7.5) else 0
+        status = "CHARGINGACTIVE" if charging else ("CHARGINGENDED" if not away and soc >= 84 else "NOCHARGING")
+        extra = {"moving": 1 if drive else 0, "lights": 1 if drive and dark else 0, "locked": 0 if drive else 1}
+        rows.append((t, round(soc, 1), round(soc * 4.3, 0), round(odo, 1), 1 if charging else 0,
+                     0 if away else 1, clim, 0 if away else 1, status, json.dumps(extra), "demo"))
+        t += step
+    store.car_add_bulk(rows)
+    print(f"[demo] inserted {len(rows)} car rows (BMW CarData demo).")
+
+
+def compute_car(store, days: int = 30, now=None) -> dict:
+    """The car card: latest values, the curve, km driven and a yearly estimate
+    from the odometer, charging sessions seen by the polls."""
+    now = int(now if now is not None else time.time())
+    rows = store.car_rows(now - days * 86400, now + 1)
+    latest = store.car_rows(now - 400 * 86400, now + 1)[-1:] if not rows else rows[-1:]
+    last = latest[0] if latest else None
+    odo = [(r["ts"], r["odo_km"]) for r in rows if r.get("odo_km") is not None]
+    km = span_d = None
+    if len(odo) >= 2:
+        km = max(0.0, odo[-1][1] - odo[0][1])
+        span_d = (odo[-1][0] - odo[0][0]) / 86400
+    per_year = km / span_d * 365 if km is not None and span_d and span_d >= 14 else None
+    sessions, prev = 0, 0
+    for r in rows:
+        c = 1 if r.get("charging") else 0
+        if c and not prev:
+            sessions += 1
+        prev = c
+    daily: dict = {}
+    for ts, o in odo:
+        d = _local_day(ts)
+        lo, hi = daily.get(d, (o, o))
+        daily[d] = (min(lo, o), max(hi, o))
+    return {"ok": True, "days": days, "n": len(rows), "latest": last,
+            "rows": [{k: r.get(k) for k in ("ts", "soc", "range_km", "odo_km", "charging", "plugged", "at_home")}
+                     for r in rows],
+            "km": km, "span_days": span_d, "km_per_year": per_year, "sessions": sessions,
+            "daily_km": [{"day": d, "km": round(hi - lo, 1)} for d, (lo, hi) in sorted(daily.items())]}
+
+
+def seed_demo_mpv(store: "Store", days: int = 90, now=None):
+    """Demo micro-inverter: 4 modules (~1.8 kWp) facing south-west somewhere else
+    on the plot behind an 800 W micro-inverter, every 5 minutes like the Growatt
+    cloud. Derived from the demo Fronius curve (same weather) – shifted later in
+    the day and capped at 800 W. The demo Fronius load does not contain it,
+    exactly like a real smart meter."""
+    if store.mpv_span()[2] > 0:
+        return
+    now = int(now if now is not None else time.time())
+    t0 = now - min(days, 75) * 86400
+    fr = store.pv_rows_bucketed(t0, now + 1, 300)
+    if not fr:
+        return
+    by = {(r[0] - 1) // 300: (r[2] or 0) for r in fr}
+    rnd = random.Random(273)
+    rows = []
+    for k in sorted(by):
+        later = by.get(k - 12, 0) * 0.55 + by[k] * 0.45      # ~1 h later: west-ish
+        w = min(800.0, later / DEMO_PV_KWP * 1.8 * 0.95 * rnd.uniform(0.95, 1.03))   # W per kWp × 1.8 kWp
+        ts = (k + 1) * 300
+        if ts <= now:
+            rows.append((ts, round(w, 1) if w >= 3 else 0.0, "demo"))
+    store.mpv_add_bulk(rows)
+    print(f"[demo] inserted {len(rows)} micro-inverter rows (Growatt demo).")
+
+
+def compute_mpv(store, days: int = 30, now=None, price: float = 0.35, feed: float = 0.08,
+                cap_w: int = 800) -> dict:
+    """Micro-inverter yield per day, today's curve with the corrected house load,
+    the split into self-use and export (export shared out in proportion to the
+    production at that moment), hours at the AC limit and the money saved."""
+    now = int(now if now is not None else time.time())
+    mid = _local_midnight(now)
+    since = _local_midnight(mid - (days - 1) * 86400 + 43200)
+    lt = time.localtime(now)
+    m0 = int(time.mktime((lt.tm_year, lt.tm_mon, 1, 0, 0, 0, 0, 0, -1)))
+    lo = min(since, m0)
+    span = store.mpv_span()
+    rows = store.mpv_rows(lo, now + 1)
+    base = {"ok": True, "days_req": days, "cap_w": cap_w, "price": price, "feed": feed,
+            "since": span[0] or None, "rows": span[2]}
+    if not rows:
+        base.update({"has": False})
+        return base
+    fb = {(r[0] - 1) // 300: r for r in store.pv_rows_bucketed(lo, now + 1, 300)}
+    per = {}
+    month = {"kwh": 0.0}
+    lim_w = 0.97 * cap_w
+    prev = None
+    peak = (0.0, None)
+    for ts, w, _src in rows:
+        w = max(0.0, w or 0.0)
+        if w > peak[0] and ts >= since:
+            peak = (w, ts)
+        if prev and 0 < ts - prev[0] <= MPV_GAP_S:
+            dt = ts - prev[0]
+            wa = (w + prev[1]) / 2
+            e = wa * dt / 3.6e6
+            if ts - 1 >= m0:
+                month["kwh"] += e
+            if ts - 1 >= since:
+                d = per.setdefault(_local_day(ts - 1), {"kwh": 0.0, "self": 0.0, "exp": 0.0, "cov": 0.0,
+                                                        "lim_s": 0, "load": 0.0})
+                d["kwh"] += e
+                b = fb.get((ts - 1) // 300)
+                if b is not None:
+                    pv, ex_all = max(0.0, b[2] or 0.0), max(0.0, b[18] or 0.0)
+                    ex = min(wa, ex_all * wa / (pv + wa)) if pv + wa > 0 else 0.0
+                    d["exp"] += ex * dt / 3.6e6
+                    d["self"] += (wa - ex) * dt / 3.6e6
+                    d["cov"] += e
+                if min(w, prev[1]) >= lim_w:
+                    d["lim_s"] += dt
+        prev = (ts, w)
+    # Fronius house load today (what Fronius shows) – the corrected one adds the micro-PV
+    load_today = sum(max(0.0, b[4] or 0.0) * 300 for k, b in fb.items() if b[0] > mid) / 3.6e6
+    out_days, tot = [], {"kwh": 0.0, "self": 0.0, "exp": 0.0, "cov": 0.0, "lim_s": 0}
+    for i in range(days):
+        day = _local_day(since + i * 86400 + 43200)
+        d = per.get(day)
+        out_days.append({"d": day, "kwh": round(d["kwh"], 3) if d else None,
+                         "self": round(d["self"], 3) if d else None, "exp": round(d["exp"], 3) if d else None,
+                         "lim_h": round(d["lim_s"] / 3600, 2) if d else None})
+        if d:
+            for k in tot:
+                tot[k] += d[k]
+    td = per.get(_local_day(now)) or {"kwh": 0.0, "cov": 0.0, "self": 0.0, "exp": 0.0, "lim_s": 0}
+    # today's curve in 5-minute steps: micro-PV and Fronius load ± micro-PV
+    agg = {}
+    for ts, w, _src in rows:
+        if ts > mid:
+            a = agg.setdefault((ts - 1) // 300, [0.0, 0])
+            a[0] += max(0.0, w or 0.0)
+            a[1] += 1
+    curve = []
+    for k in sorted(agg):
+        w = agg[k][0] / agg[k][1]
+        b = fb.get(k)
+        load = max(0.0, b[4] or 0.0) if b is not None else None
+        curve.append({"t": (k + 1) * 300, "w": round(w), "load": round(load) if load is not None else None})
+    share = (tot["self"] / tot["cov"]) if tot["cov"] > 0.05 else None
+    value = round(tot["kwh"] * (share * price + (1 - share) * feed), 2) if share is not None else None
+    last = rows[-1]
+    covered = sum(1 for d in out_days if d["kwh"] is not None)
+    base.update({
+        "has": True,
+        "now": {"ts": last[0], "age_s": now - last[0], "w": round(max(0.0, last[1] or 0.0)), "src": last[2]},
+        "src": last[2],
+        "today_kwh": round(td["kwh"], 3), "month_kwh": round(month["kwh"], 2),
+        "period": {"kwh": round(tot["kwh"], 2), "self_kwh": round(tot["self"], 2), "exp_kwh": round(tot["exp"], 2),
+                   "cov_kwh": round(tot["cov"], 2), "self_share": round(share, 3) if share is not None else None,
+                   "value_eur": value, "lim_h": round(tot["lim_s"] / 3600, 1), "days": covered,
+                   "peak_w": round(peak[0]), "peak_ts": peak[1]},
+        "load_today_kwh": round(load_today, 2) if fb else None,
+        "load_today_corr_kwh": round(load_today + td["cov"], 2) if fb else None,
+        "days": out_days, "today": curve,
+        "demo_live": {"w": round(max(0.0, last[1] or 0.0)), "today_kwh": round(td["kwh"], 2),
+                      "month_kwh": round(month["kwh"], 1), "total_kwh": round(312.4 + tot["kwh"], 1),
+                      "updated": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(last[0])), "ts": now},
+    })
+    return base
+
+
+def compute_pv_gap(store: "Store", days: int = 400, now: int | None = None) -> dict:
+    """Where the grid still has to help (v270): the measured energies per calendar
+    month and clock hour – import, export, load, PV, battery discharge and how
+    often the battery was empty – from the stored minute rows (SQLite averages
+    15-minute buckets). The PV planner puts these months over its model year to
+    show the gap and what new modules could still fill."""
+    now = int(now or time.time())
+    days = max(1, min(400, int(days)))
+    first_ts, last_ts, n_rows = store.pv_span()
+    base = {"ok": True, "ts": now, "days": days, "since": first_ts or None, "last": last_ts or None}
+    if not n_rows:
+        return {**base, "months": [], "empty": True}
+    start = max(first_ts, _local_midnight(now) - (days - 1) * 86400)
+    rows = store.pv_rows_bucketed(start, now + 1, 900)
+    I, XI = _PV_I, _PV_XI
+    probe = store.pv_rows(start, start + 6 * 3600)
+    diffs = sorted(b[0] - a[0] for a, b in zip(probe, probe[1:]) if b[0] > a[0])
+    step = diffs[len(diffs) // 2] if diffs else PV_STORE_EVERY
+    M: dict = {}
+    for r in rows:
+        ts, n = r[0], r[1] or 0
+        if not n:
+            continue
+        w = min(1.0, n * step / 900.0) * 0.25              # hours this bucket stands for
+        dt = datetime.fromtimestamp(ts - 1)
+        key, h = dt.strftime("%Y-%m"), dt.hour
+        m = M.get(key)
+        if m is None:
+            m = M[key] = {"ym": key, "dates": set(), "hrs": 0.0, "imp": [0.0] * 24, "exp": [0.0] * 24,
+                          "load": [0.0] * 24, "pv": [0.0] * 24, "dis": [0.0] * 24, "ch": [0.0] * 24,
+                          "empty": [0.0] * 24, "cov": [0.0] * 24, "has_load": False, "has_soc": False}
+        m["dates"].add(dt.day)
+        m["hrs"] += w
+        m["cov"][h] += w
+        f = lambda v: max(0.0, float(v or 0.0))
+        m["imp"][h] += f(r[XI["imp_w"]]) * w / 1000
+        m["exp"][h] += f(r[XI["exp_w"]]) * w / 1000
+        m["pv"][h] += f(r[I["pv_w"]]) * w / 1000
+        m["dis"][h] += f(r[XI["dis_w"]]) * w / 1000
+        m["ch"][h] += f(r[XI["ch_w"]]) * w / 1000
+        if r[I["load_w"]] is not None:
+            m["has_load"] = True
+            m["load"][h] += f(r[I["load_w"]]) * w / 1000
+        soc = r[I["soc"]]
+        if soc is not None:
+            m["has_soc"] = True
+            if soc <= 8:
+                m["empty"][h] += w
+    out = []
+    for key in sorted(M):
+        m = M[key]
+        cov = m.pop("cov")
+        m["empty"] = [round(m["empty"][h] / cov[h], 3) if cov[h] > 0 else None for h in range(24)]
+        m["days"] = round(m.pop("hrs") / 24, 1)            # covered days (24 h each)
+        m["ndates"] = len(m.pop("dates"))
+        for k in ("imp", "exp", "load", "pv", "dis", "ch"):
+            m[k] = [round(v, 3) for v in m[k]]
+        out.append(m)
+    return {**base, "months": out}
 
 
 def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: float = 0.08,
@@ -13209,6 +14550,534 @@ class LedRunner(threading.Thread):
             ds["pending"] = left
 
 
+# --------------------------------------------------------------------------- #
+# Börsenpreis-Verlauf: the stored day-ahead prices over a week, a month or a
+# year – and the bridge keeps collecting them itself (also without the app open)
+SPOT_KEEP_DAYS = 731          # two years: a year to look at and the one before it
+SPOT_SYNC_S = 3 * 3600        # how often the bridge fetches new prices on its own
+SPOT_FILL_REQ = 12            # history requests per run – aWATTar asks for fair use
+SPOT_SPANS = (7, 30, 365)
+
+
+def _day_ts(d) -> int:
+    return int(datetime.combine(d, datetime.min.time()).timestamp())
+
+
+def _spot_slots(rows: list[dict]) -> list[tuple[int, float, int]]:
+    """[(ts, ct, seconds)]: each price holds until the next one – an hour, since
+    October 2025 also a quarter of an hour – at most an hour."""
+    out: list = []
+    for i, r in enumerate(rows):
+        t = int(r["ts"])
+        nxt = int(rows[i + 1]["ts"]) if i + 1 < len(rows) else None
+        d = nxt - t if (nxt is not None and 0 < nxt - t <= 3600) else (out[-1][2] if out else 3600)
+        out.append((t, float(r["market_ct"]), d))
+    return out
+
+
+def spot_gaps(store: "Store", now: int, days: int = SPOT_KEEP_DAYS, tried: dict | None = None) -> list:
+    """Past days without a full set of prices (fewer than 20 hours stored),
+    merged into ranges of at most 30 days, newest first:
+    [(start_ts, end_ts, [dates])]. Days tried within the last day are skipped
+    (aWATTar may simply have nothing that far back)."""
+    today = datetime.fromtimestamp(now).date()
+    first = today - timedelta(days=days)
+    hours: dict = {}
+    for r in store.spot_range(_day_ts(first), now):
+        dt = datetime.fromtimestamp(r["ts"])
+        hours.setdefault(dt.date(), set()).add(dt.hour)
+    miss = []
+    for i in range((today - first).days):                     # up to yesterday
+        d = first + timedelta(days=i)
+        if len(hours.get(d, ())) < 20 and not (tried and now - tried.get(d.isoformat(), 0) < 86400):
+            miss.append(d)
+    groups, cur = [], []
+    for d in reversed(miss):                                  # newest first, full months
+        if cur and ((cur[-1] - d).days != 1 or len(cur) >= 30):
+            groups.append(cur[::-1])
+            cur = []
+        cur.append(d)
+    if cur:
+        groups.append(cur[::-1])
+    return [(_day_ts(g[0]), _day_ts(g[-1] + timedelta(days=1)), [d.isoformat() for d in g]) for g in groups]
+
+
+def _spot_agg(slots: list, d0, ndays: int) -> dict:
+    """Per day of the window: average, low, high, negative hours, covered hours
+    and the 24 hour averages – all time-weighted."""
+    day: dict = {}
+    for t, ct, w in slots:
+        dt = datetime.fromtimestamp(t)
+        a = day.get(dt.date())
+        if a is None:
+            a = day[dt.date()] = [0.0, 0.0, ct, ct, 0.0, [[0.0, 0.0] for _ in range(24)], t, t]
+        a[0] += ct * w
+        a[1] += w
+        if ct < a[2]:
+            a[2], a[6] = ct, t
+        if ct > a[3]:
+            a[3], a[7] = ct, t
+        if ct < 0:
+            a[4] += w
+        hh = a[5][dt.hour]
+        hh[0] += ct * w
+        hh[1] += w
+    return {"days": [(d0 + timedelta(days=i), day.get(d0 + timedelta(days=i))) for i in range(ndays)]}
+
+
+SPOT_HIST_LO, SPOT_HIST_HI = -100, 500   # ct/kWh: rarer prices go into the end bands
+
+
+def spot_hist_bins(slots: list) -> dict | None:
+    """Hours per 1-ct band of the net exchange price: {"lo": first band, "h":
+    [hours, …]} – band i holds lo+i ≤ ct < lo+i+1. Lets the app count the hours
+    below any gross price, e.g. below the user's fixed price."""
+    hb: dict = {}
+    for _, ct, w in slots:
+        k = min(SPOT_HIST_HI, max(SPOT_HIST_LO, math.floor(ct)))
+        hb[k] = hb.get(k, 0.0) + w
+    if not hb:
+        return None
+    lo, hi = min(hb), max(hb)
+    return {"lo": lo, "h": [round(hb.get(k, 0.0) / 3600.0, 2) for k in range(lo, hi + 1)]}
+
+
+def tibber_surcharge(tib_rows: list, market_rows: list, vat: float) -> float | None:
+    """What a kWh on Tibber costs on top of the exchange price with VAT – grid
+    fees, levies, taxes and Tibber's share – as the median over the hours both
+    lists know (quarter hours averaged to hours). None with fewer than 6 such
+    hours or an implausible result."""
+    def by_hour(rows, key):
+        out: dict = {}
+        for r in rows or []:
+            try:
+                h = int(r["ts"]) // 3600 * 3600
+                v = float(r[key])
+            except (KeyError, TypeError, ValueError):
+                continue
+            a = out.setdefault(h, [0.0, 0])
+            a[0] += v
+            a[1] += 1
+        return {h: s / n for h, (s, n) in out.items() if n}
+    mk, tb = by_hour(market_rows, "market_ct"), by_hour(tib_rows, "total_ct")
+    k = 1 + (vat or 0) / 100.0
+    diffs = sorted(tb[h] - mk[h] * k for h in tb if h in mk)
+    if len(diffs) < 6:
+        return None
+    m = len(diffs) // 2
+    med = diffs[m] if len(diffs) % 2 else (diffs[m - 1] + diffs[m]) / 2
+    return round(med, 1) if -5 <= med <= 80 else None
+
+
+def _spot_stats(days: list, slots: list) -> dict:
+    w_all = sum(w for _, _, w in slots)
+    full = [(d, a) for d, a in days if a and a[1] >= 20 * 3600]
+    st = {"hours": round(w_all / 3600.0, 1), "cov_days": len(full), "win_days": len(days),
+          "avg": round(sum(ct * w for _, ct, w in slots) / w_all, 2) if w_all else None}
+    if slots:
+        lo = min(slots, key=lambda x: x[1])
+        hi = max(slots, key=lambda x: x[1])
+        st["min"] = {"ct": round(lo[1], 2), "ts": lo[0]}
+        st["max"] = {"ct": round(hi[1], 2), "ts": hi[0]}
+        st["neg_h"] = round(sum(w for _, ct, w in slots if ct < 0) / 3600.0, 1)
+        st["cheap_h"] = round(sum(w for _, ct, w in slots if ct < 5) / 3600.0, 1)
+        st["hist"] = spot_hist_bins(slots)
+    if full:
+        av = [(d, a[0] / a[1]) for d, a in full]
+        c, x = min(av, key=lambda v: v[1]), max(av, key=lambda v: v[1])
+        st["cheap_day"] = {"d": c[0].isoformat(), "avg": round(c[1], 2)}
+        st["dear_day"] = {"d": x[0].isoformat(), "avg": round(x[1], 2)}
+        st["spread"] = round(sum(a[3] - a[2] for _, a in full) / len(full), 2)
+        we = [a for d, a in full if d.weekday() >= 5]
+        wk = [a for d, a in full if d.weekday() < 5]
+        if we and wk:
+            st["weekend"] = round(sum(a[0] for a in we) / sum(a[1] for a in we), 2)
+            st["weekday"] = round(sum(a[0] for a in wk) / sum(a[1] for a in wk), 2)
+    return st
+
+
+def compute_spot_history(get_rows, days: int = 365, end: str | None = None, now: int | None = None,
+                         first_ts: int | None = None) -> dict:
+    """The stored day-ahead prices (market, ct/kWh) of the 7, 30 or 365 days
+    ending on `end` (a local date, default today): per day average/low/high and
+    the hour profile, for 30/365 days a day×hour grid, for a year the months and
+    the hour profile of summer and winter, plus the same figures for the window
+    before. `get_rows(since, until)` → [{ts, market_ct}] ascending."""
+    now = int(now or time.time())
+    days = days if days in SPOT_SPANS else 365
+    today = datetime.fromtimestamp(now).date()
+    try:
+        e = datetime.strptime(str(end or "")[:10], "%Y-%m-%d").date() if end else today
+    except ValueError:
+        e = today
+    e = min(e, today)
+    first_day = datetime.fromtimestamp(first_ts).date() if first_ts else None
+    if first_day and e < first_day:
+        e = min(today, first_day + timedelta(days=days - 1))
+    s = e - timedelta(days=days - 1)
+    since, until = _day_ts(s), _day_ts(e + timedelta(days=1))
+    rows = get_rows(since, until - 1)
+    slots = _spot_slots(rows)
+    agg = _spot_agg(slots, s, days)["days"]
+    r2 = lambda v: round(v, 2)
+    daily = []
+    for d, a in agg:
+        if not a:
+            daily.append({"d": d.isoformat(), "avg": None})
+            continue
+        daily.append({"d": d.isoformat(), "avg": r2(a[0] / a[1]), "min": r2(a[2]), "max": r2(a[3]),
+                      "min_ts": a[6], "max_ts": a[7], "neg_h": round(a[4] / 3600.0, 2),
+                      "cov_h": round(a[1] / 3600.0, 1)})
+    prof = [[0.0, 0.0] for _ in range(24)]
+    split = {"winter": [[0.0, 0.0] for _ in range(24)], "sommer": [[0.0, 0.0] for _ in range(24)]}
+    for d, a in agg:
+        if not a:
+            continue
+        sea = split["sommer" if 4 <= d.month <= 9 else "winter"]
+        for h in range(24):
+            for P in (prof, sea):
+                P[h][0] += a[5][h][0]
+                P[h][1] += a[5][h][1]
+    pav = lambda P: [r2(x[0] / x[1]) if x[1] else None for x in P]
+    res = {"ok": True, "days": days, "end": e.isoformat(), "today": today.isoformat(),
+           "since_d": s.isoformat(), "first_day": first_day.isoformat() if first_day else None,
+           "daily": daily, "profile": pav(prof), "stats": _spot_stats(agg, slots)}
+    if days <= 30:
+        res["slots"] = [[t, r2(ct)] for t, ct, _ in slots]
+    if days >= 30:
+        res["grid"] = [[round(x[0] / x[1], 1) if x[1] else None for x in a[5]] if a else None for _, a in agg]
+    if days >= 365:
+        res["split"] = {k: pav(v) for k, v in split.items()}
+        months: dict = {}
+        for d, a in agg:
+            if not a:
+                continue
+            mm = months.setdefault(d.strftime("%Y-%m"), [0.0, 0.0, 0.0, 0])
+            mm[0] += a[0]
+            mm[1] += a[1]
+            mm[2] += a[4]
+            mm[3] += 1
+        res["months"] = [{"m": k, "avg": r2(v[0] / v[1]), "neg_h": round(v[2] / 3600.0, 1), "days": v[3]}
+                         for k, v in sorted(months.items()) if v[1]]
+    # the window before (the year before, the month before, the week before)
+    ps, pe = s - timedelta(days=days), s - timedelta(days=1)
+    prows = get_rows(_day_ts(ps), _day_ts(pe + timedelta(days=1)) - 1)
+    if prows:
+        pslots = _spot_slots(prows)
+        pst = _spot_stats(_spot_agg(pslots, ps, days)["days"], pslots)
+        pst.update({"since_d": ps.isoformat(), "end": pe.isoformat()})
+        res["prev"] = pst
+    if not rows:
+        res["note"] = ("Für diesen Zeitraum sind keine Börsenpreise gespeichert." if first_day
+                       else "Noch keine Börsenpreise gespeichert – die Bridge holt sie, sobald der Börsentarif "
+                            "(Setup) oder Tibber eingerichtet ist, und füllt die letzten zwei Jahre auf.")
+    return res
+
+
+# --------------------------------------------------------------------------- #
+# Jahresrückblick: a calendar year (this one so far) in numbers – the house,
+# the heat pump, the sun, the exchange price, the weather and the windows –
+# next to the year before (while the year runs: the same days of it). Built
+# from the same day sums and counters the tabs use; every part only when its
+# data is there, with the day it starts.
+REVIEW_HGT_BASE, REVIEW_HGT_LIMIT = 20.0, 15.0      # Heizgradtage 20/15 (VDI 3807)
+
+
+def _review_months(t0: int, t1: int) -> list:
+    """[(YYYY-MM, start, end)] of the months touched by [t0, t1), clipped."""
+    out = []
+    d = datetime.fromtimestamp(t0).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    while int(d.timestamp()) < t1:
+        n = d.replace(year=d.year + 1, month=1) if d.month == 12 else d.replace(month=d.month + 1)
+        a, b = max(t0, int(d.timestamp())), min(t1, int(n.timestamp()))
+        if b > a:
+            out.append((d.strftime("%Y-%m"), a, b))
+        d = n
+    return out
+
+
+def _review_plugs(store: "Store", t0: int, t1: int, now: int) -> dict | None:
+    """The smart-home devices with metering (plugs, light modules): kWh per
+    device, month and day – from the day rollup the Verbrauch tab uses."""
+    first, last, today = _local_day(t0), _local_day(t1 - 1), _local_day(now)
+    per = _window_stats(store, first, t1 - 1)
+    devs = {d["id"]: d for d in store.devices()}
+    tot: dict = {}
+    months: dict = {}
+    days: dict = {}
+    for dev, dd in per.items():
+        for day, st in dd.items():
+            if not (first <= day <= last):
+                continue
+            kwh = max(0.0, float(st.get("wh") or 0.0)) / 1000.0
+            tot[dev] = tot.get(dev, 0.0) + kwh
+            months[day[:7]] = months.get(day[:7], 0.0) + kwh
+            days[day] = days.get(day, 0.0) + kwh
+    if not days or sum(tot.values()) <= 0.05:
+        return None
+
+    def name(i):
+        d = devs.get(i) or {}
+        return d.get("custom_name") or d.get("name") or i
+    full = [(d, v) for d, v in days.items() if d != today] or list(days.items())
+    hi = max(full, key=lambda x: x[1])
+    return {"kwh": round(sum(tot.values()), 1), "from": min(days), "days": len(days), "n_dev": len(tot),
+            "top": [{"name": name(i), "room": (devs.get(i) or {}).get("room"), "kwh": round(v, 1)}
+                    for i, v in sorted(tot.items(), key=lambda x: -x[1])[:5] if v >= 0.05],
+            "months": [{"m": k, "kwh": round(v, 1)} for k, v in sorted(months.items())],
+            "max_day": {"d": hi[0], "kwh": round(hi[1], 2)}}
+
+
+def _review_temp(pts: list) -> dict | None:
+    """Weather from the heat pump's outdoor sensor (one mean per day), with
+    each month's mean, Heizgradtage and frost days."""
+    pts = [p for p in pts if p.get("t") is not None]
+    if not pts:
+        return None
+    cold, warm = min(pts, key=lambda p: p["t"]), max(pts, key=lambda p: p["t"])
+    hg = lambda t: REVIEW_HGT_BASE - t if t < REVIEW_HGT_LIMIT else 0.0
+    mon: dict = {}
+    for p in pts:
+        mon.setdefault(p["day"][:7], []).append(p["t"])
+    return {"days": len(pts), "from": min(p["day"] for p in pts), "mean": round(sum(p["t"] for p in pts) / len(pts), 1),
+            "cold": {"d": cold["day"], "t": cold["t"]}, "warm": {"d": warm["day"], "t": warm["t"]},
+            "frost_days": sum(1 for p in pts if p["t"] < 0), "heat_days": sum(1 for p in pts if p["t"] < REVIEW_HGT_LIMIT),
+            "hgt": round(sum(hg(p["t"]) for p in pts)),
+            "months": [{"m": m, "t": round(sum(v) / len(v), 1), "days": len(v), "hgt": round(sum(hg(t) for t in v)),
+                        "frost": sum(1 for t in v if t < 0)} for m, v in sorted(mon.items())]}
+
+
+def _review_hp(store: "Store", t0: int, t1: int, imp: dict, pts: list) -> dict | None:
+    """The heat pump: electricity, heat and the year's COP from the counters
+    (imported HomeCom days where the bridge did not read them), per month,
+    starts, the heater rod, and the coldest day and the record day."""
+    row = _hp_window(store, t0, t1, imp)
+    if row["elec_kwh"] is None and row["heat_kwh"] is None:
+        return None
+    first, last = _local_day(t0), _local_day(t1 - 1)
+    starts_from = [d for d in (row.get("elec_from"), row.get("heat_from")) if d]
+    csv_days = [d for d, v in imp.items() if first <= d <= last and v.get("e") is not None]
+    out = {k: row.get(k) for k in ("elec_kwh", "heat_kwh", "cop", "elec_cov", "heat_cov",
+                                   "eheater_kwh", "heater_share")}
+    cands = starts_from + ([min(csv_days)] if csv_days else [])
+    out["from"] = max(first, min(cands)) if cands else first
+    months = []
+    for m, a, b in _review_months(t0, t1):
+        r = _hp_window(store, a, b, imp)
+        if r["elec_kwh"] is not None or r["heat_kwh"] is not None:
+            months.append({"m": m, "e": r["elec_kwh"], "h": r["heat_kwh"], "cop": r["cop"], "cov": r["elec_cov"]})
+    out["months"] = months
+    st = _hp_year_counter(store, t0, t1, "starts", lambda ts: False)
+    out["starts"] = int(round(st["kwh"])) if st and 0 <= st["kwh"] < 100000 else None
+    pts = [p for p in pts if first <= p["day"] <= last]
+    if pts:
+        cold = min(pts, key=lambda p: p["t"])
+        top = max(pts, key=lambda p: p["e"])
+        cop = lambda p: round(p["h"] / p["e"], 2) if (p.get("h") and p["e"] >= 0.5) else None
+        out["cold_day"] = {"d": cold["day"], "t": cold["t"], "e": cold["e"], "h": cold.get("h"), "cop": cop(cold)}
+        out["top_day"] = {"d": top["day"], "t": top["t"], "e": top["e"], "h": top.get("h"), "cop": cop(top)}
+        good = [p for p in pts if cop(p) and p["e"] >= 3.0]
+        if good:
+            b = max(good, key=cop)
+            out["best_day"] = {"d": b["day"], "t": b["t"], "e": b["e"], "h": b.get("h"), "cop": cop(b)}
+    return out
+
+
+def _review_pv(store: "Store", t0: int, t1: int, price: float, feedin: float) -> dict | None:
+    """The PV system (Fronius): produced, used yourself, fed in, autarky,
+    money, the best day and month – the PV tab's day math over the year."""
+    f, l, n = store.pv_span()
+    if not n or l < t0 or f >= t1:
+        return None
+    end = t1 - 1
+    ndays = (datetime.fromtimestamp(end).date() - datetime.fromtimestamp(t0).date()).days + 1
+    r = compute_pv(store, ndays, price, feedin, now=end)
+    daily = [d for d in (r.get("daily") or []) if d.get("pv_kwh") is not None and d.get("day", "") >= _local_day(t0)]
+    if r.get("empty") or not daily:
+        return None
+    tot = r["totals"]
+    out = {k: tot.get(k) for k in ("pv_kwh", "load_kwh", "imp_kwh", "exp_kwh", "self_kwh", "self_rate", "autarky",
+                                   "saved_eur", "self_eur", "feed_eur", "hp_kwh", "hp_sun_kwh", "hp_sun_share",
+                                   "ch_kwh", "dis_kwh")}
+    best = max(daily, key=lambda d: d["pv_kwh"])
+    out.update({"has_meter": bool(r.get("has_meter")), "has_battery": bool(r.get("has_battery")),
+                "from": daily[0]["day"], "days": len(daily),
+                "best": {"d": best["day"], "kwh": round(best["pv_kwh"], 1)},
+                "peak": (r.get("checks") or {}).get("peak"),
+                "months": [{"m": m["month"], "pv": m.get("pv_kwh"), "load": m.get("load_kwh"), "imp": m.get("imp_kwh"),
+                            "exp": m.get("exp_kwh"), "aut": m.get("autarky")} for m in r.get("monthly") or []]})
+    # CO₂ the grid did not have to make: the app's grid model (carbon.py: ~380 g/kWh,
+    # shaped by month and hour), weighted with when the panels produce
+    if carbon and out["months"]:
+        hw = [(h.get("pv_w") or 0) for h in r.get("hourly") or []]
+        fpv = (sum(w * carbon.HOUR_FACTOR[i] for i, w in enumerate(hw[:24])) / sum(hw[:24])) if sum(hw[:24]) > 0 else 0.8
+        out["co2_kg"] = round(sum((m["pv"] or 0) * carbon.BASE_G * carbon.MONTH_FACTOR[int(m["m"][5:7]) - 1] * fpv
+                                  for m in out["months"]) / 1000.0)
+    return out
+
+
+def _review_spot(get_rows, t0: int, t1: int) -> dict | None:
+    """The day-ahead exchange price over the year (time-weighted, net)."""
+    rows = get_rows(t0, t1 - 1)
+    if not rows:
+        return None
+    slots = _spot_slots(rows)
+    d0 = datetime.fromtimestamp(t0).date()
+    nd = (datetime.fromtimestamp(t1 - 1).date() - d0).days + 1
+    agg = _spot_agg(slots, d0, nd)["days"]
+    st = _spot_stats(agg, slots)
+    mon: dict = {}
+    for d, a in agg:
+        if a:
+            m = mon.setdefault(d.strftime("%Y-%m"), [0.0, 0.0, 0.0])
+            m[0] += a[0]
+            m[1] += a[1]
+            m[2] += a[4]
+    st["months"] = [{"m": k, "avg": round(v[0] / v[1], 2), "neg_h": round(v[2] / 3600.0, 1)}
+                    for k, v in sorted(mon.items()) if v[1]]
+    st["from"] = next((d.isoformat() for d, a in agg if a), None)
+    return st
+
+
+def _review_windows(store: "Store", t0: int, t1: int, now: int) -> dict | None:
+    """How often windows (and doors) were opened, per room, and for how long –
+    from the change log the poller writes."""
+    rows = [r for r in store.window_log_since(t0) if r["ts"] < t1]
+    if not rows:
+        return None
+
+    def split(r):
+        rooms = ({x.strip() for x in (r.get("rooms") or "").split(",") if x.strip()}
+                 if (r.get("open_count") or 0) > 0 else set())
+        doors = {x.strip() for x in (r.get("doors") or "").split(",") if x.strip()} & rooms
+        return rooms - doors, doors
+    n_win = n_door = 0
+    per: dict = {}                                    # room -> [openings, seconds open]
+    mon: dict = {}                                    # YYYY-MM -> window openings
+    since: dict = {}
+    # what was open when the window starts counts from t0, not as an opening
+    before = store.window_log_before(t0)
+    p_win, p_door = split(before) if before else (set(), set())
+    for room in p_win:
+        since[room] = t0
+        per.setdefault(room, [0, 0.0])
+    for r in rows:
+        wins, doors = split(r)
+        for room in wins - p_win:
+            n_win += 1
+            per.setdefault(room, [0, 0.0])[0] += 1
+            since[room] = r["ts"]
+            m = _local_day(r["ts"])[:7]
+            mon[m] = mon.get(m, 0) + 1
+        for room in p_win - wins:
+            if room in since:
+                per.setdefault(room, [0, 0.0])[1] += r["ts"] - since.pop(room)
+        n_door += len(doors - p_door)
+        p_win, p_door = wins, doors
+    for room, ts in since.items():                    # still open at the end of the window
+        per.setdefault(room, [0, 0.0])[1] += max(0, min(t1, now) - ts)
+    if not n_win and not n_door:
+        return None
+    per = {k: v for k, v in per.items() if v[0] or v[1] >= 60}
+    order = sorted(per.items(), key=lambda x: (-x[1][0], -x[1][1], x[0]))
+    top = order[0] if order and order[0][1][0] else None
+    return {"opens": n_win, "door_opens": n_door, "open_h": round(sum(v[1] for v in per.values()) / 3600.0),
+            "rooms": len(per), "from": _local_day(rows[0]["ts"]) if not before else _local_day(t0),
+            "top": {"room": top[0], "opens": top[1][0], "h": round(top[1][1] / 3600.0)} if top else None,
+            "list": [{"room": k, "opens": v[0], "h": round(v[1] / 3600.0, 1)} for k, v in order[:6]],
+            "months": [{"m": k, "opens": v} for k, v in sorted(mon.items())]}
+
+
+def _review_appliances(store: "Store", t0: int, t1: int) -> list:
+    """Washer, dryer … (AEG/Electrolux): cycles and kWh in the year."""
+    out = []
+    for a in store.aeg_appliances():
+        f, l = store.aeg_window(a["id"], t0, t1)
+        if not f or not l or l["ts"] <= f["ts"]:
+            continue
+        kwh = (l["total_kwh"] - f["total_kwh"]) if (l.get("total_kwh") is not None and f.get("total_kwh") is not None) else None
+        cyc = (l["cycles"] - f["cycles"]) if (l.get("cycles") is not None and f.get("cycles") is not None) else None
+        kwh = kwh if kwh is not None and 0 <= kwh < 20000 else None
+        cyc = cyc if cyc is not None and 0 <= cyc < 5000 else None
+        if not kwh and not cyc:
+            continue
+        out.append({"name": a.get("name") or a.get("type") or "Gerät", "type": a.get("type"),
+                    "kwh": round(kwh, 1) if kwh is not None else None, "cycles": cyc,
+                    "from": _local_day(max(t0, int(f["ts"])))})
+    return out
+
+
+def compute_review(store: "Store", year: int | None = None, price: float = 0.35, feedin: float = 0.08,
+                   now: int | None = None, spot_rows=None) -> dict:
+    """The Jahresrückblick for `year` (default: this one so far) – see above.
+    `spot_rows(since, until)` → [{ts, market_ct}] (the demo passes its own)."""
+    now = int(now or time.time())
+    cur_y = datetime.fromtimestamp(now).year
+    first_ts = store.first_data_ts()
+    first_y = min(cur_y, datetime.fromtimestamp(first_ts).year) if first_ts else cur_y
+    years = list(range(cur_y, first_y - 1, -1))
+    year = year if year in years else cur_y
+    t0 = int(datetime(year, 1, 1).timestamp())
+    t_end = int(datetime(year + 1, 1, 1).timestamp())
+    t1 = min(now, t_end)
+    running = t1 < t_end
+    # the year before: the same days of it while this one is still running
+    p0 = int(datetime(year - 1, 1, 1).timestamp())
+    if running:
+        d1 = datetime.fromtimestamp(t1)
+        p1 = int((d1.replace(day=28) if (d1.month == 2 and d1.day == 29) else d1).replace(year=year - 1).timestamp())
+    else:
+        p1 = t0
+    imp = _hp_imported_days(store)
+    get_spot = spot_rows or store.spot_range
+    # one pass over the heat pump's day points for both years (weather, records)
+    td = compute_hp_tempdays(store, int((t1 - p0) / 86400) + 2, now=t1 if running else t_end)["points"]
+    cut = lambda a, b: [p for p in td if _local_day(a) <= p["day"] <= _local_day(b - 1)]
+    pts, ppts = cut(t0, t1), cut(p0, p1)
+    res = {"ok": True, "year": year, "years": years, "running": running, "from": _local_day(t0),
+           "to": _local_day(t1 - 1), "days": (datetime.fromtimestamp(t1 - 1).date() - datetime(year, 1, 1).date()).days + 1,
+           "price": price, "feedin": feedin, "first_day": _local_day(first_ts) if first_ts else None}
+    res["plugs"] = _review_plugs(store, t0, t1, now)
+    res["hp"] = _review_hp(store, t0, t1, imp, pts)
+    res["weather"] = _review_temp(pts)
+    res["pv"] = _review_pv(store, t0, t1, price, feedin)
+    res["spot"] = _review_spot(get_spot, t0, t1)
+    res["windows"] = _review_windows(store, t0, t1, now)
+    res["appliances"] = _review_appliances(store, t0, t1)
+    # the whole house: the smart meter's load where there is one, else what is measured
+    pv, hp, pl = res["pv"], res["hp"], res["plugs"]
+    if pv and pv.get("has_meter") and pv.get("load_kwh"):
+        res["house"] = {"kwh": pv["load_kwh"], "src": "meter", "imp_kwh": pv.get("imp_kwh"), "from": pv["from"]}
+    elif hp or pl:
+        parts = [x for x in ((hp or {}).get("elec_kwh"), (pl or {}).get("kwh")) if x]
+        res["house"] = {"kwh": round(sum(parts), 1), "src": "measured",
+                        "from": min(x for x in ((hp or {}).get("from"), (pl or {}).get("from")) if x)} if parts else None
+    else:
+        res["house"] = None
+    # the year before (or its same days) – totals only, to compare
+    prev = {"from": _local_day(p0), "to": _local_day(p1 - 1)}
+    ppl = _review_plugs(store, p0, p1, now)
+    if ppl:
+        prev["plugs"] = {"kwh": ppl["kwh"], "from": ppl["from"], "days": ppl["days"]}
+    if p1 > p0:
+        ph = _hp_window(store, p0, p1, imp)
+        if ph["elec_kwh"] is not None:
+            prev["hp"] = {"elec_kwh": ph["elec_kwh"], "heat_kwh": ph["heat_kwh"], "cop": ph["cop"],
+                          "elec_cov": ph["elec_cov"], "heat_cov": ph["heat_cov"]}
+    pw = _review_temp(ppts)
+    if pw:
+        prev["weather"] = {"hgt": pw["hgt"], "days": pw["days"], "mean": pw["mean"], "frost_days": pw["frost_days"]}
+    ppv = _review_pv(store, p0, p1, price, feedin) if p1 > p0 else None
+    if ppv:
+        prev["pv"] = {k: ppv.get(k) for k in ("pv_kwh", "autarky", "self_rate", "load_kwh", "imp_kwh", "from", "days")}
+    psp = _review_spot(get_spot, p0, p1) if p1 > p0 else None
+    if psp:
+        prev["spot"] = {"avg": psp.get("avg"), "neg_h": psp.get("neg_h"), "cov_days": psp.get("cov_days"),
+                        "win_days": psp.get("win_days")}
+    res["prev"] = prev
+    return res
+
+
 class Runtime:
     def __init__(self, store: Store, cfg: dict):
         self.store = store
@@ -13224,10 +15093,20 @@ class Runtime:
         self.spot_last_fetch = 0
         self.spot_last_error = None
         self.spot_backfilling = False
+        self._spot_wake = threading.Event()     # SpotKeeper: fetch now (instead of in 3 h)
+        self._spot_thread = None
+        self._spot_tried: dict = {}             # date → when it was last asked for (gap filling)
+        self._spot_last_sync = 0.0
         self.tibber_cache = None        # {"data":..., "ts":...}
         self.tibber_last_error = None
         self.ha_cache = None            # {"data":..., "ts":...}
         self.ha_last_error = None
+        self.ext_last_error = None          # wallbox/car poller (v270)
+        self.mpv_live = None                # Growatt plant/data (v273) – today / total kWh
+        self.bmw_pending = None             # device-code sign-in in progress (v278) – private
+        self.bmw_last_error = None
+        self.bmw_last_ok = None
+        self.mpv_last_error = None
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
         self.led = None                 # LedRunner (LED strip as a signal display)
@@ -13551,31 +15430,155 @@ class Runtime:
             return c["data"] if c else None
 
     def start_spot_backfill(self):
-        """One-off: pull ~10 months of historical prices so the seasonal/hourly
-        grid and the annual average are based on real data. Runs in a thread."""
-        if self.spot_backfilling or not spot or not self.cfg.get("spot_enabled"):
-            return
-        self.spot_backfilling = True
-        market = self.cfg.get("spot_market", "de")
+        """Fill the price history now (the keeper does it every few hours
+        anyway – this only wakes it, at most every 15 minutes: aWATTar asks
+        for fair use)."""
+        if time.time() - self._spot_last_sync >= 900:
+            self._spot_wake.set()
 
-        def _run():
-            now = int(time.time())
-            cur = now - 300 * 86400
-            while cur < now:
-                end = min(cur + 30 * 86400, now)
+    def spot_wanted(self) -> bool:
+        """Exchange prices are collected once a dynamic tariff is set up – the
+        Börse tab (Setup) or Tibber; never in the demo."""
+        return bool(spot) and self.mode != "demo" and \
+            bool(self.cfg.get("spot_enabled") or self.cfg.get("tibber_token"))
+
+    def spot_sync(self, max_req: int = SPOT_FILL_REQ) -> dict:
+        """One run of the keeper: today/tomorrow, then gaps of the last two years
+        (newest first, at most `max_req` history requests)."""
+        market = self.cfg.get("spot_market", "de")
+        now = int(time.time())
+        self._spot_last_sync = now
+        got = req = 0
+        try:
+            rows = spot.fetch_market_prices(market)
+            if rows:
+                self.store.spot_upsert(rows)
+                got += len(rows)
+            self.spot_last_fetch = now
+            self.spot_last_error = None
+        except Exception as exc:
+            self.spot_last_error = str(exc)
+        self.spot_backfilling = True
+        try:
+            for a, b, dates in spot_gaps(self.store, now, SPOT_KEEP_DAYS, self._spot_tried):
+                if req >= max_req:
+                    break
+                req += 1
+                for d in dates:     # a day still missing afterwards (before aWATTar's history,
+                    self._spot_tried[d] = now       # or only partly there) is asked for again in a day
                 try:
-                    rows = spot.fetch_range(market, cur, end)
+                    rows = spot.fetch_range(market, a, b)
                     if rows:
                         self.store.spot_upsert(rows)
-                    self.spot_last_error = None
+                        got += len(rows)
                 except Exception as exc:
                     self.spot_last_error = str(exc)
-                    print(f"[spot] backfill chunk failed: {exc}", file=sys.stderr)
-                cur = end
-                time.sleep(0.4)
-            print("[spot] historical backfill done", file=sys.stderr)
+                    print(f"[spot] history {datetime.fromtimestamp(a):%Y-%m-%d}: {exc}", file=sys.stderr)
+                time.sleep(0.5)
+        finally:
             self.spot_backfilling = False
-        threading.Thread(target=_run, daemon=True).start()
+        if got:
+            self.calc_clear("spothist")
+        return {"rows": got, "requests": req}
+
+    def start_mpv_poller(self):
+        """Growatt micro-inverter (v273): every 5 minutes today's curve + the
+        plant totals from the Growatt cloud, plus ONE missing earlier day per
+        round (gentle on Growatt's rate limits) – live only, once a token is set."""
+        if getattr(self, "_mpv_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(20)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and growatt_configured(self.cfg):
+                    try:
+                        res = growatt_poll_once(self.cfg, self.store)
+                        self.mpv_last_error = None if res.get("ok") else res.get("error")
+                        if res.get("live"):
+                            self.mpv_live = res["live"]
+                        if res.get("rows"):
+                            self.calc_clear("mpv")
+                    except Exception as exc:          # never let the poller die
+                        self.mpv_last_error = str(exc)
+                        print(f"[growatt] poll: {exc}", file=sys.stderr)
+                self._warm_stop.wait(MPV_POLL_S)
+        self._mpv_thread = threading.Thread(target=loop, daemon=True, name="growatt-poller")
+        self._mpv_thread.start()
+
+    def bmw_poll(self) -> dict:
+        res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store),
+                            save=lambda: save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG)))
+        self.bmw_last_error = None if res.get("ok") else res.get("error")
+        if res.get("ok"):
+            self.bmw_last_ok = int(time.time())
+            self.calc_clear("car")
+        return res
+
+    def start_bmw_poller(self):
+        """BMW CarData (v278): one telematicData request every bmw_interval_min
+        (≥ 30, default 40) – live only, once signed in; never in the demo."""
+        if getattr(self, "_bmw_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(45)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and bmw_configured(self.cfg):
+                    try:
+                        self.bmw_poll()
+                    except Exception as exc:          # never let the poller die
+                        self.bmw_last_error = str(exc)
+                        print(f"[bmw] poll: {exc}", file=sys.stderr)
+                try:
+                    iv = max(30, min(240, int(self.cfg.get("bmw_interval_min") or 40)))
+                except (TypeError, ValueError):
+                    iv = 40
+                self._warm_stop.wait(iv * 60)
+        self._bmw_thread = threading.Thread(target=loop, daemon=True, name="bmw-poller")
+        self._bmw_thread.start()
+
+    def start_ext_poller(self):
+        """Wallbox/car (v270): read the mapped HA sensors once a minute – only
+        live and only when sensors are mapped; nothing runs otherwise."""
+        if getattr(self, "_ext_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(15)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and ext_entities(self.cfg):
+                    try:
+                        res = ext_poll_once(self.cfg, self.store)
+                        self.ext_last_error = None if res.get("ok") else res.get("error")
+                        if res.get("ok"):
+                            self.calc_clear("ext")
+                    except Exception as exc:          # never let the poller die
+                        self.ext_last_error = str(exc)
+                        print(f"[ext] poll: {exc}", file=sys.stderr)
+                self._warm_stop.wait(60)
+        self._ext_thread = threading.Thread(target=loop, daemon=True, name="ext-poller")
+        self._ext_thread.start()
+
+    def start_spot_keeper(self):
+        """Collect the day-ahead prices in the background: every 3 hours (and
+        on start) today/tomorrow plus any missing day of the last two years –
+        so the price history has no holes when the app was not opened."""
+        if self._spot_thread or not spot:
+            return
+
+        def loop():
+            self._spot_wake.wait(20)
+            while not self._warm_stop.is_set():
+                self._spot_wake.clear()
+                if self.spot_wanted():
+                    try:
+                        self.spot_sync()
+                    except Exception as exc:          # never let the keeper die
+                        print(f"[spot] keeper: {exc}", file=sys.stderr)
+                self._spot_wake.wait(SPOT_SYNC_S)
+        self._spot_thread = threading.Thread(target=loop, daemon=True, name="spot-keeper")
+        self._spot_thread.start()
 
     def stop(self):
         if self.poller:
@@ -13597,6 +15600,9 @@ class Runtime:
         self.stop()
         seed_demo(self.store, days)
         seed_demo_pv(self.store, days)
+        seed_demo_ext(self.store, days)
+        seed_demo_mpv(self.store, days)
+        seed_demo_car(self.store, days)
         self.cfg["_demo"] = True
         self.mode = "demo"
         self.poller = DemoPoller(self.store, int(self.cfg.get("poll_interval", 30)),
@@ -13805,7 +15811,12 @@ def save_config(cfg: dict, path: str):
             "tibber_token", "ha_url", "ha_token", "ha_entities", "contact_room_map",
             "fronius_host", "fronius_interval", "calendar_urls",
             "awb_street_code", "awb_building_number", "awb_label",
-            "ledstrip", "govee_api_key")
+            "ledstrip", "govee_api_key",
+            # v273: the wallbox/car sensor mapping (v270) was not kept across restarts
+            "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w",
+            # v278: BMW CarData
+            "bmw_client_id", "bmw_tokens", "bmw_vin", "bmw_container", "bmw_container_keys",
+            "bmw_interval_min", "bmw_extra")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -13921,6 +15932,103 @@ class Handler(BaseHTTPRequestHandler):
             return out
         return self.ctx.calc_get(("tvlite",) if lite else ("tv",), 20, build)
 
+    def _house3d_scene_get(self, qs):
+        """The house shape for the TV (?meta=1: only its hash, for the app)."""
+        raw = self.store.kv_get(H3_SCENE_KEY)
+        if (qs.get("meta", [""])[0] or "") == "1":
+            try:
+                h = json.loads(raw).get("hash") if raw else None
+            except (TypeError, ValueError, AttributeError):
+                h = None
+            return self._send_json({"ok": True, "hash": h})
+        if not raw:
+            return self._send_json({"ok": False, "error": "Noch keine Hausform – einmal die App öffnen (Dashboard → 🏠 3D)."}, 404)
+        return self._send_bytes(200, raw.encode("utf-8"), "application/json; charset=utf-8")
+
+    def _post_house3d_scene(self, body):
+        if not isinstance(body, dict) or not isinstance(body.get("P"), list) or not isinstance(body.get("hash"), str):
+            return self._send_json({"ok": False, "error": "ungültige Hausform"}, 400)
+        raw = json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+        if len(raw) > H3_SCENE_MAX:
+            return self._send_json({"ok": False, "error": "Hausform zu groß"}, 400)
+        self.store.kv_set(H3_SCENE_KEY, raw)
+        return self._send_json({"ok": True, "hash": body["hash"]})
+
+    def _tv_house3d(self) -> dict:
+        """/api/tv/house3d – the live state of the 3D house for the TV (cached 10 s)."""
+        def build():
+            now = time.time()
+            st = self._settings_load() or {}
+            cfg = h3_cfg(st)
+            house = self._house_payload({})
+            fr = self._fronius_payload() or {}
+            tv = self._tv_payload(lite=True) or {}
+            live = tv.get("live")
+            inv = ((fr.get("details") or {}).get("inverters")) or {}
+            one = inv.get("1") or next((v for v in inv.values() if isinstance(v, dict) and v.get("strings")), {}) or {}
+            hp = self._hp_live() or {}
+            hp_w = (live or {}).get("hp_w")
+            hp_on = (hp_w is not None and hp_w > 120) or (hp_w is None and bool(hp.get("heating_now")))
+            if house.get("demo"):
+                hp_on = True
+                if not live:
+                    house["pv_demo"] = 2400 if 8 <= datetime.now().hour < 16 else 0
+            wb = None
+            for d in self._tv_devices_now():
+                if re.search(r"wallbox|wall-box|ladestation|ladepunkt|ladebox|e-?auto|elektroauto", d.get("name") or "", re.I):
+                    if d.get("w") is not None and now - (d.get("ts") or 0) < 900:
+                        wb = max(0.0, float(d["w"]))
+                    break
+            try:
+                lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
+            except (TypeError, ValueError):
+                lat, lon = 51.0, 10.0
+            out = compute_house3d(house, cfg, live, one.get("strings"), hp_on, hp_w, wb, h3_sun(now, lat, lon), now)
+            raw = self.store.kv_get(H3_SCENE_KEY)
+            try:
+                out["scene"] = json.loads(raw).get("hash") if raw else None
+            except (TypeError, ValueError, AttributeError):
+                out["scene"] = None
+            out["errors"] = house.get("errors") or []
+            return out
+        return self.ctx.calc_get(("house3d",), 10, build)
+
+    def _tv_tech(self) -> dict:
+        """The hidden Technik page of the Apple TV app – heat pump and PV system
+        in detail (see compute_tv_tech). Cached 20 s; the heat-pump analytics
+        are the app's own (90 days, the app's price), so they are usually warm."""
+        def build():
+            now = time.time()
+            st = self._settings_load()
+            hp = self._hp_live()
+            an = day = None
+            if hp.get("connected"):
+                price = 0.35
+                for cand in (st.get("bhe_price"), self.cfg.get("price_per_kwh", 0.35)):
+                    try:
+                        price = round(float(cand), 4)
+                        break
+                    except (TypeError, ValueError):
+                        continue
+                try:
+                    an = self.ctx.core("hpanalytics", 90, price)
+                except Exception as exc:
+                    print(f"[tv] tech analytics: {exc}", file=sys.stderr)
+            try:
+                day = self.ctx.calc_get(("hpday", "today"), 45,
+                                        lambda: compute_hp_day(self.store, None, self._hp_live()))
+            except Exception as exc:
+                print(f"[tv] tech day: {exc}", file=sys.stderr)
+            fr = self._fronius_payload()
+            fc = None
+            try:      # the forecast the main page shows anyway (cached there)
+                wx = self._tv_payload().get("weather") or {}
+                fc = next((d.get("pv") for d in wx.get("days") or [] if d.get("label") == "Heute"), None) or None
+            except Exception:
+                fc = None
+            return compute_tv_tech(hp, an, day, st, fr, fc, now, demo=self.ctx.mode == "demo")
+        return self.ctx.calc_get(("tvtech",), 20, build)
+
     def _tv_consumers_preview(self) -> dict:
         """For Setup → Wohn-Dashboard: everything measured right now (devices and
         the rest from 1 W, not pooled) and the thresholds in force – the app marks
@@ -14035,6 +16143,8 @@ class Handler(BaseHTTPRequestHandler):
             "carbon_available": carbon is not None,
             "tibber_available": tibber is not None,
             "tibber_connected": bool(self.cfg.get("tibber_token")),
+            "growatt_connected": growatt_configured(self.cfg),
+            "bmw_connected": bmw_configured(self.cfg),
             "ha_available": ha is not None,
             "ha_connected": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
             "ha_url": self.cfg.get("ha_url", ""),
@@ -14167,6 +16277,105 @@ class Handler(BaseHTTPRequestHandler):
             self.store.room_temp_add(ts, round(sum(temps) / len(temps), 1),
                                      round(sum(sets) / len(sets), 1) if sets else None)
 
+    def _spot_history(self, qs) -> dict:
+        """/api/spot/history?days=7|30|365&end=YYYY-MM-DD – the stored day-ahead
+        prices of that window (see compute_spot_history), cached."""
+        try:
+            days = int((qs.get("days") or ["365"])[0])
+        except ValueError:
+            days = 365
+        days = days if days in SPOT_SPANS else 365
+        end = str((qs.get("end") or [""])[0])[:10]
+        today = datetime.now().date().isoformat()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", end) or end > today:
+            end = today
+        demo = self.ctx.mode == "demo"
+        cfg = self.cfg
+        if demo:
+            first = int(time.time()) - SPOT_KEEP_DAYS * 86400
+            get = (lambda a, b: [{"ts": t, "market_ct": c} for t, c in spot.demo_range(a, b + 1)]) if spot else (lambda a, b: [])
+        else:
+            first = self.store.spot_min_ts()
+            get = self.store.spot_range
+        self.ctx.calc_prune("spothist", 12)
+        res = self.ctx.calc_get(("spothist", days, end), 900 if end == today else 6 * 3600,
+                                lambda: compute_spot_history(get, days, end, first_ts=first))
+        tib = bool(cfg.get("tibber_token"))
+        g = self._spot_gross()
+        return {"demo": demo, "collecting": demo or self.ctx.spot_wanted(), "backfilling": self.ctx.spot_backfilling,
+                "last_error": None if demo else self.ctx.spot_last_error, "market": cfg.get("spot_market", "de"),
+                "surcharge_ct": g["surcharge_ct"], "vat": g["vat"], "gross_basis": g["basis"],
+                "tibber": tib, **res}
+
+    def _spot_gross(self) -> dict:
+        """How a net exchange price becomes what a kWh costs on a dynamic tariff
+        (the app shows that gross price everywhere): net × (1 + VAT) + surcharge.
+        With Tibber connected the surcharge is read off the real Tibber prices
+        (tibber_surcharge, cached 15 min), else it is the one from the Setup."""
+        cfg = self.cfg
+        out = {"vat": float(cfg.get("spot_vat", 19.0) or 0),
+               "surcharge_ct": float(cfg.get("spot_surcharge_ct", 15.0) or 0), "basis": "setup"}
+        if self.ctx.mode == "demo" or not cfg.get("tibber_token"):
+            return out
+
+        def estimate():
+            tib = self.ctx.tibber_prices() or {}
+            rows = [r for r in tib.get("prices") or [] if isinstance(r, dict) and r.get("ts") is not None]
+            if not rows:
+                return None
+            ts = [int(r["ts"]) for r in rows]
+            return tibber_surcharge(rows, self.store.spot_range(min(ts) - 3600, max(ts) + 3600), out["vat"])
+        try:
+            est = self.ctx.calc_get(("spotgross", out["vat"]), 900, estimate)
+        except Exception as exc:
+            print(f"[spot] Tibber-Aufschlag: {exc}", file=sys.stderr)
+            est = None
+        if est is not None:
+            out.update(surcharge_ct=est, basis="tibber")
+        return out
+
+    def _review(self, qs) -> dict:
+        """/api/review?year=YYYY – the Jahresrückblick (compute_review), cached:
+        this year 30 min, a finished one 12 h."""
+        now = int(time.time())
+        try:
+            year = int((qs.get("year") or [""])[0])
+        except ValueError:
+            year = datetime.fromtimestamp(now).year
+        price, feedin = self._pv_prices(qs)
+        get = None
+        if self.ctx.mode == "demo" and spot:
+            get = lambda a, b: [{"ts": t, "market_ct": c} for t, c in spot.demo_range(a, b + 1)]
+        running = year >= datetime.fromtimestamp(now).year
+        self.ctx.calc_prune("review", 6)
+        res = self.ctx.calc_get(("review", year, price, feedin), 1800 if running else 12 * 3600,
+                                lambda: compute_review(self.store, year, price, feedin, spot_rows=get))
+        if self.ctx.mode == "demo" and not res.get("windows") and (res.get("house") or res.get("hp")):
+            # the demo logs no window contacts: plausible airing numbers for the window page
+            d0 = (res.get("house") or res.get("hp") or {}).get("from") or res["from"]
+            days = (datetime.strptime(res["to"], "%Y-%m-%d") - datetime.strptime(d0, "%Y-%m-%d")).days + 1
+            rooms = [("Schlafzimmer", 1.1, 0.62), ("Bad", 0.9, 0.31), ("Küche", 0.7, 0.28),
+                     ("Wohnzimmer", 0.45, 0.24), ("Kinderzimmer", 0.25, 0.15)]
+            # more airing in the mild months, short bursts in winter
+            mf = [0.55, 0.6, 0.85, 1.1, 1.3, 1.4, 1.45, 1.4, 1.15, 0.85, 0.6, 0.5]
+            ms = [m for m in _review_months(int(datetime.strptime(d0, "%Y-%m-%d").timestamp()),
+                                             int((datetime.strptime(res["to"], "%Y-%m-%d") + timedelta(days=1)).timestamp()))]
+            mon = [{"m": m, "opens": round((b - a) / 86400 * 3.4 * mf[int(m[5:7]) - 1])} for m, a, b in ms]
+            tot = sum(x["opens"] for x in mon)
+            lst = [{"room": n, "opens": round(tot * o / 3.4), "h": round(days * h, 1)} for n, o, h in rooms]
+            lst[-1]["opens"] += tot - sum(x["opens"] for x in lst)      # the rooms add up to the total
+            res = {**res, "windows": {"opens": tot, "door_opens": round(days * 7.2),
+                                      "open_h": round(days * sum(r[2] for r in rooms)), "rooms": len(rooms), "from": d0,
+                                      "top": {"room": lst[0]["room"], "opens": lst[0]["opens"], "h": round(lst[0]["h"])},
+                                      "list": lst, "months": mon}}
+        try:                                       # the Familien-Board's year (cheap, never cached)
+            fam = kanban_year(self.store, self._settings_load(), res["year"])
+        except Exception:
+            fam = None
+        # exchange prices are stored net; the app shows them gross (with today's VAT and surcharge)
+        return {"demo": self.ctx.mode == "demo", **res, "family": fam,
+                "spot_gross": self._spot_gross() if res.get("spot") else None}
+
     def _spot_payload(self) -> dict:
         """Hourly consumer prices for the Börse tab. Uses the user's REAL Tibber
         tariff when connected, otherwise the EPEX/aWATTar market + surcharge."""
@@ -14189,9 +16398,25 @@ class Handler(BaseHTTPRequestHandler):
             return g, [round(sum(g[m]) / 24, 3) for m in range(12)]
 
         def tibber_rows():
-            return [{"ts": r["ts"], "market_ct": r["total_ct"],
-                     "consumer_ct": r["total_ct"], "level": r.get("level")}
-                    for r in (tib.get("prices") or []) if r.get("total_ct") is not None]
+            rows = [r for r in (tib.get("prices") or []) if r.get("total_ct") is not None]
+            # the net exchange price of the same hour, where stored (shown in brackets)
+            net: dict = {}
+            if rows:
+                ts = [int(r["ts"]) for r in rows]
+                try:
+                    mk = ([{"ts": t, "market_ct": c} for t, c in spot.demo_range(min(ts) - 3600, max(ts) + 3600)]
+                          if demo else self.store.spot_range(min(ts) - 3600, max(ts) + 3600)) if spot else []
+                except Exception:
+                    mk = []
+                for m in mk:
+                    a = net.setdefault(int(m["ts"]) // 3600 * 3600, [0.0, 0])
+                    a[0] += float(m["market_ct"])
+                    a[1] += 1
+            def net_of(t):
+                a = net.get(int(t) // 3600 * 3600)
+                return round(a[0] / a[1], 2) if a and a[1] else None
+            return [{"ts": r["ts"], "market_ct": r["total_ct"], "net_ct": net_of(r["ts"]),
+                     "consumer_ct": r["total_ct"], "level": r.get("level")} for r in rows]
 
         def tibber_payload(is_demo):
             prices = tibber_rows()
@@ -14199,7 +16424,7 @@ class Handler(BaseHTTPRequestHandler):
             # grid at the all-in Tibber level (surcharge/VAT already included → 0)
             grid, month_avg = leveled_grid(annual)
             return {"enabled": True, "demo": is_demo, "source": "tibber", "home": tib.get("home"),
-                    "market": "tibber", "surcharge_ct": 0, "vat": 0, "prices": prices,
+                    "market": "tibber", "surcharge_ct": 0, "vat": 0, "gross_basis": "tibber", "prices": prices,
                     "annual_consumer_ct": annual, "annual_basis": "tibber",
                     "month_hour_ct": grid, "month_avg_ct": month_avg, "backfilling": False,
                     "last_error": self.ctx.tibber_last_error}
@@ -14210,9 +16435,9 @@ class Handler(BaseHTTPRequestHandler):
                 return tibber_payload(True)
             grid, month_avg = leveled_grid(typical)
             rows = spot.demo_prices(48) if spot else []
-            prices = [{"ts": ts, "market_ct": mc, "consumer_ct": consumer(mc)} for ts, mc in rows]
+            prices = [{"ts": ts, "market_ct": mc, "net_ct": mc, "consumer_ct": consumer(mc)} for ts, mc in rows]
             return {"enabled": True, "demo": True, "source": "spot", "market": "demo",
-                    "surcharge_ct": surch, "vat": vat, "prices": prices,
+                    "surcharge_ct": surch, "vat": vat, "gross_basis": "setup", "prices": prices,
                     "hist_market_ct": typical, "hist_hours": 8760, "typical_market_ct": typical,
                     "annual_consumer_ct": consumer(typical), "annual_basis": "history",
                     "month_hour_ct": grid, "month_avg_ct": month_avg, "backfilling": False,
@@ -14238,7 +16463,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self.ctx.spot_last_error = str(exc)
         rows = self.store.spot_range(now - 2 * 3600, now + 48 * 3600)
-        prices = [{"ts": r["ts"], "market_ct": round(r["market_ct"], 2),
+        prices = [{"ts": r["ts"], "market_ct": round(r["market_ct"], 2), "net_ct": round(r["market_ct"], 2),
                    "consumer_ct": consumer(r["market_ct"])} for r in rows]
         # realistic annual average from accumulated history, plus a seasonal
         # month×hour grid for a load-weighted cost.
@@ -14250,7 +16475,7 @@ class Handler(BaseHTTPRequestHandler):
         enough = st["hours"] >= 72 and st["avg_market_ct"] is not None
         annual_mkt = st["avg_market_ct"] if enough else typical
         return {"enabled": True, "demo": False, "source": "spot", "market": cfg.get("spot_market", "de"),
-                "surcharge_ct": surch, "vat": vat, "prices": prices,
+                "surcharge_ct": surch, "vat": vat, "gross_basis": "setup", "prices": prices,
                 "hist_market_ct": round(st["avg_market_ct"], 3) if st["avg_market_ct"] is not None else None,
                 "hist_hours": st["hours"], "typical_market_ct": typical,
                 "annual_consumer_ct": consumer(annual_mkt),
@@ -14279,6 +16504,63 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": True, "demo": False, **r}
         except Exception as exc:
             return {"ok": False, "error": f"PVGIS-Abruf fehlgeschlagen: {exc}"}
+
+    def _house_payload(self, qs) -> dict:
+        """Everything the 3D house needs in one request (lamps and window contacts
+        cached 20 s, the weather 15 minutes, the car = its latest stored row)."""
+        ctx, now = self.ctx, int(time.time())
+        cache = ctx.__dict__.setdefault("_house_cache", {})
+        out = {"ok": True, "demo": ctx.mode == "demo", "errors": []}
+        if ctx.mode == "demo":
+            out.update(house_demo(now))
+        else:
+            hit = cache.get("shc")
+            if hit and now - hit[0] < 20:
+                out["lights"], out["windows"], out["shutters"] = hit[1], hit[2], hit[3]
+            elif ctx.mode == "live" and self.cfg.get("shc_ip"):
+                try:
+                    client = SHCClient(self.cfg.get("shc_ip", ""), self.cfg["cert"], self.cfg["key"])
+                    li = client.list_lights()
+                    wi = [{"id": w["id"], "name": w["name"], "room": w["room"], "open": w["open"]}
+                          for w in client.list_window_contacts(self.cfg.get("contact_room_map"))]
+                    try:
+                        sh = client.list_shutters()
+                    except Exception:
+                        sh = []
+                    cache["shc"] = (now, li, wi, sh)
+                    out["lights"], out["windows"], out["shutters"] = li, wi, sh
+                except Exception as exc:
+                    out["errors"].append(f"Smart Home: {exc}")
+                    if hit:
+                        out["lights"], out["windows"], out["shutters"] = hit[1], hit[2], hit[3]
+            st = self._settings_load() or {}
+            try:
+                lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
+            except (TypeError, ValueError):
+                lat = lon = None
+            wh = cache.get("wx")
+            if wh and now - wh[0] < 900:
+                out["weather"] = wh[1]
+            elif lat is not None and weather and hasattr(weather, "fetch_current"):
+                try:
+                    wx = weather.fetch_current(lat, lon)
+                    cache["wx"] = (now, wx)
+                    out["weather"] = wx
+                except Exception as exc:
+                    out["errors"].append(f"Wetter: {exc}")
+                    if wh:
+                        out["weather"] = wh[1]
+            elif lat is None:
+                out["errors"].append("Wetter: Standort im PV-Tab fehlt.")
+        rows = self.store.car_rows(now - 6 * 3600, now + 60)
+        if rows:
+            r = rows[-1]
+            out["car"] = {k: r.get(k) for k in ("ts", "soc", "range_km", "charging", "plugged", "climate_on", "at_home", "status")}
+            out["car"]["extra"] = r.get("extra") or {}
+        out.setdefault("lights", [])
+        out.setdefault("windows", [])
+        out.setdefault("shutters", [])
+        return out
 
     def _weather_payload(self, qs) -> dict:
         """Hourly weather forecast (irradiance + outside temp) for a PV- and
@@ -14439,6 +16721,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if not parsed.path.startswith("/api/"):
             return self.send_error(404)
+        if parsed.path == "/api/ev/doc":            # raw file upload, not JSON
+            try:
+                return self._post_ev_doc_upload(parse_qs(parsed.query))
+            except Exception as exc:
+                self.close_connection = True
+                return self._send_json({"ok": False, "error": str(exc)}, 500)
         try:
             body = self._read_json()
         except ValueError:
@@ -14476,6 +16764,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_electrolux_probe(body)
             if parsed.path == "/api/tibber/connect":
                 return self._post_tibber_connect(body)
+            if parsed.path == "/api/ext/config":
+                return self._post_ext_config(body)
+            if parsed.path == "/api/growatt/connect":
+                return self._post_growatt_connect(body)
+            if parsed.path == "/api/growatt/disconnect":
+                return self._post_growatt_disconnect(body)
+            if parsed.path == "/api/bmw/login/start":
+                return self._post_bmw_start(body)
+            if parsed.path == "/api/bmw/login/poll":
+                return self._post_bmw_poll(body)
+            if parsed.path == "/api/bmw/disconnect":
+                return self._post_bmw_disconnect(body)
+            if parsed.path == "/api/bmw/refresh":
+                return self._post_bmw_refresh(body)
+            if parsed.path == "/api/bmw/config":
+                return self._post_bmw_config(body)
+            if parsed.path == "/api/mpv/config":
+                return self._post_mpv_config(body)
             if parsed.path == "/api/ha/connect":
                 return self._post_ha_connect(body)
             if parsed.path == "/api/fronius/connect":
@@ -14510,6 +16816,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_routine_stars(body)
             if parsed.path == "/api/kanban":
                 return self._post_kanban(body)
+            if parsed.path == "/api/ev/doc/delete":
+                return self._post_ev_doc_delete(body)
+            if parsed.path == "/api/ev/doc/text":
+                return self._post_ev_doc_text(body)
+            if parsed.path == "/api/ev/doc/scan":
+                return self._post_ev_doc_scan(body)
+            if parsed.path == "/api/ev/doc/move":
+                return self._post_ev_doc_move(body)
             if parsed.path == "/api/observation/start":
                 return self._post_observation_start(body)
             if parsed.path == "/api/observation/stop":
@@ -14518,6 +16832,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_heatload(body)
             if parsed.path == "/api/settings":
                 return self._post_settings(body)
+            if parsed.path == "/api/house3d/scene":
+                return self._post_house3d_scene(body)
             if parsed.path == "/api/automeasure/arm":
                 return self._post_automeasure("arm", body)
             if parsed.path == "/api/automeasure/disarm":
@@ -14938,6 +17254,175 @@ class Handler(BaseHTTPRequestHandler):
         save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
         return self._send_json({"ok": True, "connected": False,
                                 "message": "AEG/Electrolux deaktiviert."})
+
+    def _post_growatt_connect(self, body):
+        """Save + verify a Growatt API token (plant/list). Several plants → the
+        app picks one (plant_id in a second call). The token is never sent back."""
+        if not growatt:
+            return self._send_json({"ok": False, "error": "Growatt-Modul fehlt (growatt.py)."}, 500)
+        token = str(body.get("token") or "").strip() or (self.cfg.get("growatt_token") or "")
+        region = str(body.get("region") or self.cfg.get("growatt_region") or "eu").lower()
+        if region not in growatt.SERVERS:
+            region = "eu"
+        if not token:
+            return self._send_json({"ok": False, "error": "Growatt-API-Token ist erforderlich."}, 400)
+        if len(token) > 200 or any(c.isspace() for c in token):
+            return self._send_json({"ok": False, "error": "Das sieht nicht nach einem Growatt-Token aus."}, 400)
+        try:
+            plants = growatt.plants(token, region)
+        except growatt.GrowattAuthError as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, 200)
+        except Exception as exc:
+            return self._send_json({"ok": False, "error": f"Verbindung fehlgeschlagen: {exc}"}, 200)
+        if not plants:
+            return self._send_json({"ok": False, "error": "Token gültig, aber keine Anlage im Konto gefunden."}, 200)
+        want = str(body.get("plant_id") or "").strip()
+        pick = next((p for p in plants if p["id"] == want), None) or (plants[0] if len(plants) == 1 else None)
+        self.cfg["growatt_token"] = token
+        self.cfg["growatt_region"] = region
+        if pick:
+            self.cfg["growatt_plant_id"] = pick["id"]
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.mpv_last_error = None
+        if not pick:
+            return self._send_json({"ok": True, "connected": False, "choose": True,
+                                    "plants": [{"id": p["id"], "name": p["name"]} for p in plants],
+                                    "message": "Mehrere Anlagen im Konto – bitte eine wählen."})
+        test = None
+        if self.ctx.mode != "demo":
+            try:
+                test = growatt_poll_once(self.cfg, self.store, backfill=False)
+                if test.get("live"):
+                    self.ctx.mpv_live = test["live"]
+                self.ctx.calc_clear("mpv")
+            except Exception as exc:
+                test = {"ok": False, "error": str(exc)}
+        return self._send_json({"ok": True, "connected": True, "plant": pick["name"],
+                                "rows": (test or {}).get("rows"), "test_error": (test or {}).get("error"),
+                                "message": f"Verbunden mit Growatt ({pick['name']})."})
+
+    def _post_growatt_disconnect(self, body):
+        """Forget the token (the stored measurements stay)."""
+        for k in ("growatt_token", "growatt_plant_id"):
+            self.cfg[k] = ""
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.mpv_live = None
+        self.ctx.mpv_last_error = None
+        self.ctx.calc_clear("mpv")
+        return self._send_json({"ok": True, "connected": False})
+
+    # -- BMW CarData (v278) ------------------------------------------------ #
+    def _post_bmw_start(self, body):
+        """Start the device-code sign-in. The client ID is kept; the device code
+        and PKCE verifier stay in memory only."""
+        if not bmw_cardata:
+            return self._send_json({"ok": False, "error": "BMW-Modul fehlt (bmw_cardata.py)."}, 500)
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": False, "error": "Im Demo-Modus wird kein echtes Konto verbunden."}, 200)
+        cid = str(body.get("client_id") or "").strip() or str(self.cfg.get("bmw_client_id") or "")
+        if not bmw_cardata.valid_client_id(cid):
+            return self._send_json({"ok": False, "error": "Das sieht nicht nach einer CarData-Client-ID aus."}, 400)
+        try:
+            p = bmw_cardata.device_start(cid)
+        except Exception as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, 200)
+        self.cfg["bmw_client_id"] = cid
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.bmw_pending = p
+        return self._send_json({"ok": True, "user_code": p["user_code"],
+                                "verification_uri": p["verification_uri_complete"],
+                                "interval": p["interval"], "expires_in": p["expires_in"]})
+
+    def _post_bmw_poll(self, body):
+        p = self.ctx.bmw_pending
+        if not p:
+            return self._send_json({"ok": False, "status": "none", "error": "Keine Anmeldung offen."})
+        try:
+            r = bmw_cardata.device_poll(self.cfg.get("bmw_client_id", ""), p)
+        except Exception as exc:
+            return self._send_json({"ok": False, "status": "error", "error": str(exc)})
+        if r["status"] == "slow_down":
+            p["interval"] = int(p.get("interval", 5)) + 5
+        if r["status"] != "ok":
+            if r["status"] in ("expired", "denied"):
+                self.ctx.bmw_pending = None
+            return self._send_json({"ok": r["status"] in ("pending", "slow_down"), "status": r["status"],
+                                    "interval": p.get("interval"), "error": r.get("error")})
+        self.ctx.bmw_pending = None
+        self.cfg["bmw_tokens"] = r["tokens"]
+        self.cfg["bmw_vin"] = ""
+        self.cfg["bmw_container"] = ""
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        test = None
+        try:
+            test = self.ctx.bmw_poll()
+        except Exception as exc:
+            self.ctx.bmw_last_error = str(exc)
+            test = {"ok": False, "error": str(exc)}
+        return self._send_json({"ok": True, "status": "ok", "connected": True,
+                                "test_ok": bool(test and test.get("ok")), "test_error": (test or {}).get("error"),
+                                "message": "Mit BMW CarData verbunden."})
+
+    def _post_bmw_disconnect(self, body):
+        """Forget tokens, car and container (the stored values stay)."""
+        for k in ("bmw_vin", "bmw_container", "bmw_container_keys"):
+            self.cfg[k] = ""
+        self.cfg["bmw_tokens"] = {}
+        if body.get("forget_client"):
+            self.cfg["bmw_client_id"] = ""
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.bmw_pending = None
+        self.ctx.bmw_last_error = None
+        self.ctx.calc_clear("car")
+        return self._send_json({"ok": True, "connected": False})
+
+    def _post_bmw_refresh(self, body):
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": True, "demo": True, "message": "Demo – nichts abgerufen."})
+        if not bmw_configured(self.cfg):
+            return self._send_json({"ok": False, "error": "BMW nicht verbunden."})
+        try:
+            res = self.ctx.bmw_poll()
+        except Exception as exc:
+            self.ctx.bmw_last_error = str(exc)
+            return self._send_json({"ok": False, "error": str(exc)})
+        return self._send_json({"ok": bool(res.get("ok")), "error": res.get("error"),
+                                "values": res.get("values")})
+
+    def _post_bmw_config(self, body):
+        if "interval_min" in body:
+            try:
+                iv = int(float(body.get("interval_min")))
+            except (TypeError, ValueError):
+                return self._send_json({"ok": False, "error": "interval_min"}, 400)
+            if not 30 <= iv <= 240:
+                return self._send_json({"ok": False, "error": "30–240 Minuten (BMW erlaubt etwa 50 Abrufe am Tag)."}, 400)
+            self.cfg["bmw_interval_min"] = iv
+        if isinstance(body.get("extra"), dict):
+            ex = {}
+            for k in BMW_EXTRA_ROLES:
+                v = str(body["extra"].get(k) or "").strip()
+                if v and not _BMW_KEY_RE.match(v):
+                    return self._send_json({"ok": False, "error": f"Ungültiger Schlüssel für {k}: beginnt mit vehicle."}, 400)
+                if v:
+                    ex[k] = v
+            self.cfg["bmw_extra"] = ex
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        return self._send_json({"ok": True, "interval_min": self.cfg.get("bmw_interval_min"),
+                                "extra": bmw_extra(self.cfg)})
+
+    def _post_mpv_config(self, body):
+        """The micro-inverter's AC limit in W (800 for a NEO 800M-X)."""
+        try:
+            cap = int(float(body.get("cap_w")))
+        except (TypeError, ValueError):
+            return self._send_json({"ok": False, "error": "cap_w fehlt"}, 400)
+        if not 100 <= cap <= 5000:
+            return self._send_json({"ok": False, "error": "100–5000 W"}, 400)
+        self.cfg["mpv_cap_w"] = cap
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.calc_clear("mpv")
+        return self._send_json({"ok": True, "cap_w": cap})
 
     def _post_tibber_connect(self, body):
         """Save + verify a Tibber personal token (real all-in tariff prices)."""
@@ -15447,6 +17932,75 @@ class Handler(BaseHTTPRequestHandler):
             self.ctx.fr_state.clear()
         return self._send_json({"ok": True})
 
+    def _ext_candidates(self):
+        """HA sensors that look like the wallbox, the car or a micro-inverter –
+        entity id, name, unit and state, plus our guess which field they fit."""
+        if self.ctx.mode == "demo":
+            demo = [("sensor.wattpilot_power", "Wattpilot Leistung", "kW", "0.0", "wb_w"),
+                    ("sensor.wattpilot_total_energy", "Wattpilot Energie gesamt", "kWh", "1520.4", "wb_kwh"),
+                    ("sensor.wattpilot_car_state", "Wattpilot Auto", None, "Idle", "plugged"),
+                    ("sensor.car_battery_level", "Auto Ladezustand", "%", "62", "soc"),
+                    ("sensor.car_range", "Auto Reichweite", "km", "254", "range_km"),
+                    ("sensor.opendtu_ac_power", "OpenDTU AC-Leistung", "W", "0", "mpv_w")]
+            return {"ok": True, "demo": True, "items": [
+                {"entity_id": e, "name": n, "unit": u, "state": s, "guess": g} for e, n, u, s, g in demo]}
+        if not ha or not (self.cfg.get("ha_url") and self.cfg.get("ha_token")):
+            return {"ok": False, "error": "Home Assistant ist nicht verbunden (Einstellungen → Home Assistant)."}
+        try:
+            states = ha._get(self.cfg["ha_url"], self.cfg["ha_token"], "/api/states")
+        except Exception as exc:
+            return {"ok": False, "error": f"Home Assistant nicht erreichbar ({exc})."}
+        items = []
+        for s in states if isinstance(states, list) else []:
+            eid = str(s.get("entity_id") or "")
+            if not EXT_ENTITY_RE.match(eid) or not eid.split(".")[0] in ("sensor", "binary_sensor"):
+                continue
+            attrs = s.get("attributes") or {}
+            name = str(attrs.get("friendly_name") or eid)
+            unit = attrs.get("unit_of_measurement")
+            u = (unit or "").lower()
+            hay = (eid + " " + name).lower()
+            guess = None
+            for key, rx, fam in EXT_GUESS:
+                if not re.search(rx, hay):
+                    continue
+                if fam == "w" and u in ("w", "kw") or fam == "kwh" and u in ("wh", "kwh") \
+                        or fam == "%" and u == "%" or fam == "km" and u in ("km", "mi") \
+                        or fam == "" and (eid.startswith("binary_sensor.") or not u):
+                    guess = key
+                    break
+            if guess:
+                items.append({"entity_id": eid, "name": name[:60], "unit": unit,
+                              "state": str(s.get("state"))[:20], "guess": guess})
+        return {"ok": True, "items": items[:60]}
+
+    def _post_ext_config(self, body):
+        """Save which HA entity is which wallbox/car field (no secrets – the HA
+        token stays where it is); an empty value removes the field."""
+        ents = body.get("entities")
+        if not isinstance(ents, dict):
+            return self._send_json({"ok": False, "error": "entities fehlt"}, 400)
+        out = {}
+        for k, v in ents.items():
+            v = str(v or "").strip()
+            if k not in EXT_KEYS:
+                continue
+            if v and not EXT_ENTITY_RE.match(v):
+                return self._send_json({"ok": False, "error": f"Ungültige Entität: {v[:40]}"}, 400)
+            if v:
+                out[k] = v
+        self.cfg["ext_entities"] = out
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.calc_clear("ext")
+        self.ctx.ext_last_error = None
+        test = None
+        if out and self.ctx.mode != "demo":
+            try:
+                test = ext_poll_once(self.cfg, self.store)
+            except Exception as exc:
+                test = {"ok": False, "error": str(exc)}
+        return self._send_json({"ok": True, "entities": out, "test": test})
+
     def _post_ha_connect(self, body):
         """Save + verify Home Assistant URL and token, return discovered
         power/energy entities."""
@@ -15670,6 +18224,159 @@ class Handler(BaseHTTPRequestHandler):
         threading.Thread(target=poller.discover_flow, daemon=True).start()
         return self._send_json({"ok": True, "started": True})
 
+    # -- E-Auto-Auswahl: Angebote hochladen, lesen, löschen ------------------ #
+    def _read_exact(self, n: int) -> bytes:
+        buf = bytearray()
+        while len(buf) < n:
+            chunk = self.rfile.read(min(1 << 16, n - len(buf)))
+            if not chunk:
+                break
+            buf += chunk
+        return bytes(buf)
+
+    def _ev_scan_status(self) -> dict:
+        if evdocs is None:
+            return {"available": False, "reason": "Modul evdocs.py fehlt neben der Bridge."}
+        try:
+            return evdocs.scan_status()
+        except Exception as exc:
+            return {"available": False, "reason": str(exc)}
+
+    def _post_ev_doc_upload(self, qs):
+        """POST /api/ev/doc?cand=<id>&name=<datei> – the body is the file itself.
+        Only PDFs and images (checked by their first bytes), ≤ 15 MB; stored in
+        the local database only. PDFs get their embedded text read right away."""
+        if evdocs is None:
+            self.close_connection = True
+            return self._send_json({"ok": False, "error": "Modul evdocs.py fehlt neben der Bridge."}, 500)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        cand = (qs.get("cand") or [""])[0]
+        err, status = None, 400
+        if n <= 0:
+            err = "Leere Datei."
+        elif n > evdocs.MAX_FILE:
+            err, status = f"Datei zu groß – höchstens {evdocs.MAX_FILE // (1024 * 1024)} MB.", 413
+        elif not EV_CAND_RE.fullmatch(cand):
+            err = "Kandidat fehlt."
+        if err:
+            self.close_connection = True              # the body stays unread
+            return self._send_json({"ok": False, "error": err}, status)
+        data = self._read_exact(n)
+        if len(data) != n:
+            self.close_connection = True
+            return self._send_json({"ok": False, "error": "Upload abgebrochen."}, 400)
+        kind = evdocs.doc_kind(data)
+        if not kind:
+            return self._send_json({"ok": False, "error": "Nur PDFs oder Bilder (PNG, JPEG, HEIC, WebP)."}, 415)
+        cnt, _ = self.store.ev_doc_usage(cand)
+        _, total = self.store.ev_doc_usage()
+        if cnt >= ev_doc_limit(cand):
+            return self._send_json({"ok": False, "error": f"Höchstens {ev_doc_limit(cand)} Dokumente je Kandidat."}, 400)
+        if total + n > EV_DOC_TOTAL:
+            return self._send_json({"ok": False, "error": "Der Speicher für Angebote ist voll (300 MB) – "
+                                                          "lösche alte Dokumente."}, 400)
+        mime, ext = kind
+        name = evdocs.clean_name((qs.get("name") or [""])[0], ext)
+        text, src, info = "", "", {}
+        if mime == "application/pdf":
+            try:
+                text, info = evdocs.pdf_text(data)
+            except Exception as exc:                  # a broken PDF must not lose the upload
+                print(f"[ev] PDF-Text: {exc}", file=sys.stderr)
+            src = "pdf" if text.strip() else ""
+        doc_id = os.urandom(8).hex()
+        self.store.ev_doc_add(doc_id, cand, name, mime, data, text, src)
+        st = self._ev_scan_status()
+        return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id),
+                                "encrypted": bool(info.get("encrypted")),
+                                "scan": st["available"], "scan_reason": st["reason"]})
+
+    def _get_ev_docs(self, qs):
+        cand = (qs.get("cand") or [""])[0]
+        if cand and not EV_CAND_RE.fullmatch(cand):
+            return self._send_json({"ok": False, "error": "Kandidat ungültig."}, 400)
+        n, used = self.store.ev_doc_usage()
+        st = self._ev_scan_status()
+        return self._send_json({"ok": True, "docs": self.store.ev_doc_list(cand or None),
+                                "count": n, "bytes": used, "max_bytes": EV_DOC_TOTAL,
+                                "max_file": evdocs.MAX_FILE if evdocs else 0, "per_cand": EV_DOC_PER_CAND,
+                                "scan": st["available"], "scan_reason": st["reason"]})
+
+    def _get_ev_doc(self, qs):
+        """The stored file – with its checked type, nosniff, and (images) a
+        sandbox CSP, so a document can never run as a page of the app."""
+        doc_id = (qs.get("id") or [""])[0]
+        d = self.store.ev_doc_get(doc_id) if EV_DOC_ID_RE.fullmatch(doc_id) else None
+        if not d:
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        mime = d["mime"] if d["mime"] in EV_DOC_MIMES else "application/octet-stream"
+        ext = EV_DOC_MIMES.get(mime, ".bin")
+        name = d["name"] or ("Dokument" + ext)
+        ascii_name = re.sub(r"[^A-Za-z0-9._-]", "_", name)[:80] or ("dokument" + ext)
+        disp = "attachment" if (qs.get("dl") or [""])[0] == "1" else "inline"
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600",
+                   "Referrer-Policy": "no-referrer",
+                   "Content-Disposition": f"{disp}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"}
+        if mime != "application/pdf":
+            headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+        return self._send_bytes(200, bytes(d["data"]), mime, headers, compress=False)
+
+    def _post_ev_doc_delete(self, body):
+        doc_id, cand = str(body.get("id") or ""), str(body.get("cand") or "")
+        if doc_id and EV_DOC_ID_RE.fullmatch(doc_id):
+            n = self.store.ev_doc_delete(doc_id=doc_id)
+        elif cand and EV_CAND_RE.fullmatch(cand):
+            n = self.store.ev_doc_delete(cand=cand)
+        else:
+            return self._send_json({"ok": False, "error": "id oder cand fehlt."}, 400)
+        return self._send_json({"ok": True, "deleted": n})
+
+    def _post_ev_doc_move(self, body):
+        """Give a document to another candidate – e.g. the financing pages of an
+        offer that came with leasing and financing (v263)."""
+        doc_id, cand = str(body.get("id") or ""), str(body.get("cand") or "")
+        if not EV_DOC_ID_RE.fullmatch(doc_id) or not EV_CAND_RE.fullmatch(cand):
+            return self._send_json({"ok": False, "error": "id oder cand fehlt."}, 400)
+        meta = self.store.ev_doc_meta(doc_id)
+        if not meta:
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        if meta["cand"] != cand:
+            cnt, _ = self.store.ev_doc_usage(cand)
+            if cnt >= ev_doc_limit(cand):
+                return self._send_json({"ok": False, "error": f"Höchstens {ev_doc_limit(cand)} Dokumente je Kandidat."}, 400)
+            self.store.ev_doc_move(doc_id, cand)
+        return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id)})
+
+    def _post_ev_doc_text(self, body):
+        """Store text for a document – e.g. copied with Live Text from a screenshot."""
+        doc_id = str(body.get("id") or "")
+        if not EV_DOC_ID_RE.fullmatch(doc_id):
+            return self._send_json({"ok": False, "error": "id fehlt."}, 400)
+        text = str(body.get("text") or "")[:(evdocs.MAX_TEXT if evdocs else 200000)]
+        if not self.store.ev_doc_set_text(doc_id, text, "manuell" if text.strip() else ""):
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        return self._send_json({"ok": True, "doc": self.store.ev_doc_meta(doc_id)})
+
+    def _post_ev_doc_scan(self, body):
+        """Read the text on this Mac (PDFKit + Vision text recognition)."""
+        doc_id = str(body.get("id") or "")
+        d = self.store.ev_doc_get(doc_id) if EV_DOC_ID_RE.fullmatch(doc_id) else None
+        if not d:
+            return self._send_json({"ok": False, "error": "Dokument nicht gefunden."}, 404)
+        st = self._ev_scan_status()
+        if not st["available"]:
+            return self._send_json({"ok": False, "error": st["reason"]})
+        try:
+            text, src = evdocs.scan(bytes(d["data"]), EV_DOC_MIMES.get(d["mime"], ".bin"))
+        except Exception as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+        if text.strip():
+            self.store.ev_doc_set_text(doc_id, text, "mac-" + src)
+        return self._send_json({"ok": True, "found": bool(text.strip()), "doc": self.store.ev_doc_meta(doc_id)})
+
     def _post_settings(self, body):
         """Merge app settings into the shared store. Accepts {key, value} or a
         bulk {settings: {...}}; a null value deletes the key. Values are strings
@@ -15764,6 +18471,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._led_payload())
             if path == "/api/tv/consumers":
                 return self._send_json(self._tv_consumers_preview())
+            if path == "/api/tv/tech":
+                return self._send_json(self._tv_tech())
+            if path == "/api/tv/house3d":
+                return self._send_json(self._tv_house3d())
+            if path in ("/api/tv/house3d/scene", "/api/house3d/scene"):
+                return self._house3d_scene_get(qs)
             if path == "/api/plugs/live":
                 return self._send_json(self._plugs_live())
             if path == "/api/music/meta":
@@ -15787,6 +18500,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._perf(qs))
             if path == "/api/devices":
                 return self._send_json({"devices": self.store.devices()})
+            if path == "/api/house":
+                return self._send_json(self._house_payload(qs))
             if path == "/api/switches":
                 # switchable devices (Bosch Smart Plug+ etc.) with current state
                 if self.ctx.mode == "demo":
@@ -16088,6 +18803,10 @@ class Handler(BaseHTTPRequestHandler):
                                         "glossary": [{"term": t, "text": x} for t, x in PRODUCT_GLOSSARY]})
             if path == "/api/spot":
                 return self._send_json(self._spot_payload())
+            if path == "/api/review":
+                return self._send_json(self._review(qs))
+            if path == "/api/spot/history":
+                return self._send_json(self._spot_history(qs))
             if path == "/api/pvgis":
                 return self._send_json(self._pvgis_payload(qs))
             if path == "/api/weather":
@@ -16156,6 +18875,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self.ctx.calc_get(
                     ("pv", pdays, price, feedin), 60,
                     lambda: compute_pv(self.store, pdays, price, feedin)))
+            if path == "/api/pv/gap":
+                try:
+                    gdays = max(1, min(400, int(qs.get("days", ["400"])[0])))
+                except ValueError:
+                    gdays = 400
+                return self._send_json(self.ctx.calc_get(("pvgap", gdays), 600,
+                                                         lambda: compute_pv_gap(self.store, gdays)))
             if path == "/api/pvweather":
                 def fq(name):
                     try:
@@ -16183,6 +18909,55 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._fronius_discover(qs))
             if path == "/api/fronius/probe":
                 return self._send_json(self._fronius_probe(qs))
+            if path == "/api/ext":
+                try: edays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: edays = 30
+                demo = self.ctx.mode == "demo"
+                res = dict(self.ctx.calc_get(("ext", edays), 60, lambda: compute_ext(
+                    self.store, edays, wb_in_meter=not demo)))
+                ents = ext_entities(self.cfg)
+                res.update({"demo": demo, "entities": ents,
+                            "ha": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
+                            "configured": demo or bool(ents),
+                            "last_error": getattr(self.ctx, "ext_last_error", None)})
+                return self._send_json(res)
+            if path == "/api/bmw":
+                try: cdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: cdays = 30
+                demo = self.ctx.mode == "demo"
+                res = dict(self.ctx.calc_get(("car", cdays), 60, lambda: compute_car(self.store, cdays)))
+                vin = str(self.cfg.get("bmw_vin") or "")
+                p = self.ctx.bmw_pending
+                res.update({"demo": demo, "available": bmw_cardata is not None,
+                            "connected": demo or bmw_configured(self.cfg),
+                            "client_id_set": bool(self.cfg.get("bmw_client_id")),
+                            "vin_end": vin[-4:] if vin else None,
+                            "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
+                            "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
+                            "extra": bmw_extra(self.cfg),
+                            "pending": ({"user_code": p["user_code"], "verification_uri": p["verification_uri_complete"],
+                                         "interval": p["interval"]} if p else None),
+                            "last_ok": self.ctx.bmw_last_ok, "last_error": self.ctx.bmw_last_error})
+                return self._send_json(res)
+            if path == "/api/mpv":
+                try: mdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: mdays = 30
+                price, feed = self._pv_prices(qs)
+                cap = mpv_cap(self.cfg)
+                res = dict(self.ctx.calc_get(("mpv", mdays, price, feed, cap), 60, lambda: compute_mpv(
+                    self.store, mdays, price=price, feed=feed, cap_w=cap)))
+                demo = self.ctx.mode == "demo"
+                live = self.ctx.mpv_live if not demo else res.get("demo_live")
+                res.pop("demo_live", None)
+                res.update({"demo": demo, "live": live,
+                            "growatt": demo or growatt_configured(self.cfg),
+                            "growatt_available": growatt is not None,
+                            "region": self.cfg.get("growatt_region") or "eu",
+                            "ha_mapped": bool(ext_entities(self.cfg).get("mpv_w")),
+                            "last_error": self.ctx.mpv_last_error})
+                return self._send_json(res)
+            if path == "/api/ext/candidates":
+                return self._send_json(self._ext_candidates())
             if path == "/api/ha":
                 data = self.ctx.ha_values()
                 connected = bool(self.cfg.get("ha_token") and self.cfg.get("ha_url")) or self.ctx.mode == "demo"
@@ -16286,6 +19061,17 @@ class Handler(BaseHTTPRequestHandler):
                 since = int(time.time()) - days * 86400
                 rows = self.store.samples_since(since, device)
                 return self._send_json({"device": device, "samples": rows})
+            if path == "/api/ev/docs":
+                return self._get_ev_docs(qs)
+            if path == "/api/ev/doc":
+                return self._get_ev_doc(qs)
+            if path == "/api/ev/surplus":
+                try:
+                    evd = max(7, min(400, int(float(qs.get("days", ["365"])[0]))))
+                except ValueError:
+                    evd = 365
+                return self._send_json(self.ctx.calc_get(
+                    ("evsurplus", evd), 600, lambda: compute_ev_surplus(self.store, evd)))
             if path == "/api/loadpeaks":
                 try:
                     lpd = max(0.5, min(31.0, float(qs.get("days", ["7"])[0])))
@@ -17345,7 +20131,7 @@ def routine_stars_view(store: "Store", st: dict | None, now: float | None = None
         why, t = e.get("why"), titles.get(e.get("rid") or "", "Routine")
         text = {"fertig": f"{t} geschafft", "erster": f"{t}: zuerst fertig – Extra-Stern",
                 "start": "Übernommen: geschaffte Routinen der letzten 7 Tage",
-                "set": "Stand neu gesetzt"}.get(why, "von Hand")
+                "set": "Stand neu gesetzt", "board": "📋 Familien-Board"}.get(why, "von Hand")
         if e.get("note"):
             text = e["note"] if why == "hand" else f"{text} – {e['note']}"
         log.append({"id": e.get("id"), "ts": e.get("ts"), "kid": k["id"], "name": k["name"], "emoji": k["emoji"],
@@ -17414,14 +20200,23 @@ def routine_stars_edit(store: "Store", st: dict | None, body: dict, now: float |
 # live only there); the order inside a column is the priority. Every change is
 # one operation applied here under a lock, so the phones and the wall iPad
 # never overwrite each other. Done tasks leave the board after 30 days.
+# A task can also have a due day, repeat (done → the next one is on the board
+# with its next day), be worth stars (on the routine's star account of the
+# children it is for) and carry an emoji. What was done goes into a log (who,
+# when) for the week on the board and the Jahresrückblick.
 # --------------------------------------------------------------------------- #
 KANBAN_KEY = "kanban"                   # kv: {"tasks": {id: task}, "cols": {col: [id, …]}, "rev": n}
+KANBAN_LOG_KEY = "kanban_log"           # kv: {"log": [{id, ts, title, who, stars, star_who, emoji}, …]}
 KANBAN_LOCK = threading.Lock()
 KANBAN_COLS = ("todo", "doing", "done")
 KANBAN_COL_DE = {"todo": "Zu tun", "doing": "In Arbeit", "done": "Erledigt"}
 KANBAN_MAX = 300                        # tasks on the board
 KANBAN_TITLE_MAX = 120
 KANBAN_DONE_KEEP_S = 30 * 86400
+KANBAN_LOG_MAX = 5000                   # done tasks remembered (who, when) …
+KANBAN_LOG_KEEP_S = 800 * 86400         # … for about two years
+KANBAN_STARS_MAX = 5
+KANBAN_REP = {"d": "täglich", "wd": "werktags", "w": "wöchentlich", "2w": "alle 2 Wochen", "m": "monatlich"}
 FAMILY_MAX = 8
 
 
@@ -17455,6 +20250,99 @@ def family_members(st: dict | None) -> list:
     return out
 
 
+def kanban_star_kids(st: dict | None) -> set:
+    """Family members that are a child of the Kinder-Routine – the same id and
+    the same name, so a reordered routine never books on the wrong child: the
+    stars of their board tasks go on that child's star account."""
+    try:
+        raw = json.loads((st or {}).get("bhe_routine") or "{}")
+    except (TypeError, ValueError):
+        raw = {}
+    if not isinstance(raw, dict) or not raw.get("kids"):
+        return set()                                  # no children set up (not even the defaults count)
+    rk = {k["id"]: k["name"].strip().lower() for k in routine_config(st)["kids"]}
+    return {m["id"] for m in family_members(st) if rk.get(m["id"]) == m["name"].strip().lower()}
+
+
+def kanban_next_due(rep: str, due: str | None, today: str) -> str:
+    """The next day of a repeating task after `today`: the series goes on from
+    its due day (weekly on a Friday stays on Fridays, done late or early)."""
+    from calendar import monthrange
+    t = datetime.strptime(today, "%Y-%m-%d").date()
+    d = datetime.strptime(due, "%Y-%m-%d").date() if due else t
+    if rep == "wd":                                   # Monday to Friday
+        n = max(d, t) + timedelta(days=1)
+        while n.weekday() >= 5:
+            n += timedelta(days=1)
+        return n.isoformat()
+    if rep == "m":                                    # the same day of the month (the 31st: the month's last)
+        k = 1
+        while True:
+            m0 = d.month - 1 + k
+            y, m = d.year + m0 // 12, m0 % 12 + 1
+            n = d.replace(year=y, month=m, day=min(d.day, monthrange(y, m)[1]))
+            if n > t:
+                return n.isoformat()
+            k += 1
+    step = {"d": 1, "w": 7, "2w": 14}.get(rep, 1)
+    n = d + timedelta(days=step)
+    if n <= t:
+        n = d + timedelta(days=((t - d).days // step + 1) * step)
+    return n.isoformat()
+
+
+def _kanban_due(v) -> str | None:
+    s = str(v or "").strip()
+    if not s:
+        return None
+    try:
+        d = datetime.strptime(s[:10], "%Y-%m-%d")
+    except ValueError:
+        raise ValueError("Datum bitte als JJJJ-MM-TT.")
+    if not 2000 <= d.year <= 2100:
+        raise ValueError("Dieses Datum geht nicht.")
+    return d.strftime("%Y-%m-%d")
+
+
+def _kanban_set_fields(task: dict, src: dict, now: float):
+    """Due day, repeat, stars, emoji – only what `src` names; empty removes it."""
+    if "due" in src:
+        d = _kanban_due(src.get("due"))
+        if d:
+            task["due"] = d
+        else:
+            task.pop("due", None)
+    if "rep" in src:
+        r = str(src.get("rep") or "")
+        if r and r not in KANBAN_REP:
+            raise ValueError("Wie oft wiederholen?")
+        if r:
+            task["rep"] = r
+        else:
+            task.pop("rep", None)
+    if "stars" in src:
+        try:
+            n = int(src.get("stars") or 0)
+        except (TypeError, ValueError):
+            raise ValueError("Wie viele Sterne? (0 bis 5)")
+        if not 0 <= n <= KANBAN_STARS_MAX:
+            raise ValueError("Wie viele Sterne? (0 bis 5)")
+        if n:
+            task["stars"] = n
+        else:
+            task.pop("stars", None)
+    if "emoji" in src:
+        e = "".join(str(src.get("emoji") or "").split())[:8]
+        if e and re.search(r"[A-Za-z0-9<>&\"']", e):
+            raise ValueError("Als Symbol bitte ein Emoji.")
+        if e:
+            task["emoji"] = e
+        else:
+            task.pop("emoji", None)
+    if task.get("rep") and not task.get("due"):
+        task["due"] = datetime.fromtimestamp(now).strftime("%Y-%m-%d")    # a series needs a day to go on from
+
+
 def _kanban_load(store: "Store", now: float) -> dict:
     """The board, cleaned: every task in exactly one column, old done tasks gone."""
     d = _kv_json(store, KANBAN_KEY)
@@ -17481,26 +20369,156 @@ def _kanban_load(store: "Store", now: float) -> dict:
     return {"tasks": tasks, "cols": clean, "rev": int(d.get("rev") or 0)}
 
 
+def _kanban_log(store: "Store") -> list:
+    if store.kv_get(KANBAN_LOG_KEY) is None:
+        # before v257 nothing remembered who got what done: once, the tasks still
+        # under „Erledigt“ (the last 30 days) start the log
+        b = _kanban_load(store, time.time())
+        seed = [{"id": tid, "ts": int(float(t["done_ts"])), "title": t["title"], "who": list(t.get("who") or []),
+                 "stars": 0, "star_who": [], **({"emoji": t["emoji"]} if t.get("emoji") else {})}
+                for tid in b["cols"]["done"] for t in [b["tasks"][tid]] if t.get("done_ts")]
+        store.kv_add(KANBAN_LOG_KEY, json.dumps({"log": sorted(seed, key=lambda e: e["ts"])}))
+    d = _kv_json(store, KANBAN_LOG_KEY)
+    log = d.get("log") if isinstance(d.get("log"), list) else []
+    return [e for e in log if isinstance(e, dict) and e.get("ts") and e.get("title")]
+
+
+def _kanban_log_save(store: "Store", log: list, now: float):
+    cut = now - KANBAN_LOG_KEEP_S
+    log = [e for e in log if float(e.get("ts") or 0) >= cut][-KANBAN_LOG_MAX:]
+    store.kv_set(KANBAN_LOG_KEY, json.dumps({"log": log}))
+
+
+def _kanban_complete(store: "Store", st: dict | None, task: dict, tasks: dict, cols: dict, log: list, now: float) -> dict:
+    """A task went to Erledigt: stars for the children it is for, the log, and
+    the next one of a series on the board. What happened, for the app."""
+    out = {}
+    n = int(task.get("stars") or 0)
+    kids = kanban_star_kids(st) if n else set()
+    got, ids = [], []
+    if n and kids:
+        with ROUTINE_LOCK:
+            stars = _routine_stars(store, now)
+            for w in task.get("who") or []:
+                if w in kids:
+                    bid = _stars_book(stars, w, n, "board", now, note=task["title"][:60])
+                    if bid:
+                        ids.append(bid)
+                        got.append(w)
+            if ids:
+                store.kv_set(ROUTINE_STARS_KEY, json.dumps(stars))
+    if ids:
+        task["star_ids"] = ids
+        out["stars"], out["star_who"] = n, got
+    else:
+        task.pop("star_ids", None)
+    log.append({"id": task["id"], "ts": int(task.get("done_ts") or now), "title": task["title"],
+                "who": list(task.get("who") or []), "stars": n if got else 0, "star_who": got,
+                **({"emoji": task["emoji"]} if task.get("emoji") else {})})
+    if task.get("rep"):
+        today = datetime.fromtimestamp(now).strftime("%Y-%m-%d")
+        nid = os.urandom(5).hex()
+        nxt = {"id": nid, "title": task["title"], "who": list(task.get("who") or []), "ts": int(now),
+               "due": kanban_next_due(task["rep"], task.get("due"), today), "rep": task["rep"], "prev": task["id"]}
+        for k in ("stars", "emoji"):
+            if task.get(k):
+                nxt[k] = task[k]
+        if len(tasks) < KANBAN_MAX:
+            tasks[nid] = nxt
+            cols["todo"].append(nid)
+            task["next_id"] = nid
+            out["next_due"] = nxt["due"]
+    return out
+
+
+def _kanban_uncomplete(store: "Store", task: dict, tasks: dict, cols: dict, log: list, now: float):
+    """Back out of Erledigt (or undone): the stars, the log entry and the next
+    one of the series (while it is still open) go again."""
+    ids = task.pop("star_ids", None) or []
+    if ids:
+        with ROUTINE_LOCK:
+            stars = _routine_stars(store, now)
+            if [b for b in ids if _stars_undo(stars, b)]:
+                store.kv_set(ROUTINE_STARS_KEY, json.dumps(stars))
+    for i in range(len(log) - 1, -1, -1):
+        if log[i].get("id") == task["id"] and int(log[i].get("ts") or 0) == int(task.get("done_ts") or -1):
+            del log[i]
+            break
+    nid = task.pop("next_id", None)
+    if nid and nid in tasks:
+        for c in ("todo", "doing"):
+            if nid in cols[c]:
+                cols[c].remove(nid)
+                tasks.pop(nid, None)
+                break
+
+
+def _kanban_week_start(now: float) -> float:
+    nd = datetime.fromtimestamp(now)
+    d0 = nd.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=nd.weekday())
+    return d0.timestamp()
+
+
 def kanban_view(store: "Store", st: dict | None, now: float | None = None) -> dict:
-    """The board for the app: the columns in order, with the family."""
+    """The board for the app: the columns in order, with the family, this
+    week's done tasks per person and what was done often lately (quick add)."""
     now = float(now or time.time())
     d = _kanban_load(store, now)
     members = family_members(st)
     ids = {m["id"] for m in members}
+    kids = kanban_star_kids(st)
 
     def out(t):
         r = {"id": t["id"], "title": t["title"], "who": [w for w in t.get("who") or [] if w in ids],
              "ts": t.get("ts")}
-        if t.get("done_ts"):
-            r["done_ts"] = t["done_ts"]
+        for k in ("done_ts", "due", "rep", "stars", "emoji"):
+            if t.get(k):
+                r[k] = t[k]
+        if t.get("star_ids"):
+            r["stars_got"] = len(t["star_ids"]) * int(t.get("stars") or 0)
         return r
-    return {"ok": True, "rev": d["rev"], "members": members, "names": KANBAN_COL_DE,
-            "cols": {c: [out(d["tasks"][t]) for t in d["cols"][c]] for c in KANBAN_COLS}}
+    log = _kanban_log(store)
+    d0 = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    w0 = _kanban_week_start(now)
+    week, week_stars, today, week_n = {}, {}, 0, 0
+    for e in log:
+        ts = float(e.get("ts") or 0)
+        if ts >= d0:
+            today += 1
+        if ts >= w0:
+            week_n += 1
+            for w in e.get("who") or []:
+                if w in ids:
+                    week[w] = week.get(w, 0) + 1
+            for w in e.get("star_who") or []:
+                if w in ids:
+                    week_stars[w] = week_stars.get(w, 0) + int(e.get("stars") or 0)
+    # quick add: done often in the last 60 days and not open now
+    open_t = {d["tasks"][t]["title"].lower() for c in ("todo", "doing") for t in d["cols"][c]}
+    rec: dict = {}
+    for e in log:
+        if float(e.get("ts") or 0) < now - 60 * 86400:
+            continue
+        k = e["title"].strip().lower()
+        if k in open_t:
+            continue
+        r = rec.setdefault(k, {"title": e["title"], "n": 0, "ts": 0})
+        r["n"] += 1
+        if float(e["ts"]) >= r["ts"]:
+            r.update(ts=float(e["ts"]), title=e["title"], who=[w for w in e.get("who") or [] if w in ids],
+                     emoji=e.get("emoji") or "")
+    recent = [{k: v for k, v in r.items() if k != "ts"} for r in sorted(rec.values(), key=lambda r: (-r["n"], -r["ts"]))[:8]]
+    return {"ok": True, "rev": d["rev"], "members": [{**m, **({"kid": True} if m["id"] in kids else {})} for m in members],
+            "names": KANBAN_COL_DE, "today": datetime.fromtimestamp(now).strftime("%Y-%m-%d"),
+            "cols": {c: [out(d["tasks"][t]) for t in d["cols"][c]] for c in KANBAN_COLS},
+            "stats": {"today": today, "week": week, "week_stars": week_stars, "week_n": week_n},
+            "recent": recent}
 
 
 def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None = None) -> dict:
-    """One change: add, edit (title), assign (who), move (to a column and/or
-    before/after another task, or to its top/bottom), delete, clear_done."""
+    """One change: add, edit (title, due, repeat, stars, emoji), assign (who),
+    move (to a column and/or before/after another task, or to its top/bottom),
+    delete, restore (undo a delete), clear_done."""
     now = float(now or time.time())
     act = str(body.get("action") or "")
     members = {m["id"] for m in family_members(st)}
@@ -17519,9 +20537,17 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
                 out.append(w)
         return out
 
+    info = {}
     with KANBAN_LOCK:
         d = _kanban_load(store, now)
         tasks, cols = d["tasks"], d["cols"]
+        log = None
+
+        def the_log():
+            nonlocal log
+            if log is None:
+                log = _kanban_log(store)
+            return log
 
         def where(tid):
             for c in KANBAN_COLS:
@@ -17529,22 +20555,42 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
                     return c
             raise ValueError("Diese Aufgabe gibt es nicht mehr – das Board ist neu geladen.")
         tid, new_id = str(body.get("id") or ""), None
-        if act == "add":
+        if act in ("add", "restore"):
             if len(tasks) >= KANBAN_MAX:
                 raise ValueError(f"Höchstens {KANBAN_MAX} Aufgaben – erst „Erledigte leeren“.")
+            src = body.get("task") if act == "restore" and isinstance(body.get("task"), dict) else body
             col = body.get("col") if body.get("col") in KANBAN_COLS else "todo"
-            new_id = os.urandom(5).hex()
-            tasks[new_id] = {"id": new_id, "title": title_of(body.get("title")), "who": who_of(body.get("who")),
-                             "ts": int(now)}
+            new_id = re.sub(r"[^0-9a-f]", "", str(src.get("id") or ""))[:10] if act == "restore" else ""
+            if not new_id or new_id in tasks:
+                new_id = os.urandom(5).hex()
+            t = {"id": new_id, "title": title_of(src.get("title")), "who": who_of(src.get("who")), "ts": int(now)}
+            if act == "restore":
+                try:
+                    t["ts"] = int(src.get("ts") or now)
+                except (TypeError, ValueError):
+                    pass
+            _kanban_set_fields(t, {k: src[k] for k in ("due", "rep", "stars", "emoji") if k in src}, now)
+            tasks[new_id] = t
             if col == "done":
-                tasks[new_id]["done_ts"] = int(now)
-            if body.get("pos") == "top":
+                try:
+                    t["done_ts"] = int(src.get("done_ts") or now) if act == "restore" else int(now)
+                except (TypeError, ValueError):
+                    t["done_ts"] = int(now)
+            try:
+                idx = int(body.get("index"))
+            except (TypeError, ValueError):
+                idx = None
+            if idx is not None:
+                cols[col].insert(max(0, min(idx, len(cols[col]))), new_id)
+            elif body.get("pos") == "top":
                 cols[col].insert(0, new_id)
             else:
                 cols[col].append(new_id)
         elif act == "edit":
             where(tid)
-            tasks[tid]["title"] = title_of(body.get("title"))
+            if "title" in body:
+                tasks[tid]["title"] = title_of(body.get("title"))
+            _kanban_set_fields(tasks[tid], {k: body[k] for k in ("due", "rep", "stars", "emoji") if k in body}, now)
         elif act == "assign":
             where(tid)
             tasks[tid]["who"] = who_of(body.get("who"))
@@ -17571,7 +20617,11 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
             if to != c:
                 if to == "done":
                     tasks[tid]["done_ts"] = int(now)
+                    info["done"] = _kanban_complete(store, st, tasks[tid], tasks, cols, the_log(), now)
                 else:
+                    if c == "done":
+                        _kanban_uncomplete(store, tasks[tid], tasks, cols, the_log(), now)
+                        info["reopened"] = True
                     tasks[tid].pop("done_ts", None)
         elif act == "delete":
             c = where(tid)
@@ -17585,28 +20635,97 @@ def kanban_apply(store: "Store", st: dict | None, body: dict, now: float | None 
             raise ValueError("Unbekannte Aktion.")
         d["rev"] += 1
         store.kv_set(KANBAN_KEY, json.dumps({"tasks": tasks, "cols": cols, "rev": d["rev"]}))
+        if log is not None:
+            _kanban_log_save(store, log, now)
     out = kanban_view(store, st, now)
     if new_id:
         out["id"] = new_id
+    out.update(info)
     return out
 
 
+def kanban_later(t: dict, today: str) -> bool:
+    """The next one of a series that is not due yet (later than tomorrow) –
+    the board keeps it folded away under „Später“, the dashboards leave it out."""
+    if not (t.get("rep") and t.get("due")):
+        return False
+    tm = (datetime.strptime(today, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+    return t["due"] > tm
+
+
+def kanban_due_text(due: str | None, today: str) -> str | None:
+    """„überfällig“, „heute“, „morgen“, a weekday this week, else Fr 18.12."""
+    if not due:
+        return None
+    if due < today:
+        return "überfällig"
+    if due == today:
+        return "heute"
+    t = datetime.strptime(today, "%Y-%m-%d")
+    d = datetime.strptime(due, "%Y-%m-%d")
+    days = (d - t).days
+    wd = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")[d.weekday()]
+    if days == 1:
+        return "morgen"
+    if days < 7:
+        return wd
+    return f"{wd[:2]} {d.strftime('%d.%m.')}"
+
+
 def kanban_tv(store: "Store", st: dict | None, now: float | None = None) -> dict | None:
-    """For the Apple TV (read only): what is in progress and next, with who."""
+    """For the Apple TV (read only): what is in progress and next, with who –
+    what is due first, without the series that are not due yet."""
     v = kanban_view(store, st, now)
     mem = {m["id"]: m for m in v["members"]}
     nd = datetime.fromtimestamp(float(now or time.time()))
     d0 = nd.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    today = v["today"]
 
     def row(t):
-        return {"id": t["id"], "title": t["title"],
-                "who": [f"{mem[w]['emoji']} {mem[w]['name']}" for w in t["who"] if w in mem]}
-    todo, doing = v["cols"]["todo"], v["cols"]["doing"]
+        r = {"id": t["id"], "title": t["title"],
+             "who": [f"{mem[w]['emoji']} {mem[w]['name']}" for w in t["who"] if w in mem]}
+        if t.get("emoji"):
+            r["emoji"] = t["emoji"]
+        due = kanban_due_text(t.get("due"), today)
+        if due:
+            r["due"], r["late"] = due, t["due"] < today
+        return r
+    rank = lambda t: 0 if (t.get("due") and t["due"] <= today) else 1
+    todo = sorted([t for t in v["cols"]["todo"] if not kanban_later(t, today)], key=rank)
+    doing = v["cols"]["doing"]
     if not todo and not doing:
         return None
     return {"doing": [row(t) for t in doing[:6]], "todo": [row(t) for t in todo[:6]],
             "doing_n": len(doing), "todo_n": len(todo),
             "done_today": sum(1 for t in v["cols"]["done"] if float(t.get("done_ts") or 0) >= d0)}
+
+
+def kanban_year(store: "Store", st: dict | None, year: int) -> dict | None:
+    """The family's board year for the Jahresrückblick: done tasks, per person
+    (with stars), the most frequent ones and the months."""
+    log = [e for e in _kanban_log(store) if datetime.fromtimestamp(float(e["ts"])).year == year]
+    if not log:
+        return None
+    mem = {m["id"]: m for m in family_members(st)}
+    per, stars, titles, months = {}, {}, {}, {}
+    for e in log:
+        k = e["title"].strip().lower()
+        t = titles.setdefault(k, {"title": e["title"], "n": 0, "emoji": e.get("emoji") or ""})
+        t["n"] += 1
+        m = datetime.fromtimestamp(float(e["ts"])).strftime("%Y-%m")
+        months[m] = months.get(m, 0) + 1
+        for w in e.get("who") or []:
+            if w in mem:
+                per[w] = per.get(w, 0) + 1
+        for w in e.get("star_who") or []:
+            if w in mem:
+                stars[w] = stars.get(w, 0) + int(e.get("stars") or 0)
+    people = sorted(({"name": mem[w]["name"], "emoji": mem[w]["emoji"], "n": n, "stars": stars.get(w, 0)}
+                     for w, n in per.items()), key=lambda p: (-p["n"], -p["stars"], p["name"]))
+    return {"n": len(log), "from": datetime.fromtimestamp(min(float(e["ts"]) for e in log)).strftime("%Y-%m-%d"),
+            "people": people, "stars": sum(stars.values()),
+            "top": sorted(titles.values(), key=lambda t: (-t["n"], t["title"]))[:3],
+            "months": [{"m": k, "n": v} for k, v in sorted(months.items())]}
 
 
 # --------------------------------------------------------------------------- #
@@ -18273,6 +21392,613 @@ def _pv_parts(f: dict) -> dict:
     return {"pv": pv, "load": load, "ch": ch, "dis": dis, "imp": imp, "exp": exp, "pv_house": pv_house,
             "pv_batt": pv_batt, "pv_grid": pv_grid, "grid_batt": grid_batt, "grid_house": grid_house,
             "batt_house": batt_house}
+
+
+# --------------------------------------------------------------------------- #
+# Apple TV: the hidden „Technik“ page (/api/tv/tech) – the heat pump and the PV
+# system in detail: live values, the COP next to the datasheet, today's curves,
+# the strings, the battery, the inverter. Worded for the TV like /api/tv; the
+# curves as fractions of the day (x 0 … 1), so the app only has to draw them.
+# No address, serial or host in here – the page is on the living-room TV.
+# --------------------------------------------------------------------------- #
+# share of the datasheet → words, tone, advice (the thresholds of the app's COP card)
+TV_COP_BANDS = (
+    (1.10, "über dem Datenblatt", "cold",
+     "Kommt bei kurzen Messfenstern vor (Zählerschritte, Wärme aus dem Estrich) – über längere Zeit eher nicht."),
+    (0.85, "sehr gut", "good", "Nah am Prüfstand."),
+    (0.70, "gut, üblich", "good", "So viel erreicht eine gut eingestellte echte Anlage."),
+    (0.60, "eher schwach", "warn", "Zeigt sich das öfter, lohnt der Anlagen-Check in der App."),
+    (0.0, "deutlich darunter", "bad", "Kurz normal beim Anlauf oder Abtauen – dauerhaft ein Hinweis auf einen Fehler."),
+)
+TV_HP_STATE = {"heating": ("Heizen", "🔥", "heat"), "water": ("Warmwasser", "🚿", "heat"),
+               "defrost": ("Abtauen", "❄️", "cold"), "cooling": ("Kühlen", "🧊", "cold"),
+               "idle": ("Pause", "⏸️", "muted"), "stale": ("keine aktuellen Daten", "⚠️", "warn")}
+TV_BAND_LABEL = {"heating": "Heizen", "water": "Warmwasser", "defrost": "Abtauen", "cooling": "Kühlen",
+                 "heater": "Heizstab"}
+TV_TECH_BUCKET_S = 600                  # the day's curves: one point per 10 minutes
+TV_HP_STALE_S = 1500                    # as on the main page: no poll for 25 min = no current data
+
+
+def tv_cop_band(q: float) -> tuple:
+    return next((b for b in TV_COP_BANDS if q >= b[0]), TV_COP_BANDS[-1])
+
+
+def _tv_hm(minutes) -> str:
+    m = int(round(float(minutes or 0)))
+    if m < 60:
+        return f"{m} min"
+    return f"{m // 60} h" + (f" {m % 60} min" if m % 60 else "")
+
+
+def _tv_temp(v, d: int = 1) -> str:
+    return f"{_tv_num(v, d)} °C"
+
+
+def _tv_clock(ts) -> str:
+    return datetime.fromtimestamp(float(ts)).strftime("%H:%M")
+
+
+def _tv_hp_spec(st: dict | None) -> dict:
+    """The datasheet points the app uses (synced as bhe_hp_spec), else the default."""
+    try:
+        sp = json.loads((st or {}).get("bhe_hp_spec") or "null")
+        pts = [(float(p[0]), float(p[1]), float(p[2])) for p in (sp or {}).get("pts") or []
+               if isinstance(p, (list, tuple)) and len(p) >= 3]
+        pts = [p for p in pts if -30 <= p[0] <= 35 and 20 <= p[1] <= 75 and 1.0 <= p[2] <= 9.0]
+        if pts:
+            return {"name": str(sp.get("name") or "").strip()[:60] or None, "pts": pts[:12]}
+    except (TypeError, ValueError, AttributeError):
+        pass
+    return dict(HP_SPEC_DEFAULT)
+
+
+def tv_cop_judge(live: dict, spec: dict) -> dict | None:
+    """The live COP next to the datasheet at the same outdoor and flow
+    temperature – „jetzt“ (5 min, while the compressor runs) and the last hour
+    (when it ran through in one mode) – as the app's Wärmepumpe-live card."""
+    try:
+        model, _ = hp_cop_model(spec["pts"])
+    except Exception:
+        return None
+    run = (live.get("modulation") or 0) > 0
+    dhw = _is_dhw_mode(live.get("mode"))
+    items = []
+    if live.get("cop_live") and run and live.get("outdoor_c") is not None and live.get("cop_flow_c") is not None:
+        items.append({"id": "now", "label": "Jetzt", "cop": float(live["cop_live"]), "to": float(live["outdoor_c"]),
+                      "tf": float(live["cop_flow_c"]), "est": bool(live.get("cop_flow_src")), "dhw": dhw})
+    R = live.get("cop_recent") or {}
+    if (R.get("cop") and R.get("outdoor_c") is not None and R.get("flow_c") is not None
+            and (R.get("run_share") or 0) >= 0.8 and R.get("mode") in ("heating", "dhw")
+            and not (R.get("unc") is not None and R["unc"] > 0.2)):
+        items.append({"id": "hour", "label": "Letzte Stunde", "cop": float(R["cop"]), "to": float(R["outdoor_c"]),
+                      "tf": float(R["flow_c"]), "est": bool(R.get("flow_est")), "dhw": R.get("mode") == "dhw"})
+    if not items:
+        return None
+    for it in items:
+        it["ds"] = float(model(it["to"], it["tf"]))
+        it["q"] = it["cop"] / it["ds"]
+    m = items[0]                              # the scale's band: „jetzt“ while it runs
+
+    def cond(it):
+        return (f"{_tv_num(round(it['to']))} °C außen, {_tv_num(it['tf'])} °C{'*' if it['est'] else ''} "
+                + ("Warmwasser-Vorlauf" if it["dhw"] else "Vorlauf"))
+    marks = []
+    for it in items:
+        band = tv_cop_band(it["q"])
+        differs = it is not m and (abs(it["ds"] - m["ds"]) >= 0.2 or it["dhw"] != m["dhw"])
+        marks.append({"id": it["id"], "label": it["label"], "cop": round(it["cop"], 2), "tone": band[2],
+                      "value": _tv_num(it["cop"], 2), "text": f"{round(it['q'] * 100)} % – {band[1]}",
+                      "sub": f"Datenblatt dort {_tv_num(it['ds'], 1)} bei {cond(it)}" if differs else None})
+    ref = next((x for x in items if x["id"] == "hour"), m)          # the steadier value gives the advice
+    notes = []
+    if len(items) == 1 and m["id"] == "now":
+        notes.append("Ein 5-Minuten-Wert schwankt mit Anlauf, Abtauen und Zählerschritten – "
+                     "aussagekräftig wird er über eine Stunde Dauerlauf.")
+    if any(x["dhw"] for x in items):
+        notes.append("Warmwasser braucht mehr Vorlauf als Heizen – ein niedrigerer COP ist dabei normal "
+                     "und steckt im Datenblattwert schon drin.")
+    if any(x["est"] for x in items):
+        notes.append("* Vorlauf geschätzt: beim Speicherladen misst der Fühler den Heizkreis, "
+                     "deshalb Speicher bzw. Rücklauf plus ein paar Kelvin.")
+    if -3 <= m["to"] <= 6 and any(x["q"] < 0.85 for x in items):
+        notes.append("Bei −3 bis +6 °C außen taut die Wärmepumpe regelmäßig ab – das drückt die Werte etwas.")
+    hi = max(5.0, float(math.ceil(max([x["cop"] for x in items] + [m["ds"]]) * 1.12)))
+    return {"lo": 1.0, "hi": hi, "ds": round(m["ds"], 2), "band_lo": round(m["ds"] * 0.70, 2),
+            "band_hi": round(m["ds"] * 0.85, 2), "marks": marks, "tone": tv_cop_band(ref["q"])[2],
+            "head": (f"Datenblatt bei {cond(m)}: {_tv_num(m['ds'], 1)} · in der Praxis üblich "
+                     f"{_tv_num(m['ds'] * 0.70, 1)}–{_tv_num(m['ds'] * 0.85, 1)} (70–85 % davon)"),
+            "advice": tv_cop_band(ref["q"])[3], "notes": notes}
+
+
+def _tv_day_frac(ts: float, d0: float) -> float:
+    return round(max(0.0, min(1.0, (float(ts) - d0) / 86400.0)), 4)
+
+
+def _tv_buckets(points: list, d0: float, keys: dict, until: float) -> tuple:
+    """[(ts, {key: value})] → 10-minute means from 0:00 up to `until`:
+    (x of every bucket's middle, {key: [mean × factor or None]})."""
+    n = int(max(0.0, min(86399.0, until - d0)) // TV_TECH_BUCKET_S) + 1
+    acc = {k: [[0.0, 0] for _ in range(n)] for k in keys}
+    for ts, vals in points:
+        i = int((float(ts) - d0) // TV_TECH_BUCKET_S)
+        if not 0 <= i < n:
+            continue
+        for k in keys:
+            v = vals.get(k)
+            if v is not None:
+                acc[k][i][0] += float(v)
+                acc[k][i][1] += 1
+    xs = [_tv_day_frac(d0 + (i + 0.5) * TV_TECH_BUCKET_S, d0) for i in range(n)]
+    return xs, {k: [round(s / c * keys[k], 3) if c else None for s, c in acc[k]] for k in keys}
+
+
+def _tv_nice_max(v: float) -> float:
+    for m in (0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50):
+        if v <= m:
+            return float(m)
+    return float(math.ceil(v / 10.0) * 10)
+
+
+def _tv_chart_axes(d0: float, now: float, ymax: float, unit: str) -> dict:
+    step = 0.25 if ymax <= 0.5 else 0.5 if ymax <= 1 else 1 if ymax <= 4 else 2 if ymax <= 8 else 5 if ymax <= 20 else 10
+    ys, i = [], 1
+    while step * i <= ymax + 1e-9:
+        v = step * i
+        ys.append({"v": float(v), "label": f"{_tv_num(v, 0 if v == int(v) else 2 if step < 0.5 else 1)} {unit}"})
+        i += 1
+    return {"max": float(ymax), "unit": unit, "yticks": ys,
+            "ticks": [{"x": round(h / 24, 4), "label": f"{h} Uhr"} for h in (0, 6, 12, 18, 24)],
+            "now": _tv_day_frac(now, d0) if 0 <= now - d0 < 86400 else None}
+
+
+def tv_tech_hp(live: dict, an: dict | None, day: dict | None, spec: dict, now: float) -> dict | None:
+    """The heat-pump half of the Technik page (None without a heat pump)."""
+    live = live or {}
+    day = day if (day or {}).get("is_today", True) else None
+    if not (live.get("connected") or live.get("power_w") is not None or (day or {}).get("raw")):
+        return None
+    an = an or {}
+    al = an.get("live") or {}
+    L = {**live, **{k: al[k] for k in ("cop_flow_c", "cop_flow_src", "cop_recent", "dhw_c") if al.get(k) is not None}}
+    stale = bool(L.get("last_error") or (L.get("last_poll") and now - float(L["last_poll"]) > TV_HP_STALE_S)
+                 or L.get("power_w") is None)
+    p, h, mod = L.get("power_w"), L.get("heat_w"), L.get("modulation")
+    run = not stale and ((mod or 0) > 0 or (p or 0) > 150)
+    segs = (day or {}).get("segments") or []
+    cur = segs[-1]["state"] if segs and now - float(segs[-1].get("end") or 0) < 1200 else None
+    if stale:
+        cur = "stale"
+    elif not run:
+        cur = "idle"
+    elif cur in (None, "idle"):
+        cur = "water" if _is_dhw_mode(L.get("mode")) else "heating"
+    state = TV_HP_STATE.get(cur) or TV_HP_STATE["idle"]
+    K = (day or {}).get("kpis") or {}
+    tiles, temps, cop = [], [], None
+    if not stale:
+        tiles = [{"id": "p", "icon": "⚡", "label": "Strom jetzt", "value": _kw(p),
+                  "sub": (f"Modulation {_tv_num(mod)} %" if mod is not None else "läuft") if run else "Verdichter steht",
+                  "tone": "plain" if run else "muted"},
+                 {"id": "h", "icon": "🔥", "label": "Wärme jetzt", "value": _kw(h) if h is not None else "–",
+                  "sub": f"{state[1]} {state[0]}", "tone": "heat" if run and (h or 0) > 50 else "muted"}]
+        cop = tv_cop_judge(L, spec)
+        R = L.get("cop_recent") or {}
+        if L.get("cop_live") and run:
+            tiles.append({"id": "cop", "icon": "📈", "label": "COP jetzt", "value": _tv_num(L["cop_live"], 2),
+                          "sub": f"letzte Stunde {_tv_num(R['cop'], 2)}" if R.get("cop") else "Wärme ÷ Strom, 5 Minuten",
+                          "tone": cop["marks"][0]["tone"] if cop else "plain"})
+        elif K.get("cop"):
+            tiles.append({"id": "cop", "icon": "📈", "label": "COP heute", "value": _tv_num(K["cop"], 2),
+                          "sub": "Verdichter steht gerade", "tone": "muted"})
+        sup, ret = L.get("supply_c"), L.get("return_c")
+        dhw = run and _is_dhw_mode(L.get("mode"))
+        if sup is not None:
+            est = dhw and L.get("cop_flow_src") and L.get("cop_flow_c") is not None
+            temps.append({"id": "sup", "label": "Vorlauf", "value": _tv_temp(sup),
+                          "sub": f"Warmwasser ≈ {_tv_temp(L['cop_flow_c'], 0)}*" if est else None})
+        if ret is not None:
+            temps.append({"id": "ret", "label": "Rücklauf", "value": _tv_temp(ret)})
+        if sup is not None and ret is not None and run and not dhw and sup >= ret:
+            fl = (an.get("flow") or {}).get("now") or {}
+            temps.append({"id": "dt", "label": "Spreizung", "value": f"{_tv_num(sup - ret, 1)} K",
+                          "sub": f"≈ {_tv_num(fl['l_min'], 0)} l/min Durchfluss" if fl.get("l_min") else None})
+        if L.get("dhw_c") is not None:
+            temps.append({"id": "dhw", "label": "Warmwasser", "value": _tv_temp(L["dhw_c"], 0), "sub": "im Speicher"})
+        if L.get("outdoor_c") is not None:
+            tiles.append({"id": "out", "icon": "🌡️", "label": "Außen", "value": _tv_temp(L["outdoor_c"]),
+                          "sub": f"Ø heute {_tv_temp(K['avg_outdoor'])}" if K.get("avg_outdoor") is not None else None,
+                          "tone": "cold" if L["outdoor_c"] < 3 else "plain"})
+    chart = None
+    raw = (day or {}).get("raw") or []
+    if raw:
+        d0 = float(day.get("start") or raw[0]["t"])
+        xs, ser = _tv_buckets([(r["t"], {"p": r.get("p"), "h": r.get("h")}) for r in raw if r.get("t")], d0,
+                              {"p": 1.0, "h": 1.0}, min(now, d0 + 86399))
+        top = max([v for v in ser["p"] + ser["h"] if v is not None] or [1.0])
+        bands = [{"a": _tv_day_frac(s["start"], d0), "b": _tv_day_frac(s["end"], d0), "k": s["state"]}
+                 for s in segs if s.get("state") in TV_BAND_LABEL and s["end"] > s["start"]]
+        bands += [{"a": _tv_day_frac(x["start"], d0), "b": _tv_day_frac(x["end"], d0), "k": "heater"}
+                  for x in day.get("heater") or [] if x["end"] > x["start"]]
+        chart = {"x": xs, "series": [
+                     {"id": "h", "label": "Wärme", "color": "heat", "v": ser["h"], "fill": True},
+                     {"id": "p", "label": "Strom", "color": "hp", "v": ser["p"], "fill": True}],
+                 "bands": bands[:600],
+                 "legend": [{"id": k, "label": TV_BAND_LABEL[k], "color": k} for k in TV_BAND_LABEL
+                            if any(b["k"] == k for b in bands)],
+                 **_tv_chart_axes(d0, now, _tv_nice_max(top * 1.08), "kW")}
+    today = []
+    T = an.get("today") or {}
+    e_day = K.get("elec_kwh") if K.get("elec_kwh") is not None else T.get("elec_kwh")
+    h_day = K.get("heat_kwh") if K.get("heat_kwh") is not None else T.get("heat_kwh")
+    if e_day is not None:
+        today.append({"id": "e", "label": "Strom", "value": f"{_tv_num(e_day, 1)} kWh",
+                      "sub": f"≈ {_tv_num(T['cost'], 2)} €" if T.get("cost") is not None else None})
+    if h_day is not None:
+        today.append({"id": "h", "label": "Wärme", "value": f"{_tv_num(h_day, 1)} kWh"})
+    if e_day and h_day and e_day >= 0.05:
+        today.append({"id": "cop", "label": "Arbeitszahl", "value": _tv_num(h_day / e_day, 2),
+                      "sub": "Wärme ÷ Strom seit 0 Uhr"})
+    if K.get("runtime_min") is not None:
+        parts = [f"Heizen {_tv_hm(K['heating_min'])}" if K.get("heating_min") else "",
+                 f"Warmwasser {_tv_hm(K['water_min'])}" if K.get("water_min") else ""]
+        today.append({"id": "run", "label": "Laufzeit", "value": _tv_hm(K["runtime_min"]),
+                      "sub": " · ".join(x for x in parts if x) or None})
+    if K.get("starts") is not None:
+        mps = K.get("min_per_start")          # short runs wear the compressor (the app's check: under 15 min)
+        today.append({"id": "starts", "label": "Starts", "value": _tv_num(K["starts"]),
+                      "sub": f"Ø {_tv_hm(mps)} je Lauf" if mps else
+                      "kein neuer Start seit 0 Uhr" if not K["starts"] and K.get("runtime_min") else None,
+                      "tone": "warn" if mps is not None and K["starts"] >= 3 and mps < 15 else None})
+    if K.get("defrost_count"):
+        today.append({"id": "defrost", "label": "Abtauen", "value": f"{_tv_num(K['defrost_count'])}×",
+                      "sub": f"zusammen {_tv_hm(K.get('defrost_min'))}"})
+    if K.get("heater_min") is not None:
+        today.append({"id": "heater", "label": "Heizstab", "value": _tv_hm(K["heater_min"]) if K["heater_min"] else "aus",
+                      "tone": "warn" if K["heater_min"] else "good"})
+    if K.get("max_power_kw") is not None:
+        today.append({"id": "max", "label": "Höchste Leistung", "value": f"{_tv_num(K['max_power_kw'], 1)} kW",
+                      "sub": f"Ø Modulation {_tv_num(K['avg_mod'])} %" if K.get("avg_mod") is not None else None})
+    life = []
+    cl = L.get("cop_lifetime")
+    if cl:
+        pos = (("unter der Feldtest-Spanne", "bad") if cl < 2.6 else ("im unteren Bereich", "warn") if cl < 3.0
+               else ("im üblichen Bereich", "good") if cl <= 3.8 else ("besser als die meisten", "good"))
+        life.append({"id": "jaz", "label": "Arbeitszahl gesamt", "value": _tv_num(cl, 2), "tone": pos[1],
+                     "sub": f"Feldtest Luft-WP im Bestand Ø 3,4 (2,6–4,9) – {pos[0]}"})
+    if L.get("working_h"):
+        life.append({"id": "hours", "label": "Betriebsstunden", "value": f"{_tv_num(L['working_h'])} h"})
+    if L.get("starts"):
+        per = (L.get("working_h") or 0) / L["starts"]
+        life.append({"id": "lstarts", "label": "Verdichter-Starts", "value": _tv_num(L["starts"]),
+                     "sub": f"Ø {_tv_hm(per * 60)} je Start" if per else None})
+    if L.get("energy_kwh"):
+        eh = L.get("eheater_kwh")
+        life.append({"id": "lel", "label": "Strom gesamt", "value": f"{_tv_num(L['energy_kwh'])} kWh",
+                     "sub": f"davon Heizstab {_tv_num(eh)} kWh ({_tv_pct(eh / L['energy_kwh'])})" if eh else None})
+    if L.get("heat_kwh"):
+        life.append({"id": "lheat", "label": "Wärme gesamt", "value": f"{_tv_num(L['heat_kwh'])} kWh"})
+    note = None
+    if stale:
+        note = ("Die Wärmepumpe meldet sich gerade nicht" +
+                (f" (zuletzt {_tv_clock(L['last_poll'])} Uhr)" if L.get("last_poll") else "") +
+                " – die Tageswerte stammen aus dem Verlauf.")
+    return {"title": "Wärmepumpe", "model": spec.get("name") or None, "state": state[0], "icon": state[1],
+            "tone": state[2], "stand": _tv_clock(L["last_poll"]) if L.get("last_poll") else None, "note": note,
+            "tiles": tiles, "temps": temps, "cop": cop, "chart": chart, "today": today, "life": life}
+
+
+def tv_tech_pv(fr: dict | None, fc_text: str | None, now: float, hp_w=None) -> dict | None:
+    """The PV half of the Technik page (None without a connected inverter)."""
+    if not fr or not fr.get("connected"):
+        return None
+    live = fr.get("live") or {}
+    det = fr.get("details") or {}
+    ident = fr.get("identity") or {}
+    T = fr.get("today") or {}
+    td = T.get("today") or {}
+    kwp = float(ident.get("pv_power_w") or 0) / 1000.0
+    pv, load, grid, batt, soc = (live.get(k) for k in ("pv_w", "load_w", "grid_w", "batt_w", "soc"))
+    tiles = []
+    if pv is not None:
+        tiles.append({"id": "pv", "icon": "☀️", "label": "PV jetzt", "value": _kw(pv),
+                      "sub": f"{_tv_pct(min(1.0, pv / 1000.0 / kwp))} von {_tv_num(kwp, 1)} kWp" if kwp else None,
+                      "bar": round(max(0.0, min(1.0, pv / 1000.0 / kwp)), 3) if kwp else None,
+                      "tone": "good" if pv > 50 else "muted"})
+    if load is not None:
+        P = _pv_parts(live)                   # as the main page: who supplies the house right now
+        own = round(100 * min(1.0, (P["pv_house"] + P["batt_house"]) / load)) if load > 50 else None
+        bits = [f"WP {_kw(hp_w)}" if hp_w and hp_w > 40 else "",       # short: the tile has two lines
+                "" if own is None else "alles aus dem Netz" if own <= 0
+                else "ganz aus Sonne & Batterie" if own >= 100 else f"{own} % aus Sonne & Batterie"]
+        tiles.append({"id": "home", "icon": "🏠", "label": "Haus", "value": _kw(load),
+                      "sub": " · ".join(x for x in bits if x) or None, "tone": "plain"})
+    if grid is not None:
+        tiles.append({"id": "grid", "icon": "🔌", "label": "Netz", "value": _kw(abs(grid)),
+                      "sub": "Bezug" if grid > 30 else "Einspeisung" if grid < -30 else "ausgeglichen",
+                      "tone": "warn" if grid > 30 else "good" if grid < -30 else "muted"})
+    if soc is not None:
+        b = batt or 0
+        tiles.append({"id": "batt", "icon": "🔋", "label": "Batterie", "value": f"{_tv_num(soc)} %",
+                      "pct": round(max(0.0, min(1.0, soc / 100.0)), 3),
+                      "sub": ("lädt " + _kw(-b)) if b < -30 else ("entlädt " + _kw(b)) if b > 30 else "ruht",
+                      "tone": "good" if b < -30 else "warn" if b > 30 else "muted"})
+    invs = det.get("inverters") or {}
+    strings = []
+    for iid, inv in sorted(invs.items(), key=lambda kv: str(kv[0])):
+        for s in inv.get("strings") or []:
+            n = s.get("n")
+            if s.get("p_w") is None:
+                continue
+            made = td.get(f"mpp{n}_kwh") if len(invs) == 1 else None
+            bits = [f"{_tv_num(s['u_v'])} V" if s.get("u_v") is not None else "",
+                    f"{_tv_num(s['i_a'], 1)} A" if s.get("i_a") is not None else "",
+                    f"heute {_tv_num(made, 1)} kWh" if made is not None else ""]
+            strings.append({"id": f"{iid}-{n}", "label": f"String {n}" if len(invs) == 1 else f"WR {iid} · String {n}",
+                            "value": _kw(s["p_w"]), "sub": " · ".join(x for x in bits if x) or None,
+                            "w": max(0.0, float(s["p_w"]))})
+    top = max([s["w"] for s in strings] + [1.0])
+    for s in strings:
+        s["frac"] = round(s.pop("w") / top, 3)
+    chart = None
+    series = [r for r in T.get("series") or [] if r.get("t")]
+    if series:
+        d0 = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        pts = [(r["t"], {"pv": r.get("pv_w"), "load": r.get("load_w"), "soc": r.get("soc")}) for r in series]
+        xs, ser = _tv_buckets(pts, d0, {"pv": 0.001, "load": 0.001, "soc": 1.0}, now)
+        top = max([v for v in ser["pv"] + ser["load"] if v is not None] or [1.0])
+        S = [{"id": "pv", "label": "Sonne", "color": "sun", "v": ser["pv"], "fill": True},
+             {"id": "load", "label": "Haus", "color": "house", "v": ser["load"], "fill": False}]
+        if any(v is not None for v in ser["soc"]):
+            S.append({"id": "soc", "label": "Batterie %", "color": "green", "v": ser["soc"], "fill": False, "axis": "pct"})
+        chart = {"x": xs, "series": S, "bands": [], "legend": [],
+                 **_tv_chart_axes(d0, now, _tv_nice_max(top * 1.08), "kW")}
+    today = []
+    if td.get("pv_kwh") is not None:
+        today.append({"id": "pv", "label": "Ertrag", "value": f"{_tv_num(td['pv_kwh'], 1)} kWh",
+                      "sub": f"Prognose {fc_text}" if fc_text else None})
+    if td.get("peak_pv_w"):
+        best = max((r for r in series if r.get("pv_w") is not None), key=lambda r: r["pv_w"], default=None)
+        today.append({"id": "peak", "label": "Spitze", "value": _kw(td["peak_pv_w"]),
+                      "sub": f"gegen {_tv_clock(best['t'])} Uhr" if best and best["pv_w"] > 0 else None})
+    if td.get("self_rate") is not None:
+        today.append({"id": "self", "label": "Eigenverbrauch", "value": _tv_pct(td["self_rate"]),
+                      "sub": "der Sonne im Haus oder in der Batterie"})
+    if td.get("autarky") is not None:
+        today.append({"id": "aut", "label": "Autarkie", "value": _tv_pct(td["autarky"]),
+                      "sub": "des Hauses ohne Netz"})
+    if td.get("exp_kwh") is not None:
+        today.append({"id": "exp", "label": "Eingespeist", "value": f"{_tv_num(td['exp_kwh'], 1)} kWh"})
+    if td.get("imp_kwh") is not None:
+        today.append({"id": "imp", "label": "Netzbezug", "value": f"{_tv_num(td['imp_kwh'], 1)} kWh"})
+    if td.get("saved_eur") is not None:
+        today.append({"id": "eur", "label": "Gespart", "value": f"{_tv_num(td['saved_eur'], 2)} €", "tone": "good"})
+    tot = T.get("totals") or {}
+    if tot.get("hp_kwh"):
+        sun = float(tot.get("hp_sun_kwh") or 0)
+        today.append({"id": "hpsun", "label": "Wärmepumpe mit Sonne", "value": f"{_tv_num(sun, 1)} kWh",
+                      "sub": f"von {_tv_num(tot['hp_kwh'], 1)} kWh ({_tv_pct(min(1.0, sun / tot['hp_kwh']))})"})
+    battery = []
+    sto = det.get("storage") or {}
+    if sto or soc is not None:
+        cap = sto.get("capacity_wh") or sto.get("max_capacity_wh")
+        if sto.get("model"):
+            sub = [f"{_tv_num(cap / 1000.0, 1)} kWh" if cap else "", f"{sto['modules']} Module" if sto.get("modules") else ""]
+            battery.append({"id": "model", "label": "Speicher", "value": str(sto["model"])[:40],
+                            "sub": " · ".join(x for x in sub if x) or None})
+        if soc is not None:
+            battery.append({"id": "soc", "label": "Ladestand", "value": f"{_tv_num(soc)} %",
+                            "sub": f"≈ {_tv_num(cap * soc / 100000.0, 1)} kWh drin" if cap else None})
+        if sto.get("temp_c") is not None:
+            battery.append({"id": "temp", "label": "Temperatur", "value": _tv_temp(sto["temp_c"]),
+                            "tone": "cold" if sto["temp_c"] < 5 else "warn" if sto["temp_c"] > 40 else None})
+        if td.get("ch_kwh") is not None:
+            battery.append({"id": "chg", "label": "Heute geladen", "value": f"{_tv_num(td['ch_kwh'], 1)} kWh",
+                            "sub": f"entladen {_tv_num(td.get('dis_kwh') or 0, 1)} kWh"})
+        if td.get("soc_min") is not None and td.get("soc_max") is not None:
+            battery.append({"id": "range", "label": "Ladestand heute",
+                            "value": f"{_tv_num(td['soc_min'])}–{_tv_num(td['soc_max'])} %"})
+        if live.get("battery_mode_de"):
+            battery.append({"id": "mode", "label": "Modus", "value": str(live["battery_mode_de"])[:30]})
+    inverter = []
+    inv1 = next(iter(v for _, v in sorted(invs.items(), key=lambda kv: str(kv[0]))), None) or {}
+    name = str(ident.get("name") or ident.get("type") or "").strip()[:40]
+    if name:
+        inverter.append({"id": "name", "label": "Wechselrichter", "value": name,
+                         "sub": f"{_tv_num(kwp, 1)} kWp" if kwp else None})
+    sde = str(inv1.get("state_de") or "").strip()[:30]
+    if sde:
+        inverter.append({"id": "state", "label": "Zustand", "value": sde,
+                         "tone": "good" if sde == "in Betrieb" else "bad" if sde == "Fehler" else "muted"})
+    if inv1.get("uac_v") is not None:
+        inverter.append({"id": "ac", "label": "Netzspannung", "value": f"{_tv_num(inv1['uac_v'], 1)} V",
+                         "sub": f"{_tv_num(inv1['fac_hz'], 2)} Hz" if inv1.get("fac_hz") is not None else None})
+    tw = sum(float(v.get("total_wh") or 0) for v in invs.values()) or live.get("e_total_wh")
+    if tw:
+        inverter.append({"id": "total", "label": "Gesamtertrag", "value": f"{_tv_num(tw / 1000.0)} kWh",
+                         "sub": f"≈ {_tv_num(tw / 1000.0 / kwp)} kWh je kWp" if kwp else None})
+    met = next(iter(det.get("meters") or []), None) or {}
+    if met.get("model"):
+        inverter.append({"id": "meter", "label": "Smart Meter", "value": str(met["model"])[:40],
+                         "sub": str(met.get("location_de") or "")[:40] or None})
+    return {"title": "Sonne", "model": " · ".join(x for x in (name, f"{_tv_num(kwp, 1)} kWp" if kwp else "") if x) or None,
+            "state": sde or None, "tone": "good" if sde == "in Betrieb" else "bad" if sde == "Fehler" else "muted",
+            "tiles": tiles, "strings": strings, "chart": chart,
+            "today": today, "battery": battery, "inverter": inverter}
+
+
+def compute_tv_tech(hp_live: dict | None, hp_an: dict | None, hp_day: dict | None, st: dict | None,
+                    fr: dict | None, fc_text: str | None = None, now: float | None = None,
+                    demo: bool = False) -> dict:
+    """/api/tv/tech – see above. Each half on its own: one failing leaves the other."""
+    now = float(now or time.time())
+    hp = pv = None
+    try:
+        hp = tv_tech_hp(hp_live or {}, hp_an, hp_day, _tv_hp_spec(st), now)
+    except Exception as exc:
+        print(f"[tv] tech hp: {exc}", file=sys.stderr)
+    try:
+        pv = tv_tech_pv(fr, fc_text, now, hp_w=(hp_live or {}).get("power_w") if hp else None)
+    except Exception as exc:
+        print(f"[tv] tech pv: {exc}", file=sys.stderr)
+    return {"ok": True, "ts": int(now), "stand": _tv_clock(now), "demo": bool(demo),
+            "hp": hp, "pv": pv,
+            "empty": None if (hp or pv) else "Weder Wärmepumpe noch Wechselrichter verbunden – "
+                                             "einrichten in der App unter Setup."}
+
+
+# Apple TV: the 3D house (/api/tv/house3d). The web app hands the bridge the
+# house shape as plain polygons (/api/house3d/scene, built from the same code as
+# the 3D view in the app); the TV draws it itself. What changes – lamps, roller
+# shutters, garage doors, PV per string, the car – the bridge works out here,
+# with the same rules and settings (bhe_h3d) as the app.
+H3_WIN_IDS = ("w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w8", "w10")
+H3_WIN_GUESS = {"w1": "Küche", "w2": "Wohnzimmer", "w3": "Kinderzimmer 1", "w4": "Kinderzimmer 2", "w5": "Schlafzimmer",
+                "w6": "Flur", "w9": "Eingang", "w13": "Büro", "w8": "Wohnzimmer", "w10": "Esszimmer"}
+H3_SCENE_KEY = "house3d_scene"
+H3_SCENE_MAX = 4_000_000
+
+
+def h3_sun(ts: float, lat: float, lon: float) -> tuple:
+    """Sun elevation and azimuth (degrees, azimuth from north clockwise) – the
+    same short formula as the app's 3D view."""
+    rad = math.pi / 180
+    n = (ts * 1000 - 946728000000) / 86400000
+    L = (280.46 + 0.9856474 * n) % 360
+    g = ((357.528 + 0.9856003 * n) % 360) * rad
+    lam = (L + 1.915 * math.sin(g) + 0.02 * math.sin(2 * g)) * rad
+    eps = (23.439 - 0.0000004 * n) * rad
+    ra = math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))
+    dec = math.asin(math.sin(eps) * math.sin(lam))
+    gmst = (18.697374558 + 24.06570982441908 * n) % 24
+    H = (gmst * 15 + lon) * rad - ra
+    la = lat * rad
+    el = math.asin(math.sin(la) * math.sin(dec) + math.cos(la) * math.cos(dec) * math.cos(H))
+    az = math.atan2(-math.sin(H), math.tan(dec) * math.cos(la) - math.sin(la) * math.cos(H))
+    return el / rad, ((az / rad) + 360) % 360
+
+
+def h3_weather(w: dict | None) -> dict:
+    """Open-Meteo style current weather → what the scene shows (rain, snow …)."""
+    w = w or {}
+    code = w.get("code") if w.get("code") is not None else 2
+    cloud = w.get("cloud") if w.get("cloud") is not None else 40
+    temp = w.get("temp")
+    rain = 51 <= code <= 67 or 80 <= code <= 82 or code >= 95
+    snow = 71 <= code <= 77 or code in (85, 86)
+    inten = 0.45 if code in (51, 61, 80, 71, 85) else 0.75 if code in (53, 63, 81, 73) else 1.0
+    fog = code in (45, 48)
+    text = ("☀️ klar" if code == 0 else "⛅ heiter bis wolkig" if code <= 2 else "☁️ bedeckt" if code == 3 else
+            "🌫️ Nebel" if fog else "⛈️ Gewitter" if code >= 95 else "❄️ Schnee" if snow else
+            "🌦️ Nieselregen" if 51 <= code <= 57 else "🌧️ Regen" if rain else "☁️ wolkig")
+    return {"code": code, "cloud": cloud, "temp": temp, "wind": w.get("wind_kmh") if w.get("wind_kmh") is not None else 8,
+            "dir": w.get("wind_dir") if w.get("wind_dir") is not None else 240, "rain": rain, "snow": snow,
+            "storm": code >= 95, "fog": fog, "inten": inten, "text": text,
+            "snow_cover": snow or (temp is not None and temp <= 0.5 and (w.get("snow_cm") or 0) > 0)}
+
+
+def h3_cfg(settings: dict | None) -> dict:
+    """The 3D settings from the app (bhe_h3d), with the app's defaults."""
+    c = {}
+    try:
+        c = json.loads((settings or {}).get("bhe_h3d") or "{}")
+    except (TypeError, ValueError):
+        c = {}
+    if not isinstance(c, dict):
+        c = {}
+    base = {"win": {}, "garden": "", "entry": "", "path": "", "car": "grau", "face": 180, "neighbor": True,
+            "auto": True, "labels": True, "tags": False, "shut": {}, "gar1": "", "gar2": "", "pvStr": {}}
+    base.update(c)
+    for k in ("win", "shut", "pvStr"):
+        if not isinstance(base.get(k), dict):
+            base[k] = {}
+    return base
+
+
+def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | None, hp_on: bool, hp_w,
+                    wb_w, sun: tuple, now: float) -> dict:
+    """What the TV's 3D house shows right now – the same rules as h3State in the app."""
+    lights = house.get("lights") or []
+    wins = house.get("windows") or []
+    shutters = house.get("shutters") or []
+    txt = lambda x: f"{x.get('name') or ''} {x.get('room') or ''}"
+    rooms = {l.get("room") for l in lights if l.get("room")}
+    m = dict(cfg.get("win") or {})
+    for wid in H3_WIN_IDS:
+        if m.get(wid) is None and H3_WIN_GUESS[wid] in rooms:
+            m[wid] = H3_WIN_GUESS[wid]
+    room_on = lambda r: bool(r) and any(l.get("room") == r and l.get("light") and l.get("on") for l in lights)
+    lit = {w: room_on(m.get(w)) for w in H3_WIN_IDS}
+    opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in H3_WIN_IDS}
+
+    def find(dev_id, rx, nrx=None):
+        if dev_id:
+            l = next((x for x in lights if x.get("id") == dev_id), None)
+            return bool(l and l.get("on") is True)
+        l = next((x for x in lights if re.search(rx, txt(x), re.I) and not (nrx and re.search(nrx, txt(x), re.I))), None)
+        return bool(l and l.get("on") is True)
+    garden = find(cfg.get("garden"), r"garten|terrasse", r"eingang|haust")
+    pdev = (next((x for x in lights if x.get("id") == cfg.get("path")), None) if cfg.get("path")
+            else next((x for x in lights if re.search(r"\bweg|poller|laterne|einfahrt", txt(x), re.I)), None))
+    path = (pdev.get("on") is True) if pdev else garden
+    entry = find(cfg.get("entry"), r"eingang|haustür|haustuer")
+    shut, sp = {}, cfg.get("shut") or {}
+    for wid in H3_WIN_IDS:
+        if sp.get(wid) == "-":
+            continue
+        lst = ([x for x in shutters if x.get("id") == sp[wid]] if sp.get(wid) else
+               [x for x in shutters if x.get("room") == m.get(wid)] if m.get(wid) else [])
+        lst = [x for x in lst if x.get("level") is not None]
+        if lst:
+            shut[wid] = round(1 - sum(float(x["level"]) for x in lst) / len(lst), 3)
+    is_g = lambda x: re.search(r"garag|\btor\b", txt(x), re.I)
+    gc = [f"c:{w.get('id')}" for w in wins if is_g(w)] + [f"s:{x.get('id')}" for x in shutters if is_g(x)]
+
+    def gval(ref):
+        if not ref or ref == "-":
+            return None
+        rid = ref[2:]
+        if ref[0] == "c":
+            w = next((x for x in wins if x.get("id") == rid), None)
+            return None if w is None else (1.0 if w.get("open") else 0.0)
+        x = next((y for y in shutters if y.get("id") == rid), None)
+        return float(x["level"]) if x and x.get("level") is not None else None
+    g1 = cfg.get("gar1") or (gc[0] if gc else None)
+    gar = [gval(g1)]                     # one wide garage door
+    # PV: 12 modules on the pitched roof, 22 on the flat roof, each field on one MPP tracker
+    pv_w = max(0.0, float(live["pv_w"])) if live and live.get("pv_w") is not None else house.get("pv_demo")
+    ps = cfg.get("pvStr") or {}
+    rs = int(ps.get("roof")) if str(ps.get("roof", "")).strip() in ("0", "1") else 0
+    fs = int(ps.get("flat")) if str(ps.get("flat", "")).strip() in ("0", "1") else 1
+
+    def sp_w(i):
+        x = next((y for y in strings or [] if y.get("n") == i + 1), None)
+        return max(0.0, float(x["p_w"])) if x and x.get("p_w") is not None else None
+    roof = pv_w * 12 / 34 if pv_w is not None else None
+    flat = pv_w * 22 / 34 if pv_w is not None else None
+    str_live = False
+    if rs != fs and sp_w(rs) is not None and sp_w(fs) is not None:
+        roof, flat, str_live = sp_w(rs), sp_w(fs), True
+    car = house.get("car") or None
+    ex = (car or {}).get("extra") or {}
+    car_home = not car or car.get("at_home") != 0
+    charging = bool(car and car.get("charging")) or bool(wb_w is not None and wb_w > 300)
+    wx = h3_weather(house.get("weather"))
+    el, az = sun
+    rnd = lambda v: None if v is None else round(float(v))
+    return {
+        "ok": True, "ts": int(now), "face": cfg.get("face", 180), "labels": cfg.get("labels", True) is not False, "tags": cfg.get("tags") is True,
+        "auto": cfg.get("auto", True) is not False, "sun": {"el": round(el, 2), "az": round(az, 2)},
+        "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "gar": gar,
+        "garden": garden, "path": path, "entry": entry,
+        "rooms": {w: m.get(w) or "" for w in H3_WIN_IDS},
+        "car": {"home": car_home, "known": car is not None, "soc": (car or {}).get("soc"), "charging": charging,
+                "wb_w": rnd(wb_w), "head": bool(ex.get("lights") or ex.get("moving")),
+                "tail": bool(ex.get("lights") or ex.get("moving")), "cabin": bool(car and car.get("climate_on"))},
+        "pv": {"w": rnd(pv_w), "roof": rnd(roof), "flat": rnd(flat), "live": str_live, "rs": rs, "fs": fs},
+        "hp": {"on": bool(hp_on), "w": rnd(hp_w)},
+        "live": {k: (live or {}).get(k) for k in ("load_w", "grid_w", "batt_w", "soc")},
+        "demo": bool(house.get("demo")),
+    }
 
 
 def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: dict | None,
@@ -19137,6 +22863,10 @@ def cmd_serve(args, cfg):
     # aggregate finished days in the background, then keep the core results warm
     ctx.start_rollup()
     ctx.start_warmer()
+    ctx.start_spot_keeper()                   # exchange prices: collected also without the app
+    ctx.start_mpv_poller()                    # Growatt micro-inverter – only once a token is saved
+    ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
+    ctx.start_bmw_poller()                    # BMW CarData – only once signed in, never in the demo
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not
     # in the demo, which must never touch the real accounts (single-use tokens)

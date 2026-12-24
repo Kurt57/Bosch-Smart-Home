@@ -122,6 +122,9 @@ struct TVBoardTask: Decodable, Identifiable {
     let id: String
     let title: String
     let who: [String]?          // "🦊 Name" – from Setup → Familien-Board
+    let emoji: String?          // the task's own emoji (bridge ab v257)
+    let due: String?            // "heute", "morgen", "Freitag", "überfällig" …
+    let late: Bool?             // overdue
 }
 
 /// What is in progress and what comes next (changed in the app or on the wall iPad).
@@ -497,6 +500,201 @@ final class RadioPlayer: NSObject, ObservableObject, AVPlayerItemMetadataOutputP
             } else {
                 self.setNowPlaying(text)
             }
+        }
+    }
+}
+
+// MARK: - Technik (the hidden page: heat pump and PV system in detail)
+//
+// /api/tv/tech (bridge ab v258). Like /api/tv every text comes ready to show;
+// the curves come as fractions of the day (x 0 … 1), so the app only draws.
+
+/// One value with a label, e.g. "Laufzeit · 7 h 50 min · Heizen 7 h".
+struct TVFact: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let value: String
+    let sub: String?
+    let tone: String?           // good / warn / bad / cold / heat / muted
+}
+
+/// A measured COP on the scale: "now" (5 minutes) or "hour" (the last hour).
+struct TVCopMark: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let cop: Double
+    let tone: String?
+    let value: String           // "2,37"
+    let text: String            // "78 % – gut, üblich"
+    let sub: String?            // the datasheet there, when it differs
+}
+
+/// The live COP next to the datasheet at the same outdoor and flow temperature,
+/// with the band that real systems usually reach (70–85 % of it).
+struct TVCopScale: Decodable {
+    let lo: Double
+    let hi: Double
+    let ds: Double              // the datasheet value
+    let bandLo: Double
+    let bandHi: Double
+    let marks: [TVCopMark]
+    let tone: String?
+    let head: String
+    let advice: String?
+    let notes: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case lo, hi, ds, marks, tone, head, advice, notes
+        case bandLo = "band_lo"
+        case bandHi = "band_hi"
+    }
+}
+
+struct TVChartSeries: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let color: String           // heat / hp / sun / house / green
+    let v: [Double?]            // one value per x; null = no data (a gap)
+    let fill: Bool?
+    let axis: String?           // "pct": 0 … 100 over the full height
+}
+
+/// A stretch of the day in one state (heating, hot water, defrost, heater).
+struct TVChartBand: Decodable {
+    let a: Double
+    let b: Double
+    let k: String
+}
+
+struct TVChartLegend: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let color: String
+}
+
+struct TVChartYTick: Decodable {
+    let v: Double
+    let label: String
+}
+
+struct TVChartXTick: Decodable {
+    let x: Double
+    let label: String
+}
+
+struct TVChart: Decodable {
+    let x: [Double]             // 0 … 1 of the day
+    let series: [TVChartSeries]
+    let bands: [TVChartBand]?
+    let legend: [TVChartLegend]?
+    let ymax: Double
+    let unit: String?
+    let yticks: [TVChartYTick]?
+    let ticks: [TVChartXTick]?
+    let now: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case x, series, bands, legend, unit, yticks, ticks, now
+        case ymax = "max"
+    }
+}
+
+struct TVTechString: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let value: String
+    let sub: String?
+    let frac: Double            // against the strongest string
+}
+
+struct TVTechHP: Decodable {
+    let title: String
+    let model: String?
+    let state: String
+    let icon: String?
+    let tone: String?
+    let stand: String?
+    let note: String?
+    let tiles: [TVTile]
+    let temps: [TVFact]
+    let cop: TVCopScale?
+    let chart: TVChart?
+    let today: [TVFact]
+    let life: [TVFact]
+}
+
+struct TVTechPV: Decodable {
+    let title: String
+    let model: String?
+    let state: String?
+    let tone: String?
+    let tiles: [TVTile]
+    let strings: [TVTechString]
+    let chart: TVChart?
+    let today: [TVFact]
+    let battery: [TVFact]
+    let inverter: [TVFact]
+}
+
+struct TVTech: Decodable {
+    let ok: Bool?
+    let ts: Int?
+    let stand: String?
+    let demo: Bool?
+    let hp: TVTechHP?
+    let pv: TVTechPV?
+    let empty: String?
+}
+
+/// Polls /api/tv/tech every 20 seconds while the Technik page is open.
+@MainActor
+final class TechModel: ObservableObject {
+    @Published var payload: TVTech?
+    @Published var error: String?
+
+    private var loop: Task<Void, Never>?
+
+    func start() {
+        loop?.cancel()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.load()
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+            }
+        }
+    }
+
+    func stop() {
+        loop?.cancel()
+        loop = nil
+    }
+
+    func load() async {
+        let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+        guard let url = DashboardModel.endpoint(raw, path: "/api/tv/tech") else {
+            error = "Bitte zuerst die Adresse der Bridge eintragen (⚙︎ auf der ersten Seite)."
+            return
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 25            // the first call may compute the heat-pump analysis
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard code == 200 else {
+                error = code == 404
+                    ? "Die Bridge kennt die Technik-Seite noch nicht – bitte die Bridge aktualisieren (ab v258)."
+                    : "Die Bridge antwortet mit Fehler \(code)."
+                return
+            }
+            do {
+                payload = try JSONDecoder().decode(TVTech.self, from: data)
+                error = nil
+            } catch {
+                self.error = "Die Antwort der Bridge passt nicht zu dieser App – bitte Bridge und App auf denselben Stand bringen."
+            }
+        } catch {
+            self.error = "Bridge nicht erreichbar – \(error.localizedDescription)"
         }
     }
 }

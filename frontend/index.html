@@ -137,6 +137,30 @@
     padding:8px 6px; border-radius:9px; font-size:13px; font-weight:600}
   .seg button.on{background:var(--accent); color:#04121f}
   .seg[hidden]{display:none !important}
+  /* main switch (SLS) + wallbox inside the load-peaks card */
+  .sls-box{margin-top:14px; padding:12px 12px 6px; border:1px solid var(--line); border-radius:14px}
+  .sls-box h2{margin:0 0 10px}
+  .sls-ctl{display:flex; align-items:center; gap:8px; margin:0 0 8px}
+  .sls-ctl .sls-lbl{flex:0 0 54px; font-size:12px; color:var(--muted); font-weight:600}
+  .sls-ctl .seg{flex:1; min-width:0; margin:0}
+  .sls-ctl .seg button{padding:7px 2px; font-size:12.5px; white-space:nowrap}
+  .sls-verdict{font-size:14px; font-weight:650; line-height:1.35; margin:12px 0 10px; padding:9px 11px;
+    border-radius:11px; border-left:4px solid var(--accent2); background:rgba(75,224,176,.08)}
+  .sls-verdict.warn{border-left-color:var(--warn); background:rgba(255,182,77,.10)}
+  .sls-verdict.bad{border-left-color:var(--away); background:rgba(255,107,138,.11)}
+  .sls-bar{position:relative; display:flex; height:18px; border-radius:7px; background:var(--card2); margin:4px 0 2px}
+  .sls-bar i{display:block; height:100%}
+  .sls-bar i:first-child{border-radius:7px 0 0 7px}
+  .sls-bar i:last-of-type{border-radius:0 7px 7px 0}
+  .sls-bar i:only-of-type{border-radius:7px}
+  .sls-bar .cap{position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:var(--ink); border-radius:1px}
+  .sls-leg{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11.5px; color:var(--muted); margin:6px 0 2px}
+  .sls-leg .sw{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px}
+  .sls-ph{display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:center; font-size:12.5px; padding:5px 0;
+    border-bottom:1px solid var(--line)}
+  .sls-ph .sls-bar{height:12px; margin:0}
+  .sls-more summary{cursor:pointer; color:var(--muted); font-size:12px; padding:6px 0}
+  .sls-more .note{margin:4px 0 6px}
   .mchips{display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 10px}
   .mchips button{display:flex; align-items:center; gap:6px; width:auto; margin:0; padding:5px 10px; border-radius:999px;
     border:1px solid var(--line); background:transparent; color:var(--muted); font-size:12.5px; font-weight:600}
@@ -144,6 +168,279 @@
   .mchips button.on{color:var(--ink); border-color:var(--accent)}
   .mchips button.on .sw{opacity:1}
   .mtable{overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px}
+  /* 🚗 E-Auto-Auswahl (v261) */
+  .evt-g{display:grid; grid-template-columns:1fr 1fr; gap:8px 10px}
+  .evt-f{display:flex; flex-direction:column; justify-content:flex-end; min-width:0}
+  .evt-f.w{grid-column:1 / -1}
+  .evt-f label{font-size:12px; line-height:1.3}
+  .evt-f input,.evt-f select{padding:10px; margin-top:4px}
+  .evt-chk{display:flex; gap:8px; align-items:flex-start; margin-top:10px; font-size:13px; line-height:1.4; cursor:pointer; color:var(--ink)}
+  .evt-chk input{width:auto; margin:2px 0 0; flex:none}
+  .evt-chk[hidden]{display:none}
+  .evt-more{margin-top:6px}
+  .evt-more > summary{cursor:pointer; font-size:14px; font-weight:650; padding:8px 0; color:var(--ink)}
+  .evt-wd{margin:6px 0 8px}
+  .evt-cand{border:1px solid var(--line); border-radius:14px; margin:0 0 8px; background:var(--bg2)}
+  .evt-cand.open{border-color:var(--accent)}
+  .evt-ch{display:grid; grid-template-columns:minmax(0,1fr) auto 14px; column-gap:8px; width:100%; text-align:left; background:none;
+    border:none; color:var(--ink); padding:11px 12px; cursor:pointer; font:inherit}
+  .evt-cn{font-weight:700; font-size:15px; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:break-word}
+  .evt-cm{font-weight:700; font-size:14px; color:var(--accent2); text-align:right; white-space:nowrap}
+  .evt-cs{grid-column:1 / 3; font-size:12px; color:var(--muted); margin-top:2px}
+  .evt-chev{grid-row:1 / 3; grid-column:3; align-self:center; color:var(--muted)}
+  .evt-ed{padding:0 12px 12px}
+  .evt-sub{font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:16px 0 8px}
+  .evt-seg{margin:10px 0 0}
+  .evt-up{position:relative; cursor:pointer; margin-top:8px}
+  .evt-file{position:absolute; width:1px; height:1px; padding:0; margin:0; border:0; opacity:0; overflow:hidden; clip:rect(0 0 0 0); pointer-events:none}
+  .evt-paste{margin-top:8px}
+  .evt-paste summary{cursor:pointer; color:var(--muted); font-size:13px; padding:6px 0}
+  .evt-paste textarea,.evt-dt textarea{display:block; width:100%; padding:10px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg); color:var(--ink); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; resize:vertical}
+  .evt-msg{font-size:13px; margin:8px 0 0; line-height:1.45}
+  .evt-msg:empty{display:none}
+  .evt-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .evt-actions .btn{flex:1 1 28%; width:auto; margin:0; padding:11px 8px; font-size:14px}
+  .btn.sec.evt-del{color:var(--away)}
+  .evt-docs{display:flex; flex-direction:column; gap:8px}
+  .evt-tm{display:flex; align-items:flex-end; gap:3px; height:84px; margin:12px 0 0; padding-bottom:16px; position:relative}
+  .evt-tmc{flex:1; min-width:0; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; position:relative}
+  .evt-tmc i{display:block; background:#338ced; border-radius:4px 4px 0 0; min-height:2px}
+  .evt-tmc.gap i{background:transparent; border:1px dashed var(--muted); border-bottom:0}
+  .evt-tmc span{position:absolute; bottom:-16px; left:0; right:0; text-align:center; font-size:10px; color:var(--muted)}
+  .evt-dsz{font-size:12px; color:var(--muted); white-space:nowrap}
+  .evt-doc{display:flex; gap:10px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--card)}
+  .evt-thumb{flex:none; width:52px; height:52px; border-radius:8px; overflow:hidden; background:var(--card2); display:flex;
+    align-items:center; justify-content:center; font-size:26px; text-decoration:none}
+  .evt-thumb img{width:100%; height:100%; object-fit:cover}
+  .evt-dm{flex:1; min-width:0}
+  .evt-dn{font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .evt-db{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .evt-db button{width:auto; margin:0; padding:5px 9px; border-radius:999px; border:1px solid var(--line); background:var(--card2);
+    color:var(--ink); font-size:12.5px; font-weight:600; cursor:pointer}
+  .evt-db button:disabled{opacity:.5}
+  .evt-dt{margin:0 0 4px}
+  .evt-dt[hidden]{display:none}
+  .evt-sugbox{margin-top:10px; padding:10px; border:1px solid var(--accent); border-radius:12px; background:rgba(59,169,255,.07)}
+  .evt-sr{display:grid; grid-template-columns:22px minmax(0,1fr) auto; column-gap:8px; align-items:baseline; padding:7px 0;
+    border-top:1px solid var(--line); cursor:pointer}
+  .evt-sr input{width:auto; margin:0; align-self:center}
+  .evt-sl{font-size:13px; color:var(--ink)}
+  .evt-sv{font-size:13.5px; text-align:right; white-space:nowrap}
+  .evt-sn{grid-column:2 / 4; font-size:11px; line-height:1.35; color:var(--muted); margin-top:2px; overflow-wrap:anywhere}
+  .evt-same{border-top:1px solid var(--line); padding-top:7px; margin-top:0}
+  .evt-span{grid-column:1 / -1}
+  .evt-ok{color:var(--accent2); margin:0 0 10px}
+  .evt-warn{color:var(--warn)}
+  .evt-addrow{display:flex; gap:8px; margin-top:10px}
+  .evt-addrow .btn{flex:1 1 0; width:auto; margin:0; padding:11px 8px; font-size:14px}
+  .evt-addrow .btn[aria-expanded="true"]{border-color:var(--accent)}
+  /* 📚 Modell-Katalog (v262) */
+  .evt-cat{margin-top:12px; padding:12px 12px 0; border:1px solid var(--accent); border-radius:14px; background:var(--bg2)}
+  .evt-cat-h{display:flex; align-items:center; gap:8px; font-size:15px; margin-bottom:6px}
+  .evt-cat-h b{flex:1}
+  .evt-cat-h .info{margin:0}
+  .evt-x{width:auto; margin:0; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:var(--card2);
+    color:var(--ink); font-size:13px; font-weight:600; cursor:pointer}
+  #evt-cat-q{margin-top:10px}
+  .evt-cat-b{margin:10px 0 2px}
+  .evt-cat-g{font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:14px 0 6px}
+  .evt-cat-g span{font-weight:500; text-transform:none; letter-spacing:0}
+  .evt-cat-none{margin:12px 0 4px}
+  .evt-cv{border:1px solid var(--line); border-radius:12px; margin:0 0 6px; background:var(--card)}
+  .evt-cv.sel{border-color:var(--accent)}
+  .evt-cv-h{display:grid; grid-template-columns:minmax(0,1fr) auto 14px; column-gap:8px; width:100%; margin:0; text-align:left;
+    background:none; border:none; color:var(--ink); padding:9px 10px; cursor:pointer; font:inherit}
+  .evt-cv-n{font-weight:650; font-size:14px; line-height:1.3}
+  .evt-cv-p{font-weight:700; font-size:14px; white-space:nowrap; text-align:right}
+  .evt-cv-f{grid-column:1 / 3; font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.4}
+  .evt-cv-t{grid-column:1 / 3; display:flex; flex-wrap:wrap; gap:4px; margin-top:5px}
+  .evt-cv .evt-chev{grid-row:1 / 4; grid-column:3; align-self:center; color:var(--muted)}
+  .evt-tag{font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:rgba(59,169,255,.16); color:#8fd0ff}
+  .evt-tag.g{background:rgba(75,224,176,.16); color:var(--accent2)}
+  .evt-tag.d{background:rgba(147,162,196,.16); color:var(--muted)}
+  .evt-cv-b{padding:0 10px 10px}
+  .evt-co{display:grid; grid-template-columns:22px minmax(0,1fr); column-gap:8px; padding:9px 0; border-top:1px solid var(--line);
+    cursor:pointer; color:var(--ink); font-size:13.5px}
+  .evt-co input{width:auto; margin:2px 0 0; align-self:start}
+  .evt-co.dis{opacity:.55; cursor:default}
+  .evt-co-t{display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:8px; min-width:0}
+  .evt-co-l{font-weight:600; line-height:1.35}
+  .evt-co-v{font-weight:700; white-space:nowrap; text-align:right}
+  .evt-co-s{grid-column:1 / 3; font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.4}
+  .evt-co-n{grid-column:1 / 3; font-size:11.5px; line-height:1.45; color:var(--ink); margin-top:6px; padding:6px 8px; border-radius:8px;
+    background:rgba(255,182,77,.10)}
+  .evt-cv-x{font-size:11.5px; color:var(--muted); line-height:1.5; padding-top:8px; border-top:1px solid var(--line)}
+  .evt-cv-x a,.evt-prov a,.evt-cat-src a{color:var(--accent)}
+  .evt-cat-foot{position:sticky; bottom:calc(62px + var(--safe-b)); z-index:2; margin:8px -12px 0; padding:10px 12px 8px;
+    background:var(--bg2); border-top:1px solid var(--line); border-radius:0 0 14px 14px}
+  .evt-cat-foot .btn{margin:0}
+  .evt-cat-new{margin:6px 0 4px; padding:10px; font-size:14px}
+  .evt-cat-own{margin:12px 0 0; text-align:center}
+  .evt-cat-free{margin-top:6px; text-align:center}
+  .evt-cat-src{margin:2px 0 0}
+  .evt-cat-src summary{cursor:pointer; color:var(--muted); font-size:13px; padding:6px 0}
+  .evt-cat-src ul{margin:6px 0 0; padding-left:18px; font-size:12px; line-height:1.6}
+  .evt-prov{font-size:12px; line-height:1.45; color:var(--muted); margin:10px 0 0; padding:8px 10px; border-radius:10px;
+    background:rgba(59,169,255,.07); border:1px solid var(--line)}
+  .evt-prov.exp{border-color:var(--warn)}
+  .evt-prov summary{cursor:pointer; padding:4px 0 0; color:var(--accent)}
+  .evt-prov details div{margin-top:5px}
+  .evt-tw{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  .evt-tab{border-collapse:separate; border-spacing:0; font-size:12.5px; min-width:100%}
+  .evt-tab th,.evt-tab td{padding:6px 6px; text-align:right; white-space:nowrap; border-top:1px solid var(--line)}
+  .evt-tab thead th{border-top:none; vertical-align:bottom; color:var(--ink); font-weight:700; white-space:normal; min-width:86px}
+  .evt-tab .lab{position:sticky; left:0; z-index:1; background:var(--card); text-align:left; color:var(--muted); font-weight:500;
+    white-space:normal; min-width:100px; max-width:118px; padding-left:0; box-shadow:1px 0 0 var(--line)}
+  .evt-tab .tdy{color:var(--muted); background:rgba(147,162,196,.07)}
+  .evt-tab thead th.tdy{min-width:64px}
+  .evt-tab thead th.tdy{color:var(--muted)}
+  .evt-tab tr.sec td{border-top:none; padding-top:16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em}
+  .evt-tab tr.sec td.lab{color:var(--ink)}
+  .evt-tab tr.sec td.lab + td{background:none}
+  .evt-tab tr.key td{font-weight:700; font-size:14px; color:var(--ink)}
+  .evt-tab tr.key td.lab{color:var(--ink)}
+  .evt-tab td.best{color:var(--accent2); font-weight:700; background:rgba(75,224,176,.10)}
+  .evt-ft{font-size:11px; color:var(--muted); font-weight:500; margin-top:2px}
+  .evt-badge{display:inline-block; margin-top:4px; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; white-space:nowrap}
+  .evt-badge.m{background:rgba(59,169,255,.18); color:#8fd0ff}
+  .evt-badge.l{background:rgba(75,224,176,.18); color:var(--accent2)}
+  .evt-badge.x{background:rgba(255,182,77,.16); color:var(--warn); white-space:normal}
+  .evt-verdict{margin-top:12px; font-size:13px; line-height:1.55; padding:10px 12px; border-radius:12px;
+    border-left:4px solid var(--accent2); background:rgba(75,224,176,.07)}
+  .evt-verdict:empty{display:none}
+  .evt-fint{font-size:12px}
+  .evt-fint th{vertical-align:bottom; white-space:normal; color:var(--ink)}
+  .evt-fint th,.evt-fint td{padding:4px 3px}
+  .evt-fint td:first-child{color:var(--muted)}
+  .evt-fint td.best{color:var(--accent2); font-weight:700}
+  .evt-bars .evt-bx{fill:var(--muted); font-size:9px}
+  .evt-bars .evt-bv{fill:var(--ink); font-size:8.5px}
+  .evt-adv{margin:10px 0 0; padding-left:18px; font-size:13px; line-height:1.5}
+  .evt-adv li{margin:5px 0}
+  .pvx-sum{font-size:13.5px; line-height:1.55; margin:2px 0 8px}
+  .pvx-heat{display:block; width:100%; height:auto}
+  .pvx-heat rect.pvx-on{stroke:var(--text); stroke-width:1.5}
+  .pvx-scale{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); margin:4px 0 0}
+  .pvx-scale i{flex:1; height:8px; border-radius:4px}
+  .pvx-rd{min-height:1.4em}
+  .evx-now{font-size:13.5px; padding:8px 10px; border-radius:10px; background:var(--card2, rgba(255,255,255,.04)); margin:2px 0 8px}
+  .evx-now.old{opacity:.7}
+  .car-now{margin:2px 0 10px}
+  .car-soc{display:flex; align-items:center; gap:10px}
+  .car-soc-bar{flex:1; height:22px; border-radius:7px; background:var(--bg2); overflow:hidden; border:1px solid var(--line)}
+  .car-soc-bar span{display:block; height:100%; border-radius:6px 0 0 6px}
+  .car-soc-v{font-size:22px; font-weight:700; min-width:62px; text-align:right}
+  .hpg-verdict{font-size:14px; padding:9px 11px; border-radius:10px; background:rgba(75,224,176,.10); margin:2px 0 10px; line-height:1.45}
+  .hpg-verdict.bad{background:rgba(246,185,59,.12)}
+  .hpg-verdict small{color:var(--muted)}
+  .hpg-rows{margin:10px 0 4px}
+  .hpg-r{display:flex; align-items:center; gap:8px; margin:6px 0}
+  .hpg-l{width:86px; font-size:12.5px; color:var(--muted)}
+  .hpg-v{width:70px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums}
+  .hpg-bar{flex:1; display:flex; height:16px}
+  .hpg-bar span{display:block; height:100%; border-radius:4px}
+  .hpg-t td small{display:block; color:var(--muted); font-size:11px}
+  .hpg-t{width:100%; table-layout:fixed; font-size:12.5px}
+  .hpg-t td, .hpg-t th{overflow-wrap:anywhere; white-space:normal}
+  .hpg-t td small{white-space:normal; line-height:1.3}
+  .hpg-t tr > :first-child{width:34%}
+  .evx-now small{color:var(--muted)}
+  .evx-steps{margin:6px 0 8px; padding-left:20px; font-size:13px; line-height:1.45}
+  .evx-steps li{margin:3px 0}
+  .evx-btns{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0}
+  .evx-take{display:flex; flex-direction:column; gap:4px; margin:10px 0 4px}
+  .evx-take small{color:var(--muted); font-size:12px}
+  .pvx-in input{width:42px; padding:2px 4px; font-size:13px; text-align:right}
+  .pvx-t{width:100%; border-collapse:collapse; font-size:13px; margin-top:4px}
+  .pvx-t th{font-weight:500; color:var(--muted); font-size:11.5px; text-align:right; padding:3px 4px; border-bottom:1px solid var(--line)}
+  .pvx-t th:first-child, .pvx-t td:first-child{text-align:left; padding-left:0}
+  .pvx-t td{text-align:right; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; white-space:nowrap}
+  .pvx-t td:first-child{white-space:normal}
+  .pvx-t td small{display:block; color:var(--muted); font-size:11.5px; font-weight:400}
+  .pvx-t tr.on td{background:rgba(75,224,176,.07)}
+  .evt-cht{margin:8px 0 0; font-size:13px}
+  .evt-chr{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid var(--line)}
+  .evt-chr span{min-width:0}
+  .evt-chr b{white-space:nowrap; text-align:right}
+  .evt-chr.sub{color:var(--muted); font-size:12px; padding-top:0; border-bottom:0}
+  .evt-chr.sum{font-weight:600}
+  .evt-est{display:inline-block; font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:8px; background:rgba(239,163,77,.18); color:#efa34d; vertical-align:1px}
+  .evt-est.ok{background:rgba(75,224,176,.16); color:#4be0b0}
+  @media (max-width:350px){ .evt-g{grid-template-columns:1fr} }
+  /* v263: Fahrprofil, Platz & Ausstattung, Alternativen, Fazit, Liquidität */
+  .evt-rate{margin-top:10px}
+  .evt-rl{font-size:12px; line-height:1.3}
+  .evt-rate .evt-seg{margin-top:4px}
+  .evt-rate .evt-seg button{min-width:0}
+  .evt-rate .note{margin-top:3px; font-size:11.5px}
+  .evt-feats button{font-size:12px}
+  .evt-feats button.imp0{opacity:.6}
+  .evt-feats button.imp3{border-color:var(--warn)}
+  .evt-take{display:block; width:100%; margin-top:10px; text-align:left; font-size:14px}
+  .evt-take span{display:block; font-size:11.5px; color:var(--muted); font-weight:500; margin-top:2px}
+  .evt-batch{margin-top:8px}
+  .evt-split{margin-top:12px; padding:10px; border:1px dashed var(--accent); border-radius:12px; font-size:13px}
+  .evt-split .btn{margin-top:8px}
+  .evt-wg{font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:12px 0 2px}
+  .evt-w{display:grid; grid-template-columns:minmax(0,1fr) 112px 16px; align-items:center; gap:8px; font-size:13px; margin:4px 0; color:var(--ink)}
+  .evt-w input{width:100%; margin:0; padding:0; accent-color:var(--accent)}
+  .evt-w b{text-align:right}
+  .evt-sw,.evt-tab .sw,.evt-pc .sw,.evt-liqt .sw{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; vertical-align:0; flex:none}
+  .evt-alt td.tot{font-size:14px; color:var(--ink)}
+  .evt-alt td.w{color:var(--warn)}
+  .evt-alt td.na{color:var(--muted)}
+  .evt-alt tr.keep td{background:rgba(147,162,196,.07)}
+  .evt-alt tr.keep td.lab{background:var(--card)}
+  .evt-pc{border:1px solid var(--line); border-radius:12px; margin:0 0 6px; background:var(--bg2)}
+  .evt-pc > summary{display:flex; align-items:center; gap:8px; padding:10px; cursor:pointer; font-size:14px; list-style:none}
+  .evt-pc > summary::-webkit-details-marker{display:none}
+  .evt-pcn{flex:1; min-width:0; font-weight:650}
+  .evt-pcl{padding:0 10px 8px; font-size:13px; line-height:1.45}
+  .evt-pcl ul{margin:4px 0 0; padding-left:18px}
+  .evt-pcl li{margin:3px 0}
+  .evt-pcl.p b{color:var(--accent2)} .evt-pcl.c b{color:var(--warn)} .evt-pcl.x b{color:var(--muted)}
+  #evt-alt-det .evt-pcl{padding:0}
+  .evt-win{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; align-items:end; padding:12px; border-radius:14px;
+    background:rgba(75,224,176,.10); border:1px solid rgba(75,224,176,.35)}
+  .evt-wt{grid-column:1 / -1; font-size:12px; color:var(--muted)}
+  .evt-wn{font-size:18px; font-weight:750; line-height:1.25; overflow-wrap:anywhere}
+  .evt-ws{font-size:22px; font-weight:800; color:var(--accent2); text-align:right; white-space:nowrap; line-height:1.1}
+  .evt-ws small{display:block; font-size:11px; font-weight:500; color:var(--muted)}
+  .evt-top{display:flex; align-items:center; gap:8px; width:100%; margin:10px 0 0; padding:10px 12px; border-radius:12px; text-align:left;
+    border:1px solid rgba(75,224,176,.35); background:rgba(75,224,176,.10); color:var(--ink); font-size:14px; cursor:pointer}
+  .evt-top span{flex:1; min-width:0}
+  .evt-ts{font-size:18px; color:var(--accent2); white-space:nowrap}
+  .evt-ts small{font-size:11px; color:var(--muted); font-weight:500}
+  .evt-bars2{margin-top:4px}
+  .evt-bar{display:grid; grid-template-columns:minmax(0,1fr) 84px 30px; gap:8px; align-items:center; font-size:12.5px; margin:5px 0}
+  .evt-bar.off{opacity:.45}
+  .evt-bt{height:8px; border-radius:4px; background:var(--card2); overflow:hidden}
+  .evt-bt i{display:block; height:100%; border-radius:4px}
+  .evt-bar b{text-align:right}
+  .evt-lgs{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; font-size:12px; color:var(--ink)}
+  .evt-lg i{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+  .evt-due{border-collapse:collapse; width:100%; font-size:12.5px}
+  .evt-sbar-w{margin:4px 0 6px}
+  .evt-sbl{font-size:12px; color:var(--muted); margin-bottom:4px}
+  .evt-sbar{display:flex; gap:2px; height:30px}
+  .evt-sbar i{display:flex; align-items:center; justify-content:center; font-style:normal; font-size:11.5px; font-weight:700; color:#0b1220; white-space:nowrap; overflow:hidden; min-width:3px; border-radius:2px}
+  .evt-sbar i:first-child{border-radius:6px 2px 2px 6px} .evt-sbar i:last-child{border-radius:2px 6px 6px 2px} .evt-sbar i:only-child{border-radius:6px}
+  .evt-sbr{border:1.5px solid var(--muted); border-top:none; height:7px; border-radius:0 0 5px 5px; margin-top:3px; position:relative}
+  .evt-sbr span{position:absolute; top:7px; right:0; font-size:12px; color:var(--text); white-space:nowrap; font-weight:600}
+  .evt-sbr + *{margin-top:4px}
+  .evt-sbar-w:has(.evt-sbr){padding-bottom:16px}
+  .evt-pn{display:inline-flex; width:17px; height:17px; border-radius:50%; border:1.5px solid var(--muted); align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--text); margin-right:2px}
+  .evt-brl{list-style:none; padding-left:0} .evt-brl li{margin:6px 0} .evt-brl .sw{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px}
+  .evt-lg i.sq{width:10px; height:10px; border-radius:3px; box-sizing:border-box}
+  .evt-due td{padding:6px 4px; border-top:1px solid var(--line); vertical-align:top}
+  .evt-due td.d{white-space:nowrap; color:var(--muted)}
+  .evt-due td.a{text-align:right; white-space:nowrap; font-weight:700}
+  .evt-due td.a.in{color:var(--accent2)}
+  .evt-dp{font-size:11px; color:var(--muted); margin-top:2px; line-height:1.4}
+  .evt-liqt tr.sel td{background:rgba(59,169,255,.08)}
+  .evt-liqt tr.sel td.lab{background:var(--card)}
+  @media (max-width:380px){ .evt-w{grid-template-columns:minmax(0,1fr) 92px 14px} .evt-bar{grid-template-columns:minmax(0,1fr) 64px 28px} }
   .mtable table.pvt td, .mtable table.pvt th{white-space:nowrap}
 
   .statusrow{display:flex; align-items:baseline; gap:10px; font-size:14px; margin:5px 0}
@@ -532,6 +829,31 @@
   .hc-kpis > div{background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 10px}
   .hc-kpis b{display:block; font-size:18px; font-variant-numeric:tabular-nums}
   .hc-kpis small{color:var(--muted); font-size:11.5px}
+  /* Börsenpreis-Verlauf */
+  #sph-span button{flex:1 0 auto}
+  #sph-chart, #sph-kpis, #sph-heat, #sph-prof, #sph-cmp, #sph-note, #sph-head{transition:opacity .2s}
+  #sph-card .ld{opacity:.4}
+  .sph-heat{display:flex; gap:5px; margin-top:4px}
+  .sph-hy{display:flex; flex-direction:column; justify-content:space-between; width:26px; height:150px; font-size:10px; color:var(--muted); text-align:right; line-height:1}
+  .sph-hy span:last-child{white-space:nowrap; margin-right:-2px}
+  .sph-hc{flex:1; min-width:0}
+  #sph-heat-cv{display:block; width:100%; height:150px; border-radius:6px; background:var(--bg); cursor:crosshair}
+  .sph-hx{position:relative; height:16px; font-size:10px; color:var(--muted)}
+  .sph-hx span{position:absolute; top:3px; white-space:nowrap}
+  .sph-scale{margin:6px 0 2px 31px}
+  .sph-scale i{display:block; height:8px; border-radius:4px}
+  .sph-scale div{display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:3px}
+  /* Geräte schalten: folded unless opened on this device */
+  #ov-switch-head{cursor:pointer; -webkit-user-select:none; user-select:none}
+  #ov-switch-head .r{display:inline-flex; align-items:center; gap:8px}
+  #ov-switch-card .chev{display:inline-block; font-size:20px; line-height:1; color:var(--muted); transition:transform .2s; transform:rotate(90deg)}
+  #ov-switch-card.folded .chev{transform:none}
+  #ov-switch-card.folded > :not(h2), #ov-switch-card.folded #ov-switch-refresh{display:none}
+  #ov-switch-card.folded h2{margin-bottom:0}
+  .sw-sum{font-size:12px; font-weight:500; color:var(--muted); text-transform:none; letter-spacing:0}
+  /* COP live next to the datasheet */
+  .copcmp{margin:2px 0 10px; padding:8px 10px 9px; background:var(--bg); border:1px solid var(--line); border-radius:10px}
+  .copcmp .note{font-size:12.5px; line-height:1.45}
   /* Heizkurve – Momentaufnahme */
   #hcs-span button{flex:1 0 auto; white-space:nowrap}
   #hcs-nav .pvdn-l{min-width:0}
@@ -542,16 +864,110 @@
   #hcs-card .ld{opacity:.4}
   .hcs-sw{display:inline-block; width:22px; height:10px; border-radius:3px; vertical-align:-1px; margin-right:4px;
     background:linear-gradient(90deg,#53627a,#ffd166)}
+  /* Jahresrückblick – a story to swipe through, one page per topic */
+  #rv{position:fixed; inset:0; z-index:270; background:#070c17; color:var(--ink); display:flex; flex-direction:column;
+    letter-spacing:-.01em; overscroll-behavior:contain}
+  #rv[hidden]{display:none}
+  body.rv-open{overflow:hidden}
+  body.rv-open #toast{z-index:300}
+  #rv-top{position:absolute; left:0; right:0; top:0; z-index:3; padding:calc(10px + var(--safe-t)) 16px 8px;
+    background:linear-gradient(#070c17 30%, rgba(7,12,23,0))}
+  #rv-prog{display:flex; gap:4px; max-width:640px; margin:0 auto}
+  #rv-prog i{flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; cursor:pointer; position:relative}
+  #rv-prog i::after{content:""; position:absolute; inset:0; background:#fff; transform:scaleX(0); transform-origin:left; transition:transform .35s ease}
+  #rv-prog i.done::after,#rv-prog i.on::after{transform:scaleX(1)}
+  #rv-bar{display:flex; align-items:center; gap:8px; max-width:640px; margin:9px auto 0; font-size:14px}
+  #rv-bar b{font-weight:700}
+  #rv-yr{color:var(--muted); margin-right:auto}
+  #rv-bar button{width:34px; height:34px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#fff; font-size:15px; cursor:pointer}
+  #rv-track{flex:1; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none;
+    -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain}
+  #rv-track::-webkit-scrollbar{display:none}
+  .rv-s{flex:0 0 100%; width:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:calc(74px + var(--safe-t)) 18px calc(84px + var(--safe-b));
+    background:radial-gradient(130% 55% at 50% -5%, color-mix(in srgb, var(--a, #3ba9ff) 42%, transparent), transparent 72%), #070c17}
+  .rv-in{max-width:560px; margin:0 auto}
+  .rv-em{font-size:44px; line-height:1; margin:6px 0 10px}
+  .rv-k{font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--a, var(--accent))}
+  .rv-h{font-size:28px; font-weight:800; line-height:1.15; margin:6px 0 14px; letter-spacing:-.02em}
+  .rv-big{font-size:54px; font-weight:800; line-height:1; letter-spacing:-.03em; color:#fff; font-variant-numeric:tabular-nums}
+  .rv-big small{font-size:22px; font-weight:700; color:var(--muted); margin-left:6px; letter-spacing:0}
+  .rv-lbl{color:var(--muted); font-size:15px; margin:6px 0 16px; line-height:1.45}
+  .rv-lbl b{color:var(--ink)}
+  .rv-tiles{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0}
+  .rv-tiles > div{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:12px 13px; min-width:0}
+  .rv-tiles b{display:block; font-size:22px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+  .rv-tiles small{display:block; color:var(--muted); font-size:12.5px; margin-top:3px; line-height:1.35}
+  .rv-cmp{display:inline-block; font-size:14px; font-weight:600; padding:6px 11px; border-radius:999px; margin:2px 6px 6px 0;
+    background:rgba(255,255,255,.08)}
+  .rv-cmp.up{color:#ff8fa6} .rv-cmp.down{color:#6ff0c3} .rv-cmp.flat{color:var(--muted)}
+  .rv-cmp.good.up{color:#6ff0c3} .rv-cmp.good.down{color:#ff8fa6}
+  .rv-chart{margin:10px -4px 4px} .rv-chart svg{width:100%; height:auto; display:block}
+  .rv-sub{font-size:13px; font-weight:700; color:var(--muted); margin:18px 0 8px; letter-spacing:.02em}
+  .rv-list{list-style:none; margin:8px 0; padding:0}
+  .rv-list li{display:flex; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid rgba(255,255,255,.07)}
+  .rv-list li:last-child{border-bottom:none}
+  .rv-list .e{font-size:24px; width:32px; text-align:center; flex:none}
+  .rv-list .t{flex:1; min-width:0; font-size:14.5px; line-height:1.35}
+  .rv-list .t small{display:block; color:var(--muted); font-size:12.5px}
+  .rv-list .v{font-weight:800; font-size:16px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .rv-bar{height:8px; border-radius:4px; background:rgba(255,255,255,.08); margin-top:6px; overflow:hidden}
+  .rv-bar i{display:block; height:100%; border-radius:4px; background:var(--a, var(--accent))}
+  .rv-temps{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:6px; margin:4px 0 6px}
+  .rv-temps > div{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); background:color-mix(in srgb, var(--c) 18%, transparent); border:1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius:12px; padding:7px 2px 6px; text-align:center; min-width:0}
+  .rv-temps small{display:block; font-size:11px; color:var(--muted); font-weight:600}
+  .rv-temps b{display:block; font-size:15px; font-weight:800; color:var(--c); font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap}
+  .rv-temps i{display:block; font-style:normal; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rv-note{color:var(--muted); font-size:12.5px; line-height:1.5; margin-top:14px}
+  .rv-years{display:flex; flex-wrap:wrap; gap:8px}
+  .rv-years button{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:999px; padding:9px 15px;
+    font:600 14px -apple-system,system-ui,sans-serif; cursor:pointer}
+  .rv-years button.on{background:var(--accent); border-color:transparent; color:#04101f}
+  #rv .rv-years button{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.12)}
+  #rv .rv-years button.on{background:#fff; color:#070c17}
+  .rv-go{display:block; width:100%; margin-top:18px; padding:14px; border-radius:16px; border:none; cursor:pointer;
+    background:#fff; color:#070c17; font:700 16px -apple-system,system-ui,sans-serif}
+  .rv-go.sec{background:rgba(255,255,255,.1); color:#fff; margin-top:10px}
+  #rv-nav{position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; align-items:center; justify-content:center; gap:18px;
+    padding:10px 16px calc(12px + var(--safe-b)); background:linear-gradient(rgba(7,12,23,0), #070c17 55%)}
+  #rv-nav button{width:46px; height:46px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#fff; font-size:26px;
+    line-height:1; cursor:pointer}
+  #rv-nav button:disabled{opacity:.25; cursor:default}
+  #rv-pos{min-width:56px; text-align:center; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+  .rv-load{display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px}
+  .rv-load .rv-em{animation:rvPulse 1.4s ease-in-out infinite}
+  @keyframes rvPulse{50%{transform:scale(1.12)}}
+  @media (prefers-reduced-motion: reduce){ .rv-load .rv-em{animation:none} #rv-prog i::after{transition:none} }
+  /* Übersicht: the teaser in December and January */
+  #rv-teaser{background:radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.45), transparent 60%),
+    radial-gradient(120% 140% at 100% 100%, rgba(59,169,255,.35), transparent 60%), var(--card); cursor:pointer}
+  #rv-teaser .rvt-h{display:flex; align-items:center; gap:8px; font-weight:800; font-size:18px; letter-spacing:-.01em}
+  #rv-teaser .rvt-h span{margin-right:auto}
+  #rv-teaser .rvt-x{width:30px; height:30px; border-radius:50%; border:none; background:rgba(255,255,255,.1); color:var(--muted); cursor:pointer}
+  #rv-teaser .rvt-n{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:12px 0 10px}
+  #rv-teaser .rvt-n div{background:rgba(0,0,0,.22); border-radius:12px; padding:9px 10px; min-width:0}
+  #rv-teaser .rvt-n b{display:block; font-size:17px; font-weight:800; font-variant-numeric:tabular-nums}
+  #rv-teaser .rvt-n small{color:var(--muted); font-size:11.5px}
+  #rv-teaser .rvt-go{color:#fff; font-weight:700; font-size:14px}
   /* Familien-Board – full screen like the Wohn-Dashboard, in its colours */
   #board{position:fixed; inset:0; z-index:260; background:var(--k-bg); color:var(--k-ink); overflow-y:auto;
     padding:0 20px calc(22px + var(--safe-b)); -webkit-overflow-scrolling:touch; letter-spacing:-.01em}
-  #board-top{display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:2; padding:calc(16px + var(--safe-t)) 0 12px;
+  #board-top{display:flex; flex-wrap:wrap; align-items:center; gap:10px; position:sticky; top:0; z-index:4; padding:calc(16px + var(--safe-t)) 0 12px;
     background:var(--k-topbg); backdrop-filter:var(--k-blur); -webkit-backdrop-filter:var(--k-blur)}
-  #board-top > div:first-child{margin-right:auto; min-width:0}
+  #board-top > div:first-child{margin-right:auto; min-width:0; flex:1}
   #board-h{font-size:30px; font-weight:800; letter-spacing:-.5px; line-height:1.1}
   #board .k-sub{font-size:14px; color:var(--k-sub); margin-top:3px}
-  #board-top button{flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; font-size:17px;
+  #board-top > button{flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; font-size:17px;
     background:var(--k-card2); color:var(--k-ink)}
+  #board-tabs{display:none; flex-basis:100%; gap:6px; margin-top:2px}
+  #board-tabs button{flex:1; min-width:0; padding:9px 4px; border-radius:12px; border:1px solid var(--k-sep); background:var(--k-card);
+    color:var(--k-ink); font:600 14px -apple-system,system-ui,sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; -webkit-tap-highlight-color:transparent}
+  #board-tabs button b{display:inline-block; min-width:20px; padding:1px 6px; margin-left:3px; border-radius:10px; background:var(--k-card2);
+    font-size:12.5px; box-sizing:border-box}
+  #board-tabs button.on{background:var(--kb-blue); border-color:transparent; color:#fff}
+  #board-tabs button.on b{background:rgba(255,255,255,.25)}
+  #board-tabs button.drop{box-shadow:0 0 0 3px var(--kb-blue-bd)}
   #board-who{display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 10px}
   #board-who:empty{display:none}
   #board-note:empty{display:none}
@@ -559,59 +975,175 @@
   .bd-chip{border:1px solid var(--k-sep); background:var(--k-card); color:var(--k-ink); border-radius:999px; padding:8px 14px;
     font:600 15px -apple-system,system-ui,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent}
   .bd-chip.on{background:var(--kb-blue); border-color:transparent; color:#fff}
+  .bd-chip > b{display:inline-block; min-width:18px; margin-left:3px; padding:0 6px; border-radius:9px; font-size:12.5px; background:var(--k-card2);
+    color:var(--k-sub); box-sizing:border-box; text-align:center}
+  .bd-chip.on > b{background:rgba(255,255,255,.25); color:#fff}
+  #board-stats{display:flex; gap:6px 8px; flex-wrap:wrap; align-items:center; margin:-2px 0 12px; font-size:14px; color:var(--k-sub)}
+  #board-stats:empty{display:none}
+  #board-stats .st-h{font-weight:700; color:var(--k-ink); margin-right:2px}
+  #board-stats .st{display:inline-flex; gap:5px; align-items:center; padding:4px 10px; border-radius:999px; background:var(--k-card);
+    border:1px solid var(--k-sep); color:var(--k-ink); font-weight:600}
+  #board-stats .st b{font-variant-numeric:tabular-nums}
+  #board-stats .st small{color:var(--kb-sun); font-weight:700; font-size:12.5px}
+  #board-stats .st.top{border-color:var(--kb-amber-bd); background:var(--kb-amber-bg)}
+  #board-stats .st.top::before{content:'👑'; font-size:13px}
+  #board-stats .st-n{font-size:13px}
   #board-cols{display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; align-items:start}
-  .bd-col{border-radius:22px; padding:14px; background:var(--k-card); box-shadow:var(--k-shadow); border:1px solid var(--k-sep)}
+  .bd-col{border-radius:22px; padding:14px; background:var(--k-card); box-shadow:var(--k-shadow); border:1px solid var(--k-sep); min-width:0}
+  .bd-col.drop{box-shadow:0 0 0 3px var(--kb-blue-bd)}
   .bd-ch{display:flex; align-items:center; justify-content:space-between; font-size:20px; font-weight:800; margin:2px 4px 12px}
   .bd-n{min-width:28px; height:28px; padding:0 6px; box-sizing:border-box; border-radius:14px; display:grid; place-items:center;
     font-size:15px; background:var(--k-card2); color:var(--k-sub)}
-  .bd-card{border-radius:16px; background:var(--k-card2); margin:0 0 10px}
+  .bd-list{min-height:8px}
+  .bd-card{display:flex; align-items:center; border-radius:16px; background:var(--k-card2); margin:0 0 8px;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
+  .bd-card.late{box-shadow:inset 4px 0 0 var(--kb-red)}
   .bd-card.flash{animation:bdFlash 1.4s ease-out}
   @keyframes bdFlash{0%{box-shadow:0 0 0 3px var(--kb-blue)} 100%{box-shadow:0 0 0 3px transparent}}
-  .bd-main{display:block; width:100%; text-align:left; border:none; background:none; color:var(--k-ink); padding:12px 14px 4px;
-    cursor:pointer; font:600 18px/1.3 -apple-system,system-ui,sans-serif; -webkit-tap-highlight-color:transparent}
-  .bd-tt{overflow-wrap:anywhere}
+  .bd-main{flex:1; min-width:0; display:flex; gap:10px; align-items:flex-start; text-align:left; border:none; background:none;
+    color:var(--k-ink); padding:12px 6px 12px 12px; cursor:pointer; font:600 17px/1.3 -apple-system,system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none}
+  .bd-em{flex:none; width:30px; font-size:23px; line-height:1.15; text-align:center}
+  .bd-tx{flex:1; min-width:0}
+  .bd-tt{display:block; overflow-wrap:anywhere}
   .bd-col[data-col="done"] .bd-tt{text-decoration:line-through; color:var(--k-sub)}
-  .bd-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
-  .bd-av{font-size:13px; font-weight:600; padding:3px 9px; border-radius:999px; background:var(--kb-blue-bg); color:var(--kb-blue)}
+  .bd-col[data-col="done"] .bd-em{opacity:.5}
+  .bd-meta{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px}
+  .bd-av{font-size:12.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--kb-blue-bg); color:var(--kb-blue)}
+  .bd-due,.bd-tag{font-size:12.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--k-card); color:var(--k-sub)}
+  .bd-due.late{background:var(--kb-red-bg); color:var(--kb-red)}
+  .bd-due.today{background:var(--kb-amber-bg); color:var(--kb-amber)}
+  .bd-due.soon{background:var(--kb-blue-bg); color:var(--kb-blue)}
+  .bd-tag{font-weight:600}
+  .bd-tag.star{color:var(--kb-sun)}
   .bd-when{font-size:12.5px; color:var(--k-sub); align-self:center}
-  .bd-acts{display:flex; gap:6px; padding:6px 10px 10px; align-items:center}
-  .bd-acts i{flex:1}
-  .bd-acts button{min-width:44px; height:40px; border-radius:12px; border:none; cursor:pointer; font-size:16px; font-weight:700;
-    background:var(--k-card); color:var(--k-ink); -webkit-tap-highlight-color:transparent}
-  .bd-acts button:active{transform:scale(.94)}
-  .bd-acts button:disabled{opacity:.28; cursor:default; transform:none}
-  .bd-acts button[data-act="done"]{background:var(--kb-green-bg); color:var(--kb-green)}
-  .bd-acts button[data-act="doing"]{background:var(--kb-amber-bg); color:var(--kb-amber)}
+  .bd-acts{flex:none; display:flex; gap:6px; align-items:center; padding:8px 10px 8px 2px}
+  .bd-b{width:44px; height:44px; border-radius:50%; border:none; cursor:pointer; font-size:18px; font-weight:800; display:grid; place-items:center;
+    background:var(--k-card); color:var(--k-ink); -webkit-tap-highlight-color:transparent; padding:0}
+  .bd-b.ck{background:var(--kb-green-bg); color:var(--kb-green); box-shadow:inset 0 0 0 2px var(--kb-green-bd)}
+  .bd-b.go{width:36px; height:36px; font-size:13px; background:var(--kb-amber-bg); color:var(--kb-amber)}
+  .bd-b.back{width:36px; height:36px; font-size:13px}
+  .bd-b.re{width:40px; height:40px}
+  .bd-b:active{transform:scale(.9)}
   .bd-empty{padding:18px 8px; text-align:center; color:var(--k-sub); font-size:15px}
-  .bd-add{display:flex; gap:8px; margin-top:2px}
+  .bd-list .bd-card:not(.bd-src) ~ .bd-empty,.bd-list .bd-ph ~ .bd-empty{display:none}
+  .bd-later{margin:10px 0 0; border-top:1px solid var(--k-sep); padding-top:8px}
+  .bd-later summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px; color:var(--k-sub); font-weight:700; font-size:14.5px; padding:4px 4px 8px}
+  .bd-later summary::-webkit-details-marker{display:none}
+  .bd-later summary b{min-width:20px; padding:1px 7px; border-radius:10px; background:var(--k-card2); font-size:12.5px; text-align:center; box-sizing:border-box}
+  .bd-later summary small{margin-left:auto; font-weight:500; font-size:12px}
+  .bd-later[open] summary{color:var(--k-ink)}
+  .bd-later .bd-card{opacity:.72}
+  /* drag & drop */
+  body.bd-dragging,body.bd-dragging *{-webkit-user-select:none; user-select:none; cursor:grabbing !important}
+  .bd-ghost{position:fixed; z-index:20; margin:0; pointer-events:none; background:var(--k-card); border:1px solid var(--k-sep);
+    box-shadow:0 18px 44px rgba(0,0,0,.45); opacity:.97; will-change:transform}
+  .bd-src{display:none}
+  .bd-ph{border:2px dashed var(--kb-blue-bd); border-radius:16px; background:var(--kb-blue-bg); margin:0 0 8px; box-sizing:border-box}
+  /* quick add */
+  .bd-addbox{margin:0 0 12px}
+  .bd-add{display:flex; gap:8px}
   .bd-add input{flex:1; min-width:0; width:auto; padding:12px 14px; border-radius:14px; border:1px solid var(--k-sep);
     background:var(--k-card2); color:var(--k-ink); font-size:16px}
   .bd-add button{flex:none; width:50px; border-radius:14px; border:none; background:var(--kb-blue); color:#fff; font-size:22px; cursor:pointer}
+  .bd-parse{font-size:13px; color:var(--k-sub); margin:7px 4px 0; line-height:1.6}
+  .bd-parse:empty{display:none}
+  .bd-parse b{color:var(--k-ink)}
+  .bd-parse .pv{display:inline-block; padding:0 8px; border-radius:999px; background:var(--kb-blue-bg); color:var(--kb-blue); font-weight:600; margin:0 0 0 4px}
+  .bd-sugg{display:flex; gap:6px; overflow-x:auto; margin:8px 0 0; padding-bottom:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .bd-sugg::-webkit-scrollbar{display:none}
+  .bd-sugg:empty,.bd-addbox.has-text .bd-sugg{display:none}
+  .bd-sugg button{flex:none; border:1px dashed var(--k-sep); background:none; color:var(--k-sub); border-radius:999px; padding:6px 11px;
+    font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; white-space:nowrap}
   .bd-clear{width:100%; margin-top:2px; padding:10px; border-radius:12px; border:1px solid var(--k-sep); background:none;
     color:var(--k-sub); font-size:14px; cursor:pointer}
-  #board-sheet{position:fixed; inset:0; z-index:5; background:rgba(0,0,0,.55); display:flex; align-items:flex-end;
+  /* undo */
+  #board-snack{position:fixed; left:50%; bottom:calc(18px + var(--safe-b)); transform:translateX(-50%); z-index:8; box-sizing:border-box;
+    width:max-content; max-width:min(600px, calc(100vw - 24px)); display:flex; align-items:center; gap:12px; padding:10px 10px 10px 16px;
+    border-radius:16px; background:#1c1c1e; color:#fff; box-shadow:0 12px 34px rgba(0,0,0,.45); font-size:14.5px; line-height:1.35}
+  #board-snack[hidden]{display:none}
+  #board-snack.in{animation:bdSnack .22s ease-out}
+  #board-snack .sn-t{min-width:0}
+  #board-snack button{flex:none; border:none; background:rgba(255,255,255,.12); color:#64d2ff; border-radius:10px; padding:8px 11px;
+    font:700 14px -apple-system,system-ui,sans-serif; cursor:pointer}
+  @keyframes bdSnack{from{transform:translate(-50%, 14px); opacity:0}}
+  /* phones: one column at a time – tabs on top, swipe sideways */
+  @media (max-width:739px){
+    #board-tabs{display:flex}
+    #board-cols{display:block}
+    .bd-col{display:none; padding:12px; border-radius:20px}
+    .bd-col.on{display:block}
+    .bd-col .bd-ch{display:none}
+    .bd-col.in-r{animation:bdInR .22s ease-out}
+    .bd-col.in-l{animation:bdInL .22s ease-out}
+    #board-h{font-size:26px}
+    /* one row each, scrolls sideways – the first task stays high on the screen */
+    #board-who,#board-stats{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+      margin-left:-20px; margin-right:-20px; padding-left:20px; padding-right:20px}
+    #board-who::-webkit-scrollbar,#board-stats::-webkit-scrollbar{display:none}
+    #board-who .bd-chip,#board-stats > *{flex:none; white-space:nowrap}
+    #board-who .bd-chip{padding:7px 12px; font-size:14.5px}
+  }
+  @media (max-width:430px){ #board-tabs i{display:none} }
+  #board-tabs i{font-style:normal}
+  @media (min-width:740px){ #board-cols{grid-template-columns:repeat(3, minmax(0, 1fr))} }
+  @keyframes bdInR{from{transform:translateX(28px); opacity:.35}}
+  @keyframes bdInL{from{transform:translateX(-28px); opacity:.35}}
+  @media (prefers-reduced-motion: reduce){ .bd-col.in-r,.bd-col.in-l,#board-snack.in{animation:none} }
+  #board-sheet{position:fixed; inset:0; z-index:9; background:rgba(0,0,0,.55); display:flex; align-items:flex-end;
     justify-content:center; padding:16px 16px calc(16px + var(--safe-b))}
   #board-sheet[hidden]{display:none}
   @media (min-width:700px){ #board-sheet{align-items:center} }
-  .bs-box{width:100%; max-width:540px; box-sizing:border-box; border-radius:22px; padding:16px 18px 18px; background:var(--k-card);
-    color:var(--k-ink); border:1px solid var(--k-sep); box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .bs-box{width:100%; max-width:560px; box-sizing:border-box; border-radius:22px; padding:16px 18px 18px; background:var(--k-card);
+    color:var(--k-ink); border:1px solid var(--k-sep); box-shadow:0 20px 60px rgba(0,0,0,.45);
+    max-height:calc(100vh - 32px - var(--safe-b) - var(--safe-t)); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
   .bs-head{display:flex; align-items:center; justify-content:space-between; font-size:19px; margin-bottom:8px}
   .bs-head button{width:36px; height:36px; border-radius:50%; border:none; background:var(--k-card2); color:var(--k-ink); cursor:pointer}
-  .bs-box label,.bs-lbl{display:block; font-size:13px; color:var(--k-sub); margin:10px 0 6px}
+  .bs-box label:not(.bd-chip),.bs-lbl{display:block; font-size:13px; color:var(--k-sub); margin:12px 0 6px}
   .bs-lbl small{font-size:12px}
-  #bs-title{width:100%; box-sizing:border-box; padding:12px 14px; border-radius:14px; border:1px solid var(--k-sep);
+  .bs-hint{font-size:12.5px; color:var(--k-sub); margin-top:6px}
+  .bs-hint:empty{display:none}
+  .bs-trow{display:flex; gap:8px; align-items:stretch}
+  .bs-emo{flex:none; width:58px; border-radius:14px; border:1px solid var(--k-sep); background:var(--k-card2); font-size:27px; cursor:pointer; color:var(--k-ink)}
+  .bs-emo[aria-expanded="true"]{border-color:var(--kb-blue); background:var(--kb-blue-bg)}
+  .bs-emos{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .bs-emos[hidden]{display:none}
+  .bs-emos button{width:42px; height:42px; border-radius:11px; border:1px solid var(--k-sep); background:var(--k-card2); font-size:21px; cursor:pointer; padding:0}
+  .bs-emos button.on{border-color:var(--kb-blue); background:var(--kb-blue-bg)}
+  .bs-emos button.none{width:auto; padding:0 12px; font:600 13px -apple-system,system-ui,sans-serif; color:var(--k-sub)}
+  #bs-title{flex:1; min-width:0; width:100%; box-sizing:border-box; padding:12px 14px; border-radius:14px; border:1px solid var(--k-sep);
     background:var(--k-card2); color:var(--k-ink); font:600 18px/1.35 -apple-system,system-ui,sans-serif; resize:vertical}
   .bd-chips{display:flex; gap:8px; flex-wrap:wrap}
+  .bs-date{position:relative; display:inline-flex; align-items:center; gap:4px; overflow:hidden}
+  .bs-date input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; border:none; padding:0}
+  .bs-stars{display:flex; gap:2px; align-items:center}
+  .bs-stars button{width:44px; height:44px; border:none; background:none; font-size:27px; cursor:pointer; padding:0; filter:grayscale(1); opacity:.3}
+  .bs-stars button.on{filter:none; opacity:1}
+  .bs-stars button[data-st="0"]{width:auto; min-width:44px; margin-right:6px; border-radius:12px; border:1px solid var(--k-sep); font:700 15px -apple-system,system-ui,sans-serif;
+    color:var(--k-sub); filter:none; opacity:1; background:var(--k-card2)}
+  .bs-stars button[data-st="0"].on{background:var(--kb-blue); border-color:transparent; color:#fff}
   .bs-seg{display:flex; gap:6px}
   .bs-seg button{flex:1; padding:10px 4px; border-radius:12px; border:1px solid var(--k-sep); background:var(--k-card2);
     color:var(--k-ink); font:600 14px -apple-system,system-ui,sans-serif; cursor:pointer}
   .bs-seg button.on{background:var(--kb-blue); border-color:transparent; color:#fff}
-  .bs-row{display:flex; gap:10px; margin-top:16px}
+  .bs-ord{margin-top:8px}
+  .bs-ord button{font-size:13.5px; color:var(--k-sub)}
+  /* „Löschen / Fertig“ stay in reach while the sheet scrolls */
+  .bs-row{display:flex; gap:10px; position:sticky; bottom:-18px; z-index:1; margin:14px -18px -18px; padding:12px 18px 18px;
+    background:var(--k-card); border-top:1px solid var(--k-sep)}
+  #bs-note:empty{display:none}
+  #bs-note{margin-top:10px; color:var(--kb-amber)}
+  .bs-box .bd-chips{gap:6px}
+  .bs-box .bd-chip{padding:7px 12px; font-size:14.5px}
   .bs-btn{flex:1; padding:13px; border-radius:14px; border:none; font:700 16px -apple-system,system-ui,sans-serif; cursor:pointer}
   .bs-btn.del{flex:0 0 auto; background:var(--kb-red-bg); color:var(--kb-red)}
   .bs-btn.ok{background:var(--kb-blue); color:#fff}
   /* Wohn-Dashboard: the board in brief */
   #kiosk-board-card:not(:empty){margin:16px 0}
+  .kb-e{margin-right:6px}
+  .kb-due{display:inline-block; font-size:12px; font-weight:700; padding:1px 7px; border-radius:999px; margin-left:6px; vertical-align:1px}
+  .kb-due.late{background:var(--kb-red-bg); color:var(--kb-red)}
+  .kb-due.today{background:var(--kb-amber-bg); color:var(--kb-amber)}
   .kb-card{border-radius:22px; padding:16px 20px; background:var(--k-card); box-shadow:var(--k-shadow); border:1px solid var(--k-sep);
     cursor:pointer; -webkit-tap-highlight-color:transparent}
   .kb-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:20px; font-weight:800}
@@ -721,6 +1253,39 @@
   .h2-stats small{display:block; font-size:12.5px; color:#6e6e73; margin-bottom:3px}
   .h2-stats b{font-size:21px; font-weight:700} .h2-stats span{font-size:12.5px; color:#6e6e73}
   .h2-foot{font-size:12px; color:#8e8e93; margin:10px 4px 0}
+  #house3d{position:fixed; inset:0; z-index:200; background:#0b1220; color:#fff; overflow:hidden; touch-action:none;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+  #h3-cv{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none}
+  #h3-top{position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px;
+    padding:calc(10px + var(--safe-t)) 14px 8px; background:linear-gradient(180deg,rgba(8,12,22,.6),rgba(8,12,22,0)); pointer-events:none}
+  #h3-top > *{pointer-events:auto}
+  .h3-title{margin-right:auto; display:flex; flex-direction:column; gap:2px; min-width:0; text-shadow:0 1px 3px rgba(0,0,0,.5)}
+  .h3-title b{font-size:18px} .h3-title span{font-size:13px; opacity:.9}
+  #h3-top button{width:40px; height:40px; border-radius:20px; border:0; background:rgba(16,22,34,.6); color:#fff; font-size:18px; cursor:pointer}
+  #h3-top button.on{background:rgba(75,224,176,.35)}
+  #h3-wx{position:absolute; top:calc(64px + var(--safe-t)); left:14px; right:14px; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none}
+  .h3-chip{flex:0 0 auto; border:0; border-radius:14px; padding:5px 10px; font-size:14px; background:rgba(16,22,34,.55); color:#fff; cursor:pointer}
+  .h3-chip.on{background:#4be0b0; color:#0b1220; font-weight:700}
+  #h3-vals{position:absolute; top:calc(104px + var(--safe-t)); left:14px; right:14px; display:flex; flex-wrap:wrap; gap:6px; pointer-events:none}
+  #h3-vals[hidden]{display:none}
+  .h3-v{display:inline-flex; align-items:baseline; gap:5px; padding:4px 10px 4px 8px; border-radius:12px; background:rgba(9,16,32,.6);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border-left:3px solid var(--c); color:#fff; font-size:13px; line-height:1.25}
+  .h3-v b{font-weight:700; font-size:14px} .h3-v small{color:#b9c3d6; font-size:11.5px}
+  #h3-bottom{position:absolute; left:0; right:0; bottom:0; padding:10px 14px calc(8px + var(--safe-b));
+    background:linear-gradient(0deg,rgba(8,12,22,.7),rgba(8,12,22,0)); font-size:14px; line-height:1.45; text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  #h3-bottom .dash-dots{margin:8px 0 0; gap:24px} #h3-bottom .dash-dots > *{background:rgba(255,255,255,.45)} #h3-bottom .dash-dots .on{background:#fff}
+  .h3-tip{font-size:12px; opacity:.75; margin-top:2px}
+  #h3-pick{position:absolute; z-index:3; background:rgba(16,22,34,.96); border:1px solid rgba(255,255,255,.15); border-radius:14px; padding:10px; box-shadow:0 8px 28px rgba(0,0,0,.45)}
+  #h3-pick button{display:block; width:100%; text-align:left; border:0; border-radius:9px; padding:8px 10px; margin-top:4px; background:rgba(255,255,255,.07); color:#fff; font-size:15px; cursor:pointer}
+  #h3-pick button.on{background:#4be0b0; color:#0b1220; font-weight:700}
+  .h3-pt{font-weight:700; font-size:15px} .h3-ps{font-size:12.5px; opacity:.75; margin:3px 0 4px; line-height:1.4}
+  #h3-panel{position:absolute; z-index:4; top:0; right:0; bottom:0; width:min(380px,100%); overflow-y:auto; background:rgba(12,18,30,.97);
+    padding:calc(14px + var(--safe-t)) 16px calc(16px + var(--safe-b)); box-shadow:-8px 0 28px rgba(0,0,0,.4)}
+  .h3-ph{display:flex; align-items:center; justify-content:space-between; font-size:17px}
+  .h3-ph button{border:0; background:rgba(255,255,255,.1); color:#fff; width:34px; height:34px; border-radius:17px; font-size:16px; cursor:pointer}
+  #h3-panel h4{margin:14px 0 4px; font-size:14px; opacity:.85}
+  .h3-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; font-size:14px; border-bottom:1px solid rgba(255,255,255,.06)}
+  .h3-row select{max-width:55%; background:#1b2536; color:#fff; border:1px solid rgba(255,255,255,.15); border-radius:8px; padding:6px; font-size:14px}
   .dash-dots{display:flex; justify-content:center; align-items:center; gap:8px; margin:18px 0 2px}
   .dash-dots > *{display:block; width:8px; height:8px; border-radius:4px; background:#c3c7cd}
   .dash-dots a{position:relative} .dash-dots a::after{content:""; position:absolute; inset:-12px}
@@ -949,6 +1514,7 @@
       <div class="kpi"><div class="v" id="ov-month">–</div><div class="l">Hochrechnung / Monat <span class="info" data-info="ov-month" role="button" aria-label="Info" style="margin-left:3px">i</span></div></div>
       <div class="kpi"><div class="v" id="ov-month-cost">–</div><div class="l">Kosten / Monat</div></div>
     </div>
+    <div class="card" id="rv-teaser" hidden></div>
     <div class="card" id="ov-flow-card" hidden>
       <h2><span class="info" data-info="pv-flow" role="button" aria-label="Info">i</span>⚡ Energiefluss jetzt <span class="r" id="ov-flow-head"></span></h2>
       <div id="ov-flow"></div>
@@ -1009,9 +1575,9 @@
         <div id="ov-tips"></div>
       </div>
     </div>
-    <div class="card" id="ov-switch-card" hidden>
-      <h2><span class="info" data-info="switch" role="button" aria-label="Info">i</span>🔌 Geräte schalten
-        <span class="r"><button class="btn sec" id="ov-switch-refresh" style="padding:4px 10px; width:auto; font-size:12px">↻</button></span></h2>
+    <div class="card folded" id="ov-switch-card" hidden>
+      <h2 id="ov-switch-head" role="button" tabindex="0" aria-expanded="false" aria-controls="ov-switch-body"><span class="info" data-info="switch" role="button" aria-label="Info">i</span>🔌 Geräte schalten
+        <span class="r"><span class="sw-sum" id="ov-switch-sum"></span><button class="btn sec" id="ov-switch-refresh" style="padding:4px 10px; width:auto; font-size:12px">↻</button><span class="chev" aria-hidden="true">›</span></span></h2>
       <div id="ov-switch-body"><div class="note">Lade schaltbare Geräte …</div></div>
       <div class="note" id="ov-switch-note" style="margin-top:10px"></div>
     </div>
@@ -1079,12 +1645,12 @@
       <h2><span class="info" data-info="forecast" role="button" aria-label="Info">i</span>Hochrechnung & Einordnung</h2>
       <div id="h-insights"></div>
       <div class="note" id="h-insights-note" style="margin-top:10px"></div>
-      <label class="toggle" id="h-baukorr-wrap" style="margin-top:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" id="h-baukorr" style="margin-top:2px">
-        <span>🏗️ <b>Bauphase-Dämpfung</b>: deine echten WP-Messwerte werden genutzt, aber die
-        überhöhten Einzugs-Wintermonate (Rohbau/Baulücken) werden <b>teilweise Richtung
-        Gebäudemodell gedämpft</b>. Sommermonate bleiben unverändert.</span>
-      </label>
+    </div>
+    <div class="card" id="rv-card" data-sub="verlauf">
+      <h2><span class="info" data-info="review" role="button" aria-label="Info">i</span>🎉 Jahresrückblick</h2>
+      <div class="note" style="margin-bottom:10px">Dein Jahr als Geschichte zum Durchwischen: Strom, Geräte, Wärmepumpe, Wetter, Sonne, Börsenpreise, Fenster und Rekorde – jeweils mit dem Vorjahr.</div>
+      <div id="rv-years" class="rv-years"></div>
+      <div class="note" id="rv-unhide" hidden style="margin-top:10px"><a href="#" data-rvunhide style="color:var(--accent)">Karte „Dein Energiejahr“ wieder auf der Übersicht zeigen</a></div>
     </div>
     <div class="card cgroup" id="pf-prof-group" data-sub="muster">
       <div class="seg cg-seg" role="group" aria-label="Lastprofil"><button data-cg="0" class="on">Ø Tag</button><button data-cg="1">Ø Woche</button><button data-cg="2">Wochentag × Stunde</button></div>
@@ -1120,6 +1686,22 @@
       </div>
       <div class="grid2" id="pf-lp-kpis"></div>
       <div class="note" id="pf-lp-basis" style="margin-top:8px"></div>
+      <div class="sls-box" id="pf-sls">
+        <h2><span class="info" data-info="sls" role="button" aria-label="Info">i</span>🔌 SLS &amp; Wallbox <span class="r" id="pf-sls-head"></span></h2>
+        <div class="sls-ctl">
+          <span class="sls-lbl">SLS</span>
+          <div class="seg" id="pf-sls-a" role="group" aria-label="Nennstrom des SLS je Phase">
+            <button data-sls="25">25 A</button><button data-sls="35" class="on">35 A</button><button data-sls="40">40 A</button><button data-sls="50">50 A</button><button data-sls="63">63 A</button>
+          </div>
+        </div>
+        <div class="sls-ctl">
+          <span class="sls-lbl">Wallbox</span>
+          <div class="seg" id="pf-sls-wb" role="group" aria-label="Wallbox einrechnen">
+            <button data-wb="0">ohne</button><button data-wb="11" class="on">11 kW · Annahme</button>
+          </div>
+        </div>
+        <div id="pf-sls-body"></div>
+      </div>
       <div id="pf-lp-break-wrap" hidden>
         <h2 style="margin-top:16px">Aufschlüsselung je Gerät</h2>
         <div class="note" id="pf-lp-break-note" style="margin-bottom:6px">Dein <b>Zählerverbrauch</b> aufgeteilt: gemessene Geräte real, der <b>ungemessene Rest</b> (Herd, Licht, Kleingeräte …) als eigener Posten.</div>
@@ -1204,7 +1786,7 @@
       <button data-hs="effizienz">📊 Effizienz</button>
     </div>
     <div class="card" id="hp-card">
-      <h2>🔥 Wärmepumpe · Live</h2>
+      <h2><span class="info" data-info="hp-cop" role="button" aria-label="Info">i</span>🔥 Wärmepumpe · Live</h2>
       <div id="hp-body"><div class="note">Noch nicht verbunden – im Setup koppeln.</div></div>
       <button class="btn sec" id="hp-refresh" style="margin-top:10px">🔄 Verbrauch jetzt nachladen</button>
       <div class="note" id="hp-refresh-note" style="margin-top:8px">War die Wärmepumpe zwischendurch nicht erreichbar?
@@ -1389,7 +1971,7 @@
       <div class="note" id="hpsig-note" style="margin-top:8px"></div>
     </div>
     <div class="card cgroup" id="cg-house">
-      <div class="seg cg-seg" role="group" aria-label="Gebäude"><button data-cg="0" class="on">Theorie</button><button data-cg="1">Monate</button><button data-cg="2">Einordnung</button><button data-cg="3">Ausweis</button><button data-cg="4">Sanierung</button></div>
+      <div class="seg cg-seg" role="group" aria-label="Gebäude"><button data-cg="0" class="on">Theorie</button><button data-cg="1">Monate</button><button data-cg="2">Einordnung</button><button data-cg="3">Ausweis</button><button data-cg="4">Sanierung</button><button data-cg="5">WP vs. Gas</button></div>
       <div class="card" id="hp-theory-card">
         <h2><span class="info" data-info="theory" role="button" aria-label="Info">i</span>🏗️ Theorie vs. Praxis</h2>
         <div id="hp-theory-result"></div>
@@ -1427,7 +2009,6 @@
           <div><label>Klimafaktor (DWD, optional)</label><input id="va-kf" type="number" min="0.5" max="2" step="0.01" inputmode="decimal" placeholder="1,00"></div>
         </div>
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:8px; font-size:13px"><input type="checkbox" id="va-keller" style="width:auto"> Ein-/Zweifamilienhaus mit beheiztem Keller (× 1,35 statt × 1,2)</label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:4px; font-size:13px"><input type="checkbox" id="va-bau" style="width:auto" checked> Monate der Bauphase schätzen (sonst echte Werte)</label>
         <div id="va-scale" style="margin-top:12px"></div>
         <div id="va-kpi" style="margin-top:6px"></div>
         <div id="va-calc" style="margin-top:10px"></div>
@@ -1440,6 +2021,10 @@
         <div class="note" style="margin:10px 0 4px" id="hp-theory-temp-head"></div>
         <div id="hp-theory-temp"></div>
         <div class="note" id="hp-theory-reno-note" style="margin-top:8px"></div>
+      </div>
+      <div class="card" id="hp-gas-card">
+        <h2><span class="info" data-info="hpgas" role="button" aria-label="Info">i</span>🔥 Wärmepumpe oder Gas? · Betriebskosten</h2>
+        <div id="hpg-body"><div class="note">Lade …</div></div>
       </div>
     </div>
     <div class="card" id="roomsync-card">
@@ -1727,7 +2312,7 @@
 
   <!-- PV-PLANER ----------------------------------------------------------->
   <section class="view" id="v-pv">
-    <div class="subnav vsub" data-subnav="pv" role="group" aria-label="PV"><button data-s="anlage" class="on">☀️ Meine Anlage</button><button data-s="planen">🧮 Planen</button><button data-s="kosten">💶 Kosten & Kauf</button></div>
+    <div class="subnav vsub" data-subnav="pv" role="group" aria-label="PV"><button data-s="anlage" class="on">☀️ Meine Anlage</button><button data-s="planen">🧮 Planen</button><button data-s="kosten">💶 Kosten & Kauf</button><button data-s="eauto">🚗 E-Auto</button></div>
     <div class="card" id="pvr-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-real" role="button" aria-label="Info">i</span>☀️ Deine PV-Anlage <span class="r" id="pvr-head"></span></h2>
       <div id="pvr-wx"></div>
@@ -1770,6 +2355,10 @@
       <div id="pv-econ-live"><div class="note">Lade die Messwerte deiner Anlage …</div></div>
       <div id="pv-econ-live-back" style="margin-top:12px"></div>
       <div class="note" id="pv-econ-live-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="pv-mpv-card" hidden data-sub="anlage">
+      <h2><span class="info" data-info="pv-mpv" role="button" aria-label="Info">i</span>🔆 Mikro-Wechselrichter <span class="r" id="pv-mpv-head"></span></h2>
+      <div id="pv-mpv"></div>
     </div>
     <div class="card" id="pv-tp-card" hidden data-sub="anlage">
       <h2><span class="info" data-info="pv-tp" role="button" aria-label="Info">i</span>🔬 Theorie vs. Praxis <span class="r" id="pv-tp-head"></span></h2>
@@ -1908,6 +2497,11 @@
         so dass der <b>Sommer ~100 % autark</b> ist und der <b>Winter</b> bestmöglich gedeckt wird.</div>
       <div id="pv-orient-body"></div>
       <div class="note" id="pv-orient-note" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="pv-ext-card" data-sub="planen">
+      <h2><span class="info" data-info="pv-ext" role="button" aria-label="Info">i</span>🧩 Deine Lücke &amp; 4–6 neue Module</h2>
+      <div class="note" style="margin-bottom:8px">Wo du noch Strom aus dem Netz holst – und welche Ausrichtung und welche Module (mit Mikro-Wechselrichter, z. B. frei im Garten) das am günstigsten füllen.</div>
+      <div id="pv-ext-body"></div>
     </div>
     <div class="card" id="pv-surf-card" data-sub="planen">
       <h2><span class="info" data-info="pv-surf" role="button" aria-label="Info">i</span>🏠 Meine Flächen belegen</h2>
@@ -2053,7 +2647,7 @@
         <div><label>Kfz-Steuer gespart (€/a)</label>
           <input id="ev-tax" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 120"></div>
         <div><label>THG-Quote (€/a)</label>
-          <input id="ev-thg" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 60"></div>
+          <input id="ev-thg" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 300"></div>
         <div><label>Wartung gespart (€/a)</label>
           <input id="ev-maint" type="number" min="0" step="10" inputmode="numeric" placeholder="z. B. 200"></div>
       </div>
@@ -2063,6 +2657,7 @@
       </label>
       <div id="ev-kpi" style="margin-top:12px"></div>
       <div class="note" id="ev-note" style="margin-top:8px"></div>
+      <button class="btn sec" id="ev-tool-link" style="margin-top:12px">🚗 Konkrete E-Autos und Angebote vergleichen →</button>
     </div>
     <div class="card" id="pv-build-card" data-sub="kosten">
       <h2><span class="info" data-info="pv-build" role="button" aria-label="Info">i</span>🧰 Selbstbau vs. Fachfirma</h2>
@@ -2154,10 +2749,90 @@
       <div class="legend" id="bk-year-legend" style="margin-top:8px"></div>
       <div class="note" id="bk-note" style="margin-top:10px"></div>
     </div>
+    <!-- 🚗 E-Auto-Auswahl (v261–v263): Fahrprofil, jetziges Auto, Kandidaten + Angebote, Alternativen, Fazit, Liquidität -->
+    <div class="card" id="evt-intro" data-sub="eauto">
+      <h2><span class="info" data-info="evt" role="button" aria-label="Info">i</span>🚗 E-Auto-Auswahl <span class="r" id="evt-cands-head"></span></h2>
+      <div class="note">Behalten oder wechseln? Trag euer <b>Fahrprofil</b> und dein <b>jetziges Auto</b> ein und leg Kandidaten mit ihren <b>Angeboten</b>
+        an (PDF oder Screenshot) – dann vergleiche ich alle Alternativen: Kosten, <b>Liquidität</b>, Platz für die Familie, Komfort, Ausstattung und
+        Langstrecke. Die Dokumente bleiben in der Bridge auf deinem Mac.</div>
+      <div id="evt-summary"></div>
+    </div>
+    <div class="card" id="evt-prof-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-prof" role="button" aria-label="Info">i</span>🧭 Euer Fahrprofil</h2>
+      <div id="evt-prof-out"></div>
+      <details class="evt-more" id="evt-prof-det"><summary>Fahrprofil eintragen</summary><div id="evt-prof-form"></div></details>
+    </div>
+    <div class="card" id="evt-today-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-keep" role="button" aria-label="Info">i</span>🚙 Heute: dein jetziges Auto</h2>
+      <div id="evt-today-kpi"></div>
+      <details class="evt-more" id="evt-today-det"><summary>Werte deines Autos</summary><div id="evt-today"></div></details>
+    </div>
+    <div class="card" id="evt-cands-card" data-sub="eauto">
+      <h2>📋 Kandidaten</h2>
+      <div id="evt-cands"></div>
+      <div id="evt-cat" hidden></div>
+    </div>
+    <div class="card" id="evt-alt-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-alt" role="button" aria-label="Info">i</span>⚖️ Alle Alternativen</h2>
+      <div id="evt-alt"></div>
+    </div>
+    <div class="card" id="evt-fazit-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-fazit" role="button" aria-label="Info">i</span>🏆 Fazit</h2>
+      <div id="evt-fazit"></div>
+      <details class="evt-more" id="evt-w-det"><summary>⚖️ Gewichtung: was ist dir wichtig?</summary><div id="evt-w"></div></details>
+      <details class="evt-more" id="evt-featimp-det"><summary>✨ Ausstattung: Muss, wichtig, schön, egal</summary><div id="evt-featimp"></div></details>
+      <div class="evt-sub">Auto auswählen: Vor- und Nachteile</div>
+      <div class="mchips" id="evt-alt-sel"></div>
+      <div id="evt-alt-det"></div>
+    </div>
+    <div class="card" id="evt-liq-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-liq" role="button" aria-label="Info">i</span>💧 Liquidität &amp; Vermögen</h2>
+      <div class="note" style="margin:0 0 4px">Nach wie vielen Monaten?</div>
+      <div class="mchips" id="evt-hz"></div>
+      <div id="evt-liq"></div>
+      <div id="evt-bizcmp"></div>
+      <details class="evt-more" id="evt-biz-det"><summary>💼 Selbständig &amp; Steuern</summary><div id="evt-biz"></div></details>
+      <details class="evt-more"><summary>💧 Kontostand &amp; Preissteigerung</summary><div id="evt-liq-form"></div></details>
+    </div>
+    <div class="card" id="evt-table-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-table" role="button" aria-label="Info">i</span>📊 Vergleich</h2>
+      <div id="evt-table"></div>
+      <div class="evt-verdict" id="evt-verdict"></div>
+    </div>
+    <div class="card" id="evt-fin-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-fin" role="button" aria-label="Info">i</span>💳 Bar, Kredit oder Leasing?</h2>
+      <div class="mchips" id="evt-fin-sel"></div>
+      <div id="evt-fin"></div>
+    </div>
+    <div class="card" id="evt-pv-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-pv" role="button" aria-label="Info">i</span>☀️ Laden mit deiner PV</h2>
+      <div class="mchips" id="evt-pv-sel"></div>
+      <div id="evt-pv"></div>
+      <div id="evt-chg"></div>
+      <details class="evt-more" id="evt-chg-det"><summary>🔌 Eingaben: Ladestrom, Wallbox &amp; PV (Steuer)</summary><div id="evt-chg-form"></div></details>
+    </div>
+    <div class="card" id="evt-ext-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-ext" role="button" aria-label="Info">i</span>🔌 Wallbox &amp; E-Auto: gemessen</h2>
+      <div id="evt-ext"></div>
+    </div>
+    <div class="card" id="evt-car-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-car" role="button" aria-label="Info">i</span>🚗 Dein Auto: Akku &amp; Kilometer</h2>
+      <div class="mchips" id="evt-car-sel"></div>
+      <div id="evt-car"></div>
+    </div>
+    <div class="card" id="evt-setup-card" data-sub="eauto">
+      <h2>⚙️ Annahmen</h2>
+      <details class="evt-more" id="evt-drive-det"><summary>🚗 Fahren &amp; Laden</summary><div id="evt-drive"></div></details>
+      <details class="evt-more"><summary>💶 Förderung, Zinsen, Prämien</summary><div id="evt-assume"></div></details>
+    </div>
   </section>
 
   <!-- BÖRSE (dynamischer Tarif) ------------------------------------------->
   <section class="view" id="v-borse">
+    <div class="card" id="p27-card">
+      <h2><span class="info" data-info="p27" role="button" aria-label="Info">i</span>📅 Dein Strom 2027 · Stromsteuer sinkt</h2>
+      <div id="p27-body"><div class="note">Rechne …</div></div>
+    </div>
     <div class="card" id="borse-off-card" hidden>
       <h2>⚡ Börsenstrom (dynamischer Tarif)</h2>
       <div class="note" style="line-height:1.6">
@@ -2197,6 +2872,23 @@
       <div id="borse-chart"></div>
       <div class="legend" id="borse-legend" style="margin-top:8px"></div>
       <div class="note" id="borse-note" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="sph-card">
+      <h2><span class="info" data-info="spot-hist" role="button" aria-label="Info">i</span>📈 Börsenpreis-Verlauf <span class="r" id="sph-head"></span></h2>
+      <div class="seg" id="sph-span" role="group" aria-label="Zeitraum">
+        <button data-sph="7">Woche</button>
+        <button data-sph="30">Monat</button>
+        <button data-sph="365" class="on">Jahr</button>
+      </div>
+      <div class="pvdn" id="sph-nav"></div>
+      <div id="sph-chart"><div class="note">Lade …</div></div>
+      <div id="sph-kpis"></div>
+      <h3 class="subh" id="sph-heat-h" hidden>Jeder Tag, jede Stunde</h3>
+      <div id="sph-heat"></div>
+      <h3 class="subh" id="sph-prof-h" hidden>Ein typischer Tag</h3>
+      <div id="sph-prof"></div>
+      <div class="note" id="sph-cmp" style="margin-top:10px"></div>
+      <div class="note" id="sph-note" style="margin-top:8px"></div>
     </div>
     <div class="card" id="borse-co2-card">
       <h2><span class="info" data-info="carbon" role="button" aria-label="Info">i</span>🌱 CO₂-Bilanz &amp; grünste Stunden</h2>
@@ -2462,6 +3154,15 @@
       <h2><span class="info" data-info="tariff" role="button" aria-label="Info">i</span>Stromtarif</h2>
       <label>Arbeitspreis Haushalt pro kWh (<span id="cur">€</span>)</label>
       <input id="price" type="number" step="0.01" inputmode="decimal" value="0.35">
+      <details class="evt-more" id="pnext-det" style="margin-top:8px"><summary>📅 Neuer Preis ab … (z. B. Stromsteuer 2027)</summary>
+        <div class="grid2" style="margin-top:6px">
+          <div><label>Gilt ab</label><input id="pnext-from" type="date"></div>
+          <div><label>Arbeitspreis neu (€/kWh)</label><input id="pnext-price" type="number" step="0.0001" min="0" inputmode="decimal" placeholder="aus dem Preisbrief"></div>
+        </div>
+        <div class="grid2" id="pnext-wp-row" hidden><div><label>WP-Arbeitspreis neu (€/kWh)</label><input id="pnext-wp" type="number" step="0.0001" min="0" inputmode="decimal"></div></div>
+        <div class="evx-btns"><button class="btn sec" id="pnext-st">Stromsteuer-Senkung einrechnen (−2,3 ct)</button><button class="btn sec" id="pnext-clear">Löschen</button></div>
+        <div class="note" id="pnext-note"></div>
+      </details>
       <label style="margin-top:10px; display:block">Grundpreis Haushalt (€ / Jahr)</label>
       <input id="tar-hhbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 120">
       <label style="margin-top:12px; display:flex; align-items:center; gap:8px; cursor:pointer">
@@ -2519,6 +3220,68 @@
       <button class="btn" id="tibber-connect" style="margin-top:8px">Verbinden</button>
       <div class="note" id="tibber-note" style="margin-top:8px"></div>
     </div>
+    <div class="card" id="gw-card" data-sub="verb">
+      <h2><span class="info" data-info="growatt" role="button" aria-label="Info">i</span>🔆 Mikro-Wechselrichter (Growatt) verbinden</h2>
+      <div class="note" id="gw-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        Für Growatt-Mikro-WR wie den <b>NEO 800M-X</b> – die Werte kommen aus der <b>Growatt-Cloud</b> (alle ~5 Minuten), nur lesend. So bekommst du den Token:<br>
+        1. <b>ShinePhone</b>-App öffnen → <b>Ich</b> (unten rechts) → auf deinen <b>Benutzernamen</b> tippen →
+        2. <b>API Token</b> → Schalter <b>„Use Status“</b> einschalten → Token kopieren (<b>„Reopen“</b> erzeugt einen neuen) →
+        3. hier einfügen. Klappt nur mit dem Hauptkonto, nicht mit einem Besucherzugang.<br>
+        ⚠️ Der Token gibt <b>vollen Zugriff</b> auf dein Growatt-Konto. Er bleibt <b>nur</b> auf der Bridge (<code>config.json</code>) und wird nie angezeigt.
+      </div>
+      <label>Server</label>
+      <select id="gw-region"><option value="eu" selected>Europa (openapi.growatt.com)</option><option value="us">USA (openapi-us)</option><option value="cn">China (openapi-cn)</option></select>
+      <label style="margin-top:8px">Growatt API-Token</label>
+      <input id="gw-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token aus ShinePhone → Ich → API Token">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+        <button class="btn" id="gw-connect" style="flex:1; min-width:140px">Verbinden</button>
+        <button class="btn sec" id="gw-disconnect" style="flex:1; min-width:140px">Trennen</button>
+      </div>
+      <div class="note" id="gw-note" style="margin-top:8px"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px">Höchstleistung &amp; Alternativen</summary>
+        <label style="margin-top:8px">Höchstleistung des Mikro-WR (W)</label>
+        <div style="display:flex; gap:8px"><input id="gw-cap" type="number" inputmode="numeric" min="100" max="5000" step="50" value="800" style="flex:1">
+          <button class="btn sec" id="gw-cap-save" style="width:auto; margin-top:0">Speichern</button></div>
+        <div class="note" style="margin-top:8px; line-height:1.6">NEO 800M-X: 800 W. <b>Ohne Cloud:</b> das Home-Assistant-Add-on <i>GroBro</i> liest den NEO lokal im WLAN;
+          den Leistungssensor dann im E-Auto-Tab, Karte „Wallbox &amp; E-Auto“, als <b>„Neue Module (Mikro-WR)“</b> zuordnen. Eine Mess-Steckdose in HA geht genauso.</div>
+      </details>
+    </div>
+    <div class="card" id="bmw-card" data-sub="verb">
+      <h2><span class="info" data-info="bmw" role="button" aria-label="Info">i</span>🚗 Auto (BMW CarData) verbinden</h2>
+      <div class="note" id="bmw-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        <b>BMW CarData</b> ist BMWs offizieller, kostenloser Datenzugang – ohne Home Assistant, nur lesend. Einmalig im
+        <b>myBMW-Webportal</b> (am Computer, nicht in der App):<br>
+        1. Fahrzeugübersicht → <b>BMW CarData</b> → <b>Technischer Zugriff</b> → <b>Client-ID erzeugen</b> →
+        2. dort <b>„CarData API“</b> abonnieren → 3. Client-ID kopieren und hier einfügen → <b>Anmelden</b>.<br>
+        Danach zeigt die App einen <b>Code</b>: bei BMW einloggen, Code bestätigen – fertig. Dein Passwort sieht die Bridge nie;
+        die Anmeldung bleibt <b>nur</b> auf der Bridge (<code>config.json</code>). Die Position des Autos wird nicht gespeichert, nur „zu Hause / unterwegs“.
+      </div>
+      <label>CarData-Client-ID</label>
+      <input id="bmw-cid" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client-ID aus dem myBMW-Portal">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+        <button class="btn" id="bmw-start" style="flex:1; min-width:140px">Anmelden</button>
+        <button class="btn sec" id="bmw-refresh" style="flex:1; min-width:140px">Jetzt abrufen</button>
+        <button class="btn sec" id="bmw-disconnect" style="flex:1; min-width:140px">Trennen</button>
+      </div>
+      <div class="note" id="bmw-note" style="margin-top:8px"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px">Abruf-Intervall &amp; zusätzliche Werte</summary>
+        <label style="margin-top:8px">Alle … Minuten abrufen (BMW erlaubt etwa 50 Abrufe am Tag)</label>
+        <input id="bmw-iv" type="number" inputmode="numeric" min="30" max="240" step="5" value="40">
+        <div class="note" style="margin-top:8px;line-height:1.6">Optional für das 3D-Haus: Schlüssel aus BMWs <b>Telematics Data Catalogue</b>
+          (im CarData-Portal), z. B. für Licht oder „fährt gerade“. Leer lassen, wenn du es nicht weißt – dann leuchtet das Auto beim Laden und Vorklimatisieren.</div>
+        <div class="grid2">
+          <div><label>Licht an</label><input id="bmw-x-lights" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+          <div><label>Fährt gerade</label><input id="bmw-x-moving" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+          <div><label>Verriegelt</label><input id="bmw-x-locked" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+          <div><label>Tür offen</label><input id="bmw-x-doors_open" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+        </div>
+        <button class="btn sec" id="bmw-cfg-save" style="margin-top:8px">Speichern</button>
+      </details>
+    </div>
     <div class="card" data-sub="dash">
       <h2>📺 Wohn-Dashboard</h2>
       <div class="note" style="margin-bottom:10px">Vollbild-Ansicht für ein <b>Wand-iPad</b> o. Ä.: Räume auf einen Blick,
@@ -2527,7 +3290,11 @@
       <div style="display:flex; flex-wrap:wrap; gap:8px">
         <button class="btn" id="open-kiosk" style="width:auto;padding:10px 18px">📺 Dashboard öffnen</button>
         <button class="btn sec" id="open-house" style="width:auto;padding:10px 18px">🏡 Haus-Dashboard</button>
+        <button class="btn sec" id="open-house3d" style="width:auto;padding:10px 18px">🧊 3D-Haus</button>
       </div>
+      <div class="note" style="margin-top:8px">Das <b>3D-Haus</b> (…/#dash3) zeigt dein Haus zum Drehen: Fenster leuchten, wenn im Raum dahinter Licht an ist
+        (Fenster antippen = Raum zuordnen), Garten- und Eingangslicht, das Auto mit Licht und Lade-Animation an der Wallbox,
+        die Wärmepumpe mit drehendem Lüfter, Sonnenstand, Wolken, Regen, Schnee, Nebel, Gewitter und Wind – live.</div>
       <div class="note" style="margin-top:8px">Das <b>Haus-Dashboard</b> (…/#dash2) zeigt die PV-Anlage als Haus-Grafik mit den Live-Werten und der Tagesenergie. Zwischen beiden Dashboards wischen oder unten auf die Punkte tippen.</div>
     </div>
     <div class="card" id="dash-card" data-sub="dash">
@@ -3019,8 +3786,6 @@
       <input type="file" id="hp-import" accept=".csv,text/csv"
              style="padding:10px; background:var(--bg2); border:1px dashed var(--line)">
       <div class="note" id="hp-import-note" style="margin-top:10px"></div>
-      <label style="margin-top:14px; display:block">🏗️ Bauphasen-Ende <span style="color:var(--muted)">(Monate davor gelten als Rohbau/Trocknung und werden für die Prognose ignoriert)</span></label>
-      <input type="date" id="hp-bau-end" value="2026-02-15" style="width:auto">
       <button class="btn sec" id="hp-import-clear" style="margin-top:12px">🗑️ Importierte Historie löschen</button>
       <div class="note" id="hp-import-clear-note" style="margin-top:8px"></div>
     </div>
@@ -3132,7 +3897,7 @@
   <div id="kiosk-loads"></div>
   <div id="kiosk-rooms"></div>
   <div id="kiosk-vent" class="k-sub"></div>
-  <div class="dash-dots"><span class="on" aria-label="Wohn-Dashboard"></span><a href="#dash2" aria-label="Haus-Dashboard"></a></div>
+  <div class="dash-dots"><span class="on" aria-label="Wohn-Dashboard"></span><a href="#dash2" aria-label="Haus-Dashboard"></a><a href="#dash3" aria-label="3D-Haus"></a></div>
 </div>
 
 <!-- DASHBOARD 2 (#dash2): das Haus als Bild mit den Live-Werten -------------->
@@ -3158,7 +3923,26 @@
       <div id="h2-foot" class="h2-foot"></div>
     </div>
   </div>
-  <div class="dash-dots"><a href="#dash" data-h2go="dash" aria-label="Wohn-Dashboard"></a><span class="on" aria-label="Haus-Dashboard"></span></div>
+  <div class="dash-dots"><a href="#dash" data-h2go="dash" aria-label="Wohn-Dashboard"></a><span class="on" aria-label="Haus-Dashboard"></span><a href="#dash3" data-h2go="dash3" aria-label="3D-Haus"></a></div>
+</div>
+
+<!-- 3D-HAUS (#dash3): dein Haus zum Drehen, mit Licht, Auto, Wärmepumpe und Wetter -->
+<div id="house3d" hidden>
+  <canvas id="h3-cv" aria-label="Dein Haus in 3D – ziehen zum Drehen"></canvas>
+  <div id="h3-top">
+    <div class="h3-title"><b>🏠 Zuhause in 3D</b><span id="h3-status">–</span></div>
+    <button id="h3-rot" class="on" aria-label="Drehen anhalten" title="Drehen anhalten">⏸</button>
+    <button id="h3-cfg" aria-label="3D-Haus einstellen" title="Einstellen">⚙️</button>
+    <button id="h3-exit" aria-label="Schließen">✕</button>
+  </div>
+  <div id="h3-wx" role="group" aria-label="Wetter-Vorschau"></div>
+  <div id="h3-vals" aria-live="off" hidden></div>
+  <div id="h3-bottom">
+    <div id="h3-info"></div>
+    <div class="dash-dots"><a href="#dash" data-h3go="dash" aria-label="Wohn-Dashboard"></a><a href="#dash2" data-h3go="dash2" aria-label="Haus-Dashboard"></a><span class="on" aria-label="3D-Haus"></span></div>
+  </div>
+  <div id="h3-pick" hidden></div>
+  <div id="h3-panel" hidden></div>
 </div>
 
 <!-- FAMILIEN-BOARD (Kanban, Vollbild; …/#board) ----------------------------->
@@ -3167,23 +3951,49 @@
     <div><div id="board-h">📋 Familien-Board</div><div class="k-sub" id="board-sub"></div></div>
     <button id="board-theme" aria-label="Hell/Dunkel">🌙</button>
     <button id="board-exit" aria-label="Schließen">✕</button>
+    <div id="board-tabs" role="tablist" aria-label="Spalte"></div>
   </div>
   <div id="board-who" role="group" aria-label="Nur die Aufgaben von …"></div>
+  <div id="board-stats" aria-label="Diese Woche erledigt"></div>
   <div class="k-sub" id="board-note" role="status"></div>
   <div id="board-cols"></div>
+  <div id="board-snack" hidden role="status" aria-live="polite"></div>
   <div id="board-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="bs-h">
     <div class="bs-box">
       <div class="bs-head"><b id="bs-h">Aufgabe bearbeiten</b><button id="bs-x" aria-label="Schließen">✕</button></div>
       <label for="bs-title">Titel</label>
-      <textarea id="bs-title" rows="2" maxlength="120" autocomplete="off"></textarea>
+      <div class="bs-trow"><button id="bs-emo" class="bs-emo" aria-label="Symbol wählen" aria-expanded="false"></button>
+        <textarea id="bs-title" rows="2" maxlength="120" autocomplete="off"></textarea></div>
+      <div id="bs-emos" class="bs-emos" hidden></div>
       <div class="bs-lbl">Für wen? <small>(mehrere möglich)</small></div>
       <div id="bs-who" class="bd-chips"></div>
+      <div class="bs-lbl">Fällig</div>
+      <div id="bs-due" class="bd-chips"></div>
+      <div class="bs-lbl">Wiederholen</div>
+      <div id="bs-rep" class="bd-chips"></div>
+      <div class="bs-hint" id="bs-rep-note"></div>
+      <div id="bs-stars-row" hidden>
+        <div class="bs-lbl">Sterne <small>(aufs Sternekonto, sobald erledigt)</small></div>
+        <div id="bs-stars" class="bs-stars"></div>
+        <div class="bs-hint" id="bs-stars-note"></div>
+      </div>
       <div class="bs-lbl">Spalte</div>
       <div id="bs-col" class="bs-seg"></div>
-      <div class="bs-row"><button id="bs-del" class="bs-btn del">🗑 Löschen</button><button id="bs-save" class="bs-btn ok">✓ Fertig</button></div>
+      <div class="bs-seg bs-ord"><button data-ord="top">⤒ Ganz nach oben</button><button data-ord="bottom">⤓ Ganz nach unten</button></div>
       <div class="k-sub" id="bs-note"></div>
+      <div class="bs-row"><button id="bs-del" class="bs-btn del">🗑 Löschen</button><button id="bs-save" class="bs-btn ok">✓ Fertig</button></div>
     </div>
   </div>
+</div>
+
+<!-- JAHRESRÜCKBLICK (Story zum Durchwischen; …/#rueckblick) ------------------>
+<div id="rv" hidden role="dialog" aria-modal="true" aria-labelledby="rv-title">
+  <div id="rv-top">
+    <div id="rv-prog" aria-hidden="true"></div>
+    <div id="rv-bar"><b id="rv-title">🎉 Jahresrückblick</b><span id="rv-yr"></span><button id="rv-close" aria-label="Schließen">✕</button></div>
+  </div>
+  <div id="rv-track" aria-live="polite"></div>
+  <div id="rv-nav"><button id="rv-prev" aria-label="Vorige Seite">‹</button><span id="rv-pos"></span><button id="rv-next" aria-label="Nächste Seite">›</button></div>
 </div>
 
 <div id="toast" hidden></div>

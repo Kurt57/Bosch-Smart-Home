@@ -64,7 +64,9 @@ Was du danach siehst:
   Aufschlüsselung je Gerät und der Verbrauch je Stunde zeigen den Rest (Herd, Licht …) als
   gemessene Differenz zum Smart Meter. Gilt für die Zeit, für die Smart-Meter-Daten vorliegen
   (mindestens 6 Stunden im Zeitraum, sonst wie bisher). Anlaufströme unter einer Sekunde erfasst
-  keine 15-s-Abfrage.
+  keine 15-s-Abfrage. Darin der Block **🔌 SLS & Wallbox** (ab v260): deine Spitzen gegen den
+  Nennstrom des SLS-Hauptschalters, auf Wunsch mit einer angenommenen 11-kW-Wallbox, und der
+  gemessene Strom je Phase – siehe **[SLS-WALLBOX.md](SLS-WALLBOX.md)**.
 * **Wärmepumpe → Live:** wie viel des Stroms gerade von der Sonne kommt.
 * **Wohn-Dashboard (`…/#dash`):** Energiefluss und Empfehlung mit den **gemessenen** Werten
   (alle 10 Sekunden), vom Haus aus Linien zu den größten Verbrauchern (Wärmepumpe, einzeln
@@ -123,7 +125,8 @@ Was du danach siehst:
    Batterie erkannt wurden.
 
 Ab jetzt holt die Bridge **alle 15 Sekunden** den Energiefluss und **einmal pro Minute**
-Strings (Leistung und Spannung je MPP-Tracker), Smart-Meter-Zählerstände und Batterie.
+Strings (Leistung und Spannung je MPP-Tracker), Smart-Meter-Zählerstände, den **Strom je Phase**
+am Smart Meter (ab v260, für den SLS-Block) und Batterie.
 Gespeichert wird **je Minute ein Mittelwert** (Tabelle `pv_samples` in `bridge/energy.db`). Die Adresse steht in `bridge/config.json`;
 nach einem Neustart verbindet sich die Bridge von selbst wieder.
 
@@ -199,6 +202,11 @@ den Zählerständen des Smart Meters, wenn der Tag keine Lücke über 30 Minuten
 Erzeugung vor oder nach dem Wechselrichter zählt, ist von Fronius nicht eindeutig dokumentiert.
 
 ## Gesamtverbrauch des Hauses und Zählerablesungen
+
+> **Mikro-Wechselrichter hinter dem Zähler** (Balkonkraftwerk, z. B. Growatt NEO): Fronius
+> sieht ihn nur als weniger Bezug, deshalb ist der Verbrauch hier um seine Leistung zu klein.
+> Die Karte **🔆 Mikro-Wechselrichter** (ab v273) zeigt den echten Hausverbrauch – siehe
+> [MIKRO-WR.md](MIKRO-WR.md).
 
 Seit der PV-Anlage zählt der Stromzähler des Netzbetreibers nur noch, was **aus dem Netz** kommt
 (Bezug, Register 1.8.0) und was **hineingeht** (Einspeisung, 2.8.0). Was das Haus wirklich
@@ -320,6 +328,8 @@ Format ab, lässt es sich damit schnell anpassen. Dasselbe liefert `/api/fronius
 * Endpunkte der Bridge: `/api/fronius` (live + heute), `/api/pv?days=N` (Auswertung),
   `/api/fronius/discover`, `/api/fronius/probe`, `POST /api/fronius/connect`
   (`{"host": "192.168.x.y"}`), `POST /api/fronius/disconnect`.
+* Ab v270: `/api/pv/gap?days=400` – Netzbezug, Einspeisung, Verbrauch, PV und Akku je Monat und
+  Stunde für die Karte **🧩 Deine Lücke & 4–6 neue Module** (siehe [PV-ERWEITERUNG.md](PV-ERWEITERUNG.md)).
 * Die Solar API ist im Heimnetz ohne Passwort lesbar – das ist bei Fronius so vorgesehen;
   sie kann nur lesen, nichts verstellen.
 * Im **Demo-Modus** (`serve --demo`) zeigt die App eine simulierte Anlage (9,9 kWp,

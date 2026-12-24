@@ -83,15 +83,71 @@ geschafft hat, bekommt Konfetti und einen ⭐, wer zuerst fertig ist, einen zus�
 App unter Setup → *⭐ Sterne der Kinder*.
 
 **Familien-Board 📋:** Gibt es offene Aufgaben, steht unterhalb der ersten Seite (nach der Kinder-Routine) eine
-Karte mit dem, was gerade **in Arbeit** ist und was **als Nächstes** kommt, jeweils mit den Personen („🦊 Name“) und
-„… zu tun · … in Arbeit · heute … erledigt“. Auf dem Fernseher nur zum Anschauen – geändert wird in der App oder auf
-dem Wand-iPad (…/#board).
+Karte mit dem, was gerade **in Arbeit** ist und was **als Nächstes** kommt, jeweils mit Symbol, Personen („🦊 Name“)
+und Fälligkeit („📅 heute“, „📅 Freitag“, überfällig als „⏰ überfällig“ in Orange; Fälliges steht oben, Wiederholungen,
+die noch nicht dran sind, fehlen) und „… zu tun · … in Arbeit · heute … erledigt“. Auf dem Fernseher nur zum
+Anschauen – geändert wird in der App oder auf dem Wand-iPad (…/#board).
+
+**Zuhause in 3D 🏠 (Vollbild, ab v282):** Das 3D-Haus aus dem Wohn-Dashboard der App (`…/#dash3`) als eigene Ansicht
+auf dem Fernseher – ganz unten auf der Seite (unter „Sonne & Wetter“) die Karte **Zuhause in 3D** anklicken, oder in den
+Einstellungen (⚙︎) **„Beim Start das 3D-Haus zeigen“** einschalten, dann öffnet die App direkt im Vollbild (gut für einen
+Fernseher, der als Wandbild läuft). Zu sehen ist dasselbe wie in der App: Fenster leuchten, wenn im Raum Licht an ist
+(nur durch den offenen Teil des Rollladens), Rollläden und das Garagentor fahren sichtbar, Garten- und Weglicht, PV-Leistung
+flach auf den Modulen je Dach bzw. String, darüber eine Werte-Leiste (Solar, Akku, Netz, Haus, ab v284), Wärmepumpe mit drehendem Lüfter, Auto mit Ladekabel, Sonnenstand,
+Wolken, Regen, Schnee, Nebel und Gewitter. Das Haus dreht sich langsam.
+
+| Fernbedienung | Wirkung |
+|---|---|
+| ◀︎ ▶︎ (wischen oder drücken) | um das Haus drehen (das automatische Drehen pausiert 6 Sekunden) |
+| ▲ ▼ | steiler von oben / flacher von der Seite |
+| ▶︎❙❙ | automatisches Drehen an/aus |
+| Klick auf die Mitte | Werte (Leiste, PV auf den Modulen, Energiefluss) an/aus |
+| Menü (Zurück) | zurück zum Dashboard |
+
+So kommt das Haus auf den Fernseher: tvOS kann keine Webseiten anzeigen, deshalb zeichnet die TV-App das Haus selbst
+(nach denselben Regeln wie die App: Illustration, Flächen nach Abstand sortiert). Die **Form** des Hauses gibt die App der
+Bridge – einmal ein paar Sekunden nach dem Start und nach jeder Änderung in den 3D-Einstellungen (`POST /api/house3d/scene`,
+gespeichert in der Bridge-Datenbank, etwa 130 kB). Den **Zustand** rechnet die Bridge alle 10 Sekunden mit denselben
+Zuordnungen wie die App aus (Fenster → Raum, Rollläden, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
+`bhe_h3d`), die TV-App holt ihn mit `GET /api/tv/house3d`, die Form mit `GET /api/tv/house3d/scene`. Steht dort
+„Noch keine Hausform“, öffne einmal die App auf dem iPhone oder iPad mit dieser Bridge. Auf dem Fernseher ist es immer
+der Illustrations-Stil.
+
+**Technik 🔧 (versteckte Seite):** Wärmepumpe und Sonne im Detail, auf einer eigenen Seite. Zwei Wege dorthin:
+auf der ersten Seite aus der Spalte mit Radio, Räumen und Terminen **nach rechts wischen** – am rechten Rand leuchtet
+„🔧 Technik ›“ auf (sonst ist dort nur ein feiner Strich), ein Klick öffnet die Seite –, oder ganz unten nach
+„Sonne & Wetter“ die Karte **Technik** anklicken. Zurück mit **‹ Zurück** oben links oder der Zurück-Taste (Menü) der
+Fernbedienung. Die Seite holt alle 20 Sekunden `GET /api/tv/tech`.
+
+- **Wärmepumpe** (links): was sie gerade macht (🔥 Heizen, 🚿 Warmwasser, ❄️ Abtauen, ⏸️ Pause), Strom, Wärme, COP
+  und Außentemperatur jetzt, Vor- und Rücklauf, Spreizung (mit dem abgeleiteten Durchfluss) und Speicher. Darunter
+  **„Wirkungsgrad jetzt (COP)“** wie in der App: eine Skala mit dem Datenblattwert (◆) bei derselben Außen- und
+  Vorlauftemperatur, dem Bereich, den echte Anlagen meist erreichen (grün, 70–85 % davon), und deinem Wert jetzt (▲)
+  und über die letzte Stunde (●), dazu die Einordnung („78 % – gut, üblich“) und die Hinweise (Warmwasser, geschätzter
+  Vorlauf, Abtauen). Die Datenblattpunkte kommen aus der App (Wärmepumpe → Arbeitszahl: Datenblatt vs. Praxis),
+  sonst die der Compress 6800i AW 7 OR-S. Dann die **Kurve von heute** (Wärme und Strom, je 10 Minuten) mit einem
+  Band darunter: Heizen, Warmwasser, Abtauen, Heizstab; **Heute** (Strom mit Kosten, Wärme, Arbeitszahl, Laufzeit,
+  Starts mit Ø Laufzeit – orange unter 15 Minuten –, Abtauen, Heizstab, höchste Leistung) und **Seit
+  Inbetriebnahme** (Arbeitszahl neben dem Fraunhofer-Feldtest Ø 3,4, Betriebsstunden, Verdichter-Starts, Strom
+  mit Heizstab-Anteil, Wärme). Meldet sich die Wärmepumpe länger als 25 Minuten nicht, fehlen die Live-Werte, die
+  Tageswerte bleiben.
+- **Sonne** (rechts): PV jetzt (mit Anteil an der Spitzenleistung in kWp), Haus (mit Wärmepumpe und wie viel davon
+  aus Sonne & Batterie kommt), Netz, Batterie; die **Strings** mit Leistung, Spannung, Strom und heutigem Ertrag;
+  die **Kurve von heute** (Sonne, Hausverbrauch, Ladestand gestrichelt); **Heute** (Ertrag mit Prognose, Spitze mit
+  Uhrzeit, Eigenverbrauch, Autarkie, Einspeisung, Netzbezug, gespart, Wärmepumpe mit Sonne); **Batterie** (Modell,
+  Kapazität, Ladestand mit kWh, Temperatur, heute geladen/entladen, Spanne des Ladestands, Modus) und
+  **Wechselrichter** (Name, kWp, Zustand, Netzspannung und -frequenz, Gesamtertrag je kWp, Smart Meter).
+
+Ohne Wärmepumpe oder ohne Wechselrichter fehlt die jeweilige Hälfte. Adressen und Seriennummern stehen dort nicht.
+Braucht die Bridge ab v258 und die neu gebaute App (Xcode → ▶︎ Run); eine ältere Bridge meldet auf der Seite
+„bitte die Bridge aktualisieren“.
 
 **Platz auf dem Fernseher – erste Seite und „weiter unten“:** Die erste Seite ist genau so hoch wie der Bildschirm
 (nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Räume und – wenn noch Platz
 ist – die nächsten Termine, ganz unten ein **Laufband** mit Fußball-Ergebnissen, den nächsten Spielen und
 Schlagzeilen. Alles Weitere liegt darunter – **nach unten wischen**: die Kinder-Routine (während sie läuft), alle
-Termine (mit den Fußballspielen), die Nachrichten und ganz unten **Sonne & Wetter** (siehe unten). Jede dieser Karten leuchtet auf, wenn der Fokus auf ihr liegt,
+Termine (mit den Fußballspielen), die Nachrichten, **Sonne & Wetter** (siehe unten) und als letzte Karte der Weg zur
+Seite **Technik** (siehe oben). Jede dieser Karten leuchtet auf, wenn der Fokus auf ihr liegt,
 und die Seite rollt mit; nach oben wischen führt zurück.
 
 **Fußball ⚽ und Nachrichten 📰:** Mannschaften (Vereine und Nationalmannschaften) und Nachrichten-Feeds stellst du in
