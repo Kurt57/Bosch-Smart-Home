@@ -326,6 +326,11 @@
   .pvx-rd{min-height:1.4em}
   .evx-now{font-size:13.5px; padding:8px 10px; border-radius:10px; background:var(--card2, rgba(255,255,255,.04)); margin:2px 0 8px}
   .evx-now.old{opacity:.7}
+  .car-now{margin:2px 0 10px}
+  .car-soc{display:flex; align-items:center; gap:10px}
+  .car-soc-bar{flex:1; height:22px; border-radius:7px; background:var(--bg2); overflow:hidden; border:1px solid var(--line)}
+  .car-soc-bar span{display:block; height:100%; border-radius:6px 0 0 6px}
+  .car-soc-v{font-size:22px; font-weight:700; min-width:62px; text-align:right}
   .hpg-verdict{font-size:14px; padding:9px 11px; border-radius:10px; background:rgba(75,224,176,.10); margin:2px 0 10px; line-height:1.45}
   .hpg-verdict.bad{background:rgba(246,185,59,.12)}
   .hpg-verdict small{color:var(--muted)}
@@ -2777,6 +2782,11 @@
       <h2><span class="info" data-info="evt-ext" role="button" aria-label="Info">i</span>🔌 Wallbox &amp; E-Auto: gemessen</h2>
       <div id="evt-ext"></div>
     </div>
+    <div class="card" id="evt-car-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-car" role="button" aria-label="Info">i</span>🚗 Dein Auto: Akku &amp; Kilometer</h2>
+      <div class="mchips" id="evt-car-sel"></div>
+      <div id="evt-car"></div>
+    </div>
     <div class="card" id="evt-setup-card" data-sub="eauto">
       <h2>⚙️ Annahmen</h2>
       <details class="evt-more" id="evt-drive-det"><summary>🚗 Fahren &amp; Laden</summary><div id="evt-drive"></div></details>
@@ -3203,6 +3213,40 @@
           <button class="btn sec" id="gw-cap-save" style="width:auto; margin-top:0">Speichern</button></div>
         <div class="note" style="margin-top:8px; line-height:1.6">NEO 800M-X: 800 W. <b>Ohne Cloud:</b> das Home-Assistant-Add-on <i>GroBro</i> liest den NEO lokal im WLAN;
           den Leistungssensor dann im E-Auto-Tab, Karte „Wallbox &amp; E-Auto“, als <b>„Neue Module (Mikro-WR)“</b> zuordnen. Eine Mess-Steckdose in HA geht genauso.</div>
+      </details>
+    </div>
+    <div class="card" id="bmw-card" data-sub="verb">
+      <h2><span class="info" data-info="bmw" role="button" aria-label="Info">i</span>🚗 Auto (BMW CarData) verbinden</h2>
+      <div class="note" id="bmw-status" style="margin-bottom:10px"></div>
+      <div class="note" style="line-height:1.6; margin-bottom:10px">
+        <b>BMW CarData</b> ist BMWs offizieller, kostenloser Datenzugang – ohne Home Assistant, nur lesend. Einmalig im
+        <b>myBMW-Webportal</b> (am Computer, nicht in der App):<br>
+        1. Fahrzeugübersicht → <b>BMW CarData</b> → <b>Technischer Zugriff</b> → <b>Client-ID erzeugen</b> →
+        2. dort <b>„CarData API“</b> abonnieren → 3. Client-ID kopieren und hier einfügen → <b>Anmelden</b>.<br>
+        Danach zeigt die App einen <b>Code</b>: bei BMW einloggen, Code bestätigen – fertig. Dein Passwort sieht die Bridge nie;
+        die Anmeldung bleibt <b>nur</b> auf der Bridge (<code>config.json</code>). Die Position des Autos wird nicht gespeichert, nur „zu Hause / unterwegs“.
+      </div>
+      <label>CarData-Client-ID</label>
+      <input id="bmw-cid" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client-ID aus dem myBMW-Portal">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+        <button class="btn" id="bmw-start" style="flex:1; min-width:140px">Anmelden</button>
+        <button class="btn sec" id="bmw-refresh" style="flex:1; min-width:140px">Jetzt abrufen</button>
+        <button class="btn sec" id="bmw-disconnect" style="flex:1; min-width:140px">Trennen</button>
+      </div>
+      <div class="note" id="bmw-note" style="margin-top:8px"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600;font-size:13px">Abruf-Intervall &amp; zusätzliche Werte</summary>
+        <label style="margin-top:8px">Alle … Minuten abrufen (BMW erlaubt etwa 50 Abrufe am Tag)</label>
+        <input id="bmw-iv" type="number" inputmode="numeric" min="30" max="240" step="5" value="40">
+        <div class="note" style="margin-top:8px;line-height:1.6">Optional für das 3D-Haus: Schlüssel aus BMWs <b>Telematics Data Catalogue</b>
+          (im CarData-Portal), z. B. für Licht oder „fährt gerade“. Leer lassen, wenn du es nicht weißt – dann leuchtet das Auto beim Laden und Vorklimatisieren.</div>
+        <div class="grid2">
+          <div><label>Licht an</label><input id="bmw-x-lights" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+          <div><label>Fährt gerade</label><input id="bmw-x-moving" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+          <div><label>Verriegelt</label><input id="bmw-x-locked" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+          <div><label>Tür offen</label><input id="bmw-x-doors_open" type="text" autocapitalize="off" spellcheck="false" placeholder="vehicle.…"></div>
+        </div>
+        <button class="btn sec" id="bmw-cfg-save" style="margin-top:8px">Speichern</button>
       </details>
     </div>
     <div class="card" data-sub="dash">

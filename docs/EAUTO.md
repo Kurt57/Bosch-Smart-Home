@@ -866,3 +866,47 @@ Laut Ratgeber-Seiten (die BAFA-Seite selbst war beim Erstellen nicht erreichbar)
   * [leasingmarkt.de – Leasingfaktor](https://www.leasingmarkt.de/ratgeber/leasingfaktor)
   * [goleasy – Gesamtkostenfaktor](https://www.goleasy.de/lexikon/gesamtkostenfaktor-leasing)
   * [ADAC – Leasingfaktor-Rechner](https://www.adac.de/fahrzeugwelt/rechner/leasingfaktor/)
+
+## 🚗 Auto direkt über BMW CarData – ohne Home Assistant (ab v278)
+
+**BMW CarData** ist BMWs offizieller, kostenloser Datenzugang für Kunden (EU-Data-Act). Die Bridge spricht ihn
+jetzt direkt an (`bridge/bmw_cardata.py`, nur Standardbibliothek) – Home Assistant ist dafür nicht mehr nötig.
+
+**Einrichten (einmalig):**
+1. Im **myBMW-Webportal** am Computer (die App bietet das Menü nicht): Fahrzeugübersicht → **BMW CarData** →
+   **Technischer Zugriff** → **Client-ID erzeugen** und **„CarData API“** abonnieren.
+2. In der App: **Setup → Verbindungen → „🚗 Auto (BMW CarData) verbinden“** → Client-ID einfügen → **Anmelden**.
+3. Die App zeigt einen **Code** und einen Link: bei BMW einloggen, Code bestätigen. Die App wartet darauf und meldet
+   „Verbunden“; der erste Abruf läuft sofort.
+
+**Wie es technisch läuft:**
+* Anmeldung per **Gerätecode** (OAuth 2.0 Device Authorization Grant, RFC 8628, mit PKCE S256) bei
+  `customer.bmwgroup.com/gcdm/oauth/…`. Dein Passwort sieht die Bridge nie. Der Zugangs-Token gilt eine Stunde,
+  der Erneuerungs-Token **zwei Wochen** und verlängert sich bei jedem Abruf. War die Bridge länger als zwei Wochen aus,
+  einmal neu anmelden.
+* REST-API `api-cardata.bmwgroup.com` mit Header `x-version: v1`: einmal das Fahrzeug (`/customers/vehicles/mappings`),
+  einmal ein **Container** mit den gewünschten Datenfeldern (`/customers/containers`), dann je Abruf
+  `/customers/vehicles/{vin}/telematicData?containerId=…`.
+* **BMW erlaubt etwa 50 Abrufe am Tag.** Die Bridge fragt standardmäßig **alle 40 Minuten** (einstellbar 30–240) und
+  zählt mit; bei 46 Abrufen am Tag hört sie auf, damit „Jetzt abrufen“ und die Einrichtung noch Luft haben.
+* Gelesen werden dieselben Datenfelder wie im Open-Source-Laderegler [evcc](https://github.com/evcc-io/evcc)
+  (`vehicle/bmw/cardata`): Ladezustand, Ladeziel, Reichweite, Kilometerstand, Ladestatus, Ladeanschluss,
+  Restladezeit, Vorklimatisierung, Position. Welche dein Auto liefert, zeigt die Datenliste im CarData-Portal.
+* **Zusätzliche Werte** (für das 3D-Haus: Licht, „fährt gerade“, verriegelt, Tür offen): Schlüssel aus BMWs
+  *Telematics Data Catalogue* im Setup eintragen; die Bridge legt dann einen neuen Container an.
+* Gespeichert wird je Abruf eine Zeile in `car_samples` (Akku, Reichweite, km-Stand, lädt, angesteckt, klimatisiert,
+  zu Hause, Status). Endpunkte: `GET /api/bmw?days=30`, `POST /api/bmw/login/start|poll`, `/api/bmw/refresh`,
+  `/api/bmw/config`, `/api/bmw/disconnect`.
+
+**Datenschutz:** Client-ID und Tokens stehen **nur** in `config.json` (nicht im Git, kein Endpunkt gibt sie heraus).
+Die **GPS-Position wird nicht gespeichert** – nur, ob das Auto im Umkreis von 150 m um den Standort aus dem PV-Tab steht.
+Im Demo-Modus wird kein echtes Konto verbunden.
+
+**Anzeige:** PV → 🚗 E-Auto → **„🚗 Dein Auto: Akku & Kilometer“**: Akku jetzt, Reichweite, Kilometerstand, Ladestatus,
+zu Hause/unterwegs, gefahrene km im Zeitraum (7/30/90 Tage, 1 Jahr), **km im Jahr hochgerechnet** (ab 14 Tagen) und der
+Akku-Verlauf mit den Ladephasen. Die genaue kWh je Ladung kommt weiter von der Wallbox.
+
+Quellen: [BMW CarData Kundenportal (API-Dokumentation)](https://bmw-cardata.bmwgroup.com/customer/public/api-documentation),
+[evcc – BMW CarData](https://github.com/evcc-io/evcc/tree/master/vehicle/bmw/cardata),
+[bmw-cardata-ha (Community-Doku)](https://github.com/JjyKsi/bmw-cardata-ha/blob/main/cardata_api_documentation.md).
+Die Feldnamen stammen aus diesen Quellen und sind nicht am echten Auto geprüft.

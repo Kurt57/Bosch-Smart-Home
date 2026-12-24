@@ -99,6 +99,10 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     growatt = None
 try:
+    import bmw_cardata  # optional BMW CarData client (official customer data access, v278)
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    bmw_cardata = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -182,6 +186,15 @@ def load_config(path: str) -> dict:
         "growatt_token": "",
         "growatt_region": "eu",
         "growatt_plant_id": "",
+        # Optional BMW CarData (v278): the client ID from the myBMW portal; the
+        # tokens of the device-code sign-in stay here only (never returned).
+        "bmw_client_id": "",
+        "bmw_tokens": {},
+        "bmw_vin": "",
+        "bmw_container": "",
+        "bmw_container_keys": "",
+        "bmw_interval_min": 40,        # BMW allows about 50 requests a day
+        "bmw_extra": {},               # role → extra descriptor (lights, moving, locked, doors_open)
         # Optional Home Assistant: read power/energy sensors (e.g. a Koogeek plug
         # paired via HA's HomeKit Controller) over HA's REST API.
         "ha_url": "",
@@ -1183,6 +1196,12 @@ class Store:
             # Home Assistant sensor mapped as "mpv_w" (src 'growatt' | 'ha' | 'demo')
             self.conn.execute(
                 "CREATE TABLE IF NOT EXISTS mpv_samples(ts INTEGER PRIMARY KEY, w REAL, src TEXT)")
+            # the car via BMW CarData (v278): one row per poll (~every 40 min).
+            # No GPS position – only whether the car is at home.
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS car_samples(ts INTEGER PRIMARY KEY, soc REAL, range_km REAL,"
+                " odo_km REAL, charging INTEGER, plugged INTEGER, climate_on INTEGER, at_home INTEGER,"
+                " status TEXT, extra TEXT, src TEXT)")
             # PV system (Fronius): one row per minute – the mean of the live
             # readings in that minute, plus the counters at its end
             self.conn.execute(
@@ -1342,6 +1361,40 @@ class Store:
             cur = self.conn.execute("SELECT ts, w, src FROM mpv_samples WHERE ts>=? AND ts<? ORDER BY ts",
                                     (since_ts, until_ts))
             return [tuple(r) for r in cur.fetchall()]
+
+    def car_add(self, ts: int, v: dict, src: str = "bmw"):
+        extra = {k: v[k] for k in ("soc_target", "time_remaining_min", "climate", "lights", "moving",
+                                   "locked", "doors_open", "data_ts") if v.get(k) is not None}
+        with self.lock, self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO car_samples(ts, soc, range_km, odo_km, charging, plugged, climate_on,"
+                " at_home, status, extra, src) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (int(ts), v.get("soc"), v.get("range_km"), v.get("odo_km"), v.get("charging"), v.get("plugged"),
+                 v.get("climate_on"), v.get("at_home"), v.get("charge_status"),
+                 json.dumps(extra, ensure_ascii=False) if extra else None, src))
+
+    def car_add_bulk(self, rows: list[tuple]):
+        with self.lock, self.conn:
+            self.conn.executemany(
+                "INSERT OR REPLACE INTO car_samples(ts, soc, range_km, odo_km, charging, plugged, climate_on,"
+                " at_home, status, extra, src) VALUES(?,?,?,?,?,?,?,?,?,?,?)", rows)
+
+    def car_rows(self, since_ts: int, until_ts: int) -> list[dict]:
+        with self.lock:
+            cur = self.conn.execute("SELECT * FROM car_samples WHERE ts>=? AND ts<? ORDER BY ts", (since_ts, until_ts))
+            out = []
+            for r in cur.fetchall():
+                d = dict(r)
+                try:
+                    d["extra"] = json.loads(d["extra"]) if d.get("extra") else {}
+                except (TypeError, ValueError):
+                    d["extra"] = {}
+                out.append(d)
+            return out
+
+    def car_count(self) -> int:
+        with self.lock:
+            return int(self.conn.execute("SELECT COUNT(*) c FROM car_samples").fetchone()["c"] or 0)
 
     def mpv_span(self) -> tuple[int, int, int]:
         with self.lock:
@@ -12031,6 +12084,184 @@ def growatt_poll_once(cfg, store, getter=None, now=None, backfill: bool = True) 
             "error": "; ".join(errs) or None}
 
 
+# -- the car via BMW CarData (v278) --------------------------------------------- #
+# BMW's official customer data access, without Home Assistant: device-code
+# sign-in in the app, then every ~40 minutes one telematicData request (BMW
+# allows about 50 a day; a daily counter stops at BMW_SOFT_LIMIT).
+BMW_SOFT_LIMIT = 46
+BMW_KV_QUOTA = "bmw_quota"
+BMW_EXTRA_ROLES = ("lights", "moving", "locked", "doors_open")
+_BMW_KEY_RE = re.compile(r"^vehicle\.[A-Za-z0-9_.]{3,160}$")
+
+
+def bmw_configured(cfg) -> bool:
+    t = cfg.get("bmw_tokens") or {}
+    return bool(bmw_cardata and str(cfg.get("bmw_client_id") or "").strip()
+                and isinstance(t, dict) and t.get("refresh_token"))
+
+
+def bmw_quota(store, now=None) -> dict:
+    day = _local_day(int(now if now is not None else time.time()))
+    try:
+        q = json.loads(store.kv_get(BMW_KV_QUOTA) or "{}")
+    except (TypeError, ValueError):
+        q = {}
+    if q.get("day") != day:
+        q = {"day": day, "n": 0}
+    return q
+
+
+def bmw_quota_use(store, n: int = 1, now=None) -> dict:
+    q = bmw_quota(store, now)
+    q["n"] = int(q.get("n", 0)) + int(n)
+    store.kv_set(BMW_KV_QUOTA, json.dumps(q))
+    return q
+
+
+def bmw_extra(cfg) -> dict:
+    ex = cfg.get("bmw_extra") or {}
+    return {k: str(ex[k]) for k in BMW_EXTRA_ROLES if isinstance(ex, dict) and ex.get(k)
+            and _BMW_KEY_RE.match(str(ex[k]))}
+
+
+def bmw_descriptors(cfg) -> list[str]:
+    return sorted(set(bmw_cardata.DESCRIPTORS) | set(bmw_extra(cfg).values()))
+
+
+def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -> dict:
+    """One round: refresh the token if needed, find the car and our container
+    once, then one telematicData request → car_samples. Never more than
+    BMW_SOFT_LIMIT requests a (local) day."""
+    if not bmw_configured(cfg):
+        return {"ok": False, "error": "BMW nicht verbunden"}
+    now = int(now if now is not None else time.time())
+    save = save or (lambda: None)
+
+    def room(n):
+        if bmw_quota(store, now)["n"] + n > BMW_SOFT_LIMIT:
+            raise bmw_cardata.CarDataRateLimit(
+                f"Heute schon {bmw_quota(store, now)['n']} Abrufe – BMW erlaubt etwa 50 am Tag, morgen geht es weiter.")
+    cid = str(cfg["bmw_client_id"]).strip()
+    tok = dict(cfg.get("bmw_tokens") or {})
+    if float(tok.get("expires_at") or 0) <= now or not tok.get("access_token"):
+        tok = bmw_cardata.refresh(cid, tok.get("refresh_token", ""), opener=opener, now=now)
+        cfg["bmw_tokens"] = tok
+        save()
+    at = tok["access_token"]
+    if not cfg.get("bmw_vin"):
+        room(1)
+        bmw_quota_use(store, 1, now)
+        vins = bmw_cardata.vehicles(at, opener=opener)
+        if not vins:
+            return {"ok": False, "error": "Im BMW-Konto ist kein Fahrzeug für CarData freigeschaltet."}
+        cfg["bmw_vin"] = vins[0]
+        save()
+    keys = bmw_descriptors(cfg)
+    ksig = hashlib.sha1("|".join(keys).encode()).hexdigest()[:12]
+    if not cfg.get("bmw_container") or cfg.get("bmw_container_keys") != ksig:
+        room(2)
+        cont, used = bmw_cardata.ensure_container(at, keys, opener=opener)
+        bmw_quota_use(store, used, now)
+        cfg["bmw_container"], cfg["bmw_container_keys"] = cont, ksig
+        save()
+    room(1)
+    bmw_quota_use(store, 1, now)
+    try:
+        tele = bmw_cardata.telematics(at, cfg["bmw_vin"], cfg["bmw_container"], opener=opener)
+    except bmw_cardata.CarDataError as exc:
+        if "CU-121" in str(exc) or "CU-105" in str(exc):   # container gone → set up again next round
+            cfg["bmw_container"] = ""
+            save()
+        raise
+    st = settings or {}
+    try:
+        home = (float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon")))
+    except (TypeError, ValueError):
+        home = None
+    v = bmw_cardata.interpret(tele, home, bmw_extra(cfg))
+    if not any(v.get(k) is not None for k in ("soc", "range_km", "odo_km", "charging", "plugged")):
+        return {"ok": False, "error": "BMW lieferte keine Werte (Datenliste im CarData-Portal prüfen).",
+                "keys": len(tele)}
+    store.car_add(now, v)
+    return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele)}
+
+
+def seed_demo_car(store: "Store", days: int = 90, now=None):
+    """Demo car (an electric compact SUV, ~65 kWh): one row every 40 minutes
+    like the BMW poller. Weekdays a commute (out 7:30–17:00, ~38 km), weekends
+    shorter trips, charged at home when the battery is below ~60 % – in the
+    afternoon with PV, else in the evening. Heading lights on while driving
+    in the dark, preconditioning on winter mornings."""
+    if store.car_count() > 0:
+        return
+    now = int(now if now is not None else time.time())
+    step = 2400
+    t = (now - days * 86400) // step * step
+    rnd = random.Random(278)
+    soc, odo, charging = 72.0, 18250.0, False
+    rows = []
+    while t <= now:
+        lt = time.localtime(t)
+        h = lt.tm_hour + lt.tm_min / 60
+        wd = lt.tm_wday < 5
+        away = (wd and 7.5 <= h < 17) or (not wd and 13 <= h < 16 and lt.tm_yday % 3 == 0)
+        drive = away and ((wd and (h < 8.2 or h >= 16.3)) or (not wd and (h < 13.6 or h >= 15.4)))
+        winter = lt.tm_mon in (11, 12, 1, 2)
+        if drive:
+            km = rnd.uniform(11, 15) if wd else rnd.uniform(5, 9)
+            odo += km
+            soc = max(8.0, soc - km * (0.30 if winter else 0.24))
+            charging = False
+        elif not away:
+            want = soc < 60 and (13 <= h < 16.5 or h >= 21 or h < 5)
+            if charging or want:
+                charging = soc < 85
+                if charging:
+                    soc = min(85.0, soc + (rnd.uniform(4, 7) if 13 <= h < 16.5 else 9.5))
+        else:
+            charging = False
+        dark = h < 7.8 or h > 16.6 if winter else h < 5.8 or h > 20.8
+        clim = 1 if (winter and wd and 7.0 <= h < 7.5) else 0
+        status = "CHARGINGACTIVE" if charging else ("CHARGINGENDED" if not away and soc >= 84 else "NOCHARGING")
+        extra = {"moving": 1 if drive else 0, "lights": 1 if drive and dark else 0, "locked": 0 if drive else 1}
+        rows.append((t, round(soc, 1), round(soc * 4.3, 0), round(odo, 1), 1 if charging else 0,
+                     0 if away else 1, clim, 0 if away else 1, status, json.dumps(extra), "demo"))
+        t += step
+    store.car_add_bulk(rows)
+    print(f"[demo] inserted {len(rows)} car rows (BMW CarData demo).")
+
+
+def compute_car(store, days: int = 30, now=None) -> dict:
+    """The car card: latest values, the curve, km driven and a yearly estimate
+    from the odometer, charging sessions seen by the polls."""
+    now = int(now if now is not None else time.time())
+    rows = store.car_rows(now - days * 86400, now + 1)
+    latest = store.car_rows(now - 400 * 86400, now + 1)[-1:] if not rows else rows[-1:]
+    last = latest[0] if latest else None
+    odo = [(r["ts"], r["odo_km"]) for r in rows if r.get("odo_km") is not None]
+    km = span_d = None
+    if len(odo) >= 2:
+        km = max(0.0, odo[-1][1] - odo[0][1])
+        span_d = (odo[-1][0] - odo[0][0]) / 86400
+    per_year = km / span_d * 365 if km is not None and span_d and span_d >= 14 else None
+    sessions, prev = 0, 0
+    for r in rows:
+        c = 1 if r.get("charging") else 0
+        if c and not prev:
+            sessions += 1
+        prev = c
+    daily: dict = {}
+    for ts, o in odo:
+        d = _local_day(ts)
+        lo, hi = daily.get(d, (o, o))
+        daily[d] = (min(lo, o), max(hi, o))
+    return {"ok": True, "days": days, "n": len(rows), "latest": last,
+            "rows": [{k: r.get(k) for k in ("ts", "soc", "range_km", "odo_km", "charging", "plugged", "at_home")}
+                     for r in rows],
+            "km": km, "span_days": span_d, "km_per_year": per_year, "sessions": sessions,
+            "daily_km": [{"day": d, "km": round(hi - lo, 1)} for d, (lo, hi) in sorted(daily.items())]}
+
+
 def seed_demo_mpv(store: "Store", days: int = 90, now=None):
     """Demo micro-inverter: 4 modules (~1.8 kWp) facing south-west somewhere else
     on the plot behind an 800 W micro-inverter, every 5 minutes like the Growatt
@@ -14738,6 +14969,9 @@ class Runtime:
         self.ha_last_error = None
         self.ext_last_error = None          # wallbox/car poller (v270)
         self.mpv_live = None                # Growatt plant/data (v273) – today / total kWh
+        self.bmw_pending = None             # device-code sign-in in progress (v278) – private
+        self.bmw_last_error = None
+        self.bmw_last_ok = None
         self.mpv_last_error = None
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
@@ -15138,6 +15372,38 @@ class Runtime:
         self._mpv_thread = threading.Thread(target=loop, daemon=True, name="growatt-poller")
         self._mpv_thread.start()
 
+    def bmw_poll(self) -> dict:
+        res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store),
+                            save=lambda: save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG)))
+        self.bmw_last_error = None if res.get("ok") else res.get("error")
+        if res.get("ok"):
+            self.bmw_last_ok = int(time.time())
+            self.calc_clear("car")
+        return res
+
+    def start_bmw_poller(self):
+        """BMW CarData (v278): one telematicData request every bmw_interval_min
+        (≥ 30, default 40) – live only, once signed in; never in the demo."""
+        if getattr(self, "_bmw_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(45)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and bmw_configured(self.cfg):
+                    try:
+                        self.bmw_poll()
+                    except Exception as exc:          # never let the poller die
+                        self.bmw_last_error = str(exc)
+                        print(f"[bmw] poll: {exc}", file=sys.stderr)
+                try:
+                    iv = max(30, min(240, int(self.cfg.get("bmw_interval_min") or 40)))
+                except (TypeError, ValueError):
+                    iv = 40
+                self._warm_stop.wait(iv * 60)
+        self._bmw_thread = threading.Thread(target=loop, daemon=True, name="bmw-poller")
+        self._bmw_thread.start()
+
     def start_ext_poller(self):
         """Wallbox/car (v270): read the mapped HA sensors once a minute – only
         live and only when sensors are mapped; nothing runs otherwise."""
@@ -15202,6 +15468,7 @@ class Runtime:
         seed_demo_pv(self.store, days)
         seed_demo_ext(self.store, days)
         seed_demo_mpv(self.store, days)
+        seed_demo_car(self.store, days)
         self.cfg["_demo"] = True
         self.mode = "demo"
         self.poller = DemoPoller(self.store, int(self.cfg.get("poll_interval", 30)),
@@ -15412,7 +15679,10 @@ def save_config(cfg: dict, path: str):
             "awb_street_code", "awb_building_number", "awb_label",
             "ledstrip", "govee_api_key",
             # v273: the wallbox/car sensor mapping (v270) was not kept across restarts
-            "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w")
+            "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w",
+            # v278: BMW CarData
+            "bmw_client_id", "bmw_tokens", "bmw_vin", "bmw_container", "bmw_container_keys",
+            "bmw_interval_min", "bmw_extra")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -15679,6 +15949,7 @@ class Handler(BaseHTTPRequestHandler):
             "tibber_available": tibber is not None,
             "tibber_connected": bool(self.cfg.get("tibber_token")),
             "growatt_connected": growatt_configured(self.cfg),
+            "bmw_connected": bmw_configured(self.cfg),
             "ha_available": ha is not None,
             "ha_connected": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
             "ha_url": self.cfg.get("ha_url", ""),
@@ -16247,6 +16518,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_growatt_connect(body)
             if parsed.path == "/api/growatt/disconnect":
                 return self._post_growatt_disconnect(body)
+            if parsed.path == "/api/bmw/login/start":
+                return self._post_bmw_start(body)
+            if parsed.path == "/api/bmw/login/poll":
+                return self._post_bmw_poll(body)
+            if parsed.path == "/api/bmw/disconnect":
+                return self._post_bmw_disconnect(body)
+            if parsed.path == "/api/bmw/refresh":
+                return self._post_bmw_refresh(body)
+            if parsed.path == "/api/bmw/config":
+                return self._post_bmw_config(body)
             if parsed.path == "/api/mpv/config":
                 return self._post_mpv_config(body)
             if parsed.path == "/api/ha/connect":
@@ -16775,6 +17056,106 @@ class Handler(BaseHTTPRequestHandler):
         self.ctx.mpv_last_error = None
         self.ctx.calc_clear("mpv")
         return self._send_json({"ok": True, "connected": False})
+
+    # -- BMW CarData (v278) ------------------------------------------------ #
+    def _post_bmw_start(self, body):
+        """Start the device-code sign-in. The client ID is kept; the device code
+        and PKCE verifier stay in memory only."""
+        if not bmw_cardata:
+            return self._send_json({"ok": False, "error": "BMW-Modul fehlt (bmw_cardata.py)."}, 500)
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": False, "error": "Im Demo-Modus wird kein echtes Konto verbunden."}, 200)
+        cid = str(body.get("client_id") or "").strip() or str(self.cfg.get("bmw_client_id") or "")
+        if not bmw_cardata.valid_client_id(cid):
+            return self._send_json({"ok": False, "error": "Das sieht nicht nach einer CarData-Client-ID aus."}, 400)
+        try:
+            p = bmw_cardata.device_start(cid)
+        except Exception as exc:
+            return self._send_json({"ok": False, "error": str(exc)}, 200)
+        self.cfg["bmw_client_id"] = cid
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.bmw_pending = p
+        return self._send_json({"ok": True, "user_code": p["user_code"],
+                                "verification_uri": p["verification_uri_complete"],
+                                "interval": p["interval"], "expires_in": p["expires_in"]})
+
+    def _post_bmw_poll(self, body):
+        p = self.ctx.bmw_pending
+        if not p:
+            return self._send_json({"ok": False, "status": "none", "error": "Keine Anmeldung offen."})
+        try:
+            r = bmw_cardata.device_poll(self.cfg.get("bmw_client_id", ""), p)
+        except Exception as exc:
+            return self._send_json({"ok": False, "status": "error", "error": str(exc)})
+        if r["status"] == "slow_down":
+            p["interval"] = int(p.get("interval", 5)) + 5
+        if r["status"] != "ok":
+            if r["status"] in ("expired", "denied"):
+                self.ctx.bmw_pending = None
+            return self._send_json({"ok": r["status"] in ("pending", "slow_down"), "status": r["status"],
+                                    "interval": p.get("interval"), "error": r.get("error")})
+        self.ctx.bmw_pending = None
+        self.cfg["bmw_tokens"] = r["tokens"]
+        self.cfg["bmw_vin"] = ""
+        self.cfg["bmw_container"] = ""
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        test = None
+        try:
+            test = self.ctx.bmw_poll()
+        except Exception as exc:
+            self.ctx.bmw_last_error = str(exc)
+            test = {"ok": False, "error": str(exc)}
+        return self._send_json({"ok": True, "status": "ok", "connected": True,
+                                "test_ok": bool(test and test.get("ok")), "test_error": (test or {}).get("error"),
+                                "message": "Mit BMW CarData verbunden."})
+
+    def _post_bmw_disconnect(self, body):
+        """Forget tokens, car and container (the stored values stay)."""
+        for k in ("bmw_vin", "bmw_container", "bmw_container_keys"):
+            self.cfg[k] = ""
+        self.cfg["bmw_tokens"] = {}
+        if body.get("forget_client"):
+            self.cfg["bmw_client_id"] = ""
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        self.ctx.bmw_pending = None
+        self.ctx.bmw_last_error = None
+        self.ctx.calc_clear("car")
+        return self._send_json({"ok": True, "connected": False})
+
+    def _post_bmw_refresh(self, body):
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": True, "demo": True, "message": "Demo – nichts abgerufen."})
+        if not bmw_configured(self.cfg):
+            return self._send_json({"ok": False, "error": "BMW nicht verbunden."})
+        try:
+            res = self.ctx.bmw_poll()
+        except Exception as exc:
+            self.ctx.bmw_last_error = str(exc)
+            return self._send_json({"ok": False, "error": str(exc)})
+        return self._send_json({"ok": bool(res.get("ok")), "error": res.get("error"),
+                                "values": res.get("values")})
+
+    def _post_bmw_config(self, body):
+        if "interval_min" in body:
+            try:
+                iv = int(float(body.get("interval_min")))
+            except (TypeError, ValueError):
+                return self._send_json({"ok": False, "error": "interval_min"}, 400)
+            if not 30 <= iv <= 240:
+                return self._send_json({"ok": False, "error": "30–240 Minuten (BMW erlaubt etwa 50 Abrufe am Tag)."}, 400)
+            self.cfg["bmw_interval_min"] = iv
+        if isinstance(body.get("extra"), dict):
+            ex = {}
+            for k in BMW_EXTRA_ROLES:
+                v = str(body["extra"].get(k) or "").strip()
+                if v and not _BMW_KEY_RE.match(v):
+                    return self._send_json({"ok": False, "error": f"Ungültiger Schlüssel für {k}: beginnt mit vehicle."}, 400)
+                if v:
+                    ex[k] = v
+            self.cfg["bmw_extra"] = ex
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        return self._send_json({"ok": True, "interval_min": self.cfg.get("bmw_interval_min"),
+                                "extra": bmw_extra(self.cfg)})
 
     def _post_mpv_config(self, body):
         """The micro-inverter's AC limit in W (800 for a NEO 800M-X)."""
@@ -18279,6 +18660,24 @@ class Handler(BaseHTTPRequestHandler):
                             "ha": bool(self.cfg.get("ha_url") and self.cfg.get("ha_token")),
                             "configured": demo or bool(ents),
                             "last_error": getattr(self.ctx, "ext_last_error", None)})
+                return self._send_json(res)
+            if path == "/api/bmw":
+                try: cdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: cdays = 30
+                demo = self.ctx.mode == "demo"
+                res = dict(self.ctx.calc_get(("car", cdays), 60, lambda: compute_car(self.store, cdays)))
+                vin = str(self.cfg.get("bmw_vin") or "")
+                p = self.ctx.bmw_pending
+                res.update({"demo": demo, "available": bmw_cardata is not None,
+                            "connected": demo or bmw_configured(self.cfg),
+                            "client_id_set": bool(self.cfg.get("bmw_client_id")),
+                            "vin_end": vin[-4:] if vin else None,
+                            "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
+                            "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
+                            "extra": bmw_extra(self.cfg),
+                            "pending": ({"user_code": p["user_code"], "verification_uri": p["verification_uri_complete"],
+                                         "interval": p["interval"]} if p else None),
+                            "last_ok": self.ctx.bmw_last_ok, "last_error": self.ctx.bmw_last_error})
                 return self._send_json(res)
             if path == "/api/mpv":
                 try: mdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
@@ -22052,6 +22451,7 @@ def cmd_serve(args, cfg):
     ctx.start_spot_keeper()                   # exchange prices: collected also without the app
     ctx.start_mpv_poller()                    # Growatt micro-inverter – only once a token is saved
     ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
+    ctx.start_bmw_poller()                    # BMW CarData – only once signed in, never in the demo
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not
     # in the demo, which must never touch the real accounts (single-use tokens)

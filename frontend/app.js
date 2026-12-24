@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v277';   // short tag shown always-on in the header
-const APP_VERSION = 'v277 · 2026-12-20 · 🏗️ Bauphase überall entfernt: kein Bauphasen-Ende mehr im Setup, keine Bauphase-Dämpfung in der Hochrechnung, kein Schalter „Monate der Bauphase schätzen“ im Verbrauchsausweis. Hochrechnung, Theorie vs. Praxis, Strom & Wärme nach Außentemperatur, Gebäude-Einordnung, Verbrauchsausweis und WP vs. Gas nehmen jetzt die echten Werte aller Monate; geschätzt wird nur noch, wo HomeCom gar keine Werte hat. WP vs. Gas zeigt den Zeitraum (letzte 12 volle Monate) und erklärt den Unterschied zum Kalenderjahr der Bosch-App. ' +
+const APP_BUILD = 'v278';   // short tag shown always-on in the header
+const APP_VERSION = 'v278 · 2026-12-24 · 🚗 Auto direkt über BMW CarData – ohne Home Assistant: Setup → Verbindungen → „🚗 Auto (BMW CarData)“: Client-ID aus dem myBMW-Webportal einfügen, Anmelden, Code bei BMW bestätigen. Die Bridge holt alle 40 Minuten Akku, Reichweite, Kilometerstand, Ladestatus und Vorklimatisierung (BMW erlaubt etwa 50 Abrufe am Tag, die Bridge hört bei 46 auf). Neue Karte PV → E-Auto → „🚗 Dein Auto: Akku & Kilometer“ mit km im Jahr aus dem echten Kilometerstand. Anmeldung nur auf der Bridge, die GPS-Position wird nicht gespeichert (nur zu Hause/unterwegs). ' +
+  'v277 · 2026-12-20 · 🏗️ Bauphase überall entfernt: kein Bauphasen-Ende mehr im Setup, keine Bauphase-Dämpfung in der Hochrechnung, kein Schalter „Monate der Bauphase schätzen“ im Verbrauchsausweis. Hochrechnung, Theorie vs. Praxis, Strom & Wärme nach Außentemperatur, Gebäude-Einordnung, Verbrauchsausweis und WP vs. Gas nehmen jetzt die echten Werte aller Monate; geschätzt wird nur noch, wo HomeCom gar keine Werte hat. WP vs. Gas zeigt den Zeitraum (letzte 12 volle Monate) und erklärt den Unterschied zum Kalenderjahr der Bosch-App. ' +
   'v276 · 2026-12-20 · 📜 WP vs. Gas: echter Vergleich mit den Gasabrechnungen des Vorbesitzers – Jahresverbrauch (auch mehrere Jahre), alter Kessel-Nutzungsgrad, Personen damals/heute, Warmwasser je Person → Heizwärme vorher vs. heute gemessen (−x %), letzte Rechnung in ct/kWh, und drei Stufen mit eurer Familie: Haus wie vorher mit Gas → gedämmt mit Gas → gedämmt mit Wärmepumpe (was Dämmung/Fenster und was die WP sparen). Werte bleiben auf dem Gerät. ' +
   'v275 · 2026-12-20 · 🔥 Wärmepumpe oder Gas? (Wärmepumpe → Heizkurve → Gebäude: neuer Reiter „WP vs. Gas“): dieselbe Wärme der letzten 12 Monate einmal mit deiner Wärmepumpe (Strom × Preis bzw. WP-Tarif, PV-Anteil mit entgangener Einspeisevergütung, Wartung) und einmal mit einem Gas-Brennwertkessel (÷ 90 %, Gaspreis 13 ct, Grundpreis, Wartung + Schornsteinfeger) – nur Betriebskosten; Urteil, gestapelte Balken, Tabelle, Gleichstand-Gaspreis, Annahmen änderbar. ' +
   'v274 · 2026-12-20 · ⚖️ „Was amortisiert sich wie?“ (PV → Planen) rechnet den Mikro-WR als dritten Teil des Bestands: Modell aus kWp, Ausrichtung, Neigung und 800-W-Limit, mit seinen gemessenen Tagen geeicht; fairer Anteil (Shapley über Strings + Mikro-WR), Kosten = seine Anschaffung, Amortisation, gemessener Nutzen bisher; „Ganze Anlage + Mikro-WR“; die neuen Module rechnen jetzt zusätzlich zum Mikro-WR. ' +
@@ -616,6 +617,14 @@ const INFO = {
     '(der Zähler kann beide nicht trennen – eine Näherung); <b>gespart</b> = selbst genutzt × Strompreis + eingespeist × Vergütung (Preise aus den Einstellungen). ' +
     '<b>Am Limit</b> = Zeit, in der er mit ≥ 97 % seiner Höchstleistung (800 W) lief. Die Jahreshochrechnung gewichtet die gemessenen Tage mit dem typischen Monatsprofil – ' +
     'aus wenigen Winterwochen ist sie grob.',
+  'bmw': () => '<b>BMW CarData</b> ist BMWs offizieller Datenzugang für Kunden (EU-Data-Act), kostenlos und nur lesend. Die Bridge meldet sich per ' +
+    '<b>Gerätecode</b> an (du bestätigst bei BMW, dein Passwort sieht sie nie) und fragt dann alle 40 Minuten Ladezustand, Reichweite, Kilometerstand, ' +
+    'Ladestatus und Vorklimatisierung ab. BMW erlaubt <b>etwa 50 Abrufe am Tag</b> – die Bridge hört bei 46 auf. Die Anmeldung hält zwei Wochen und ' +
+    'verlängert sich bei jedem Abruf; ist die Bridge länger aus, einmal neu anmelden. Welche Werte dein Auto liefert, zeigt die Datenliste im CarData-Portal. ' +
+    'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um deinen Standort (PV-Tab) steht.',
+  'evt-car': () => 'Die Werte, die die Bridge über <b>BMW CarData</b> holt (Setup → Verbindungen): Akku, Reichweite, Kilometerstand und ob das Auto lädt. ' +
+    'Aus dem Kilometerstand rechnet die Karte die <b>gefahrenen km</b> und hochgerechnet die <b>km im Jahr</b> – die echte Zahl für Fahrprofil, Steuer und Leasing. ' +
+    'Die Bridge fragt nur alle 40 Minuten (BMW-Tageslimit), die Kurve zeigt also Stützpunkte, keine Sekundenwerte.',
   'growatt': () => 'Growatt hat für die NEO-Serie <b>keine offizielle lokale Schnittstelle</b>; das Gerät schickt seine Werte alle ~5 Minuten in die Growatt-Cloud. ' +
     'Die Bridge liest sie mit der offiziellen <b>Growatt OpenAPI</b> und deinem persönlichen API-Token (nur lesende Abfragen: Anlagenliste, Tageskurve, Summen). ' +
     '<b>Achtung:</b> Der Token erlaubt grundsätzlich vollen Zugriff auf dein Growatt-Konto – er bleibt nur in <code>bridge/config.json</code> auf deinem Mac, wird nie angezeigt ' +
@@ -15882,6 +15891,7 @@ function renderSettings() {
           ? '<b style="color:#4be0b0">Verbunden ✓</b> – die Börse-Ansicht nutzt deine echten Tibber-Preise.'
           : 'Noch nicht verbunden.';
   }
+  if ($('bmw-status')) { bmwSetupRender(); if (!CAR.d && !CAR.p) carLoad().then(bmwSetupRender); }
   const gws = $('gw-status');
   if (gws) {
     gws.innerHTML = h.mode === 'demo'
@@ -17899,6 +17909,7 @@ function renderEvTool() {
   }
   evtLoadDocs(); evtLoadSurplus();
   evxInit(); evxRender();
+  carRender();
 }
 
 // ---- editing --------------------------------------------------------------
@@ -20993,6 +21004,9 @@ function init() {
   const gwC = $('gw-connect'); if (gwC) gwC.addEventListener('click', () => doGrowattConnect());
   const gwD = $('gw-disconnect'); if (gwD) gwD.addEventListener('click', doGrowattDisconnect);
   const gwK = $('gw-cap-save'); if (gwK) gwK.addEventListener('click', doMpvCap);
+  [['bmw-start', bmwStart], ['bmw-refresh', bmwRefresh], ['bmw-disconnect', bmwDisconnect], ['bmw-cfg-save', bmwSaveCfg]]
+    .forEach(([id, fn]) => { const b = $(id); if (b) b.addEventListener('click', fn); });
+  ['bmw-iv', 'bmw-x-lights', 'bmw-x-moving', 'bmw-x-locked', 'bmw-x-doors_open'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', () => { el.dataset.touched = '1'; }); });
   const gwN = $('gw-note'); if (gwN) gwN.addEventListener('click', e => { const b = e.target.closest('[data-gw-plant]'); if (b) doGrowattConnect(b.dataset.gwPlant); });
   const haC = $('ha-connect'); if (haC) haC.addEventListener('click', doHaConnect);
   const aegP = $('aeg-probe'); if (aegP) aegP.addEventListener('click', doAegProbe);
@@ -22812,6 +22826,167 @@ function mpvInit() {
     mpvRender();
   });
 }
+/* ---- 🚗 Auto über BMW CarData (v278) ------------------------------------------
+ * Bridge: /api/bmw (Status + Verlauf), Anmeldung per Gerätecode (/api/bmw/login/…).
+ * Ohne Bridge (Demo der App) erfundene Beispielwerte. */
+const CAR = { d: null, p: null, err: null, days: 30, polling: false };
+function carSample() {
+  const now = Math.floor(Date.now() / 1000), rows = [];
+  let soc = 64, odo = 18420;
+  for (let t = now - 30 * 86400; t <= now; t += 2400) {
+    const dt = new Date(t * 1000), h = dt.getHours() + dt.getMinutes() / 60, wd = dt.getDay() > 0 && dt.getDay() < 6;
+    const away = wd && h >= 7.5 && h < 17, drive = away && (h < 8.2 || h >= 16.3);
+    let ch = 0;
+    if (drive) { odo += 13; soc = Math.max(10, soc - 3.4); }
+    else if (!away && soc < 80 && (h >= 21 || h < 4 || (h >= 13 && h < 16))) { soc = Math.min(80, soc + 7); ch = 1; }
+    rows.push({ ts: t, soc: Math.round(soc), range_km: Math.round(soc * 4.3), odo_km: Math.round(odo), charging: ch, plugged: away ? 0 : 1, at_home: away ? 0 : 1 });
+  }
+  const last = rows[rows.length - 1];
+  return { ok: true, sample: true, demo: true, connected: true, available: true, days: 30, n: rows.length, rows,
+    latest: Object.assign({ status: last.charging ? 'CHARGINGACTIVE' : 'NOCHARGING', climate_on: 0, extra: {}, src: 'demo' }, last),
+    km: odo - 18420, span_days: 30, km_per_year: (odo - 18420) / 30 * 365, sessions: 14, daily_km: [],
+    quota: { n: 12, limit: 50, soft: 46 }, interval_min: 40, extra: {} };
+}
+function carLoad(force) {
+  if (STATE.demo) { CAR.d = carSample(); return Promise.resolve(CAR.d); }
+  if (CAR.p && !force) return CAR.p;
+  CAR.p = api('/api/bmw?days=' + CAR.days).then(r => { CAR.d = r && r.ok ? r : null; CAR.err = r && !r.ok ? (r.error || 'Fehler') : null; return CAR.d; })
+    .catch(e => { CAR.d = null; CAR.err = e.message; return null; });
+  return CAR.p;
+}
+const CAR_STATUS = { CHARGINGACTIVE: 'lädt', CHARGING: 'lädt', CHARGINGPAUSED: 'Laden pausiert', CHARGINGENDED: 'Laden beendet',
+  WAITING_FOR_CHARGING: 'wartet aufs Laden', FINISHED_FULLY_CHARGED: 'voll geladen', FINISHED_NOT_FULL: 'Laden beendet (nicht voll)',
+  INITIALIZATION: 'Laden startet', NOCHARGING: 'lädt nicht' };
+function carAge(ts) {
+  if (!ts) return '';
+  const m = Math.round((Date.now() / 1000 - ts) / 60);
+  return m < 2 ? 'gerade eben' : m < 90 ? `vor ${m} Min.` : m < 48 * 60 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tagen`;
+}
+// Ladezustand über die Tage: Linie, Ladephasen als Band darunter
+function carChart(rows) {
+  if (!rows || rows.length < 3) return '';
+  const h = 150, x0 = 30, x1 = CW - 8, top = 10, yb = h - 20;
+  const t0 = rows[0].ts, t1 = rows[rows.length - 1].ts || t0 + 1;
+  const X = t => x0 + (x1 - x0) * (t - t0) / Math.max(1, t1 - t0), Y = v => yb - (yb - top) * v / 100;
+  let g = '';
+  [0, 50, 100].forEach(v => { g += `<line x1="${x0}" x2="${x1}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="grid"/><text class="axis" x="${x0 - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`; });
+  rows.forEach((r, i) => { if (r.charging && rows[i + 1]) g += `<rect x="${X(r.ts).toFixed(1)}" y="${yb + 3}" width="${Math.max(1.5, X(rows[i + 1].ts) - X(r.ts)).toFixed(1)}" height="5" fill="${COL.pv}" rx="1"/>`; });
+  const pts = rows.filter(r => r.soc != null).map(r => `${X(r.ts).toFixed(1)},${Y(r.soc).toFixed(1)}`).join(' ');
+  g += `<polyline points="${pts}" fill="none" stroke="${COL.sh}" stroke-width="2" stroke-linejoin="round"/>`;
+  const days = Math.round((t1 - t0) / 86400);
+  g += `<text class="axis" x="${x0}" y="${h - 2}">vor ${days} T.</text><text class="axis" x="${x1}" y="${h - 2}" text-anchor="end">jetzt</text>`;
+  return svg(h, g) + `<div class="note" style="margin-top:2px"><span style="color:${COL.sh}">━</span> Akku in % · <span style="color:${COL.pv}">▬</span> lädt (zum Zeitpunkt eines Abrufs)</div>`;
+}
+function carRender() {
+  const body = $('evt-car'); if (!body) return;
+  const sel = $('evt-car-sel');
+  if (sel && !sel.dataset.init) {
+    sel.dataset.init = '1';
+    sel.addEventListener('click', e => { const b = e.target.closest('[data-cd]'); if (!b) return; CAR.days = +b.dataset.cd; CAR.d = null; CAR.p = null; carRender(); });
+  }
+  if (sel) sel.innerHTML = [7, 30, 90, 365].map(d => `<button class="mchip${CAR.days === d ? ' on' : ''}" data-cd="${d}">${d === 365 ? '1 Jahr' : d + ' Tage'}</button>`).join('');
+  if (!CAR.d && !CAR.err) { body.innerHTML = '<div class="note">Lade …</div>'; carLoad().then(() => { carRender(); bmwSetupRender(); }); return; }
+  const d = CAR.d;
+  if (!d) { body.innerHTML = `<div class="note">⚠️ Nicht geladen${CAR.err ? ': ' + esc(CAR.err) : ''}.</div>`; return; }
+  const tag = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundenes Auto.</div>' : '';
+  const L = d.latest;
+  if (!d.connected && !L) {
+    body.innerHTML = '<div class="note">Noch nicht verbunden. Mit <b>BMW CarData</b> (Setup → Verbindungen → „🚗 Auto (BMW CarData)“) zeigt diese Karte den echten ' +
+      'Ladezustand, die Reichweite und den Kilometerstand – daraus die <b>echten km im Jahr</b> statt einer Schätzung. Ohne Home Assistant, direkt von BMW.</div>';
+    return;
+  }
+  if (!L) { body.innerHTML = tag + '<div class="note">Verbunden – der erste Abruf kommt gleich (BMW erlaubt etwa 50 am Tag, die Bridge fragt alle ' + (d.interval_min || 40) + ' Minuten).</div>'; return; }
+  const kp = (v, l, c) => `<div class="kpi sm"><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  const st = CAR_STATUS[L.status] || (L.status ? esc(String(L.status).toLowerCase()) : (L.plugged ? 'angesteckt' : 'nicht angesteckt'));
+  const soc = L.soc != null ? Math.round(L.soc) : null;
+  let h = tag + `<div class="car-now"><div class="car-soc"><div class="car-soc-bar"><span style="width:${soc != null ? soc : 0}%;background:${soc != null && soc < 20 ? '#ef6c4d' : COL.pv}"></span></div>` +
+    `<div class="car-soc-v">${soc != null ? soc + ' %' : '–'}</div></div>` +
+    `<div class="note">${L.charging ? '⚡ ' : L.plugged ? '🔌 ' : ''}${st}${L.at_home === 1 ? ' · 🏠 zu Hause' : L.at_home === 0 ? ' · 🛣️ unterwegs' : ''}` +
+    `${L.climate_on ? ' · ❄️🔥 klimatisiert vor' : ''} · Stand ${carAge(L.ts)}</div></div>`;
+  h += '<div class="grid2">' + kp(L.range_km != null ? fmt(L.range_km, 0) + ' km' : '–', 'Reichweite') +
+    kp(L.odo_km != null ? fmt(L.odo_km, 0) + ' km' : '–', 'Kilometerstand') +
+    kp(d.km != null ? fmt(d.km, 0) + ' km' : '–', `gefahren in ${d.days === 365 ? '1 Jahr' : d.days + ' Tagen'}`) +
+    kp(d.km_per_year != null ? '≈ ' + fmt(d.km_per_year, 0) : '–', 'km im Jahr (hochgerechnet)', COL.sh) + '</div>';
+  h += carChart(d.rows);
+  const li = [];
+  if (d.km_per_year != null) li.push(`Hochgerechnet aus dem Kilometerstand über ${fmt(d.span_days, 0)} Tage. Im Fahrprofil oben (⚙️ Annahmen → 🚗 Fahren &amp; Laden) kannst du diese Zahl eintragen – ein Winter- oder Urlaubsmonat verzerrt sie, über 90 Tage oder 1 Jahr wird sie belastbar.`);
+  else li.push('Für die km im Jahr braucht es mindestens 14 Tage mit Kilometerstand.');
+  if (d.sessions) li.push(`${d.sessions} Ladung${d.sessions > 1 ? 'en' : ''} gesehen – die Bridge fragt nur alle ${d.interval_min || 40} Minuten, kurze Ladungen können fehlen. Genaue kWh je Ladung liefert die Wallbox-Karte darüber.`);
+  if (d.quota && !d.sample) li.push(`Heute ${d.quota.n} von etwa ${d.quota.limit} erlaubten BMW-Abrufen.`);
+  if (d.last_error) li.push('⚠️ ' + esc(d.last_error));
+  h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  body.innerHTML = h;
+}
+function bmwSetupRender() {
+  const st = $('bmw-status'); if (!st) return;
+  const d = CAR.d, hh = STATE.health || {};
+  if (hh.mode === 'demo' || (d && d.demo)) st.innerHTML = '<b>Demo</b> – die Auto-Karte im E-Auto-Tab zeigt ein erfundenes Auto. Verbinde auf deiner Bridge dein echtes Konto.';
+  else if (d && d.pending) st.innerHTML = `⏳ Anmeldung läuft: <a href="${esc(d.pending.verification_uri)}" target="_blank" rel="noopener">bei BMW bestätigen</a>, Code <b>${esc(d.pending.user_code)}</b>`;
+  else if (d && d.connected) st.innerHTML = `<b style="color:#4be0b0">Verbunden ✓</b>${d.vin_end ? ' – Fahrzeug …' + esc(d.vin_end) : ''} · alle ${d.interval_min} Min. · heute ${d.quota ? d.quota.n : 0}/${d.quota ? d.quota.limit : 50} Abrufe` +
+    (d.last_ok ? ` · zuletzt ${carAge(d.last_ok)}` : '') + (d.last_error ? `<br>⚠️ ${esc(d.last_error)}` : '');
+  else st.textContent = hh.bmw_connected ? 'Verbunden ✓' : 'Noch nicht verbunden.';
+  const iv = $('bmw-iv'); if (iv && d && d.interval_min && !iv.dataset.touched) iv.value = d.interval_min;
+  if (d && d.extra) ['lights', 'moving', 'locked', 'doors_open'].forEach(k => { const el = $('bmw-x-' + k); if (el && !el.dataset.touched) el.value = d.extra[k] || ''; });
+}
+async function bmwStart() {
+  const note = $('bmw-note'), btn = $('bmw-start'), cid = $('bmw-cid').value.trim();
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge wird nichts verbunden.'; return; }
+  btn.disabled = true; note.textContent = 'Frage BMW nach einem Code …';
+  try {
+    const r = await postJSON('/api/bmw/login/start', { client_id: cid });
+    if (!r.ok) { note.innerHTML = '⚠︎ ' + esc(r.error || 'Fehler'); btn.disabled = false; return; }
+    $('bmw-cid').value = '';
+    note.innerHTML = `1. <a href="${esc(r.verification_uri)}" target="_blank" rel="noopener"><b>Hier bei BMW einloggen</b></a> 2. Code bestätigen: <b style="font-size:18px;letter-spacing:1px">${esc(r.user_code)}</b><br>` +
+      `<span class="note">Die App wartet ${Math.round(r.expires_in / 60)} Minuten auf die Bestätigung …</span>`;
+    bmwPollLoop(r.interval || 5, Date.now() + r.expires_in * 1000);
+  } catch (e) { note.textContent = 'Fehler: ' + e.message + ' – Seite von der Bridge geöffnet?'; }
+  btn.disabled = false;
+}
+function bmwPollLoop(iv, until) {
+  if (CAR.polling) return;
+  CAR.polling = true;
+  const step = async () => {
+    if (Date.now() > until) { CAR.polling = false; $('bmw-note').textContent = 'Der Code ist abgelaufen – bitte neu anmelden.'; return; }
+    try {
+      const r = await postJSON('/api/bmw/login/poll', {});
+      if (r.status === 'ok') {
+        CAR.polling = false;
+        $('bmw-note').innerHTML = '✅ ' + esc(r.message || 'Verbunden.') + (r.test_ok ? ' Erste Werte sind da.' : r.test_error ? ' ⚠️ ' + esc(r.test_error) : '');
+        CAR.d = null; CAR.p = null; carLoad(true).then(() => { bmwSetupRender(); carRender(); });
+        return;
+      }
+      if (r.status === 'pending' || r.status === 'slow_down') { setTimeout(step, (r.interval || iv) * 1000); return; }
+      CAR.polling = false; $('bmw-note').innerHTML = '⚠︎ ' + esc(r.error || r.status);
+    } catch (e) { setTimeout(step, iv * 2000); }
+  };
+  setTimeout(step, iv * 1000);
+}
+async function bmwDisconnect() {
+  const note = $('bmw-note');
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge gibt es nichts zu trennen.'; return; }
+  try { await postJSON('/api/bmw/disconnect', {}); note.textContent = 'Getrennt – die Anmeldung ist gelöscht, die gespeicherten Werte bleiben.'; CAR.d = null; CAR.p = null; carLoad(true).then(bmwSetupRender); }
+  catch (e) { note.textContent = 'Fehler: ' + e.message; }
+}
+async function bmwRefresh() {
+  const note = $('bmw-note');
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge wird nichts abgerufen.'; return; }
+  note.textContent = 'Frage BMW … (zählt als einer der etwa 50 Abrufe am Tag)';
+  try {
+    const r = await postJSON('/api/bmw/refresh', {});
+    note.innerHTML = r.ok ? (r.demo ? 'Demo – nichts abgerufen.' : `✅ Abgerufen${r.values && r.values.soc != null ? ': ' + fmt(r.values.soc, 0) + ' %' : ''}.`) : '⚠︎ ' + esc(r.error || 'Fehler');
+    CAR.d = null; CAR.p = null; carLoad(true).then(() => { bmwSetupRender(); carRender(); });
+  } catch (e) { note.textContent = 'Fehler: ' + e.message; }
+}
+async function bmwSaveCfg() {
+  const note = $('bmw-note');
+  if (STATE.demo) { note.textContent = 'Im Demo-Modus ohne Bridge wird nichts gespeichert.'; return; }
+  const extra = {}; ['lights', 'moving', 'locked', 'doors_open'].forEach(k => { extra[k] = ($('bmw-x-' + k).value || '').trim(); });
+  try {
+    const r = await postJSON('/api/bmw/config', { interval_min: parseInt($('bmw-iv').value, 10), extra });
+    note.textContent = r.ok ? `Gespeichert: alle ${r.interval_min} Minuten${Object.keys(r.extra || {}).length ? ', ' + Object.keys(r.extra).length + ' zusätzliche Werte (neuer Container beim nächsten Abruf)' : ''}.` : '⚠︎ ' + (r.error || 'Fehler');
+  } catch (e) { note.textContent = 'Fehler: ' + e.message; }
+}
+
 // Setup → Verbindungen: Growatt-Token
 async function doGrowattConnect(plantId) {
   const note = $('gw-note'), btn = $('gw-connect');
