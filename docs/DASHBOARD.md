@@ -273,15 +273,38 @@ Setup eine Fehlermeldung. Die Adresse bleibt lokal und geht nur an awbkoeln.de
 
 ## 🧊 3D-Haus (`…/#dash3`, ab v279)
 
-Dein Haus zum **Drehen**, ab v280 nach Katasterplan, Luftbild und Straßenansicht vermessen: eine
-Doppelhaushälfte mit steilem Satteldach (etwa 8,3 × 7 m; PV-Module auf der Straßenseite vom Kamin bis zum Giebel,
-links zwei kleine verschieferte Gauben mit Rollläden, verschieferter Kamin und Giebel), **dahinter ein
-Flachdach-Block**, der zur Einfahrt hin breiter ist und vorne eine Schiefer-Blende hat. Die **Haustür** sitzt vorne an
-diesem Vorsprung unter dem Vordach mit Stütze. Ganz hinten liegt ein heller Anbau mit Oberlichtern und Terrasse.
-Beim Nachbarn steht ein großer Flachdach-Block. Das Grundstück ist rund 18 × 55 m groß: Einfahrt mit E-Auto
-(SUV im M-Stil) und Wallbox am Block bis zur Garage, Ziegelmauer zum Nachbargrundstück, Heckenstreifen, achteckiger
-Pavillon, Gartenhaus hinten. Die **Wärmepumpe** steht vorne links an der Grenzmauer zur anderen Hälfte, der Lüfter
-zeigt zur Straße. Es ist allgemeine Geometrie, kein Foto: Maße und Farben sind angenähert.
+Dein Haus zum **Drehen** (⏸/▶ oben hält das langsame Drehen an, die Wahl bleibt gespeichert), nach Katasterplan,
+Luftbild, Straßenansicht und deiner Beschreibung gebaut (Straße im Süden):
+
+- **Satteldach-Haus** (etwa 8,3 × 7 m): vorne zwei Fenster, eine verschieferte Gaube vorne links (Südwest) und eine
+  hinten rechts (Nordost), der Schornstein genau auf der Grenze zur anderen Haushälfte, **12 PV-Module** auf der
+  Straßenseite, im verschieferten Ostgiebel ein Fenster, unten in der Ostwand ein Fenster neben dem Eingang.
+- **Anbau** dahinter mit Flachdach und **22 PV-Modulen (15° nach Osten)**: Haustür nach Süden unter dem
+  Schiefer-Vordach, nach Osten drei Fenster am Stück, nach Norden **zwei Hebe-Schiebe-Türen** in der Hauswand. Davor
+  eine offene **Terrassen-Überdachung** auf Stützen mit Oberlichtern.
+- **Garten** mit rundem Sonnenschirm, **Doppelgarage ganz hinten** mit zwei Toren nach Osten zur Einfahrt. Links der
+  Einfahrt auf dem Rasen zwei 30 cm hohe Poller-Leuchten und kurz vor der Garage eine Laterne mit drei Birnen.
+- **Wärmepumpe** vorne links an der Grenzmauer, sie pustet nach Osten. **Wallbox** auf einem Metall-Ständer im Beet am
+  Eingang. Wechselrichter und Akku stehen im Keller; die Akku-Kachel hängt deshalb am Haus.
+
+**Rollläden:** Die Bridge liest alle Rollladen-Steuerungen (ShutterControl) mit. Ein Fenster zeigt den Rollladen
+seines Raums (bei mehreren den Mittelwert) oder den in ⚙️ gewählten. Zu, halb oder offen ist zu sehen; Licht scheint
+nur durch den offenen Teil. Ändert sich die Höhe, fährt der Rollladen im Bild sichtbar (etwa 12 s für den ganzen Weg –
+die Bridge fragt alle 30 s ab, die Animation startet also mit bis zu 30 s Verzögerung).
+
+**PV-Strings:** In ⚙️ → „PV-Strings“ legst du fest, an welchem MPP-Tracker (String 1 oder 2) das Satteldach und
+das Flachdach hängen. Die beiden PV-Kacheln zeigen dann die Leistung je String live vom Wechselrichter; meldet er
+gerade keine String-Werte, wird die Gesamtleistung nach Modulzahl (12 : 22) geteilt und als „geschätzt“
+gekennzeichnet. Modulzahl und Ausrichtung kommen dabei auch in die String-Einstellungen im PV-Tab, aber nur in
+Felder, die dort noch leer sind.
+
+**Weglicht:** Poller und Laterne leuchten mit dem in ⚙️ gewählten Gerät (automatisch alles mit „Weg“, „Poller“,
+„Laterne“ oder „Einfahrt“ im Namen); ohne eigenes Gerät folgen sie dem Gartenlicht.
+
+**Garagentore:** Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder einer Rollladen-/Torsteuerung
+(automatisch alles mit „Garage“ oder „Tor“ im Namen, sonst in ⚙️ wählen). Das Tor fährt im Bild auf und zu.
+
+Es ist allgemeine Geometrie, kein Foto: Maße und Farben sind angenähert.
 
 **Zwei Darstellungen** (⚙️ → Darstellung): **Illustration** (Standard) – isometrisch wie eine Grafik, dunkelblauer
 Hintergrund, das Grundstück als Platte, mit **Wert-Kacheln** (PV live, Haus, Akku, Netz, Wärmepumpe, Auto, außen)

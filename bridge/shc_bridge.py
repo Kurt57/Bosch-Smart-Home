@@ -723,6 +723,46 @@ class SHCClient:
         out.sort(key=lambda d: (not d["light"], d["room"], d["name"]))
         return out
 
+    def list_shutters(self) -> list[dict]:
+        """Roller shutters and other ShutterControl devices (shutter control,
+        Light/Shutter Control II) for the 3D house: level 1.0 = open, 0.0 =
+        closed, plus whether it is moving – read only, one bulk request."""
+        devices = self.get("/smarthome/devices") or []
+        rooms = {}
+        try:
+            raw = self.get("/smarthome/rooms") or []
+            if isinstance(raw, dict):
+                raw = raw.get("rooms") or raw.get("items") or []
+            for r in raw:
+                if isinstance(r, dict):
+                    rooms[r.get("id")] = r.get("name")
+        except Exception:
+            pass
+        st = {}
+        try:
+            bulk = self.get("/smarthome/services")
+        except Exception:
+            bulk = None
+        if isinstance(bulk, list):
+            for x in bulk:
+                if isinstance(x, dict) and x.get("id") == "ShutterControl" and x.get("deviceId"):
+                    st[x["deviceId"]] = x.get("state") or {}
+        out = []
+        for dev in devices:
+            if "ShutterControl" not in (dev.get("deviceServiceIds") or []):
+                continue
+            did = dev.get("id")
+            s = st.get(did) or {}
+            try:
+                level = max(0.0, min(1.0, float(s.get("level"))))
+            except (TypeError, ValueError):
+                level = None
+            op = str(s.get("operationState") or "").upper()
+            out.append({"id": did, "name": str(dev.get("name") or did), "room": rooms.get(dev.get("roomId"), ""),
+                        "level": level, "moving": op in ("MOVING", "OPENING", "CLOSING")})
+        out.sort(key=lambda d: (d["room"], d["name"]))
+        return out
+
     def list_window_contacts(self, room_map: dict | None = None) -> list[dict]:
         """Door/window contacts (ShutterContact service) with OPEN/CLOSED state.
 
@@ -12258,7 +12298,17 @@ def house_demo(now: int | None = None) -> dict:
               for i, n, r in HOUSE_DEMO_LIGHTS]
     lights.append({"id": "demo-plug-2", "name": "Trockner", "room": "Hauswirtschaft", "model": "PSM", "light": False, "on": True})
     windows = [{"id": "demo-w-ku", "name": "Fenster Küche", "room": "Küche", "open": 7 <= h < 7.5 or 12 <= h < 12.3},
-               {"id": "demo-w-sz", "name": "Fenster Schlafzimmer", "room": "Schlafzimmer", "open": False}]
+               {"id": "demo-w-sz", "name": "Fenster Schlafzimmer", "room": "Schlafzimmer", "open": False},
+               {"id": "demo-c-gt1", "name": "Garagentor 1", "room": "Garage", "open": (7.3 <= h < 7.6) or (17 <= h < 17.3)},
+               {"id": "demo-c-gt2", "name": "Garagentor 2", "room": "Garage", "open": False}]
+    # roller shutters: up in the morning, down after dusk; the bedroom later, one half closed against the sun
+    up = 7.2 <= h < 17.0
+    shutters = [{"id": "demo-s-" + k, "name": "Rollladen " + r, "room": r, "moving": False,
+                 "level": lv} for k, r, lv in (
+                    ("wz", "Wohnzimmer", 1.0 if up else 0.0), ("ku", "Küche", 1.0 if 6.5 <= h < 21 else 0.0),
+                    ("sz", "Schlafzimmer", 1.0 if 7.5 <= h < 21.5 else 0.0),
+                    ("k1", "Kinderzimmer 1", 0.5 if 13 <= h < 15.5 else (1.0 if 7 <= h < 19.8 else 0.0)),
+                    ("k2", "Kinderzimmer 2", 1.0 if 7 <= h < 20.5 else 0.0), ("bu", "Büro", 1.0 if up else 0.0))]
     # weather: a plausible December day – frost in the morning, clouds, a shower in the afternoon
     seq = [(0, 3, 90, -1.5), (7, 2, 60, -0.5), (10, 1, 25, 2.5), (13, 3, 85, 4.0), (15, 61, 100, 3.5), (17, 3, 95, 2.5), (21, 2, 50, 1.0)]
     code, cloud, temp = seq[0][1:]
@@ -12267,7 +12317,7 @@ def house_demo(now: int | None = None) -> dict:
             code, cloud, temp = c, cl, t
     wx = {"code": code, "cloud": cloud, "temp": temp, "wind_kmh": 14.0, "wind_dir": 240.0, "gust_kmh": 31.0,
           "precip_mm": 0.6 if code >= 51 else 0.0, "snow_cm": 0.0, "is_day": 8.3 <= h < 16.5, "ts": now}
-    return {"lights": lights, "windows": windows, "weather": wx}
+    return {"lights": lights, "windows": windows, "shutters": shutters, "weather": wx}
 
 
 def seed_demo_car(store: "Store", days: int = 90, now=None):
@@ -16405,19 +16455,23 @@ class Handler(BaseHTTPRequestHandler):
         else:
             hit = cache.get("shc")
             if hit and now - hit[0] < 20:
-                out["lights"], out["windows"] = hit[1], hit[2]
+                out["lights"], out["windows"], out["shutters"] = hit[1], hit[2], hit[3]
             elif ctx.mode == "live" and self.cfg.get("shc_ip"):
                 try:
                     client = SHCClient(self.cfg.get("shc_ip", ""), self.cfg["cert"], self.cfg["key"])
                     li = client.list_lights()
                     wi = [{"id": w["id"], "name": w["name"], "room": w["room"], "open": w["open"]}
                           for w in client.list_window_contacts(self.cfg.get("contact_room_map"))]
-                    cache["shc"] = (now, li, wi)
-                    out["lights"], out["windows"] = li, wi
+                    try:
+                        sh = client.list_shutters()
+                    except Exception:
+                        sh = []
+                    cache["shc"] = (now, li, wi, sh)
+                    out["lights"], out["windows"], out["shutters"] = li, wi, sh
                 except Exception as exc:
                     out["errors"].append(f"Smart Home: {exc}")
                     if hit:
-                        out["lights"], out["windows"] = hit[1], hit[2]
+                        out["lights"], out["windows"], out["shutters"] = hit[1], hit[2], hit[3]
             st = self._settings_load() or {}
             try:
                 lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
@@ -16444,6 +16498,7 @@ class Handler(BaseHTTPRequestHandler):
             out["car"]["extra"] = r.get("extra") or {}
         out.setdefault("lights", [])
         out.setdefault("windows", [])
+        out.setdefault("shutters", [])
         return out
 
     def _weather_payload(self, qs) -> dict:
