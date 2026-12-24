@@ -496,6 +496,14 @@ private struct H3Item {
     var pts3: [V3] = []
 }
 
+/// Ground height of the garden (lower than the terrace, falling towards the garage) – same as h3TY in the web app.
+func h3TY(_ x: Double, _ z: Double) -> Double {
+    if z <= -13.6 { return -0.5 - 0.6 * min(1, (-13.6 - z) / 31.9) }
+    if x < 0.9 && z < -9.5 { return -0.5 * (-9.5 - z) / 4.1 }
+    if x >= 10.75 && z < -2 { return -0.5 * min(1, (-2 - z) / 11.6) }
+    return 0
+}
+
 enum H3Renderer {
     static func rgb(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> Color {
         Color(red: min(255, max(0, r)) / 255, green: min(255, max(0, g)) / 255, blue: min(255, max(0, b)) / 255).opacity(a)
@@ -770,8 +778,8 @@ enum H3Renderer {
         // planar shadows of the big volumes
         if !night && sunI > 0.08 && Ls.y > 0.02 {
             let col = rgb(20, 30, 20, 0.22 * min(1, sunI * 1.6))
-            func shadow(_ p3: [V3]) {
-                let pr = p3.compactMap { p in proj(V3(p.x - Ls.x * p.y / Ls.y, 0.03, p.z - Ls.z * p.y / Ls.y))?.pt }
+            func shadow(_ p3: [V3], _ b: Double = 0) {
+                let pr = p3.compactMap { p in proj(V3(p.x - Ls.x * p.y / Ls.y, b + 0.03, p.z - Ls.z * p.y / Ls.y))?.pt }
                 if pr.count < 3 { return }
                 g.fill(polyPath(hull(pr)), with: .color(col))
             }
@@ -782,12 +790,12 @@ enum H3Renderer {
             shadow(blk(nx, 8.6, 3.3, -3.5, 3.95) + [V3(nx, 7.5, 0), V3(8.6, 7.5, 0)])
             shadow(blk(0.9, 10.8, 3.2, -9.5, -3.5)); shadow(blk(8.3, 10.85, 3.2, -9.5, 0.45)); shadow(blk(0.9, 11, 2.92, -13.5, -9.5))
             if scene.neighbor { shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5)) }
-            shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9))
+            shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42))
             if carHome { shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9)) }
         }
         // light pools on the ground
         func pool(_ p: V3, _ R: Double, _ col: (Double, Double, Double), _ a: Double, flat: Double = 0.45) {
-            guard let q = proj(p)?.pt else { return }
+            guard let q = proj(V3(p.x, p.y + h3TY(p.x, p.z), p.z))?.pt else { return }
             var c2 = g
             c2.translateBy(x: q.x, y: q.y)
             c2.scaleBy(x: 1, y: flat)
@@ -796,8 +804,8 @@ enum H3Renderer {
         let warm = (255.0, 226.0, 160.0)
         if night || cl > 0.85 {
             pool(V3(17.9, 0, 9.4), 6, (255, 214, 150), 0.32)
-            if st.path ?? false { pool(V3(11.45, 0, -21), 1.6, warm, 0.4); pool(V3(11.45, 0, -30), 1.6, warm, 0.4); pool(V3(11.6, 0, -37.5), 5, warm, 0.45) }
-            if st.garden ?? false { pool(V3(4.5, 0, -17.5), 5, warm, 0.45) }
+            if st.path ?? false { pool(V3(11.5, 0, -27.6), 1.6, warm, 0.4); pool(V3(10.1, 0, -31.9), 1.6, warm, 0.4); pool(V3(8.0, 0, -36.5), 5, warm, 0.45) }
+            if st.garden ?? false { pool(V3(4.9, 0, -12.2), 3.2, warm, 0.4); pool(V3(4.9, 0, -15.2), 3.5, warm, 0.35) }
             if entry { pool(V3(9.4, 0, 0.6), 3.5, warm, 0.4) }
             for id in h3WinIDs where lit[id] == true && id != "w5" && id != "w3" && id != "w4" {
                 if let s = scene.sprites.first(where: { $0.win == id }), openK(id) > 0.03 {

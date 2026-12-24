@@ -341,6 +341,14 @@ Flächen mit Lichtberechnung, nach Abstand sortiert; Fenster, Türen und Module 
 Büsche, Bäume, Wolken und Leuchten sind „Sprites“, Regen und Schnee Partikel. Schatten werden in Sonnenrichtung auf
 den Boden projiziert. Der Zeichen-Takt läuft nur, solange das 3D-Haus offen ist.
 
+**Garten und Terrasse (ab v283):** Die Terrasse unter der Überdachung liegt rund 50 cm über dem Garten, mit Geländer,
+Kugelleuchte (sie ist das „Gartenlicht“) und freien Stufen. Der Garten und der Schotterweg fallen sanft zur Garage ab,
+die Einfahrt fängt hinter dem Auto an zu fallen. Am Anfang der hohen Hecke ist ein Tor, dahinter läuft der Schotterweg
+zum Platz vor der Garage. Außerdem: Pflaster-Sitzplatz mit Mühlstein, gemauerter Grill, Trittsteine, Metall-Pergola
+6 × 3 m hinten rechts, eine weiße Klinkermauer auf einem Teil der Rückseite, Tür und Fenster an der Garage. Die zwei
+Schiebetüren sind unterschiedlich breit (ca. 2,2 und 3,2 m). Spielzeug, Möbel, Kleinkram und Nachbargebäude sind
+absichtlich nicht nachgebaut.
+
 **Auf dem Apple TV (ab v282):** dasselbe Haus im Vollbild in der TV-App („🏠 Zuhause in 3D“, ganz unten auf der Seite
 oder direkt beim Start) – die App gibt der Bridge dafür die Hausform, die Bridge rechnet den Zustand mit deinen
 Zuordnungen von hier. Details in [APPLETV.md](APPLETV.md).

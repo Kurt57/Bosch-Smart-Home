@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v282';   // short tag shown always-on in the header
-const APP_VERSION = 'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
+const APP_BUILD = 'v283';   // short tag shown always-on in the header
+const APP_VERSION = 'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
+  'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
   'v281 · 2026-12-24 · 🧊 3D-Haus: ⏸/▶-Knopf zum Anhalten des Drehens (bleibt gespeichert). 🪟 Rollläden aus dem Smart Home: zu, halb oder offen am Fenster zu sehen, Licht scheint nur durch den offenen Teil, beim Hoch- und Runterfahren läuft der Rollladen sichtbar mit (Zuordnung nach Raum oder je Fenster in ⚙️). 🚗 Doppelgarage ganz hinten mit zwei Toren nach Osten; offen/zu per Tür-/Fensterkontakt oder Torsteuerung, das Tor fährt sichtbar auf und zu. Haus nach deiner Beschreibung: vorne zwei Fenster, eine Gaube vorne (Südwest) und eine hinten (Nordost), Fenster in der Ostwand neben dem Eingang, Dreierfenster am Anbau nach Osten, zwei Hebe-Schiebe-Türen nach Norden zur Terrasse, Sonnenschirm statt Pavillon, keine Garage mehr mitten im Grundstück. Wärmepumpe pustet nach Osten, Wallbox auf einem Metall-Ständer im Beet am Eingang, Akku-Kachel „im Keller“. ☀️ PV: 12 Module auf dem Satteldach, 22 auf dem Flachdach (15° nach Osten); in ⚙️ jedem Feld einen String (MPP 1/2) zuordnen – die Kacheln zeigen dann die Leistung je String live vom Wechselrichter (sonst nach Modulzahl geteilt), Modulzahl und Ausrichtung landen in den String-Einstellungen, wo diese noch leer sind. Schornstein genau auf der Grenze der beiden Haushälften. Hinten statt Anbau eine offene Terrassen-Überdachung auf Stützen, die Hebe-Schiebe-Türen sitzen in der Hauswand. Weglicht links der Einfahrt: zwei 30-cm-Poller und eine Laterne mit drei Birnen vor der Garage (eigenes Gerät wählbar, sonst wie das Gartenlicht). Bridge: Rollläden (ShutterControl) in /api/house. ' +
   'v280 · 2026-12-24 · 🧊 3D-Haus nach Kataster, Luftbild und Straßenansicht neu vermessen: Satteldach-Haus 8,3 × 7 m, dahinter der Flachdach-Block (zur Einfahrt hin breiter, vorne mit Schiefer-Blende), Eingangstür vorne an diesem Vorsprung unter dem Vordach mit Stütze, heller Anbau mit Oberlichtern ganz hinten mit Terrasse, beim Nachbarn der große Flachdach-Block, Grundstück rund 18 × 55 m mit Einfahrt bis zur Garage, Gartenhaus hinten, Pavillon und Heckenstreifen an der Einfahrt, Ziegelmauer zum Nachbargrundstück. Steileres Dach, Kamin, PV vom Kamin bis zum Giebel, Solarthermie beim Nachbarn, Wallbox und Auto neben dem Block. Fallrohr, Briefkasten-Säule und Klinkerweg an der richtigen Stelle. Neues Fenster „Eingang, Fenster neben der Tür“. ' +
   'v279 · 2026-12-24 · 🧊 3D-Haus (…/#dash3, Setup → Wohn-Dashboard oder dritter Punkt unten): dein Haus zum Drehen und Zoomen – als Illustration (isometrisch, Wert-Kacheln für PV, Haus, Akku, Netz, Wärmepumpe und Auto, Energiefluss-Linien) oder realistisch. Doppelhaushälfte mit PV auf der Straßenseite, zwei Gauben, Schiefergiebel, Flachdach-Flügel, Eingang unter dem Vordach, Einfahrt mit E-Auto und Wallbox bis zur Doppelgarage, Wärmepumpe vorne links an der Grenzmauer (Lüfter zur Straße), Garten mit Pavillon. Live: Fenster leuchten, wenn im Raum dahinter Licht an ist (Fenster antippen = Raum zuordnen, bleibt lokal), Gauben-Rollläden nachts unten, offene Fenster orange, Garten- und Eingangslicht, Auto zu Hause oder unterwegs, Scheinwerfer, Lade-Animation Wallbox → Auto, Lüfter der Wärmepumpe dreht (Dampf bei Kälte), PV-Leistung, Sonnenstand mit Schatten, Wolken, Regen, Schnee, Nebel, Gewitter und Wind von Open-Meteo, Tag/Nacht mit Sternen und Mond; jedes Wetter auch als Vorschau. Bridge: neuer Endpunkt /api/house (Lampen, Fensterkontakte, Wetter jetzt, Auto). ' +
@@ -6180,6 +6181,13 @@ const H3C = { wall: [240, 240, 235], wall2: [229, 227, 219], roof: [66, 56, 52],
 // layout (metres): x along the street (party wall to the neighbour half at x=0), +z towards the street,
 // gable house 8.3 × 7 m (front wall at z=3.5), flat-roofed block behind it, wider on the driveway side,
 // light extension at the back, driveway on the right up to the garage, plot about 18 × 55 m
+// the garden lies lower than the terrace and falls gently towards the garage; the driveway starts to fall behind the car
+function h3TY(x, z) {
+  if (z <= -13.6) return -0.5 - 0.6 * Math.min(1, (-13.6 - z) / 31.9);
+  if (x < 0.9 && z < -9.5) return -0.5 * (-9.5 - z) / 4.1;
+  if (x >= 10.75 && z < -2) return -0.5 * Math.min(1, (-2 - z) / 11.6);
+  return 0;
+}
 function h3Scene(cfg) {
   const P = [], S = [], illu = cfg.style !== 'real';
   const add = (v, c, o) => {
@@ -6333,20 +6341,36 @@ function h3Scene(cfg) {
   [1.0, 4.3, 7.6, 10.86].forEach(x => box(x - 0.07, x + 0.07, 0, 2.7, -13.45, -13.31, [236, 236, 232]));
   [[3.2, -11.5], [5.8, -11.5], [8.4, -11.5]].forEach(([x, z]) => box(x - 0.4, x + 0.4, 2.92, 3.1, z - 0.4, z + 0.4, [232, 236, 240]));
   // two lift-and-slide doors in the back wall (north), under the terrace roof
-  win('w8', [1.8, 0.05, -9.5], [1, 0, 0], [0, 1, 0], [0, 0, -1], 3.0, 2.25, { bars: [1, 0] });
-  win('w10', [6.3, 0.05, -9.5], [1, 0, 0], [0, 1, 0], [0, 0, -1], 3.0, 2.25, { bars: [1, 0] });
+  win('w8', [3.0, 0.05, -9.5], [1, 0, 0], [0, 1, 0], [0, 0, -1], 2.2, 2.25, { bars: [1, 0] });
+  win('w10', [6.4, 0.05, -9.5], [1, 0, 0], [0, 1, 0], [0, 0, -1], 3.2, 2.25, { bars: [1, 0] });
   // ground (drawn first, in this order)
+  const P0 = P.length, S0 = S.length;              // from here on everything follows the ground (h3TY) unless fix
   const gnd = (pts, col, o) => add(pts, col, Object.assign({ layer: 0, out: [0, 1, 0] }, o));
   const gg = (x0, x1, z0, z1, nu, nv, col, o, y) => grid([x0, y || 0, z1], [x1, y || 0, z1], [x1, y || 0, z0], [x0, y || 0, z0], nu, nv, col, Object.assign({ layer: 0, out: [0, 1, 0] }, o));
   const X0 = illu ? -9.8 : -24, X1 = illu ? 19.6 : 30, Z0 = illu ? -47.5 : -62, Z1 = illu ? 14.6 : 26, ZS = 8.9;
-  gg(X0, X1, Z0, ZS, 8, 14, H3C.lawn, { kind: 'lawn' });
+  gg(X0, X1, -13.6, ZS, 8, 6, H3C.lawn, { kind: 'lawn' });
+  gg(X0, X1, Z0, -13.6, 8, 8, H3C.lawn, { kind: 'lawn' });
   gg(X0, X1, ZS + 0.3, Z1, 8, 2, H3C.street, { kind: 'street' }, 0.005);
   gnd([[X0, 0.01, ZS], [X1, 0.01, ZS], [X1, 0.01, ZS + 0.3], [X0, 0.01, ZS + 0.3]], H3C.walk, { kind: 'paved' });
   for (let x = X0 + 1; x < X1 - 1; x += 4) gnd([[x, 0.012, 11.8], [x + 2, 0.012, 11.8], [x + 2, 0.012, 12.0], [x, 0.012, 12.0]], [210, 210, 200]);
   gg(8.3, 17.4, -0.8, ZS, 3, 3, H3C.asphalt, { kind: 'paved' }, 0.015);
   gg(10.8, 17.4, -9.5, -0.8, 2, 3, H3C.asphalt, { kind: 'paved' }, 0.015);
-  gg(11.9, 17.4, -38, -9.5, 2, 7, H3C.asphalt, { kind: 'paved' }, 0.015);
-  gg(8, 17.4, -45.4, -38, 3, 2, H3C.asphalt, { kind: 'paved' }, 0.015);
+  gg(11.9, 17.4, -13.6, -9.5, 2, 1, H3C.asphalt, { kind: 'paved' }, 0.015);
+  // behind the gate: gravel path along the hedge, then across to the yard in front of the garage
+  const grv = [52, 54, 58];
+  gg(12.6, 16.4, -26, -13.6, 1, 4, grv, { kind: 'paved' }, 0.016);
+  for (let k = 0; k < 4; k++) {
+    const a = k / 4, b = (k + 1) / 4, L = (p, q, t) => p + (q - p) * t;
+    gnd([[L(12.6, 8.6, a), 0.016, L(-26, -38.5, a)], [L(16.4, 12.2, a), 0.016, L(-26, -38.5, a)], [L(16.4, 12.2, b), 0.016, L(-26, -38.5, b)], [L(12.6, 8.6, b), 0.016, L(-26, -38.5, b)]], grv, { kind: 'paved' });
+  }
+  gg(1.5, 12.4, -45.4, -38.5, 4, 2, [70, 72, 76], { kind: 'paved' }, 0.015);           // yard in front of the garage
+  gg(12.4, 17.4, -45.4, -42.0, 2, 1, grv, { kind: 'paved' }, 0.015);                  // under the pergola
+  // patio in the garden (old pavers) with a millstone, stepping stones from the steps
+  gg(2.6, 9.2, -23.4, -18.2, 3, 2, [212, 158, 146], { kind: 'paved' }, 0.018);
+  gg(6.4, 8.6, -24.6, -23.4, 1, 1, [212, 158, 146], { kind: 'paved' }, 0.018);
+  gnd([[5.3, 0.022, -20.1], [6.9, 0.022, -20.1], [6.9, 0.022, -21.7], [5.3, 0.022, -21.7]], [74, 76, 82], { kind: 'paved' });
+  { const ms = []; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; ms.push([6.1 + Math.cos(a) * 0.62, 0.03, -20.9 + Math.sin(a) * 0.62]); } gnd(ms.reverse(), [150, 146, 128], { kind: 'paved' }); }
+  [[6.0, -14.9], [6.2, -16.1], [5.9, -17.3], [9.8, -24.4], [10.9, -25.2]].forEach(([x, z]) => gnd([[x - 0.3, 0.02, z + 0.22], [x + 0.3, 0.02, z + 0.22], [x + 0.3, 0.02, z - 0.22], [x - 0.3, 0.02, z - 0.22]], [132, 134, 136], { kind: 'paved' }));
   gnd([[8.4, 0.025, 2.8], [10.62, 0.025, 2.8], [10.62, 0.025, 0.45], [8.4, 0.025, 0.45]], [92, 112, 70]);      // bed at the entrance
   const brick = [];
   for (let x = 3.9; x < 8.3; x += 0.5) brick.push([[x, 0.03, 3.5], [x, 0.03, 4.6]]);
@@ -6354,7 +6378,19 @@ function h3Scene(cfg) {
   gnd([[3.6, 0.02, 3.5], [8.3, 0.02, 3.5], [8.3, 0.02, 4.6], [3.6, 0.02, 4.6]], H3C.brick, { kind: 'paved', lines: brick.slice(0, 9), lc: 'rgba(90,50,40,.4)', lw: 0.6 });
   gnd([[4.9, 0.02, 4.6], [6.1, 0.02, 4.6], [6.1, 0.02, ZS], [4.9, 0.02, ZS]], H3C.brick, { kind: 'paved', lines: brick.slice(9), lc: 'rgba(90,50,40,.4)', lw: 0.6 });
   gnd([[6.1, 0.02, 4.6], [10.6, 0.02, 4.6], [10.6, 0.02, 5.6], [6.1, 0.02, 5.6]], [92, 112, 70]);
-  gnd([[0.9, 0.02, -9.5], [11, 0.02, -9.5], [11, 0.02, -16.6], [0.9, 0.02, -16.6]], H3C.terrace, { kind: 'paved' });
+  // raised terrace under the roof: slab, free steps down to the garden, railing, globe lamp, low wall to the east
+  gnd([[0.9, 0.02, -9.5], [11, 0.02, -9.5], [11, 0.02, -13.6], [0.9, 0.02, -13.6]], [226, 220, 208], { kind: 'paved', fix: 1 });
+  const slab = [222, 220, 214];
+  add([[0.9, -0.5, -13.6], [11, -0.5, -13.6], [11, 0, -13.6], [0.9, 0, -13.6]], slab, { out: [0, 0, -1], fix: 1 });
+  add([[11, h3TY(11, -9.5), -9.5], [11, -0.5, -13.6], [11, 0, -13.6], [11, 0, -9.5]], slab, { out: [1, 0, 0], fix: 1 });
+  add([[10.8, h3TY(10.8, -0.8), -0.8], [10.8, h3TY(10.8, -9.5), -9.5], [10.8, 0, -9.5], [10.8, 0, -0.8]], H3C.plinth, { out: [1, 0, 0], fix: 1 });
+  for (let k = 1; k <= 3; k++) box(5.1, 6.9, -0.5, -0.125 * k, -13.6 - 0.3 * k, -13.6 - 0.3 * (k - 1), slab, { fix: 1, top: [214, 210, 200] });
+  [[0.95, 5.05], [6.95, 10.95]].forEach(([a, b]) => {
+    box(a, b, 0.9, 0.95, -13.58, -13.52, H3C.dark, { fix: 1 });
+    for (let x = a; x <= b + 0.01; x += 0.5) box(x - 0.015, x + 0.015, 0, 0.9, -13.57, -13.53, H3C.dark, { fix: 1 });
+  });
+  box(4.75, 5.05, 0, 1.05, -13.6, -13.3, [236, 236, 232], { fix: 1 });
+  box(10.8, 11.0, 0, 1.0, -13.5, -9.5, H3C.wallLow, { fix: 1, top: [214, 214, 208] });
   if (!illu) gnd([[X0, 0.02, -54], [X1, 0.02, -54], [X1, 0.02, -49.5], [X0, 0.02, -49.5]], H3C.gravel, { kind: 'paved',
     lines: [[[X0, 0.04, -52.6], [X1, 0.04, -52.6]], [[X0, 0.04, -51.2], [X1, 0.04, -51.2]]], lc: 'rgba(70,70,74,.9)', lw: 1.6 });
   if (illu) {                                       // diorama: the plot as a slab
@@ -6363,9 +6399,22 @@ function h3Scene(cfg) {
   }
   // walls: party wall in front (white), low brick wall to the next plot, hedge at the back
   box(-0.12, 0.15, 0, 1.0, D, ZS, H3C.wallLow);
-  box(17.4, 17.7, 0, 0.6, -45.5, ZS, [176, 128, 104], { top: [150, 104, 84] });
-  box(X0, X1, 0, 1.6, -46.1, -45.5, H3C.hedge, { top: [70, 110, 64] });
-  box(11.15, 11.7, 0, 1.3, -17, -10, H3C.hedge, { top: [70, 110, 64] });
+  [[-2, ZS], [-13.6, -2], [-45.5, -13.6]].forEach(([a, b]) => box(17.4, 17.7, 0, 0.6, a, b, [176, 128, 104], { top: [150, 104, 84] }));
+  box(X0, 1.9, 0, 1.6, -46.1, -45.5, H3C.hedge, { top: [70, 110, 64] });
+  { const bl = []; for (let y = 0.25; y < 1.9; y += 0.25) bl.push([[8.0, y, -45.19], [17.4, y, -45.19]]);       // white brick wall at the back
+    box(8.0, 17.4, 0, 1.9, -45.5, -45.2, [236, 232, 222], { top: [210, 208, 200] });
+    add([[8.0, 0, -45.19], [17.4, 0, -45.19], [17.4, 1.9, -45.19], [8.0, 1.9, -45.19]], [236, 232, 222], { out: [0, 0, 1], lines: bl, lc: 'rgba(150,146,136,.55)', lw: 0.6, decal: 0.5 }); }
+  box(11.9, 12.5, 0, 2.3, -27, -13.8, H3C.hedge, { top: [70, 110, 64] });            // tall hedge, the gate at its start
+  { const gl = []; for (let x = 12.8; x < 17.2; x += 0.3) gl.push([[x, 0.1, -13.64], [x, 1.5, -13.64]]);
+    box(12.5, 17.35, 0, 1.6, -13.66, -13.58, [62, 64, 70]);
+    add([[12.5, 0.05, -13.66], [17.35, 0.05, -13.66], [17.35, 1.55, -13.66], [12.5, 1.55, -13.66]], [62, 64, 70], { out: [0, 0, 1], lines: gl, lc: 'rgba(30,32,36,.9)', lw: 0.8, decal: 1 }); }
+  // pergola 6 × 3 m in the back right corner
+  { const pg = [70, 72, 76];
+    [[11.4, -45.1], [14.4, -45.1], [17.3, -45.1], [11.4, -42.2], [14.4, -42.2], [17.3, -42.2]].forEach(([x, z]) => box(x - 0.06, x + 0.06, 0, 2.5, z - 0.06, z + 0.06, pg));
+    box(11.34, 17.36, 2.38, 2.52, -45.16, -42.14, pg, { top: [96, 98, 104] }); }
+  // masonry barbecue behind the patio
+  box(6.9, 8.1, 0, 0.85, -25.0, -24.4, [176, 168, 150]); box(7.0, 8.0, 0.85, 1.55, -24.95, -24.45, [150, 144, 128], { top: [130, 124, 110] });
+  box(7.3, 7.7, 1.55, 2.25, -24.85, -24.55, [168, 160, 144]);
   // mailbox pillar, grid connection cabinet (illustrative)
   box(5.3, 5.7, 0, 1.3, 5.6, 6.0, H3C.cream, { top: [222, 214, 186] });
   box(5.22, 5.78, 1.3, 1.42, 5.52, 6.08, H3C.cream);
@@ -6378,6 +6427,8 @@ function h3Scene(cfg) {
   // double garage at the very back, doors to the east (driveway)
   box(2, 8, 0, 2.8, -45.2, -39, H3C.wall, { top: [96, 96, 98] });
   box(1.92, 8.08, 2.8, 3.0, -45.28, -38.92, [246, 246, 242], { top: [96, 98, 102] });
+  add([[3.0, 0, -38.98], [3.95, 0, -38.98], [3.95, 2.05, -38.98], [3.0, 2.05, -38.98]], [228, 226, 218], { out: [0, 0, 1], decal: 1 });
+  add([[5.6, 1.2, -38.98], [6.8, 1.2, -38.98], [6.8, 1.9, -38.98], [5.6, 1.9, -38.98]], H3C.glass, { out: [0, 0, 1], decal: 1 });
   [['g1', -39.5, -41.9], ['g2', -42.3, -44.7]].forEach(([gid, a, b]) => { const gl = []; for (let y = 0.35; y < 2.2; y += 0.33) gl.push([[8.025, y, a], [8.025, y, b]]);
     add([[8.02, 0, a], [8.02, 0, b], [8.02, 2.25, b], [8.02, 2.25, a]], [110, 114, 120], { out: [1, 0, 0], lines: gl, lc: 'rgba(70,72,76,.8)', lw: 0.8, decal: 1, kind: 'gdoor', gid }); });
   // heat pump in front of the house at the party wall, blowing east (along the facade)
@@ -6391,30 +6442,33 @@ function h3Scene(cfg) {
   }
   add([[0.803, 0.3, 5.03], [0.803, 0.3, 3.99], [0.803, 1.26, 3.99], [0.803, 1.26, 5.03]], [224, 226, 229], { out: [1, 0, 0], lines: ring, lc: 'rgba(60,64,70,.8)', lw: 1, kind: 'hpface', decal: 1 });
   // round parasol in the garden behind the terrace, garden lamp, street lamp
-  const pc = [6.5, -19.5], pr = 1.7, oc = [];
+  const pc = [3.7, -20.6], pr = 1.6, oc = [];
   box(pc[0] - 0.04, pc[0] + 0.04, 0, 2.55, pc[1] - 0.04, pc[1] + 0.04, [150, 154, 160]);
   box(pc[0] - 0.3, pc[0] + 0.3, 0, 0.12, pc[1] - 0.3, pc[1] + 0.3, [96, 100, 106]);
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; oc.push([pc[0] + Math.cos(a) * pr, 2.05, pc[1] + Math.sin(a) * pr]); }
   for (let k = 0; k < 16; k++) { const a = oc[k], b = oc[(k + 1) % 16]; add([a, b, [pc[0], 2.6, pc[1]]], H3C.tent, { out: [(a[0] + b[0]) / 2 - pc[0], 3.4, (a[2] + b[2]) / 2 - pc[1]], two: true }); }
-  box(4.45, 4.55, 0, 1.0, -17.55, -17.45, H3C.dark);
   // path lights on the lawn left of the driveway: two 30 cm bollards, a three-bulb lantern near the garage
-  [-21, -30].forEach(z => { box(11.39, 11.51, 0, 0.3, z - 0.06, z + 0.06, H3C.dark); S.push({ kind: 'pathbulb', p: [11.45, 0.27, z], r: 0.07 }); });
-  box(11.36, 11.48, 0, 2.4, -37.56, -37.44, H3C.dark);
-  box(11.1, 11.74, 2.36, 2.42, -37.53, -37.47, H3C.dark); box(11.39, 11.45, 2.36, 2.42, -37.8, -37.2, H3C.dark);
-  [[-0.3, 0], [0.3, 0], [0, -0.3]].forEach(([dx, dz]) => S.push({ kind: 'pathbulb', p: [11.42 + dx, 2.5, -37.5 + dz], r: 0.1, big: true }));
-  S.push({ kind: 'gardenbulb', p: [4.5, 1.08, -17.5], r: 0.12 });
+  [[11.5, -27.6], [10.1, -31.9]].forEach(([x, z]) => { box(x - 0.06, x + 0.06, 0, 0.3, z - 0.06, z + 0.06, H3C.dark); S.push({ kind: 'pathbulb', p: [x, 0.27, z], r: 0.07 }); });
+  box(7.94, 8.06, 0, 2.4, -36.56, -36.44, H3C.dark);
+  box(7.68, 8.32, 2.36, 2.42, -36.53, -36.47, H3C.dark); box(7.97, 8.03, 2.36, 2.42, -36.8, -36.2, H3C.dark);
+  [[-0.3, 0], [0.3, 0], [0, -0.3]].forEach(([dx, dz]) => S.push({ kind: 'pathbulb', p: [8.0 + dx, 2.5, -36.5 + dz], r: 0.1, big: true }));
+  S.push({ kind: 'gardenbulb', p: [4.9, 1.2, -13.45], r: 0.14, fix: 1 });
   box(18.55, 18.65, 0, 5.2, 9.35, 9.45, [90, 94, 100]);
   box(17.8, 18.65, 5.1, 5.25, 9.32, 9.48, [90, 94, 100]);
   S.push({ kind: 'streetlamp', p: [17.95, 5.05, 9.4], r: 0.16 });
   // planting
   [[1.9, 6.6, 0.6], [3.1, 7.7, 0.55], [4.0, 6.0, 0.5], [6.8, 5.1, 0.4], [8.1, 5.15, 0.38], [9.4, 5.05, 0.4], [-3, 6.5, 0.7], [-6, 7.5, 0.6],
-    [9.0, 1.4, 0.35], [16.3, -14, 0.6], [2.5, -26, 0.8], [9.5, -34, 0.8], [3, -34, 0.7]].forEach(([x, z, r]) => S.push({ kind: 'bush', p: [x, r * 0.9, z], r, ph: x * 1.7 + z }));
-  [[-4, -26, 2.4, 4.6], [5.5, -30, 2.0, 3.8], [9.8, -27, 1.8, 4.0], [-5, -40, 2.2, 4.2], [19.0, -8, 2.0, 4.4]].forEach(([x, z, r, hgt]) => {
+    [9.0, 1.4, 0.35], [1.2, -37.4, 0.8], [0.9, -35.6, 0.6]].forEach(([x, z, r]) => S.push({ kind: 'bush', p: [x, r * 0.9, z], r, ph: x * 1.7 + z }));
+  [[-4, -26, 2.4, 4.6], [-5, -40, 2.2, 4.2], [19.0, -8, 2.0, 4.4]].forEach(([x, z, r, hgt]) => {
     if (illu && (x < X0 + 1 || x > X1 - 1)) return;
     box(x - 0.16, x + 0.16, 0, hgt - r * 0.6, z - 0.16, z + 0.16, [96, 72, 52]);
     S.push({ kind: 'tree', p: [x, hgt, z], r, ph: x + z });
   });
   if (!illu) for (let x = -22; x <= 29; x += 3.4) { const r = 2.2 + ((x * 7.3) % 1.2 + 1.2) % 1.2, z = -58 - ((x * 3.1) % 2 + 2) % 2; S.push({ kind: 'tree', p: [x, 4.2 + r * 0.5, z], r, ph: x, far: true }); }
+  // the garden and the driveway follow the slope (the terrace and everything on it stays)
+  const ty = v => { v[1] += h3TY(v[0], v[2]); };
+  for (let i = P0; i < P.length; i++) { const p = P[i]; if (p.fix) continue; p.v.forEach(ty); if (p.lines) p.lines.forEach(l => l.forEach(ty)); }
+  for (let i = S0; i < S.length; i++) if (!S[i].fix) ty(S[i].p);
   // decals (windows, doors, fan grille …) are drawn right after the face they sit on
   const faces = P.filter(p => !p.decal && p.layer === 1), out = [];
   const inPoly = (pt, poly, n) => {                         // point in convex polygon (either winding), on plane with normal n
@@ -6775,8 +6829,9 @@ function h3Frame(ts) {
   // planar shadows of the big volumes (sun up, not overcast)
   if (!night && sunI > 0.08) {
     ctx.fillStyle = `rgba(20,30,20,${0.22 * Math.min(1, sunI * 1.6)})`;
-    const shadow = pts3 => {
-      const pr = pts3.map(p => proj([p[0] - Ls[0] * p[1] / Ls[1], 0.03, p[2] - Ls[2] * p[1] / Ls[1]])).filter(Boolean);
+    const shadow = (pts3, b) => {
+      b = b || 0;
+      const pr = pts3.map(p => proj([p[0] - Ls[0] * p[1] / Ls[1], b + 0.03, p[2] - Ls[2] * p[1] / Ls[1]])).filter(Boolean);
       if (pr.length < 3) return;
       const hull = h3Hull(pr); ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
     };
@@ -6784,15 +6839,15 @@ function h3Frame(ts) {
     shadow(blk(cfg.neighbor ? -8.3 : 0, 8.6, 3.3, -3.5, 3.95).concat([[cfg.neighbor ? -8.3 : 0, 7.5, 0], [8.6, 7.5, 0]]));
     shadow(blk(0.9, 10.8, 3.2, -9.5, -3.5)); shadow(blk(8.3, 10.85, 3.2, -9.5, 0.45)); shadow(blk(0.9, 11, 3.05, -13.5, -9.5));
     if (cfg.neighbor) shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5));
-    shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9));
+    shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42));
     if (st.carHome) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9));
   }
   // light pools on the ground at night
-  const pool = (p, R, rgb, a) => { const q = proj(p); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
+  const pool = (p, R, rgb, a) => { const q = proj([p[0], p[1] + h3TY(p[0], p[2]), p[2]]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
   if (night || cl > 0.85) {
     pool([17.9, 0, 9.4], 6, '255,214,150', 0.32);
-    if (st.path) { pool([11.45, 0, -21], 1.6, '255,226,160', 0.4); pool([11.45, 0, -30], 1.6, '255,226,160', 0.4); pool([11.6, 0, -37.5], 5, '255,226,160', 0.45); }
-    if (st.garden) pool([4.5, 0, -17.5], 5, '255,226,160', 0.45);
+    if (st.path) { pool([11.5, 0, -27.6], 1.6, '255,226,160', 0.4); pool([10.1, 0, -31.9], 1.6, '255,226,160', 0.4); pool([8.0, 0, -36.5], 5, '255,226,160', 0.45); }
+    if (st.garden) { pool([4.9, 0, -12.2], 3.2, '255,226,160', 0.4); pool([4.9, 0, -15.2], 3.5, '255,226,160', 0.35); }
     if (st.entry) pool([9.4, 0, 0.6], 3.5, '255,226,160', 0.4);
     H3_WINDOWS.forEach(([id]) => { if (st.lit[id] && id !== 'w5' && id !== 'w3' && id !== 'w4') {
       const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', 0.28 * openK(id)); } });
