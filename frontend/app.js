@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v283';   // short tag shown always-on in the header
-const APP_VERSION = 'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
+const APP_BUILD = 'v284';   // short tag shown always-on in the header
+const APP_VERSION = 'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
+  'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
   'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
   'v281 · 2026-12-24 · 🧊 3D-Haus: ⏸/▶-Knopf zum Anhalten des Drehens (bleibt gespeichert). 🪟 Rollläden aus dem Smart Home: zu, halb oder offen am Fenster zu sehen, Licht scheint nur durch den offenen Teil, beim Hoch- und Runterfahren läuft der Rollladen sichtbar mit (Zuordnung nach Raum oder je Fenster in ⚙️). 🚗 Doppelgarage ganz hinten mit zwei Toren nach Osten; offen/zu per Tür-/Fensterkontakt oder Torsteuerung, das Tor fährt sichtbar auf und zu. Haus nach deiner Beschreibung: vorne zwei Fenster, eine Gaube vorne (Südwest) und eine hinten (Nordost), Fenster in der Ostwand neben dem Eingang, Dreierfenster am Anbau nach Osten, zwei Hebe-Schiebe-Türen nach Norden zur Terrasse, Sonnenschirm statt Pavillon, keine Garage mehr mitten im Grundstück. Wärmepumpe pustet nach Osten, Wallbox auf einem Metall-Ständer im Beet am Eingang, Akku-Kachel „im Keller“. ☀️ PV: 12 Module auf dem Satteldach, 22 auf dem Flachdach (15° nach Osten); in ⚙️ jedem Feld einen String (MPP 1/2) zuordnen – die Kacheln zeigen dann die Leistung je String live vom Wechselrichter (sonst nach Modulzahl geteilt), Modulzahl und Ausrichtung landen in den String-Einstellungen, wo diese noch leer sind. Schornstein genau auf der Grenze der beiden Haushälften. Hinten statt Anbau eine offene Terrassen-Überdachung auf Stützen, die Hebe-Schiebe-Türen sitzen in der Hauswand. Weglicht links der Einfahrt: zwei 30-cm-Poller und eine Laterne mit drei Birnen vor der Garage (eigenes Gerät wählbar, sonst wie das Gartenlicht). Bridge: Rollläden (ShutterControl) in /api/house. ' +
   'v280 · 2026-12-24 · 🧊 3D-Haus nach Kataster, Luftbild und Straßenansicht neu vermessen: Satteldach-Haus 8,3 × 7 m, dahinter der Flachdach-Block (zur Einfahrt hin breiter, vorne mit Schiefer-Blende), Eingangstür vorne an diesem Vorsprung unter dem Vordach mit Stütze, heller Anbau mit Oberlichtern ganz hinten mit Terrasse, beim Nachbarn der große Flachdach-Block, Grundstück rund 18 × 55 m mit Einfahrt bis zur Garage, Gartenhaus hinten, Pavillon und Heckenstreifen an der Einfahrt, Ziegelmauer zum Nachbargrundstück. Steileres Dach, Kamin, PV vom Kamin bis zum Giebel, Solarthermie beim Nachbarn, Wallbox und Auto neben dem Block. Fallrohr, Briefkasten-Säule und Klinkerweg an der richtigen Stelle. Neues Fenster „Eingang, Fenster neben der Tür“. ' +
@@ -6151,7 +6152,7 @@ const H3_FACES = [['N', 0], ['NO', 45], ['O', 90], ['SO', 135], ['S', 180], ['SW
 function h3Cfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
-  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, style: 'illu', shut: {}, gar1: '', gar2: '' }, c);
+  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, gar1: '', gar2: '' }, c);
 }
 function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
 
@@ -6364,7 +6365,7 @@ function h3Scene(cfg) {
     gnd([[L(12.6, 8.6, a), 0.016, L(-26, -38.5, a)], [L(16.4, 12.2, a), 0.016, L(-26, -38.5, a)], [L(16.4, 12.2, b), 0.016, L(-26, -38.5, b)], [L(12.6, 8.6, b), 0.016, L(-26, -38.5, b)]], grv, { kind: 'paved' });
   }
   gg(1.5, 12.4, -45.4, -38.5, 4, 2, [70, 72, 76], { kind: 'paved' }, 0.015);           // yard in front of the garage
-  gg(12.4, 17.4, -45.4, -42.0, 2, 1, grv, { kind: 'paved' }, 0.015);                  // under the pergola
+  gg(14.2, 17.4, -45.4, -39.0, 1, 2, grv, { kind: 'paved' }, 0.015);                  // under the pergola
   // patio in the garden (old pavers) with a millstone, stepping stones from the steps
   gg(2.6, 9.2, -23.4, -18.2, 3, 2, [212, 158, 146], { kind: 'paved' }, 0.018);
   gg(6.4, 8.6, -24.6, -23.4, 1, 1, [212, 158, 146], { kind: 'paved' }, 0.018);
@@ -6410,8 +6411,8 @@ function h3Scene(cfg) {
     add([[12.5, 0.05, -13.66], [17.35, 0.05, -13.66], [17.35, 1.55, -13.66], [12.5, 1.55, -13.66]], [62, 64, 70], { out: [0, 0, 1], lines: gl, lc: 'rgba(30,32,36,.9)', lw: 0.8, decal: 1 }); }
   // pergola 6 × 3 m in the back right corner
   { const pg = [70, 72, 76];
-    [[11.4, -45.1], [14.4, -45.1], [17.3, -45.1], [11.4, -42.2], [14.4, -42.2], [17.3, -42.2]].forEach(([x, z]) => box(x - 0.06, x + 0.06, 0, 2.5, z - 0.06, z + 0.06, pg));
-    box(11.34, 17.36, 2.38, 2.52, -45.16, -42.14, pg, { top: [96, 98, 104] }); }
+    [[14.3, -45.1], [14.3, -42.1], [14.3, -39.1], [17.3, -45.1], [17.3, -42.1], [17.3, -39.1]].forEach(([x, z]) => box(x - 0.06, x + 0.06, 0, 2.5, z - 0.06, z + 0.06, pg));
+    box(14.24, 17.36, 2.38, 2.52, -45.16, -39.04, pg, { top: [96, 98, 104] }); }
   // masonry barbecue behind the patio
   box(6.9, 8.1, 0, 0.85, -25.0, -24.4, [176, 168, 150]); box(7.0, 8.0, 0.85, 1.55, -24.95, -24.45, [150, 144, 128], { top: [130, 124, 110] });
   box(7.3, 7.7, 1.55, 2.25, -24.85, -24.55, [168, 160, 144]);
@@ -6429,7 +6430,7 @@ function h3Scene(cfg) {
   box(1.92, 8.08, 2.8, 3.0, -45.28, -38.92, [246, 246, 242], { top: [96, 98, 102] });
   add([[3.0, 0, -38.98], [3.95, 0, -38.98], [3.95, 2.05, -38.98], [3.0, 2.05, -38.98]], [228, 226, 218], { out: [0, 0, 1], decal: 1 });
   add([[5.6, 1.2, -38.98], [6.8, 1.2, -38.98], [6.8, 1.9, -38.98], [5.6, 1.9, -38.98]], H3C.glass, { out: [0, 0, 1], decal: 1 });
-  [['g1', -39.5, -41.9], ['g2', -42.3, -44.7]].forEach(([gid, a, b]) => { const gl = []; for (let y = 0.35; y < 2.2; y += 0.33) gl.push([[8.025, y, a], [8.025, y, b]]);
+  [['g1', -39.6, -44.6]].forEach(([gid, a, b]) => { const gl = []; for (let y = 0.35; y < 2.2; y += 0.33) gl.push([[8.025, y, a], [8.025, y, b]]);
     add([[8.02, 0, a], [8.02, 0, b], [8.02, 2.25, b], [8.02, 2.25, a]], [110, 114, 120], { out: [1, 0, 0], lines: gl, lc: 'rgba(70,72,76,.8)', lw: 0.8, decal: 1, kind: 'gdoor', gid }); });
   // heat pump in front of the house at the party wall, blowing east (along the facade)
   box(0.3, 0.8, 0.12, 1.42, 3.95, 5.07, H3C.hp, { top: H3C.hpTop, kind: 'hp' });
@@ -6492,57 +6493,123 @@ function h3Scene(cfg) {
 function h3Car(cfg, lights, home) {
   const P = [], S = [];
   if (!home) return { P, S };
-  const body = (H3_CARS[cfg.car] || H3_CARS.grau)[1], glass = [40, 50, 62], black = [26, 27, 30];
-  const T = p => [12.9 + p[0], p[1], 0.6 + p[2]];
-  const hexa = (b, t, cols) => {               // b/t: 4 corners each (fl, fr, rr, rl) bottom/top
-    const c = vmul(b.concat(t).reduce((a, p) => vadd(a, p), [0, 0, 0]), 1 / 8);
-    const faces = [[b[0], b[1], t[1], t[0], cols.front], [b[1], b[2], t[2], t[1], cols.right], [b[2], b[3], t[3], t[2], cols.rear],
-      [b[3], b[0], t[0], t[3], cols.left], [t[0], t[1], t[2], t[3], cols.top]];
-    faces.forEach(f => {
-      const v = f.slice(0, 4).map(T); let n = h3Newell(v);
-      if (vdot(n, vsub(v[0], T(c))) < 0) n = vmul(n, -1);
-      P.push({ v, c: f[4], n, layer: 1, kind: 'car', shine: true });
-    });
+  // compact electric SUV with M-style trim: about 4.50 × 1.84 × 1.62 m, wheelbase 2.69 m (local: +z = front, +x = left)
+  const body = (H3_CARS[cfg.car] || H3_CARS.grau)[1], glass = [30, 38, 50], black = [22, 23, 26];
+  const T = p => [12.9 + p[0], p[1], 0.6 + p[2]], C = T([0, 0.8, -0.1]);
+  const face = (v, c, o) => {                  // normal points away from the middle of the car
+    const w = v.map(T); let n = h3Newell(w);
+    const m = vmul(w.reduce((a, p) => vadd(a, p), [0, 0, 0]), 1 / w.length);
+    if (vdot(n, vsub(m, C)) < 0) n = vmul(n, -1);
+    const f = Object.assign({ v: w, c, n, layer: 1, kind: 'car' }, o || {});
+    if (!(o && o.keep)) P.push(f); delete f.keep;
+    return f;
   };
-  const xw = 0.89, zf = 2.25, zr = -2.25;
-  hexa([[-0.84, 0.2, zf - 0.14], [0.84, 0.2, zf - 0.14], [0.84, 0.2, zr + 0.1], [-0.84, 0.2, zr + 0.1]],
-    [[-0.87, 0.44, zf - 0.08], [0.87, 0.44, zf - 0.08], [0.87, 0.44, zr + 0.04], [-0.87, 0.44, zr + 0.04]],
-    { front: black, right: black, rear: black, left: black, top: black });
-  hexa([[-xw, 0.42, zf - 0.08], [xw, 0.42, zf - 0.08], [xw, 0.42, zr + 0.04], [-xw, 0.42, zr + 0.04]],
-    [[-0.88, 0.98, zf - 0.32], [0.88, 0.98, zf - 0.32], [0.9, 1.0, zr + 0.12], [-0.9, 1.0, zr + 0.12]],
-    { front: body, right: body, rear: body, left: body, top: body });
-  hexa([[-0.86, 0.98, 0.95], [0.86, 0.98, 0.95], [0.88, 1.0, -1.95], [-0.88, 1.0, -1.95]],
-    [[-0.7, 1.62, 0.02], [0.7, 1.62, 0.02], [0.72, 1.64, -1.62], [-0.72, 1.64, -1.62]],
-    { front: glass, right: glass, rear: glass, left: glass, top: body });
-  // pillars + roof rails, grille, lamps, sills
-  const q = (v, c, kind) => { const w = v.map(T); P.push({ v: w, c, n: h3Newell(w), layer: 1, kind: kind || 'car', two: true }); };
-  q([[-0.72, 1.645, 0.0], [-0.62, 1.645, 0.0], [-0.62, 1.645, -1.6], [-0.72, 1.645, -1.6]], black);
-  q([[0.72, 1.645, 0.0], [0.62, 1.645, 0.0], [0.62, 1.645, -1.6], [0.72, 1.645, -1.6]], black);
-  q([[-0.3, 0.5, zf - 0.095], [-0.04, 0.5, zf - 0.095], [-0.04, 0.86, zf - 0.2], [-0.3, 0.86, zf - 0.2]], [18, 18, 20]);
-  q([[0.04, 0.5, zf - 0.095], [0.3, 0.5, zf - 0.095], [0.3, 0.86, zf - 0.2], [0.04, 0.86, zf - 0.2]], [18, 18, 20]);
-  q([[-0.86, 0.82, zf - 0.17], [-0.42, 0.82, zf - 0.17], [-0.42, 0.88, zf - 0.21], [-0.86, 0.88, zf - 0.21]], lights.head ? [255, 252, 236] : [190, 200, 210], 'headl');
-  q([[0.42, 0.82, zf - 0.17], [0.86, 0.82, zf - 0.17], [0.86, 0.88, zf - 0.21], [0.42, 0.88, zf - 0.21]], lights.head ? [255, 252, 236] : [190, 200, 210], 'headl');
-  q([[-0.88, 0.9, zr + 0.11], [0.88, 0.9, zr + 0.11], [0.88, 0.96, zr + 0.115], [-0.88, 0.96, zr + 0.115]], lights.tail ? [255, 40, 40] : [120, 20, 24], 'taill');
-  q([[-1.0, 1.0, 0.72], [-0.88, 1.0, 0.72], [-0.88, 1.12, 0.62], [-1.0, 1.12, 0.62]], body);
-  q([[1.0, 1.0, 0.72], [0.88, 1.0, 0.72], [0.88, 1.12, 0.62], [1.0, 1.12, 0.62]], body);
-  // wheels: octagonal prisms
-  [[-0.83, 1.4], [0.83, 1.4], [-0.83, -1.38], [0.83, -1.38]].forEach(([x, z]) => {
-    const r = 0.37, s = x < 0 ? -1 : 1, xo = x + s * 0.135, xi = x - s * 0.1, pts = [];
-    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; pts.push([0.37 + Math.sin(a) * r, z + Math.cos(a) * r]); }
-    for (let k = 0; k < 10; k++) {
-      const a = pts[k], b = pts[(k + 1) % 10];
+  const rr = (x0, x1, y0, y1, r, z) => {        // rounded rectangle in a plane z = const
+    const pts = [], cs = [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, 1], [x0 + r, y0 + r, 2], [x1 - r, y0 + r, 3]];
+    cs.forEach(([cx, cy, q]) => { for (let k = 0; k <= 3; k++) { const a = (q + k / 3) * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]); } });
+    return pts;
+  };
+  // body: cross sections front to rear – z, y bottom / top of the black sill / shoulder / belt, half widths at those heights
+  // (extra sections at the wheel arches, so the arch and the wheel always sit on the right piece of the side)
+  const ST = [[2.25, 0.30, 0.36, 0.58, 0.86, 0.74, 0.76, 0.78, 0.70], [2.14, 0.22, 0.30, 0.60, 0.95, 0.84, 0.86, 0.89, 0.82],
+    [1.77, 0.20, 0.30, 0.62, 1.0, 0.88, 0.90, 0.92, 0.85], [0.95, 0.20, 0.30, 0.64, 1.035, 0.88, 0.90, 0.92, 0.86],
+    [0.89, 0.20, 0.30, 0.64, 1.036, 0.88, 0.90, 0.92, 0.86], [-0.92, 0.20, 0.30, 0.64, 1.055, 0.88, 0.90, 0.92, 0.86],
+    [-1.80, 0.22, 0.31, 0.63, 1.084, 0.87, 0.89, 0.91, 0.85], [-2.02, 0.24, 0.32, 0.62, 1.10, 0.86, 0.88, 0.90, 0.84],
+    [-2.22, 0.34, 0.40, 0.60, 1.06, 0.78, 0.80, 0.84, 0.78]];
+  const sec = (q, sd) => [[sd * q[5], q[1], q[0]], [sd * q[6], q[2], q[0]], [sd * q[7], q[3], q[0]], [sd * q[8], q[4], q[0]]];
+  const doors = [];
+  [0.86, -0.52, -1.5].forEach(z => doors.push([[0.921, 0.64, z], [0.861, 1.04, z]]));
+  [0.2, -0.75].forEach(z => doors.push([[0.866, 0.99, z], [0.866, 0.99, z - 0.2]]));
+  const WH = [[1.33, 1.77, 0.95], [-1.36, -0.92, -1.80]];          // wheel centre z, arch from / to
+  const wheelFaces = (sd, z) => {                                   // 20 inch, two-tone double spokes
+    const x = sd * 0.83, r = 0.36, xo = x + sd * 0.135, xi = x - sd * 0.1, pts = [], N = 12, out = [];
+    for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; pts.push([0.36 + Math.sin(a) * r, z + Math.cos(a) * r]); }
+    for (let k = 0; k < N; k++) {
+      const a = pts[k], b = pts[(k + 1) % N];
       const v = [[xo, a[0], a[1]], [xo, b[0], b[1]], [xi, b[0], b[1]], [xi, a[0], a[1]]].map(T);
-      let n = h3Newell(v); const c = T([x, 0.37, z]); if (vdot(n, vsub(v[0], c)) < 0) n = vmul(n, -1);
-      P.push({ v, c: black, n, layer: 1, kind: 'car' });
+      let n = h3Newell(v); const c = T([x, 0.36, z]); if (vdot(n, vsub(v[0], c)) < 0) n = vmul(n, -1);
+      out.push({ v, c: black, n, layer: 1, kind: 'car' });
     }
-    const rim = pts.map(p => T([xo + s * 0.005, 0.37 + (p[0] - 0.37) * 0.68, z + (p[1] - z) * 0.68]));
-    const spokes = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; spokes.push([T([xo + s * 0.01, 0.37, z]), T([xo + s * 0.01, 0.37 + Math.sin(a) * 0.24, z + Math.cos(a) * 0.24])]); }
-    P.push({ v: rim, c: [70, 72, 78], n: [s, 0, 0], layer: 1, kind: 'car', lines: spokes, lc: 'rgba(200,204,210,.9)', lw: 1.6 });
+    const rim = pts.map(p => T([xo + sd * 0.005, 0.36 + (p[0] - 0.36) * 0.74, z + (p[1] - z) * 0.74]));
+    const spokes = [];
+    for (let k = 0; k < 5; k++) [-0.13, 0.13].forEach(o => { const a = k / 5 * Math.PI * 2 + o; spokes.push([T([xo + sd * 0.01, 0.36 + Math.sin(a) * 0.04, z + Math.cos(a) * 0.04]), T([xo + sd * 0.01, 0.36 + Math.sin(a) * 0.255, z + Math.cos(a) * 0.255])]); });
+    out.push({ v: rim, c: [56, 58, 64], n: [sd, 0, 0], layer: 1, kind: 'car', lines: spokes, lc: 'rgba(192,196,204,.95)', lw: 1.7 });
+    return out;
+  };
+  for (let i = 0; i + 1 < ST.length; i++) {
+    const a = ST[i], b = ST[i + 1];
+    [-1, 1].forEach(sd => {
+      const A = sec(a, sd), B = sec(b, sd);
+      for (let k = 0; k < 3; k++) {
+        const dl = k === 2 ? doors.filter(l => l[0][2] <= a[0] && l[0][2] >= b[0]) : [];
+        const f = face([A[k], B[k], B[k + 1], A[k + 1]], k === 0 ? black : body, k ? Object.assign({ shine: true },
+          dl.length ? { lines: dl.map(l => l.map(p => T([sd * p[0], p[1], p[2]]))), lc: 'rgba(70,74,80,.55)', lw: 0.8 } : {}) : {});
+        // the wheel well sits on the upper side piece, the wheel on the well: drawn right after each other, never hidden by the body
+        const wh = WH.find(w => k === 2 && Math.abs(w[1] - a[0]) < 1e-6);
+        if (wh) {
+          const zw = wh[0], X = (xx, y, zz) => [sd * xx, y, zz], w = [];
+          for (let q = 0; q <= 10; q++) { const an = q / 10 * Math.PI; w.push(X(0.926, 0.33 + Math.sin(an) * 0.42, zw + Math.cos(an) * 0.42)); }
+          const arch = face(w, [16, 16, 18], { keep: true });
+          arch.dec = wheelFaces(sd, zw); f.dec = [arch];
+        }
+      }
+    });
+    if (!(a[0] <= 0.951 && b[0] >= -2.021)) face([[-a[8], a[4], a[0]], [a[8], a[4], a[0]], [b[8], b[4], b[0]], [-b[8], b[4], b[0]]], body, { shine: true });
+  }
+  const cap = q => sec(q, -1).concat(sec(q, 1).reverse());
+  const fCap = face(cap(ST[0]), body, { shine: true }), rCap = face(cap(ST[ST.length - 1]), body, { shine: true });
+  // grille, lights and plates are decals of front / rear: drawn right after them, in this order
+  const onCap = cp => (v, c, o) => { (cp.dec = cp.dec || []).push(face(v, c, Object.assign({}, o, { keep: true, bias: 0 }))); };
+  const onF = onCap(fCap), onR = onCap(rCap);
+  // glasshouse: windshield, roof, spoiler, rear window, side windows with black pillars (shadow line), roof rails
+  face([[-0.85, 1.03, 0.95], [0.85, 1.03, 0.95], [0.67, 1.58, 0.05], [-0.67, 1.58, 0.05]], glass, { shine: true });
+  face([[-0.67, 1.58, 0.05], [0.67, 1.58, 0.05], [0.65, 1.6, -1.88], [-0.65, 1.6, -1.88]], body, { shine: true });
+  face([[-0.65, 1.6, -1.88], [0.65, 1.6, -1.88], [0.6, 1.575, -2.0], [-0.6, 1.575, -2.0]], body);
+  face([[-0.6, 1.575, -2.0], [0.6, 1.575, -2.0], [0.6, 1.54, -1.98], [-0.6, 1.54, -1.98]], black);
+  face([[-0.6, 1.54, -1.98], [0.6, 1.54, -1.98], [0.8, 1.12, -2.04], [-0.8, 1.12, -2.04]], glass, { shine: true });
+  [-1, 1].forEach(sd => {
+    const X = (x, y, z) => [sd * x, y, z];
+    const pil = [-0.55, -1.3].map(z => [T(X(0.665, 1.565, z)), T(X(0.85, 1.07, z))]);
+    face([X(0.86, 1.04, 0.9), X(0.67, 1.56, 0.03), X(0.65, 1.57, -1.55), X(0.84, 1.09, -1.78)], glass, { shine: true, lines: pil, lc: 'rgba(12,13,15,1)', lw: 3.2 });
+    face([X(0.85, 1.03, 0.95), X(0.67, 1.58, 0.05), X(0.67, 1.56, 0.03), X(0.86, 1.04, 0.9)], black);
+    face([X(0.67, 1.58, 0.05), X(0.65, 1.6, -1.88), X(0.65, 1.57, -1.55), X(0.67, 1.56, 0.03)], body);
+    face([X(0.65, 1.57, -1.55), X(0.65, 1.6, -1.88), X(0.6, 1.575, -2.0), X(0.8, 1.12, -2.04), X(0.84, 1.1, -2.02), X(0.84, 1.09, -1.78)], body, { shine: true });
+    face([X(0.58, 1.655, -0.05), X(0.65, 1.655, -0.05), X(0.63, 1.655, -1.75), X(0.56, 1.655, -1.75)], black, { two: true });
+    face([X(0.655, 1.6, -0.05), X(0.655, 1.655, -0.05), X(0.635, 1.655, -1.75), X(0.635, 1.6, -1.75)], black);
+    // mirror
+    face([X(0.87, 1.05, 0.8), X(1.04, 1.08, 0.75), X(1.04, 1.19, 0.71), X(0.87, 1.18, 0.75)], body, { two: true });
+    face([X(0.87, 1.18, 0.75), X(1.04, 1.19, 0.71), X(1.03, 1.18, 0.61), X(0.87, 1.17, 0.63)], body, { two: true });
+    face([X(0.87, 1.05, 0.8), X(1.04, 1.08, 0.75), X(1.03, 1.07, 0.66), X(0.87, 1.05, 0.68)], black, { two: true });
   });
-  if (lights.head) { S.push({ kind: 'beam', p: T([0, 0.6, zf + 0.1]), dir: [0, 0, 1], r: 6 }); S.push({ kind: 'carglow', p: T([-0.64, 0.85, zf]), r: 0.5 }); S.push({ kind: 'carglow', p: T([0.64, 0.85, zf]), r: 0.5 }); }
-  if (lights.tail) S.push({ kind: 'tailglow', p: T([0, 0.93, zr]), r: 0.7 });
-  if (lights.cabin) S.push({ kind: 'cabin', p: T([0, 1.3, -0.6]), r: 1.0 });
-  return { P, S, port: T([-0.93, 0.95, zr + 0.62]) };
+  // front: closed kidney grille with a bright frame, slim headlights, intakes, plate
+  const zF = 2.257, d = { bias: -0.05 };
+  [[-0.42, -0.05], [0.05, 0.42]].forEach(([x0, x1]) => {
+    onF(rr(x0 - 0.02, x1 + 0.02, 0.48, 0.79, 0.08, zF), [200, 204, 210], d);
+    const hatch = [];
+    for (let k = 0; k < 9; k++) { const y = 0.52 + k * 0.03; hatch.push([T([x0 + 0.02, y, zF + 0.003]), T([x1 - 0.02, y + 0.03 * ((k % 2) ? -1 : 1), zF + 0.003])]); }
+    onF(rr(x0, x1, 0.5, 0.77, 0.07, zF + 0.002), [26, 28, 32], { bias: -0.06, lines: hatch, lc: 'rgba(120,126,136,.7)', lw: 0.7 });
+  });
+  [-1, 1].forEach(sd => {
+    onF([[sd * 0.44, 0.71, zF], [sd * 0.72, 0.69, zF], [sd * 0.72, 0.745, zF], [sd * 0.46, 0.775, zF]], lights.head ? [255, 252, 236] : [196, 206, 218], { bias: -0.06, kind: 'headl' });
+    onF(rr(sd > 0 ? 0.55 : -0.72, sd > 0 ? 0.72 : -0.55, 0.32, 0.6, 0.04, zF), black, d);
+  });
+  onF(rr(-0.5, 0.5, 0.3, 0.37, 0.03, zF), black, d);
+  onF([[-0.26, 0.38, zF], [0.26, 0.38, zF], [0.26, 0.47, zF], [-0.26, 0.47, zF]], [238, 238, 236], d);
+  // rear: smoked L-shaped lights, plate, black diffuser with light fins, reflectors
+  const zR = -2.226;
+  [-1, 1].forEach(sd => {
+    onR([[sd * 0.26, 0.74, zR], [sd * 0.8, 0.74, zR], [sd * 0.8, 0.98, zR], [sd * 0.26, 0.98, zR]], [34, 22, 24], d);
+    onR([[sd * 0.3, 0.88, zR - 0.002], [sd * 0.7, 0.88, zR - 0.002], [sd * 0.7, 0.77, zR - 0.002], [sd * 0.78, 0.77, zR - 0.002], [sd * 0.78, 0.95, zR - 0.002], [sd * 0.3, 0.95, zR - 0.002]],
+      lights.tail ? [255, 40, 40] : [130, 22, 26], { bias: -0.06, kind: 'taill' });
+    onR([[sd * 0.735, 0.4, zR - 0.002], [sd * 0.78, 0.4, zR - 0.002], [sd * 0.78, 0.56, zR - 0.002], [sd * 0.735, 0.56, zR - 0.002]], [150, 22, 26], { bias: -0.06 });
+  });
+  onR([[-0.26, 0.64, zR], [0.26, 0.64, zR], [0.26, 0.74, zR], [-0.26, 0.74, zR]], [238, 238, 236], d);
+  const fins = [-0.3, -0.15, 0, 0.15, 0.3].map(x => [T([x, 0.36, zR - 0.003]), T([x, 0.47, zR - 0.003])]);
+  onR([[-0.72, 0.35, zR], [0.72, 0.35, zR], [0.72, 0.56, zR], [-0.72, 0.56, zR]], black, { bias: -0.05, lines: fins, lc: 'rgba(236,237,238,.95)', lw: 1.4 });
+  if (lights.head) { S.push({ kind: 'beam', p: T([0, 0.6, 2.35]), dir: [0, 0, 1], r: 6 }); S.push({ kind: 'carglow', p: T([-0.6, 0.73, 2.27]), r: 0.45 }); S.push({ kind: 'carglow', p: T([0.6, 0.73, 2.27]), r: 0.45 }); }
+  if (lights.tail) S.push({ kind: 'tailglow', p: T([0, 0.9, -2.24]), r: 0.7 });
+  if (lights.cabin) S.push({ kind: 'cabin', p: T([0, 1.3, -0.5]), r: 1.0 });
+  return { P, S, port: T([-0.93, 0.92, -1.62]) };
 }
 
 /* --- sun position (degrees): elevation, azimuth from north, clockwise --- */
@@ -6627,7 +6694,7 @@ function h3State() {
     if (ref[0] === 'c') { const w = wins.find(x => x.id === id); return w ? (w.open ? 1 : 0) : null; }
     const x = shutters.find(y => y.id === id); return x && x.level != null ? x.level : null;
   };
-  const gar = [gval(cfg.gar1 || gc[0]), gval(cfg.gar2 || (cfg.gar1 ? gc.find(r => r !== cfg.gar1) : gc[1]))];
+  const gar = [gval(cfg.gar1 || gc[0])];            // one wide door
   // PV: 12 modules on the pitched roof, 22 on the flat roof; which MPP tracker (string) each field is on
   const pvW = L ? Math.max(0, L.pv_w || 0) : (d.pv_demo != null ? d.pv_demo : null);
   const ps = cfg.pvStr || {}, rs = ps.roof != null ? +ps.roof : 0, fs = ps.flat != null ? +ps.flat : 1;
@@ -6799,7 +6866,7 @@ function h3Frame(ts) {
       for (const [a, b] of p.lines) { const A = proj(a), B = proj(b); if (A && B) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } }
       ctx.strokeStyle = p.lc || 'rgba(0,0,0,.3)'; ctx.lineWidth = (p.lw || 1) * Math.min(1.6, Math.max(0.5, 40 / it.z)); ctx.stroke();
     }
-    if (p.win && st.open[p.win]) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    if (p.win && st.open[p.win]) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5 + 1.5 * Math.sin(H3.t * 4); ctx.stroke(); }
     const frac = (f0, f1, col) => {                     // part of a face between two heights (0 = bottom, 1 = top)
       const [A, B, C, E] = pts, L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
       const q4 = [L(A, E, f0), L(B, C, f0), L(B, C, f1), L(A, E, f1)];
@@ -6854,7 +6921,9 @@ function h3Frame(ts) {
   }
   if (st.carLights.head && st.carHome) { const q = proj([12.9, 0, 5.4]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.4); glow(0, 0, 5.5 * sc(q), '255,250,225', night ? 0.5 : 0.2); ctx.restore(); } }
   // objects back to front
-  items.forEach(it => {
+  const pvLast = {};
+  if (cfg.labels && !cfg.tags) items.forEach((it, i) => { if (it.p && it.p.kind === 'pv' && it.p.field) pvLast[it.p.field] = i; });
+  items.forEach((it, i) => {
     if (it.kind === 'cloud') return;
     if (it.kind === 'cable') {
       const pp = it.pts3.map(proj); if (pp.some(x => !x)) return;
@@ -6867,7 +6936,7 @@ function h3Frame(ts) {
       }
       return;
     }
-    if (it.kind !== 'spr') { drawPoly(it); return; }
+    if (it.kind !== 'spr') { drawPoly(it); if (i === pvLast.roof) h3FieldText(ctx, proj, cam, 'roof', st, night); if (i === pvLast.flat) h3FieldText(ctx, proj, cam, 'flat', st, night); return; }
     const { s, q, R } = it;
     const sw = sway * Math.sin(H3.t * 2.2 + (s.ph || 0)) * R * 0.12;
     if (s.kind === 'bush' || s.kind === 'tree') {
@@ -6942,8 +7011,9 @@ function h3Frame(ts) {
     if (H3.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${0.55 * H3.flash})`; ctx.fillRect(0, 0, W, Hh); H3.flash -= dt * 3; }
   }
   // labels
-  if (cfg.labels && illu) h3Cards(ctx, proj, st, wx, night);
-  if (cfg.labels && !illu) {
+  if (cfg.labels && illu) h3Cards(ctx, proj, st, wx, night, !cfg.tags);
+  h3Vals(cfg.labels && !cfg.tags ? st : null, wx, night);
+  if (cfg.labels && !illu && cfg.tags) {
     const lab = (p, txt, col) => {
       const q = proj(p); if (!q) return;
       ctx.font = '600 13px -apple-system,BlinkMacSystemFont,sans-serif';
@@ -6964,7 +7034,77 @@ function h3Frame(ts) {
   H3.raf = requestAnimationFrame(h3Frame);
 }
 // illustration: value cards and energy-flow lines (PV → technics → house / grid)
-function h3Cards(ctx, proj, st, wx, night) {
+// PV value written flat onto the module field (like paint on the roof); hidden when the field is seen from behind or edge-on
+function h3Fields() {
+  const P = H3.polys.P, F = {};
+  const pick = { roof: P.flatMap(p => p.dec || []).filter(d => d.kind === 'pv' && d.field === 'roof'), flat: P.filter(p => p.kind === 'pv' && p.field === 'flat') };
+  Object.entries(pick).forEach(([f, L]) => {
+    L = L.filter(p => p.n[1] > 0.3); if (!L.length) return;
+    let n = vnorm(L.reduce((a, p) => vadd(a, p.n), [0, 0, 0])); L = L.filter(p => vdot(p.n, n) > 0.97); if (!L.length) return;
+    n = vnorm(L.reduce((a, p) => vadd(a, p.n), [0, 0, 0]));
+    const u = vnorm([n[2], 0, -n[0]].map((x, i) => x + (Math.abs(n[0]) + Math.abs(n[2]) < 1e-6 ? [1, 0, 0][i] : 0))), v = vcross(n, u);
+    const V = L.flatMap(p => p.v), o = V[0];
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, hs = 0;
+    V.forEach(p => { const d = vsub(p, o), a = vdot(d, u), b = vdot(d, v); a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); hs = Math.max(hs, vdot(d, n)); });
+    const c = vadd(vadd(o, vadd(vmul(u, (a0 + a1) / 2), vmul(v, (b0 + b1) / 2))), vmul(n, hs + 0.04));
+    F[f] = { c, u, v, n, w: a1 - a0, h: b1 - b0, mods: f === 'roof' ? 12 : 22 };
+  });
+  return F;
+}
+function h3FieldText(ctx, proj, cam, f, st, night) {
+  if (!H3.polys.fields) H3.polys.fields = h3Fields();
+  const F = H3.polys.fields[f], val = f === 'roof' ? st.pvRoof : st.pvFlat;
+  if (!F || val == null || (night && val < 20) || vdot(F.n, vsub(cam, F.c)) <= 0) return;
+  const p0 = proj(F.c), pu = proj(vadd(F.c, F.u)), pv = proj(vadd(F.c, F.v)); if (!p0 || !pu || !pv) return;
+  let eu = [pu[0] - p0[0], pu[1] - p0[1]], ev = [pv[0] - p0[0], pv[1] - p0[1]], fw = F.w, fh = F.h;
+  if (Math.abs(ev[0]) * Math.hypot(eu[0], eu[1]) > Math.abs(eu[0]) * Math.hypot(ev[0], ev[1])) { const t = eu; eu = ev; ev = t; fw = F.h; fh = F.w; }   // read along the axis that runs most across the screen
+  let det = eu[0] * -ev[1] - eu[1] * -ev[0];
+  const lu = Math.hypot(eu[0], eu[1]), lv = Math.hypot(ev[0], ev[1]);
+  if (Math.abs(det) < 0.22 * lu * lv || lu < 4 || vdot(F.n, vnorm(vsub(cam, F.c))) < 0.3) return;   // too oblique to read
+  if (det < 0) eu = [-eu[0], -eu[1]];                                // mirrored → flip the reading direction
+  if (eu[0] < 0) { eu = [-eu[0], -eu[1]]; ev = [-ev[0], -ev[1]]; } // upside down → turn by 180°
+  const idx = f === 'roof' ? st.rs : st.fs, rgb = idx ? '56,189,216' : '246,185,59';
+  const vt = val >= 1000 ? fmt(val / 1000, 1) + ' kW' : fmt(val, 0) + ' W';
+  const sub = `${F.mods} Module · ${st.strLive ? 'String ' + (idx + 1) : 'geschätzt'}`;
+  ctx.save();
+  ctx.font = '800 100px -apple-system,BlinkMacSystemFont,sans-serif'; const wv = ctx.measureText(vt).width;
+  ctx.font = '600 46px -apple-system,BlinkMacSystemFont,sans-serif'; const ws = ctx.measureText(sub).width;
+  const k = Math.min(0.95 / 100, 0.84 * fw / Math.max(wv, ws), 0.8 * fh / 170);   // metres per font pixel
+  ctx.transform(eu[0] * k, eu[1] * k, -ev[0] * k, -ev[1] * k, p0[0], p0[1]);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.95;
+  ctx.font = '800 100px -apple-system,BlinkMacSystemFont,sans-serif';
+  ctx.lineWidth = 16; ctx.strokeStyle = 'rgba(8,14,28,.72)'; ctx.strokeText(vt, 0, -24); ctx.fillStyle = '#fff'; ctx.fillText(vt, 0, -24);
+  ctx.font = '600 46px -apple-system,BlinkMacSystemFont,sans-serif';
+  ctx.lineWidth = 10; ctx.strokeText(sub, 0, 54); ctx.fillStyle = `rgb(${rgb})`; ctx.fillText(sub, 0, 54);
+  ctx.restore();
+}
+// the values as a quiet bar under the weather buttons (instead of cards on the house)
+function h3ValList(st, wx, night) {
+  const L = frLiveNow(), out = [];
+  const W = v => Math.abs(v) >= 1000 ? fmt(Math.abs(v) / 1000, 1) + ' kW' : fmt(Math.abs(v), 0) + ' W';
+  const load = L && L.load_w != null ? Math.max(0, L.load_w) : null, grid = L && L.grid_w != null ? L.grid_w : null;
+  const batt = L && L.batt_w != null ? L.batt_w : null, soc = L && L.soc != null ? L.soc : null;
+  if (st.pvW != null && !(night && st.pvW < 20)) out.push(['☀️', W(st.pvW), 'Solar', '246,185,59']);
+  if (load != null) out.push(['🏠', W(load), 'Haus', '90,200,255']);
+  if (soc != null) out.push(['🔋', fmt(soc, 0) + ' %' + (batt != null && Math.abs(batt) >= 25 ? ' · ' + W(batt) : ''), batt > 25 ? 'liefert' : batt < -25 ? 'lädt' : 'Akku', '80,220,150']);
+  if (grid != null) out.push(['⚡', W(grid), Math.abs(grid) < 20 ? 'Netz' : grid > 0 ? 'Bezug' : 'Einspeisung', '190,120,255']);
+  out.push(['♨️', st.hpOn ? (st.hpW ? W(st.hpW) : 'an') : 'aus', 'Wärmepumpe', st.hpOn ? '127,224,180' : '150,160,175']);
+  if (st.car && st.carHome) out.push(['🚗', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'Auto', st.charging ? '120,200,255' : '210,216,226']);
+  if (wx.temp != null) out.push(['🌡️', fmt(wx.temp, 1) + ' °C', 'außen', '150,190,255']);
+  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.map[id] || 'Fenster', 'offen', '255,190,80']); });
+  return out;
+}
+function h3Vals(st, wx, night) {
+  const el = $('h3-vals'); if (!el) return;
+  if (!st) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
+  if (H3.t - (H3.valT || -9) < 0.5 && !el.hidden) return;
+  H3.valT = H3.t;
+  const html = h3ValList(st, wx, night).map(([i, v, l, c]) => `<span class="h3-v" style="--c:rgb(${c})"><span>${i}</span><b>${esc(v)}</b><small>${esc(l)}</small></span>`).join('');
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.hidden = !html;
+}
+function h3Cards(ctx, proj, st, wx, night, lean) {
   const L = frLiveNow(), t = H3.t;
   const pv = st.pvW, load = L && L.load_w != null ? Math.max(0, L.load_w) : null, grid = L && L.grid_w != null ? L.grid_w : null;
   const batt = L && L.batt_w != null ? L.batt_w : null, soc = L && L.soc != null ? L.soc : null;
@@ -6987,6 +7127,7 @@ function h3Cards(ctx, proj, st, wx, night) {
   flow([[7.9, 0.35, 3.58], [7.9, 0.08, 3.9], [3.9, 0.08, 3.9], [3.9, 0.6, 3.58]], '90,200,255', load != null && load > 20);
   flow([[7.9, 0.08, 3.9], [7.9, 0.05, 4.7], [16.9, 0.05, 4.7], [16.9, 0.05, 7.9], [16.9, 0.9, 8.3]], '190,120,255', grid != null && Math.abs(grid) > 20, grid > 0);
   flow([[7.9, 0.08, 3.9], [10.25, 0.05, 3.0], [10.25, 0.05, 1.6], [10.3, 1.2, 1.6]], '120,200,255', st.charging);
+  if (lean) return;                                    // values sit in the bar and on the modules
   const placed = [], k = H3.w < 520 ? 0.78 : 1, fs = n => `${n * k}px -apple-system,BlinkMacSystemFont,sans-serif`;
   const card = (p, title, val, sub, rgb) => {
     const q = proj(p); if (!q) return;
@@ -7120,7 +7261,7 @@ function h3Info() {
   const sk = Object.keys(st.shut);
   if (sk.length) { const z = sk.filter(id => st.shut[id] > 0.95).length, hl = sk.filter(id => st.shut[id] > 0.05 && st.shut[id] <= 0.95).length;
     bits.push(`🪟 Rollläden: ${z} zu${hl ? `, ${hl} halb` : ''}, ${sk.length - z - hl} offen`); }
-  st.gar.forEach((g, i) => { if (g != null) bits.push(`🚗 Garagentor ${i + 1} ${g > 0.95 ? 'offen' : g < 0.05 ? 'zu' : 'halb offen'}`); });
+  st.gar.forEach(g => { if (g != null) bits.push(`🚗 Garagentor ${g > 0.95 ? 'offen' : g < 0.05 ? 'zu' : 'halb offen'}`); });
   if (st.car && !st.carHome) bits.push('🚗 Auto unterwegs');
   else if (st.charging) bits.push('⚡ Auto lädt');
   if (H3.err) bits.push('⚠️ ' + esc(H3.err));
@@ -7165,8 +7306,7 @@ function h3Panel() {
     <div class="h3-ps">Die Zuordnung bleibt auf diesem Gerät und deiner Bridge – nichts davon geht ins Internet.</div>
     <h4>🪟 Fenster → Raum</h4>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${roomSel(id)}</label>`).join('')}
     ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">„nach Raum“ nimmt die Rollläden des zugeordneten Raums (bei mehreren den Mittelwert).</div>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
-    <h4>🚗 Garagentore</h4><label class="h3-row"><span>Tor 1 (straßenseitig)</span>${garSel('gar1')}</label>
-    <label class="h3-row"><span>Tor 2</span>${garSel('gar2')}</label>
+    <h4>🚗 Garagentor</h4><label class="h3-row"><span>Tor (zur Einfahrt)</span>${garSel('gar1')}</label>
     <div class="h3-ps">Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder von einer Rollladen-/Torsteuerung im Smart Home.</div>
     <h4>☀️ PV-Strings</h4>
     <label class="h3-row"><span>Satteldach (12 Module)</span><select data-h3pv="roof">${opt('0', 'String 1 (MPP 1)', String(st.rs))}${opt('1', 'String 2 (MPP 2)', String(st.rs))}</select></label>
@@ -7181,7 +7321,8 @@ function h3Panel() {
     <label class="h3-row"><span>Autofarbe</span><select data-h3k="car">${Object.entries(H3_CARS).map(([k, v]) => opt(k, v[0], cfg.car)).join('')}</select></label>
     <label class="h3-row"><span>Nachbarhaus zeigen</span><input type="checkbox" data-h3k="neighbor"${cfg.neighbor ? ' checked' : ''}></label>
     <label class="h3-row"><span>Langsam drehen (Wand-Display)</span><input type="checkbox" data-h3k="auto"${cfg.auto ? ' checked' : ''}></label>
-    <label class="h3-row"><span>Werte am Haus zeigen</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
+    <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
+    <label class="h3-row"><span>Stattdessen Schilder am Haus (wie früher)</span><input type="checkbox" data-h3k="tags"${cfg.tags ? ' checked' : ''}></label>
     <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus dem PV-Tab. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
   el.hidden = false;
 }

@@ -21906,7 +21906,7 @@ def h3_cfg(settings: dict | None) -> dict:
     if not isinstance(c, dict):
         c = {}
     base = {"win": {}, "garden": "", "entry": "", "path": "", "car": "grau", "face": 180, "neighbor": True,
-            "auto": True, "labels": True, "shut": {}, "gar1": "", "gar2": "", "pvStr": {}}
+            "auto": True, "labels": True, "tags": False, "shut": {}, "gar1": "", "gar2": "", "pvStr": {}}
     base.update(c)
     for k in ("win", "shut", "pvStr"):
         if not isinstance(base.get(k), dict):
@@ -21963,8 +21963,7 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
         x = next((y for y in shutters if y.get("id") == rid), None)
         return float(x["level"]) if x and x.get("level") is not None else None
     g1 = cfg.get("gar1") or (gc[0] if gc else None)
-    g2 = cfg.get("gar2") or (next((r for r in gc if r != cfg.get("gar1")), None) if cfg.get("gar1") else (gc[1] if len(gc) > 1 else None))
-    gar = [gval(g1), gval(g2)]
+    gar = [gval(g1)]                     # one wide garage door
     # PV: 12 modules on the pitched roof, 22 on the flat roof, each field on one MPP tracker
     pv_w = max(0.0, float(live["pv_w"])) if live and live.get("pv_w") is not None else house.get("pv_demo")
     ps = cfg.get("pvStr") or {}
@@ -21987,7 +21986,7 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
     el, az = sun
     rnd = lambda v: None if v is None else round(float(v))
     return {
-        "ok": True, "ts": int(now), "face": cfg.get("face", 180), "labels": cfg.get("labels", True) is not False,
+        "ok": True, "ts": int(now), "face": cfg.get("face", 180), "labels": cfg.get("labels", True) is not False, "tags": cfg.get("tags") is True,
         "auto": cfg.get("auto", True) is not False, "sun": {"el": round(el, 2), "az": round(az, 2)},
         "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "gar": gar,
         "garden": garden, "path": path, "entry": entry,

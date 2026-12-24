@@ -120,6 +120,7 @@ struct H3StateData: Decodable {
     let ts: Int?
     let face: Double?
     let labels: Bool?
+    let tags: Bool?
     let auto: Bool?
     let sun: H3SunPos?
     let night: Bool?
@@ -285,8 +286,35 @@ struct H3Spr {
     }
 }
 
+/// A PV module field as a flat rectangle: the value is written onto it.
+struct H3Field {
+    let c: V3, u: V3, v: V3, n: V3
+    let w: Double, h: Double, mods: Int
+
+    static func make(_ L0: [H3Face], mods: Int) -> H3Field? {
+        var L = L0.filter { $0.n.y > 0.3 }
+        guard !L.isEmpty else { return nil }
+        var n = simd_normalize(L.reduce(V3(0, 0, 0)) { $0 + $1.n })
+        L = L.filter { simd_dot($0.n, n) > 0.97 }
+        guard !L.isEmpty else { return nil }
+        n = simd_normalize(L.reduce(V3(0, 0, 0)) { $0 + $1.n })
+        let flat = abs(n.x) + abs(n.z) < 1e-6
+        let u = simd_normalize(flat ? V3(1, 0, 0) : V3(n.z, 0, -n.x)), v = simd_cross(n, u)
+        let V = L.flatMap { $0.v }
+        guard let o = V.first else { return nil }
+        var a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, hs = 0.0
+        for p in V {
+            let d = p - o, a = simd_dot(d, u), b = simd_dot(d, v)
+            a0 = min(a0, a); a1 = max(a1, a); b0 = min(b0, b); b1 = max(b1, b); hs = max(hs, simd_dot(d, n))
+        }
+        let c = o + u * ((a0 + a1) / 2) + v * ((b0 + b1) / 2) + n * (hs + 0.04)
+        return H3Field(c: c, u: u, v: v, n: n, w: a1 - a0, h: b1 - b0, mods: mods)
+    }
+}
+
 struct H3Scene {
     let hash: String
+    let fields: [String: H3Field]
     let neighbor: Bool
     let faces: [H3Face]
     let sprites: [H3Spr]
@@ -297,10 +325,17 @@ struct H3Scene {
     init(_ d: H3SceneData) {
         hash = d.hash
         neighbor = d.neighbor ?? true
-        faces = d.P.map { H3Face($0) }
+        let fcs = d.P.map { H3Face($0) }
+        faces = fcs
         sprites = d.S.map { H3Spr($0) }
         car = (d.car?.P ?? []).map { H3Face($0) }
         carSprites = (d.car?.S ?? []).map { H3Spr($0) }
+        var fl: [String: H3Field] = [:]
+        let roof = fcs.flatMap { $0.dec }.filter { $0.kind == "pv" && $0.field == "roof" }
+        let flat = fcs.filter { $0.kind == "pv" && $0.field == "flat" }
+        if let f = H3Field.make(roof, mods: 12) { fl["roof"] = f }
+        if let f = H3Field.make(flat, mods: 22) { fl["flat"] = f }
+        fields = fl
         port = d.car?.port.map { V3($0[0], $0[1], $0[2]) }
     }
 }
@@ -314,12 +349,14 @@ struct House3DView: View {
     @StateObject private var model = House3DModel()
     @State private var anim = H3Anim()
     @State private var showHint = true
+    @State private var valsOn = true
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color(red: 0.06, green: 0.1, blue: 0.2).ignoresSafeArea()
             Button {
                 anim.labels.toggle()
+                valsOn = anim.labels
             } label: {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
                     Canvas { context, size in
@@ -366,6 +403,7 @@ struct House3DView: View {
             // the first answer brings the app's choices (cards, turning); the remote decides after that
             if anim.firstState, let st = model.state {
                 anim.labels = st.labels ?? true
+                valsOn = anim.labels
                 anim.auto = st.auto ?? true
                 anim.firstState = false
             }
@@ -380,6 +418,7 @@ struct House3DView: View {
                 Text(weatherLine(st))
                     .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.secondary)
+                if valsOn && !(st.tags ?? false) { valueBar(st) }
             }
             Spacer()
             if let err = model.error {
@@ -402,7 +441,7 @@ struct House3DView: View {
                     .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.4)))
             }
             if showHint {
-                Text("◀︎ ▶︎ drehen · ▲ ▼ neigen · ▶︎❙❙ Drehen an/aus · Klick: Kacheln an/aus · Menü: zurück" +
+                Text("◀︎ ▶︎ drehen · ▲ ▼ neigen · ▶︎❙❙ Drehen an/aus · Klick: Werte an/aus · Menü: zurück" +
                      ((model.state?.demo ?? false) ? " · 🧪 Demo der Bridge" : ""))
                     .font(.system(size: 20))
                     .foregroundStyle(.secondary)
@@ -413,6 +452,47 @@ struct House3DView: View {
         .padding(.vertical, 50)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(.easeOut(duration: 0.6), value: showHint)
+    }
+
+    // the values as a quiet row of chips (instead of cards on the house), colours as the energy lines
+    @ViewBuilder private func valueBar(_ st: H3StateData) -> some View {
+        HStack(spacing: 12) {
+            ForEach(Array(valueList(st).enumerated()), id: \.offset) { _, v in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(v.0).font(.system(size: 24))
+                    Text(v.1).font(.system(size: 26, weight: .bold))
+                    Text(v.2).font(.system(size: 20, weight: .medium)).foregroundStyle(.secondary)
+                }
+                .padding(.leading, 14).padding(.trailing, 18).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.5)))
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2).fill(v.3).frame(width: 5).padding(.vertical, 8)
+                }
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private func valueList(_ st: H3StateData) -> [(String, String, String, Color)] {
+        func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
+        var out: [(String, String, String, Color)] = []
+        let live = st.live, night = st.night ?? false
+        if let pv = st.pv?.w, !(night && pv < 20) { out.append(("☀️", H3Renderer.fmtW(pv), "Solar", c(246, 185, 59))) }
+        if let l = live?.load_w { out.append(("🏠", H3Renderer.fmtW(max(0, l)), "Haus", c(90, 200, 255))) }
+        if let soc = live?.soc {
+            let b = live?.batt_w ?? 0
+            out.append(("🔋", "\(Int(soc.rounded())) %" + (abs(b) >= 25 ? " · " + H3Renderer.fmtW(b) : ""), b > 25 ? "liefert" : b < -25 ? "lädt" : "Akku", c(80, 220, 150)))
+        }
+        if let gr = live?.grid_w { out.append(("⚡", H3Renderer.fmtW(gr), abs(gr) < 20 ? "Netz" : gr > 0 ? "Bezug" : "Einspeisung", c(190, 120, 255))) }
+        let hpOn = st.hp?.on ?? false
+        out.append(("♨️", hpOn ? (st.hp?.w.map { H3Renderer.fmtW($0) } ?? "an") : "aus", "Wärmepumpe", hpOn ? c(127, 224, 180) : c(150, 160, 175)))
+        if let car = st.car, car.known == true, car.home != false {
+            let ch = car.charging ?? false
+            out.append(("🚗", car.soc.map { "\(Int($0.rounded())) %" } ?? "–", ch ? "lädt" + ((car.wb_w ?? 0) > 300 ? " " + H3Renderer.fmtW(car.wb_w) : "") : "Auto", ch ? c(120, 200, 255) : c(210, 216, 226)))
+        }
+        if let t = st.wx?.temp { out.append(("🌡️", String(format: "%.1f", t).replacingOccurrences(of: ".", with: ",") + " °C", "außen", c(150, 190, 255))) }
+        for id in h3WinIDs where st.open?[id] == true { out.append(("🪟", st.rooms?[id] ?? "Fenster", "offen", c(255, 190, 80))) }
+        return out
     }
 
     private func weatherLine(_ st: H3StateData) -> String {
@@ -437,9 +517,7 @@ struct House3DView: View {
             let half = sh.values.filter { $0 > 0.05 && $0 <= 0.95 }.count
             bits.append("🪟 Rollläden: \(closed) zu" + (half > 0 ? ", \(half) halb" : "") + ", \(sh.count - closed - half) offen")
         }
-        for (i, g) in (st.gar ?? []).enumerated() {
-            if let g { bits.append("🚗 Garagentor \(i + 1) " + (g > 0.95 ? "offen" : g < 0.05 ? "zu" : "halb offen")) }
-        }
+        if let g0 = st.gar?.first, let g = g0 { bits.append("🚗 Garagentor " + (g > 0.95 ? "offen" : g < 0.05 ? "zu" : "halb offen")) }
         if st.car?.known == true && st.car?.home == false { bits.append("🚗 Auto unterwegs") }
         else if st.car?.charging == true { bits.append("⚡ Auto lädt") }
         return bits.joined(separator: " · ")
@@ -746,7 +824,7 @@ enum H3Renderer {
                 }
                 g.stroke(lp, with: .color(p.lc), lineWidth: p.lw * min(1.6, max(0.5, 40 / it.z)) * 1.3)
             }
-            if let w = p.win, st.open?[w] == true { g.stroke(path, with: .color(rgb(255, 176, 32)), lineWidth: 3) }
+            if let w = p.win, st.open?[w] == true { g.stroke(path, with: .color(rgb(255, 176, 32)), lineWidth: 3.5 + 2 * sin(t * 4)) }
             func frac(_ f0: Double, _ f1: Double, _ col: Color) -> [CGPoint] {
                 guard it.pts.count >= 4 else { return [] }
                 let a = it.pts[0], b = it.pts[1], c = it.pts[2], e = it.pts[3]
@@ -770,7 +848,7 @@ enum H3Renderer {
             } else if let w = p.win, p.shutter, night, lit[w] != true, shut[w] == nil {
                 g.fill(path, with: .color(rgb(120, 124, 130, 0.95)))
             }
-            if p.kind == "gdoor", let o = A.garCur[p.gid == "g2" ? 1 : 0], o > 0.01 { _ = frac(0, o, rgb(26, 28, 32)) }
+            if p.kind == "gdoor", let o = A.garCur[0], o > 0.01 { _ = frac(0, o, rgb(26, 28, 32)) }
         }
 
         for it in ground { drawPoly(it) }
@@ -816,12 +894,47 @@ enum H3Renderer {
         }
         if carHome && (st.car?.head ?? false) { pool(V3(12.9, 0, 5.4), 5.5, (255, 250, 225), night ? 0.5 : 0.2, flat: 0.4) }
 
+        // PV value written flat onto the module field; hidden when seen from behind or too flat
+        func fieldText(_ f: String) {
+            guard let F = scene.fields[f], let val = f == "roof" ? st.pv?.roof : st.pv?.flat else { return }
+            if night && val < 20 { return }
+            if simd_dot(F.n, simd_normalize(cam - F.c)) < 0.3 { return }
+            guard let p0 = proj(F.c)?.pt, let pu = proj(F.c + F.u)?.pt, let pv = proj(F.c + F.v)?.pt else { return }
+            var eu = CGPoint(x: pu.x - p0.x, y: pu.y - p0.y), ev = CGPoint(x: pv.x - p0.x, y: pv.y - p0.y)
+            var fw = F.w, fh = F.h
+            let lu0 = Double(hypot(eu.x, eu.y)), lv0 = Double(hypot(ev.x, ev.y))
+            if Double(abs(ev.x)) * lu0 > Double(abs(eu.x)) * lv0 { swap(&eu, &ev); swap(&fw, &fh) }
+            let det = Double(eu.x * -ev.y - eu.y * -ev.x)
+            let lu = Double(hypot(eu.x, eu.y)), lv = Double(hypot(ev.x, ev.y))
+            if abs(det) < 0.22 * lu * lv || lu < 4 { return }
+            if det < 0 { eu = CGPoint(x: -eu.x, y: -eu.y) }
+            if eu.x < 0 { eu = CGPoint(x: -eu.x, y: -eu.y); ev = CGPoint(x: -ev.x, y: -ev.y) }
+            let idx = f == "roof" ? (st.pv?.rs ?? 0) : (st.pv?.fs ?? 1)
+            let col = idx == 1 ? rgb(56, 189, 216) : rgb(246, 185, 59)
+            let sub = "\(F.mods) Module · " + ((st.pv?.live ?? false) ? "String \(idx + 1)" : "geschätzt")
+            let tV = g.resolve(Text(fmtW(val)).font(.system(size: 100, weight: .heavy)).foregroundColor(.white))
+            let tS = g.resolve(Text(sub).font(.system(size: 46, weight: .semibold)).foregroundColor(col))
+            let big = CGSize(width: 4000, height: 400)
+            let wv = Double(tV.measure(in: big).width), ws = Double(tS.measure(in: big).width)
+            let k = min(0.95 / 100, 0.84 * fw / max(wv, ws, 1), 0.8 * fh / 170)
+            var c2 = g
+            c2.concatenate(CGAffineTransform(a: eu.x * k, b: eu.y * k, c: -ev.x * k, d: -ev.y * k, tx: p0.x, ty: p0.y))
+            c2.addFilter(.shadow(color: rgb(8, 14, 28, 0.85), radius: 6))
+            c2.opacity = 0.95
+            c2.draw(tV, at: CGPoint(x: 0, y: -24), anchor: .center)
+            c2.draw(tS, at: CGPoint(x: 0, y: 54), anchor: .center)
+        }
+
         // objects back to front
         let sway = (wx?.wind ?? 0) > 15 ? min(1, ((wx?.wind ?? 0) - 15) / 35) : 0
-        for it in items {
+        var pvLast: [String: Int] = [:]
+        let lean = A.labels && !(st.tags ?? false)
+        if lean { for (i, it) in items.enumerated() { if let f = it.face, f.kind == "pv", let fld = f.field { pvLast[fld] = i } } }
+        for (idx, it) in items.enumerated() {
             switch it.kind {
             case .poly:
                 drawPoly(it)
+                for (fld, li) in pvLast where li == idx { fieldText(fld) }
             case .cable:
                 let pp = it.pts3.compactMap { proj($0)?.pt }
                 guard pp.count == it.pts3.count, pp.count > 1 else { continue }
@@ -946,11 +1059,11 @@ enum H3Renderer {
             if A.flash > 0 { g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(0.55 * A.flash))); A.flash -= dt * 3 }
         }
 
-        if A.labels { cards(&g, proj: { proj($0)?.pt }, st: st, scene: scene, night: night, t: t, W: W, carHome: carHome) }
+        if A.labels { cards(&g, proj: { proj($0)?.pt }, st: st, scene: scene, night: night, t: t, W: W, carHome: carHome, lean: !(st.tags ?? false)) }
     }
 
     // value cards and energy-flow lines (PV → technics → house / grid), like the app
-    static func cards(_ g: inout GraphicsContext, proj: (V3) -> CGPoint?, st: H3StateData, scene: H3Scene, night: Bool, t: Double, W: Double, carHome: Bool) {
+    static func cards(_ g: inout GraphicsContext, proj: (V3) -> CGPoint?, st: H3StateData, scene: H3Scene, night: Bool, t: Double, W: Double, carHome: Bool, lean: Bool) {
         let K = 1.7                                  // a TV is far away
         let live = st.live
         let pv = st.pv?.w, load = live?.load_w.map { max(0, $0) }, grid = live?.grid_w
@@ -989,6 +1102,7 @@ enum H3Renderer {
              abs(grid ?? 0) > 20, (grid ?? 0) > 0)
         flow([V3(7.9, 0.08, 3.9), V3(10.25, 0.05, 3.0), V3(10.25, 0.05, 1.6), V3(10.3, 1.2, 1.6)], (120, 200, 255), st.car?.charging ?? false)
 
+        if lean { return }                            // the values sit in the bar and on the modules
         var placed: [CGRect] = []
         func card(_ p: V3, _ title: String, _ val: String, _ sub: String?, _ col: (Double, Double, Double)) {
             guard let q = proj(p) else { return }

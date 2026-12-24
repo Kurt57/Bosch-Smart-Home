@@ -92,8 +92,8 @@ Anschauen – geändert wird in der App oder auf dem Wand-iPad (…/#board).
 auf dem Fernseher – ganz unten auf der Seite (unter „Sonne & Wetter“) die Karte **Zuhause in 3D** anklicken, oder in den
 Einstellungen (⚙︎) **„Beim Start das 3D-Haus zeigen“** einschalten, dann öffnet die App direkt im Vollbild (gut für einen
 Fernseher, der als Wandbild läuft). Zu sehen ist dasselbe wie in der App: Fenster leuchten, wenn im Raum Licht an ist
-(nur durch den offenen Teil des Rollladens), Rollläden und Garagentore fahren sichtbar, Garten- und Weglicht, PV mit
-einer Kachel je Dach bzw. String, Akku, Netz, Haus, Wärmepumpe mit drehendem Lüfter, Auto mit Ladekabel, Sonnenstand,
+(nur durch den offenen Teil des Rollladens), Rollläden und das Garagentor fahren sichtbar, Garten- und Weglicht, PV-Leistung
+flach auf den Modulen je Dach bzw. String, darüber eine Werte-Leiste (Solar, Akku, Netz, Haus, ab v284), Wärmepumpe mit drehendem Lüfter, Auto mit Ladekabel, Sonnenstand,
 Wolken, Regen, Schnee, Nebel und Gewitter. Das Haus dreht sich langsam.
 
 | Fernbedienung | Wirkung |
@@ -101,7 +101,7 @@ Wolken, Regen, Schnee, Nebel und Gewitter. Das Haus dreht sich langsam.
 | ◀︎ ▶︎ (wischen oder drücken) | um das Haus drehen (das automatische Drehen pausiert 6 Sekunden) |
 | ▲ ▼ | steiler von oben / flacher von der Seite |
 | ▶︎❙❙ | automatisches Drehen an/aus |
-| Klick auf die Mitte | Kacheln (Werte und Energiefluss) an/aus |
+| Klick auf die Mitte | Werte (Leiste, PV auf den Modulen, Energiefluss) an/aus |
 | Menü (Zurück) | zurück zum Dashboard |
 
 So kommt das Haus auf den Fernseher: tvOS kann keine Webseiten anzeigen, deshalb zeichnet die TV-App das Haus selbst

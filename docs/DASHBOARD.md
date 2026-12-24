@@ -282,10 +282,10 @@ Luftbild, Straßenansicht und deiner Beschreibung gebaut (Straße im Süden):
 - **Anbau** dahinter mit Flachdach und **22 PV-Modulen (15° nach Osten)**: Haustür nach Süden unter dem
   Schiefer-Vordach, nach Osten drei Fenster am Stück, nach Norden **zwei Hebe-Schiebe-Türen** in der Hauswand. Davor
   eine offene **Terrassen-Überdachung** auf Stützen mit Oberlichtern.
-- **Garten** mit rundem Sonnenschirm, **Doppelgarage ganz hinten** mit zwei Toren nach Osten zur Einfahrt. Links der
+- **Garten** mit rundem Sonnenschirm, **Doppelgarage ganz hinten** mit einem breiten Tor nach Osten zur Einfahrt. Links der
   Einfahrt auf dem Rasen zwei 30 cm hohe Poller-Leuchten und kurz vor der Garage eine Laterne mit drei Birnen.
 - **Wärmepumpe** vorne links an der Grenzmauer, sie pustet nach Osten. **Wallbox** auf einem Metall-Ständer im Beet am
-  Eingang. Wechselrichter und Akku stehen im Keller; die Akku-Kachel hängt deshalb am Haus.
+  Eingang. Wechselrichter und Akku stehen im Keller; der Akku-Wert hängt deshalb am Haus.
 
 **Rollläden:** Die Bridge liest alle Rollladen-Steuerungen (ShutterControl) mit. Ein Fenster zeigt den Rollladen
 seines Raums (bei mehreren den Mittelwert) oder den in ⚙️ gewählten. Zu, halb oder offen ist zu sehen; Licht scheint
@@ -293,7 +293,7 @@ nur durch den offenen Teil. Ändert sich die Höhe, fährt der Rollladen im Bild
 die Bridge fragt alle 30 s ab, die Animation startet also mit bis zu 30 s Verzögerung).
 
 **PV-Strings:** In ⚙️ → „PV-Strings“ legst du fest, an welchem MPP-Tracker (String 1 oder 2) das Satteldach und
-das Flachdach hängen. Die beiden PV-Kacheln zeigen dann die Leistung je String live vom Wechselrichter; meldet er
+das Flachdach hängen. Auf den beiden Modulfeldern steht dann die Leistung je String live vom Wechselrichter; meldet er
 gerade keine String-Werte, wird die Gesamtleistung nach Modulzahl (12 : 22) geteilt und als „geschätzt“
 gekennzeichnet. Modulzahl und Ausrichtung kommen dabei auch in die String-Einstellungen im PV-Tab, aber nur in
 Felder, die dort noch leer sind.
@@ -301,14 +301,13 @@ Felder, die dort noch leer sind.
 **Weglicht:** Poller und Laterne leuchten mit dem in ⚙️ gewählten Gerät (automatisch alles mit „Weg“, „Poller“,
 „Laterne“ oder „Einfahrt“ im Namen); ohne eigenes Gerät folgen sie dem Gartenlicht.
 
-**Garagentore:** Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder einer Rollladen-/Torsteuerung
+**Garagentor:** Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder einer Rollladen-/Torsteuerung
 (automatisch alles mit „Garage“ oder „Tor“ im Namen, sonst in ⚙️ wählen). Das Tor fährt im Bild auf und zu.
 
 Es ist allgemeine Geometrie, kein Foto: Maße und Farben sind angenähert.
 
 **Zwei Darstellungen** (⚙️ → Darstellung): **Illustration** (Standard) – isometrisch wie eine Grafik, dunkelblauer
-Hintergrund, das Grundstück als Platte, mit **Wert-Kacheln** (PV live, Haus, Akku, Netz, Wärmepumpe, Auto, außen)
-und **Energiefluss-Linien** (Sonne → Technik → Haus bzw. Netz, laufende Punkte in Flussrichtung); oder
+Hintergrund, das Grundstück als Platte, mit **Werten** und **Energiefluss-Linien** (Sonne → Technik → Haus bzw. Netz, laufende Punkte in Flussrichtung); oder
 **Realistisch** – Perspektive mit Himmel, Bahnstrecke und vorbeifahrendem Zug. Wo Wechselrichter/Akku und
 Hausanschluss im Bild stehen, ist nur angedeutet.
 
@@ -345,9 +344,19 @@ den Boden projiziert. Der Zeichen-Takt läuft nur, solange das 3D-Haus offen ist
 Kugelleuchte (sie ist das „Gartenlicht“) und freien Stufen. Der Garten und der Schotterweg fallen sanft zur Garage ab,
 die Einfahrt fängt hinter dem Auto an zu fallen. Am Anfang der hohen Hecke ist ein Tor, dahinter läuft der Schotterweg
 zum Platz vor der Garage. Außerdem: Pflaster-Sitzplatz mit Mühlstein, gemauerter Grill, Trittsteine, Metall-Pergola
-6 × 3 m hinten rechts, eine weiße Klinkermauer auf einem Teil der Rückseite, Tür und Fenster an der Garage. Die zwei
+6 × 3 m hinten rechts (ab v284: 6 m längs zum Grundstück, 3 m breit), eine weiße Klinkermauer auf einem Teil der Rückseite, Tür und Fenster an der Garage. Die zwei
 Schiebetüren sind unterschiedlich breit (ca. 2,2 und 3,2 m). Spielzeug, Möbel, Kleinkram und Nachbargebäude sind
 absichtlich nicht nachgebaut.
+
+**Werte (ab v284):** Statt Kacheln im Bild steht oben unter den Wetter-Knöpfen eine ruhige **Leiste** – Solar,
+Haus, Akku, Netz, Wärmepumpe, Auto, außen und offene Fenster, jeweils mit einem Farbstrich in der Farbe der
+Energie-Linie. Die PV-Leistung ist **flach auf die Module geschrieben** (je Feld mit Modulzahl und String); sieht man
+ein Feld von hinten oder zu flach, verschwindet die Schrift. Offene Fenster blinken orange. Wer die alten Schilder
+lieber mag: ⚙️ → „Stattdessen Schilder am Haus“; „Werte zeigen“ schaltet alles ab.
+
+**Auto (ab v284):** ein kompaktes Elektro-SUV im M-Stil, ca. 4,50 × 1,84 × 1,62 m: geschlossene Doppelniere mit
+hellem Rahmen, schmale Scheinwerfer, L-förmige Rückleuchten, schwarzer Diffusor mit hellen Finnen, schwarze Säulen und
+Dachreling, zweifarbige 20-Zoll-Räder in den Radhäusern. Die Farbe stellst du in ⚙️ ein (z. B. Weiß).
 
 **Auf dem Apple TV (ab v282):** dasselbe Haus im Vollbild in der TV-App („🏠 Zuhause in 3D“, ganz unten auf der Seite
 oder direkt beim Start) – die App gibt der Bridge dafür die Hausform, die Bridge rechnet den Zustand mit deinen
