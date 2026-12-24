@@ -1,4 +1,4 @@
-# Wohn-Dashboard (`…/#dash`) und Haus-Dashboard (`…/#dash2`)
+# Wohn-Dashboard (`…/#dash`), Haus-Dashboard (`…/#dash2`) und 3D-Haus (`…/#dash3`)
 
 Vollbild-Ansicht für ein Wand-iPad oder ein altes Tablet: die App mit `#dash` am Ende der
 Adresse öffnen (z. B. `http://<bridge>:8090/#dash`) und zum Homescreen hinzufügen.
@@ -270,3 +270,48 @@ JSON-Abfragen wie der Abfuhrkalender auf awbkoeln.de (`/api/streets`, `/api/cale
 die Home-Assistant-Integration „waste_collection_schedule“ verwendet. Ändert AWB sie, zeigt das
 Setup eine Fehlermeldung. Die Adresse bleibt lokal und geht nur an awbkoeln.de
 (`bridge/awb_koeln.py`).
+
+## 🧊 3D-Haus (`…/#dash3`, ab v279)
+
+Dein Haus zum **Drehen**: eine Doppelhaushälfte mit Satteldach (PV-Module auf der Straßenseite vom Kamin bis
+zum Giebel, links zwei kleine verschieferte Gauben mit Rollläden, verschieferter Kamin), verschiefertem Giebel,
+rechts ein großer **Flachdach-Flügel** mit weißer Attika und hellem Anbau mit Oberlichtern dahinter, Eingang unter
+einem Schiefer-Vordach, Klinkerweg mit Briefkasten-Säule, Einfahrt mit E-Auto (SUV im M-Stil) und Wallbox bis zur
+Doppelgarage hinten, die **Wärmepumpe vorne links an der Grenzmauer zur anderen Hälfte (Lüfter zur Straße)**,
+Garten mit Terrasse, achteckigem Pavillon und Gartenlampe. Es ist allgemeine Geometrie, kein Foto: Maße und Farben
+sind angenähert.
+
+**Zwei Darstellungen** (⚙️ → Darstellung): **Illustration** (Standard) – isometrisch wie eine Grafik, dunkelblauer
+Hintergrund, das Grundstück als Platte, mit **Wert-Kacheln** (PV live, Haus, Akku, Netz, Wärmepumpe, Auto, außen)
+und **Energiefluss-Linien** (Sonne → Technik → Haus bzw. Netz, laufende Punkte in Flussrichtung); oder
+**Realistisch** – Perspektive mit Himmel, Bahnstrecke und vorbeifahrendem Zug. Wo Wechselrichter/Akku und
+Hausanschluss im Bild stehen, ist nur angedeutet.
+
+**Bedienen:** ziehen = um das Haus drehen (auch nach oben/unten), zwei Finger oder Mausrad = zoomen, Doppelklick =
+Startansicht, ⟳ = langsam von allein drehen (für ein Wand-Display), ⚙️ = Einstellungen. Öffnen: `…/#dash3`,
+Setup → Wohn-Dashboard → **🧊 3D-Haus**, oder auf den anderen Dashboards der dritte Punkt unten.
+
+**Was live ist** (die Bridge fasst es in `GET /api/house` zusammen, PV, Wärmepumpe und Wallbox kommen aus den
+Live-Werten der App):
+
+| Im Bild | Woher |
+|---|---|
+| Fenster leuchten warm | eine **Lampe im Raum dahinter** ist an (Smart Home Controller: Lichtschalter, Unterputz-Lichtsteuerung, Hue & Co. – `PowerSwitch` und `BinarySwitch`). **Fenster antippen = Raum zuordnen** – die Zuordnung bleibt auf dem Gerät und deiner Bridge. |
+| Rollladen der Gauben unten | nachts, solange im Raum kein Licht an ist |
+| oranger Rahmen + „🪟 offen“ | ein **Fensterkontakt** im zugeordneten Raum meldet offen |
+| Gartenlampe mit Lichtkegel | die als **Gartenlicht** gewählte Lampe ist an (oder automatisch eine mit „Garten“/„Terrasse“ im Namen) |
+| Licht am Eingang | die als **Eingangslicht** gewählte Lampe (oder „Eingang“/„Haustür“) |
+| Auto in der Einfahrt | über **BMW CarData** zu Hause (unterwegs = Einfahrt leer); ohne CarData steht es immer da |
+| Scheinwerfer, Rücklichter | CarData-Zusatzwert „Licht an“ oder „fährt gerade“ (Setup → Auto); Innenraum leuchtet beim **Vorklimatisieren** |
+| Kabel Wallbox → Auto mit Energie-Pulsen | das Auto **lädt** (CarData) oder eine gemessene Wallbox zieht über 300 W |
+| Lüfter der Wärmepumpe dreht, Dampf bei Kälte | die Wärmepumpe läuft (HomeCom-Leistung über 120 W oder „heizt“) |
+| PV-Module glitzern, Wert über dem Dach | Leistung vom Wechselrichter |
+| Sonne, Schatten, Tag/Nacht | **Sonnenstand** aus Standort (PV-Tab) und Uhrzeit; die Himmelsrichtung der Straßenseite stellst du in ⚙️ ein |
+| Wolken, Regen, Schnee (auch auf Dach und Rasen), Nebel, Gewitter, Wind (Bäume wiegen sich, Windstriche) | **Wetter jetzt** von Open-Meteo für deinen Standort (alle 15 Minuten) |
+
+Mit den Knöpfen unter dem Titel siehst du jedes Wetter als **Vorschau** (☀️ ⛅ ☁️ 🌧️ ❄️ ⛈️ 🌫️ 🌙), „Live“ schaltet zurück.
+
+**Technik:** ein eigener kleiner 3D-Renderer auf einem `<canvas>` (keine Bibliothek, nichts aus dem Internet):
+Flächen mit Lichtberechnung, nach Abstand sortiert; Fenster, Türen und Module hängen an ihrer Wand bzw. ihrem Dach,
+Büsche, Bäume, Wolken und Leuchten sind „Sprites“, Regen und Schnee Partikel. Schatten werden in Sonnenrichtung auf
+den Boden projiziert. Der Zeichen-Takt läuft nur, solange das 3D-Haus offen ist.

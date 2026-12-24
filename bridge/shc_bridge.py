@@ -679,6 +679,50 @@ class SHCClient:
         out.sort(key=lambda d: (d["room"], d["name"]))
         return out
 
+    def list_lights(self) -> list[dict]:
+        """Everything that can be on or off for the 3D house: PowerSwitch
+        (light switches, flush-mounted light control, plugs) and BinarySwitch
+        (Hue and other lamps the controller knows), with room and state – read
+        only, one bulk request. "light" guesses from model and name whether it is
+        a lamp (the app lets the user pick anyway)."""
+        devices = self.get("/smarthome/devices") or []
+        rooms = {}
+        try:
+            raw = self.get("/smarthome/rooms") or []
+            if isinstance(raw, dict):
+                raw = raw.get("rooms") or raw.get("items") or []
+            for r in raw:
+                if isinstance(r, dict):
+                    rooms[r.get("id")] = r.get("name")
+        except Exception:
+            pass
+        st = {}
+        try:
+            bulk = self.get("/smarthome/services")
+        except Exception:
+            bulk = None
+        if isinstance(bulk, list):
+            for x in bulk:
+                if not isinstance(x, dict) or not x.get("deviceId"):
+                    continue
+                if x.get("id") == "PowerSwitch":
+                    st[x["deviceId"]] = str((x.get("state") or {}).get("switchState") or "").upper() == "ON"
+                elif x.get("id") == "BinarySwitch" and x["deviceId"] not in st:
+                    st[x["deviceId"]] = bool((x.get("state") or {}).get("on"))
+        out = []
+        for dev in devices:
+            ids = dev.get("deviceServiceIds") or []
+            if "PowerSwitch" not in ids and "BinarySwitch" not in ids:
+                continue
+            did = dev.get("id")
+            model, name = str(dev.get("deviceModel") or ""), str(dev.get("name") or did)
+            light = bool(re.search(r"LIGHT|HUE|LEDVANCE|BULB|DIMMER", model, re.I)
+                         or re.search(r"licht|lampe|leuchte|spot|strahler|led|deckenl", name, re.I))
+            out.append({"id": did, "name": name, "room": rooms.get(dev.get("roomId"), ""),
+                        "model": model, "light": light, "on": st.get(did)})
+        out.sort(key=lambda d: (not d["light"], d["room"], d["name"]))
+        return out
+
     def list_window_contacts(self, room_map: dict | None = None) -> list[dict]:
         """Door/window contacts (ShutterContact service) with OPEN/CLOSED state.
 
@@ -12186,6 +12230,46 @@ def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -
     return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele)}
 
 
+# --------------------------------------------------------------------------- #
+# 3D house (v279): one request with what the scene shows – lamps, window
+# contacts, the weather now and the car. PV, heat pump and wallbox come from
+# the app's own live data.
+# --------------------------------------------------------------------------- #
+HOUSE_DEMO_LIGHTS = (("demo-l-wz", "Deckenlicht", "Wohnzimmer"), ("demo-l-ku", "Küchenlicht", "Küche"),
+                     ("demo-l-ez", "Esstischlampe", "Esszimmer"), ("demo-l-fl", "Flurlicht", "Flur"),
+                     ("demo-l-ba", "Spiegelschrank", "Bad"), ("demo-l-sz", "Deckenlicht", "Schlafzimmer"),
+                     ("demo-l-k1", "Deckenlicht", "Kinderzimmer 1"), ("demo-l-k2", "Leselampe", "Kinderzimmer 2"),
+                     ("demo-l-bu", "Schreibtischlampe", "Büro"), ("demo-l-ga", "Gartenlampe", "Garten"),
+                     ("demo-l-ei", "Außenlicht Eingang", "Eingang"))
+
+
+def house_demo(now: int | None = None) -> dict:
+    """An invented evening/day pattern so the scene has something to show."""
+    now = int(now or time.time())
+    lt = time.localtime(now)
+    h = lt.tm_hour + lt.tm_min / 60.0
+    dark = h < 7.5 or h >= 16.5
+    on = {"demo-l-wz": dark and h >= 16.5, "demo-l-ku": (6.5 <= h < 8) or (17 <= h < 20.5),
+          "demo-l-ez": 18 <= h < 20, "demo-l-fl": dark and (h >= 16.5 and h < 22.5),
+          "demo-l-ba": (6.5 <= h < 7.3) or (19.5 <= h < 20.2), "demo-l-sz": 21.5 <= h < 23,
+          "demo-l-k1": 18.5 <= h < 19.8, "demo-l-k2": 19 <= h < 20.5, "demo-l-bu": 8 <= h < 12 and lt.tm_wday < 5,
+          "demo-l-ga": dark and h < 23, "demo-l-ei": dark and h >= 16.5 and h < 23}
+    lights = [{"id": i, "name": n, "room": r, "model": "DEMO", "light": True, "on": bool(on.get(i))}
+              for i, n, r in HOUSE_DEMO_LIGHTS]
+    lights.append({"id": "demo-plug-2", "name": "Trockner", "room": "Hauswirtschaft", "model": "PSM", "light": False, "on": True})
+    windows = [{"id": "demo-w-ku", "name": "Fenster Küche", "room": "Küche", "open": 7 <= h < 7.5 or 12 <= h < 12.3},
+               {"id": "demo-w-sz", "name": "Fenster Schlafzimmer", "room": "Schlafzimmer", "open": False}]
+    # weather: a plausible December day – frost in the morning, clouds, a shower in the afternoon
+    seq = [(0, 3, 90, -1.5), (7, 2, 60, -0.5), (10, 1, 25, 2.5), (13, 3, 85, 4.0), (15, 61, 100, 3.5), (17, 3, 95, 2.5), (21, 2, 50, 1.0)]
+    code, cloud, temp = seq[0][1:]
+    for start, c, cl, t in seq:
+        if h >= start:
+            code, cloud, temp = c, cl, t
+    wx = {"code": code, "cloud": cloud, "temp": temp, "wind_kmh": 14.0, "wind_dir": 240.0, "gust_kmh": 31.0,
+          "precip_mm": 0.6 if code >= 51 else 0.0, "snow_cm": 0.0, "is_day": 8.3 <= h < 16.5, "ts": now}
+    return {"lights": lights, "windows": windows, "weather": wx}
+
+
 def seed_demo_car(store: "Store", days: int = 90, now=None):
     """Demo car (an electric compact SUV, ~65 kWh): one row every 40 minutes
     like the BMW poller. Weekdays a commute (out 7:30–17:00, ~38 km), weekends
@@ -16310,6 +16394,58 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             return {"ok": False, "error": f"PVGIS-Abruf fehlgeschlagen: {exc}"}
 
+    def _house_payload(self, qs) -> dict:
+        """Everything the 3D house needs in one request (lamps and window contacts
+        cached 20 s, the weather 15 minutes, the car = its latest stored row)."""
+        ctx, now = self.ctx, int(time.time())
+        cache = ctx.__dict__.setdefault("_house_cache", {})
+        out = {"ok": True, "demo": ctx.mode == "demo", "errors": []}
+        if ctx.mode == "demo":
+            out.update(house_demo(now))
+        else:
+            hit = cache.get("shc")
+            if hit and now - hit[0] < 20:
+                out["lights"], out["windows"] = hit[1], hit[2]
+            elif ctx.mode == "live" and self.cfg.get("shc_ip"):
+                try:
+                    client = SHCClient(self.cfg.get("shc_ip", ""), self.cfg["cert"], self.cfg["key"])
+                    li = client.list_lights()
+                    wi = [{"id": w["id"], "name": w["name"], "room": w["room"], "open": w["open"]}
+                          for w in client.list_window_contacts(self.cfg.get("contact_room_map"))]
+                    cache["shc"] = (now, li, wi)
+                    out["lights"], out["windows"] = li, wi
+                except Exception as exc:
+                    out["errors"].append(f"Smart Home: {exc}")
+                    if hit:
+                        out["lights"], out["windows"] = hit[1], hit[2]
+            st = self._settings_load() or {}
+            try:
+                lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
+            except (TypeError, ValueError):
+                lat = lon = None
+            wh = cache.get("wx")
+            if wh and now - wh[0] < 900:
+                out["weather"] = wh[1]
+            elif lat is not None and weather and hasattr(weather, "fetch_current"):
+                try:
+                    wx = weather.fetch_current(lat, lon)
+                    cache["wx"] = (now, wx)
+                    out["weather"] = wx
+                except Exception as exc:
+                    out["errors"].append(f"Wetter: {exc}")
+                    if wh:
+                        out["weather"] = wh[1]
+            elif lat is None:
+                out["errors"].append("Wetter: Standort im PV-Tab fehlt.")
+        rows = self.store.car_rows(now - 6 * 3600, now + 60)
+        if rows:
+            r = rows[-1]
+            out["car"] = {k: r.get(k) for k in ("ts", "soc", "range_km", "charging", "plugged", "climate_on", "at_home", "status")}
+            out["car"]["extra"] = r.get("extra") or {}
+        out.setdefault("lights", [])
+        out.setdefault("windows", [])
+        return out
+
     def _weather_payload(self, qs) -> dict:
         """Hourly weather forecast (irradiance + outside temp) for a PV- and
         heat-demand prognosis (or a plausible demo curve)."""
@@ -18242,6 +18378,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._perf(qs))
             if path == "/api/devices":
                 return self._send_json({"devices": self.store.devices()})
+            if path == "/api/house":
+                return self._send_json(self._house_payload(qs))
             if path == "/api/switches":
                 # switchable devices (Bosch Smart Plug+ etc.) with current state
                 if self.ctx.mode == "demo":

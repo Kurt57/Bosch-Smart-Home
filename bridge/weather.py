@@ -64,6 +64,26 @@ def fetch(lat: float, lon: float, days: int = 2, timeout: float = 20.0) -> dict:
     return {"hourly": out, "tz": data.get("timezone", "auto"), "utc_offset": off}
 
 
+def fetch_current(lat: float, lon: float, timeout: float = 15.0) -> dict:
+    """The weather right now (Open-Meteo "current", model data for the location):
+    {"code" (WMO), "cloud" %, "temp" °C, "wind_kmh", "wind_dir" °, "gust_kmh",
+    "precip_mm", "snow_cm", "is_day", "ts"} – for the 3D house."""
+    q = (f"?latitude={round(float(lat), 4)}&longitude={round(float(lon), 4)}"
+         "&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,"
+         "wind_gusts_10m,precipitation,snowfall,is_day&timezone=auto")
+    c = (_get_json(API_HOST, API_PATH + q, timeout) or {}).get("current") or {}
+
+    def num(k):
+        v = c.get(k)
+        return float(v) if isinstance(v, (int, float)) else None
+    code = c.get("weather_code")
+    return {"code": int(code) if isinstance(code, (int, float)) else None,
+            "cloud": num("cloud_cover"), "temp": num("temperature_2m"),
+            "wind_kmh": num("wind_speed_10m"), "wind_dir": num("wind_direction_10m"),
+            "gust_kmh": num("wind_gusts_10m"), "precip_mm": num("precipitation"),
+            "snow_cm": num("snowfall"), "is_day": bool(c.get("is_day", 1)), "ts": int(time.time())}
+
+
 # --------------------------------------------------------------------------- #
 # Weather of the past days + the next ones, for the PV views: sunshine hours,
 # cloud cover, irradiance, weather type per day (and per hour for today)

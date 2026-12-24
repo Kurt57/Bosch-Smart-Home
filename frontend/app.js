@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v278';   // short tag shown always-on in the header
-const APP_VERSION = 'v278 · 2026-12-24 · 🚗 Auto direkt über BMW CarData – ohne Home Assistant: Setup → Verbindungen → „🚗 Auto (BMW CarData)“: Client-ID aus dem myBMW-Webportal einfügen, Anmelden, Code bei BMW bestätigen. Die Bridge holt alle 40 Minuten Akku, Reichweite, Kilometerstand, Ladestatus und Vorklimatisierung (BMW erlaubt etwa 50 Abrufe am Tag, die Bridge hört bei 46 auf). Neue Karte PV → E-Auto → „🚗 Dein Auto: Akku & Kilometer“ mit km im Jahr aus dem echten Kilometerstand. Anmeldung nur auf der Bridge, die GPS-Position wird nicht gespeichert (nur zu Hause/unterwegs). ' +
+const APP_BUILD = 'v279';   // short tag shown always-on in the header
+const APP_VERSION = 'v279 · 2026-12-24 · 🧊 3D-Haus (…/#dash3, Setup → Wohn-Dashboard oder dritter Punkt unten): dein Haus zum Drehen und Zoomen – als Illustration (isometrisch, Wert-Kacheln für PV, Haus, Akku, Netz, Wärmepumpe und Auto, Energiefluss-Linien) oder realistisch. Doppelhaushälfte mit PV auf der Straßenseite, zwei Gauben, Schiefergiebel, Flachdach-Flügel, Eingang unter dem Vordach, Einfahrt mit E-Auto und Wallbox bis zur Doppelgarage, Wärmepumpe vorne links an der Grenzmauer (Lüfter zur Straße), Garten mit Pavillon. Live: Fenster leuchten, wenn im Raum dahinter Licht an ist (Fenster antippen = Raum zuordnen, bleibt lokal), Gauben-Rollläden nachts unten, offene Fenster orange, Garten- und Eingangslicht, Auto zu Hause oder unterwegs, Scheinwerfer, Lade-Animation Wallbox → Auto, Lüfter der Wärmepumpe dreht (Dampf bei Kälte), PV-Leistung, Sonnenstand mit Schatten, Wolken, Regen, Schnee, Nebel, Gewitter und Wind von Open-Meteo, Tag/Nacht mit Sternen und Mond; jedes Wetter auch als Vorschau. Bridge: neuer Endpunkt /api/house (Lampen, Fensterkontakte, Wetter jetzt, Auto). ' +
+  'v278 · 2026-12-24 · 🚗 Auto direkt über BMW CarData – ohne Home Assistant: Setup → Verbindungen → „🚗 Auto (BMW CarData)“: Client-ID aus dem myBMW-Webportal einfügen, Anmelden, Code bei BMW bestätigen. Die Bridge holt alle 40 Minuten Akku, Reichweite, Kilometerstand, Ladestatus und Vorklimatisierung (BMW erlaubt etwa 50 Abrufe am Tag, die Bridge hört bei 46 auf). Neue Karte PV → E-Auto → „🚗 Dein Auto: Akku & Kilometer“ mit km im Jahr aus dem echten Kilometerstand. Anmeldung nur auf der Bridge, die GPS-Position wird nicht gespeichert (nur zu Hause/unterwegs). ' +
   'v277 · 2026-12-20 · 🏗️ Bauphase überall entfernt: kein Bauphasen-Ende mehr im Setup, keine Bauphase-Dämpfung in der Hochrechnung, kein Schalter „Monate der Bauphase schätzen“ im Verbrauchsausweis. Hochrechnung, Theorie vs. Praxis, Strom & Wärme nach Außentemperatur, Gebäude-Einordnung, Verbrauchsausweis und WP vs. Gas nehmen jetzt die echten Werte aller Monate; geschätzt wird nur noch, wo HomeCom gar keine Werte hat. WP vs. Gas zeigt den Zeitraum (letzte 12 volle Monate) und erklärt den Unterschied zum Kalenderjahr der Bosch-App. ' +
   'v276 · 2026-12-20 · 📜 WP vs. Gas: echter Vergleich mit den Gasabrechnungen des Vorbesitzers – Jahresverbrauch (auch mehrere Jahre), alter Kessel-Nutzungsgrad, Personen damals/heute, Warmwasser je Person → Heizwärme vorher vs. heute gemessen (−x %), letzte Rechnung in ct/kWh, und drei Stufen mit eurer Familie: Haus wie vorher mit Gas → gedämmt mit Gas → gedämmt mit Wärmepumpe (was Dämmung/Fenster und was die WP sparen). Werte bleiben auf dem Gerät. ' +
   'v275 · 2026-12-20 · 🔥 Wärmepumpe oder Gas? (Wärmepumpe → Heizkurve → Gebäude: neuer Reiter „WP vs. Gas“): dieselbe Wärme der letzten 12 Monate einmal mit deiner Wärmepumpe (Strom × Preis bzw. WP-Tarif, PV-Anteil mit entgangener Einspeisevergütung, Wartung) und einmal mit einem Gas-Brennwertkessel (÷ 90 %, Gaspreis 13 ct, Grundpreis, Wartung + Schornsteinfeger) – nur Betriebskosten; Urteil, gestapelte Balken, Tabelle, Gleichstand-Gaspreis, Annahmen änderbar. ' +
@@ -6096,6 +6097,7 @@ function applyKioskTheme(t) {
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#f2f2f7' : '#000000'); } catch (e) {}
 }
 function openKiosk() {
+  if (typeof h3Open === 'function' && h3Open()) closeHouse3d();
   const k = $('kiosk'); if (!k) return;
   if (houseOpen()) closeHouse();
   k.hidden = false;
@@ -6118,6 +6120,934 @@ function closeKiosk() {
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#0b1220'); } catch (e) {}
   try { if (location.hash === '#dash') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
+/* ---- 🏠 3D-Haus (#dash3, v279) ----------------------------------------------------
+ * Own little 3D renderer on a 2D canvas (no library): flat-shaded polygons in
+ * depth order, sprites for bushes/trees/clouds/glow, screen-space rain and snow.
+ * The house is generic geometry: a semi-detached half with a gable roof,
+ * dormers, a flat-roofed entrance annex, driveway with an electric SUV and a
+ * wallbox, the heat pump in front at the party wall, garden with outbuilding
+ * and gazebo. Live: lamps per room light their windows (mapping stays on this
+ * device/bridge), garden and entrance light, car lights, charging animation,
+ * heat-pump fan, PV, weather now (sun position, clouds, rain, snow, fog,
+ * thunder, wind) and day/night. Drag = turn around the house, pinch/wheel = zoom. */
+const H3_LS = 'bhe_h3d';
+const H3 = { yaw: 0.62, pitch: 0.36, dist: 44, auto: null, data: null, wxOv: 'live', raf: 0, last: 0, t: 0,
+  polys: null, cfgKey: '', hits: [], drag: null, pinch: null, idleAt: 0, rain: [], snow: [], clouds: [], stars: [],
+  flash: 0, nextFlash: 0, timer: null, tick: 0, w: 0, h: 0, dpr: 1, trainT: -1, busy: false, err: '' };
+const H3_WINDOWS = [
+  ['w1', 'Erdgeschoss vorne, kleines Fenster links'], ['w11', 'Erdgeschoss vorne, kleines Fenster'], ['w2', 'Erdgeschoss vorne Mitte'],
+  ['w12', 'Erdgeschoss vorne, großes Fenster'], ['w3', 'Gaube links'], ['w4', 'Gaube rechts'], ['w5', 'Giebelfenster (Schiefer)'],
+  ['w7', 'Erdgeschoss hinten'], ['w8', 'Terrassentür'], ['w9', 'Haustür (Glas)'], ['w13', 'Flachdach-Flügel vorne'],
+  ['w14', 'Flachdach-Flügel Einfahrtseite'], ['w10', 'Anbau hinten (Glastür)']];
+// generic suggestions – only used where a room of that name exists
+const H3_WIN_GUESS = { w1: 'Bad', w11: 'Flur', w2: 'Küche', w12: 'Wohnzimmer', w3: 'Kinderzimmer 1', w4: 'Kinderzimmer 2',
+  w5: 'Schlafzimmer', w7: 'Esszimmer', w8: 'Wohnzimmer', w9: 'Flur', w13: 'Büro', w14: 'Hauswirtschaft', w10: 'Esszimmer' };
+const H3_CARS = { weiss: ['Weiß', [236, 238, 240]], schwarz: ['Schwarz', [34, 36, 40]], grau: ['Grau', [118, 124, 132]],
+  blau: ['Blau', [38, 74, 140]], rot: ['Rot', [160, 30, 34]], gruen: ['Grün', [46, 92, 70]], silber: ['Silber', [176, 182, 188]] };
+const H3_FACES = [['N', 0], ['NO', 45], ['O', 90], ['SO', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+function h3Cfg() {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
+  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, style: 'illu' }, c);
+}
+function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; }
+
+/* --- vector helpers --- */
+const v3 = (x, y, z) => [x, y, z];
+const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const vmul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const vnorm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function h3Newell(v) {
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i < v.length; i++) {
+    const a = v[i], b = v[(i + 1) % v.length];
+    x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]);
+  }
+  return vnorm([x, y, z]);
+}
+
+/* --- scene building --- */
+const H3C = { wall: [240, 240, 235], wall2: [229, 227, 219], roof: [66, 56, 52], roof2: [84, 74, 70], slate: [56, 60, 68],
+  frame: [52, 56, 62], glass: [70, 88, 108], lawn: [98, 142, 76], asphalt: [84, 85, 88], plinth: [92, 96, 102],
+  street: [66, 68, 72], walk: [172, 170, 164], brick: [150, 78, 62], terrace: [182, 174, 162], gravel: [138, 130, 120],
+  wallLow: [236, 236, 230], hp: [236, 237, 238], hpTop: [214, 216, 219], tent: [214, 217, 222], flat: [74, 76, 80],
+  pv: [26, 30, 40], dark: [42, 44, 48], wb: [52, 56, 62], hedge: [58, 96, 56], cream: [236, 228, 200] };
+function h3Scene(cfg) {
+  const P = [], S = [], illu = cfg.style !== 'real';
+  const add = (v, c, o) => {
+    o = o || {};
+    let n = h3Newell(v);
+    if (o.out && vdot(n, o.out) < 0) n = vmul(n, -1);
+    const p = Object.assign({ v, c, n, layer: 1 }, o);
+    P.push(p); return p;
+  };
+  // bilinear grid of a quad (better depth order for large faces); hl = course lines per patch
+  const grid = (a, b, c, d, nu, nv, col, o) => {
+    const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    const at = (u, w) => L(L(a, b, u), L(d, c, u), w);
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const u0 = i / nu, u1 = (i + 1) / nu, w0 = j / nv, w1 = (j + 1) / nv;
+      const lines = [];
+      for (let k = 1; k <= (o && o.hl || 0); k++) { const w = w0 + (w1 - w0) * k / ((o.hl || 0) + 1); lines.push([at(u0, w), at(u1, w)]); }
+      add([at(u0, w0), at(u1, w0), at(u1, w1), at(u0, w1)], col, Object.assign({}, o, { lines: lines.length ? lines : undefined }));
+    }
+  };
+  const box = (x0, x1, y0, y1, z0, z1, col, o) => {
+    o = o || {}; const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+    const f = (v, cc, extra) => { const ps = add(v, cc, Object.assign({}, o, extra)); if (vdot(ps.n, vsub(v[0], c)) < 0) ps.n = vmul(ps.n, -1); return ps; };
+    const top = o.top || col, side = o.side || col;
+    f([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], top, { kind: o.kindTop || o.kind });
+    f([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col);
+    f([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], col);
+    f([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], side);
+    f([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], side);
+  };
+  // a window on a face: o = bottom-left corner, u/v = unit axes on the face, n = outward
+  const win = (id, o, u, vv, n, w, h, opt) => {
+    opt = opt || {};
+    const at = (a, b, off) => vadd(vadd(vadd(o, vmul(u, a)), vmul(vv, b)), vmul(n, off));
+    const fr = 0.08;
+    add([at(-fr, -fr, 0.02), at(w + fr, -fr, 0.02), at(w + fr, h + fr, 0.02), at(-fr, h + fr, 0.02)], opt.frame || H3C.frame, { out: n, decal: 1 });
+    const lines = [];
+    const bars = opt.bars || [0, 0];
+    for (let i = 1; i <= bars[0]; i++) lines.push([at(w * i / (bars[0] + 1), 0, 0.045), at(w * i / (bars[0] + 1), h, 0.045)]);
+    for (let i = 1; i <= bars[1]; i++) lines.push([at(0, h * i / (bars[1] + 1), 0.045), at(w, h * i / (bars[1] + 1), 0.045)]);
+    add([at(0, 0, 0.04), at(w, 0, 0.04), at(w, h, 0.04), at(0, h, 0.04)], H3C.glass,
+      { out: n, win: id, lines: lines.length ? lines : undefined, lc: 'rgba(52,56,62,.95)', lw: 1.6, shutter: !!opt.shutter, decal: 2 });
+    if (opt.box !== false) add([at(-fr, h + fr, 0.05), at(w + fr, h + fr, 0.05), at(w + fr, h + fr + 0.2, 0.05), at(-fr, h + fr + 0.2, 0.05)], H3C.dark, { out: n, decal: 3 });
+    if (id) S.push({ kind: 'winglow', win: id, p: at(w / 2, h / 2, 0.35), r: Math.max(w, h) * 0.95 });
+  };
+  const plinth = (a, b, n) => add([a, b, vadd(b, [0, 0.45, 0]), vadd(a, [0, 0.45, 0])], H3C.plinth, { out: n, decal: 0.5 });
+  const RH = 9.1, EH = 3.6, D = 5.5, W = 8, OV = 0.5, sq = Math.SQRT1_2;
+  const half = own => {
+    const M = p => own ? p : [-p[0], p[1], p[2]], MO = o => own ? o : [-o[0], o[1], o[2]];
+    const wall = own ? H3C.wall : H3C.wall2, roof = own ? H3C.roof : H3C.roof2, nb = own ? {} : { nb: true };
+    const q = (pts, col, o) => add(pts.map(M), col, Object.assign({}, nb, o, o && o.out ? { out: MO(o.out) } : {}));
+    const qg = (a, b, c, d, nu, nv, col, o) => grid(M(a), M(b), M(c), M(d), nu, nv, col, Object.assign({}, nb, o, o && o.out ? { out: MO(o.out) } : {}));
+    qg([0, 0, D], [W, 0, D], [W, EH, D], [0, EH, D], 5, 1, wall, { out: [0, 0, 1], bias: 0.8 });
+    qg([0, 0, -D], [W, 0, -D], [W, EH, -D], [0, EH, -D], 5, 1, wall, { out: [0, 0, -1], bias: 0.8 });
+    qg([W, 0, -D], [W, 0, D], [W, EH, D], [W, EH, -D], 6, 1, wall, { out: [1, 0, 0], bias: 0.8 });
+    plinth(M([0, 0, D]), M([W, 0, D]), [0, 0, 1]); plinth(M([0, 0, -D]), M([W, 0, -D]), [0, 0, -1]);
+    // gable triangle in slate with its courses
+    const sl = [];
+    for (let y = EH + 0.35; y < RH - 0.2; y += 0.35) { const hw = RH - y; sl.push([M([W + 0.03, y, -hw]), M([W + 0.03, y, hw])]); }
+    q([[W + 0.02, EH, D], [W + 0.02, RH, 0], [W + 0.02, EH, -D]], H3C.slate, { out: [1, 0, 0], lines: sl, lc: 'rgba(20,22,28,.55)', lw: 0.8 });
+    if (!own || !cfg.neighbor) q([[0, 0, -D], [0, 0, D], [0, EH, D], [0, RH, 0], [0, EH, -D]], wall, { out: [-1, 0, 0] });
+    // roof slopes
+    qg([0, EH - OV, D + OV], [W + 0.35, EH - OV, D + OV], [W + 0.35, RH, 0], [0, RH, 0], 4, 4, roof, { out: [0, 1, 1], kind: 'roof', hl: 3, lc: 'rgba(30,24,22,.35)', lw: 0.7 });
+    qg([0, EH - OV, -D - OV], [W + 0.35, EH - OV, -D - OV], [W + 0.35, RH, 0], [0, RH, 0], 4, 4, roof, { out: [0, 1, -1], kind: 'roof', hl: 3, lc: 'rgba(30,24,22,.35)', lw: 0.7 });
+    q([[W + 0.35, EH - OV - 0.22, D + OV], [W + 0.35, EH - OV, D + OV], [W + 0.35, RH + 0.05, 0], [W + 0.35, RH - 0.17, 0]], H3C.dark, { out: [1, 0, 0] });
+    q([[W + 0.35, EH - OV - 0.22, -D - OV], [W + 0.35, EH - OV, -D - OV], [W + 0.35, RH + 0.05, 0], [W + 0.35, RH - 0.17, 0]], H3C.dark, { out: [1, 0, 0] });
+    q([[0, EH - OV - 0.18, D + OV + 0.02], [W + 0.35, EH - OV - 0.18, D + OV + 0.02], [W + 0.35, EH - OV, D + OV + 0.02], [0, EH - OV, D + OV + 0.02]], [170, 174, 178], { out: [0, 0, 1] });   // gutter
+    // two small slate-clad dormers on the street side, left of the modules
+    [[1.6, 'w3'], [3.3, 'w4']].forEach(([cx, id]) => {
+      const zf = 3.6, yb = RH - zf, yt = 6.65, zt = RH - yt, hw = 0.62;
+      q([[cx - hw, yb, zf], [cx + hw, yb, zf], [cx + hw, yt, zf], [cx - hw, yt, zf]], H3C.slate, { out: [0, 0, 1] });
+      q([[cx - hw - 0.04, yt, zf + 0.02], [cx + hw + 0.04, yt, zf + 0.02], [cx, yt + 0.42, zf + 0.02]], H3C.slate, { out: [0, 0, 1] });
+      q([[cx - hw, yb, zf], [cx - hw, yt, zf], [cx - hw, yt, zt]], H3C.slate, { out: [-1, 0, 0] });
+      q([[cx + hw, yb, zf], [cx + hw, yt, zf], [cx + hw, yt, zt]], H3C.slate, { out: [1, 0, 0] });
+      const yr = yt + 0.42, zr = RH - yr;
+      q([[cx - hw - 0.1, yt - 0.05, zf + 0.18], [cx, yr, zf + 0.18], [cx, yr, zr], [cx - hw - 0.1, yt - 0.05, RH - yt + 0.05]], roof, { out: [-1, 1.5, 0], kind: 'roof' });
+      q([[cx + hw + 0.1, yt - 0.05, zf + 0.18], [cx, yr, zf + 0.18], [cx, yr, zr], [cx + hw + 0.1, yt - 0.05, RH - yt + 0.05]], roof, { out: [1, 1.5, 0], kind: 'roof' });
+      win(own ? id : null, M([cx - 0.38, yb + 0.22, zf]), own ? [1, 0, 0] : [-1, 0, 0], [0, 1, 0], [0, 0, 1], 0.76, 0.72, { shutter: true, box: false });
+    });
+    // windows (dark frames, roller-shutter boxes)
+    const F = [0, 0, 1], B = [0, 0, -1], RX = own ? [1, 0, 0] : [-1, 0, 0];
+    win(own ? 'w1' : null, M([0.55, 1.25, D]), RX, [0, 1, 0], F, 0.55, 0.95);
+    win(own ? 'w11' : null, M([1.75, 1.25, D]), RX, [0, 1, 0], F, 0.55, 0.95);
+    win(own ? 'w2' : null, M([3.1, 0.95, D]), RX, [0, 1, 0], F, 0.95, 1.45);
+    win(own ? 'w12' : null, M([5.0, 0.95, D]), RX, [0, 1, 0], F, 1.6, 1.45);
+    win(own ? 'w7' : null, M([1.0, 0.95, -D]), RX, [0, 1, 0], B, 1.6, 1.45);
+    win(own ? 'w8' : null, M([4.2, 0.05, -D]), RX, [0, 1, 0], B, 3.0, 2.3, { bars: [1, 0] });
+    if (own) win('w5', [W + 0.03, 4.6, 0.55], [0, 0, -1], [0, 1, 0], [1, 0, 0], 0.7, 1.25, { box: false });
+  };
+  half(true);
+  if (cfg.neighbor) half(false);
+  // slate-clad chimney between the dormers and the modules
+  box(3.72, 4.32, 6.0, 8.5, 2.0, 2.6, H3C.slate, { top: [40, 42, 46] });
+  box(3.62, 4.42, 8.5, 8.62, 1.9, 2.7, [70, 72, 76]);
+  // PV on the street-side slope: from the chimney to the gable, top row further left
+  const nF = [0, sq, sq];
+  const mod = (x0, s0) => {
+    const x1 = x0 + 1.12, s1 = s0 + 1.72;
+    const P0 = (x, s) => vadd([x, EH - OV + s * sq, D + OV - s * sq], vmul(nF, 0.08));
+    const cells = [];
+    for (let k = 1; k < 6; k++) cells.push([P0(x0, s0 + (s1 - s0) * k / 6), P0(x1, s0 + (s1 - s0) * k / 6)]);
+    cells.push([P0((x0 + x1) / 2, s0), P0((x0 + x1) / 2, s1)]);
+    add([P0(x0, s0), P0(x1, s0), P0(x1, s1), P0(x0, s1)], H3C.pv, { out: nF, kind: 'pv', lines: cells, lc: 'rgba(120,130,150,.35)', lw: 0.6, decal: 1 });
+  };
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) mod(4.6 + i * 1.16, 0.7 + j * 1.76);
+  for (let i = 0; i < 2; i++) mod(2.28 + i * 1.16, 0.7 + 3 * 1.76);
+  // skylight on the back slope
+  { const P0 = (x, s) => vadd([x, EH - OV + s * sq, -D - OV + s * sq], vmul([0, sq, -sq], 0.06));
+    add([P0(2.2, 4.2), P0(3.0, 4.2), P0(3.0, 5.4), P0(2.2, 5.4)], [44, 58, 76], { out: [0, sq, -sq], decal: 1 }); }
+  // flat-roofed wing to the right (white parapet) and the lighter rear extension
+  box(8, 14, 0, 3.3, -9, 0.5, H3C.wall, { top: H3C.flat, bias: 0.4 });
+  box(7.96, 14.06, 3.3, 3.5, -9.04, 0.54, [246, 246, 242], { top: [96, 98, 102] });
+  plinth([8, 0, 0.5], [14, 0, 0.5], [0, 0, 1]); plinth([14, 0, 0.5], [14, 0, -9], [1, 0, 0]);
+  box(8, 14, 0, 3.0, -13, -9, H3C.wall, { top: [200, 202, 205] });
+  box(9.3, 10.1, 3.0, 3.35, -11.6, -10.8, [232, 236, 240]); box(11.8, 12.6, 3.0, 3.35, -11.6, -10.8, [232, 236, 240]);
+  plinth([14, 0, -9], [14, 0, -13], [1, 0, 0]); plinth([14, 0, -13], [8, 0, -13], [0, 0, -1]);
+  win('w13', [11.2, 1.0, 0.5], [1, 0, 0], [0, 1, 0], [0, 0, 1], 1.5, 1.3);
+  win('w14', [14, 1.0, -3.6], [0, 0, -1], [0, 1, 0], [1, 0, 0], 1.6, 1.3);
+  win('w10', [13.0, 0.05, -13], [-1, 0, 0], [0, 1, 0], [0, 0, -1], 2.6, 2.2, { bars: [1, 0] });
+  // entrance porch with slate fascia and the dark front door
+  box(8, 10.4, 0, 2.7, 0.5, 4.0, H3C.wall);
+  box(7.96, 10.5, 2.55, 3.05, 0.45, 4.12, H3C.slate, { top: [70, 72, 76] });
+  plinth([8, 0, 4.0], [10.4, 0, 4.0], [0, 0, 1]); plinth([10.4, 0, 4.0], [10.4, 0, 0.5], [1, 0, 0]);
+  const doorL = [0.5, 0.85, 1.2, 1.55].map(y => [[9.42, y, 4.03], [9.62, y, 4.03]]);
+  add([[8.95, 0, 4.02], [9.95, 0, 4.02], [9.95, 2.1, 4.02], [8.95, 2.1, 4.02]], [58, 62, 68], { out: [0, 0, 1], lines: doorL, lc: 'rgba(225,225,220,.9)', lw: 1.2, decal: 1 });
+  win('w9', [10.05, 0.4, 4.0], [1, 0, 0], [0, 1, 0], [0, 0, 1], 0.22, 1.6, { box: false });
+  box(8.55, 8.7, 1.95, 2.2, 4.0, 4.12, H3C.dark, { kind: 'entrylamp' });
+  S.push({ kind: 'entryglow', p: [8.62, 2.05, 4.4], r: 1.1 });
+  // wallbox on the wing's side wall at the driveway; technics box (inverter/battery) at the wing front
+  box(14, 14.18, 0.95, 1.6, -0.35, 0.1, H3C.wb, { top: [70, 74, 80] });
+  add([[14.185, 1.45, -0.3], [14.185, 1.45, 0.05], [14.185, 1.5, 0.05], [14.185, 1.5, -0.3]], [90, 220, 140], { out: [1, 0, 0], kind: 'wbled', decal: 2 });
+  box(10.7, 11.0, 0.3, 1.6, 0.5, 0.82, [226, 228, 232], { top: [200, 204, 210] });
+  box(10.7, 11.0, 0.1, 0.3, 0.5, 0.82, [200, 204, 210]);
+  // ground (drawn first, in this order)
+  const gnd = (pts, col, o) => add(pts, col, Object.assign({ layer: 0, out: [0, 1, 0] }, o));
+  const gg = (x0, x1, z0, z1, nu, nv, col, o, y) => grid([x0, y || 0, z1], [x1, y || 0, z1], [x1, y || 0, z0], [x0, y || 0, z0], nu, nv, col, Object.assign({ layer: 0, out: [0, 1, 0] }, o));
+  const X0 = illu ? -9.5 : -20, X1 = illu ? 20 : 26, Z0 = illu ? -34 : -40, Z1 = illu ? 15.5 : 22;
+  gg(X0, X1, Z0, 12, 8, 10, H3C.lawn, { kind: 'lawn' });
+  gg(X0, X1, 13.6, Z1, 8, 2, H3C.street, { kind: 'street' }, 0.005);
+  gnd([[X0, 0.01, 12], [X1, 0.01, 12], [X1, 0.01, 13.6], [X0, 0.01, 13.6]], H3C.walk, { kind: 'paved' });
+  for (let x = X0 + 1; x < X1 - 1; x += 4) gnd([[x, 0.012, 17.7], [x + 2, 0.012, 17.7], [x + 2, 0.012, 17.9], [x, 0.012, 17.9]], [210, 210, 200]);
+  gg(14, 17.4, -24.5, 12, 2, 5, H3C.asphalt, { kind: 'paved' }, 0.015);
+  const brick = [];
+  for (let z = 4.5; z < 12; z += 0.5) brick.push([[7.2, 0.03, z], [14, 0.03, z]]);
+  gnd([[7.2, 0.02, 4.0], [14, 0.02, 4.0], [14, 0.02, 12], [7.2, 0.02, 12]], H3C.brick, { kind: 'paved', lines: brick, lc: 'rgba(90,50,40,.4)', lw: 0.6 });
+  gnd([[0.2, 0.02, 5.5], [8, 0.02, 5.5], [8, 0.02, 6.0], [0.2, 0.02, 6.0]], [120, 112, 104], { kind: 'paved' });
+  gnd([[0.2, 0.02, -5.5], [8, 0.02, -5.5], [8, 0.02, -9.2], [0.2, 0.02, -9.2]], H3C.terrace, { kind: 'paved' });
+  if (!illu) gnd([[X0, 0.02, -36.5], [X1, 0.02, -36.5], [X1, 0.02, -32.5], [X0, 0.02, -32.5]], H3C.gravel, { kind: 'paved',
+    lines: [[[X0, 0.04, -35.2], [X1, 0.04, -35.2]], [[X0, 0.04, -33.9], [X1, 0.04, -33.9]]], lc: 'rgba(70,70,74,.9)', lw: 1.6 });
+  if (illu) {                                       // diorama: the plot as a slab
+    const e = [[X0, Z1, X1, Z1, [0, 0, 1]], [X1, Z1, X1, Z0, [1, 0, 0]], [X1, Z0, X0, Z0, [0, 0, -1]], [X0, Z0, X0, Z1, [-1, 0, 0]]];
+    e.forEach(([ax, az, bx, bz, n]) => add([[ax, 0, az], [bx, 0, bz], [bx, -0.8, bz], [ax, -0.8, az]], [46, 58, 52], { out: n, layer: 0 }));
+  }
+  // low walls, mailbox pillar, hedge, garage at the end of the driveway
+  box(17.5, 17.8, 0, 0.7, -24.5, 12, H3C.wallLow);
+  box(-0.12, 0.15, 0, 1.15, 5.5, 9.5, H3C.wallLow);
+  box(7.7, 8.1, 0, 1.3, 8.4, 8.8, H3C.cream, { top: [222, 214, 186] });
+  box(7.62, 8.18, 1.3, 1.42, 8.32, 8.88, H3C.cream);
+  box(X0, X1, 0, 1.6, Z0 + 3.5, Z0 + 4.1, H3C.hedge, { top: [70, 110, 64] });
+  box(12.5, 18.5, 0, 2.9, -31, -25, H3C.wall, { top: [96, 96, 98] });
+  box(12.42, 18.58, 2.9, 3.1, -31.08, -24.92, [246, 246, 242], { top: [96, 98, 102] });
+  [[13.0, 15.3], [15.7, 18.0]].forEach(([a, b]) => { const gl = []; for (let y = 0.35; y < 2.2; y += 0.33) gl.push([[a, y, -24.97], [b, y, -24.97]]);
+    add([[a, 0, -24.98], [b, 0, -24.98], [b, 2.25, -24.98], [a, 2.25, -24.98]], [110, 114, 120], { out: [0, 0, 1], lines: gl, lc: 'rgba(70,72,76,.8)', lw: 0.8, decal: 1 }); });
+  // heat pump in front at the party wall, fan towards the street
+  box(0.3, 1.42, 0.12, 1.42, 6.7, 7.2, H3C.hp, { top: H3C.hpTop, kind: 'hp' });
+  box(0.36, 1.36, 0, 0.12, 6.72, 7.18, H3C.dark);
+  const ring = [];
+  for (let k = 0; k < 28; k++) {
+    const a0 = k / 28 * Math.PI * 2, a1 = (k + 1) / 28 * Math.PI * 2;
+    ring.push([[0.8 + Math.cos(a0) * 0.42, 0.78 + Math.sin(a0) * 0.42, 7.205], [0.8 + Math.cos(a1) * 0.42, 0.78 + Math.sin(a1) * 0.42, 7.205]]);
+    ring.push([[0.8 + Math.cos(a0) * 0.3, 0.78 + Math.sin(a0) * 0.3, 7.206], [0.8 + Math.cos(a1) * 0.3, 0.78 + Math.sin(a1) * 0.3, 7.206]]);
+  }
+  add([[0.34, 0.3, 7.203], [1.38, 0.3, 7.203], [1.38, 1.26, 7.203], [0.34, 1.26, 7.203]], [224, 226, 229], { out: [0, 0, 1], lines: ring, lc: 'rgba(60,64,70,.8)', lw: 1, kind: 'hpface', decal: 1 });
+  // octagonal garden pavilion, garden lamp, street lamp
+  const pc = [10.5, -17.5], pr = 1.8, oc = [];
+  for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; oc.push([pc[0] + Math.cos(a) * pr, 2.2, pc[1] + Math.sin(a) * pr]); }
+  oc.forEach(p => box(p[0] - 0.05, p[0] + 0.05, 0, 2.2, p[2] - 0.05, p[2] + 0.05, [150, 154, 160]));
+  for (let k = 0; k < 8; k++) { const a = oc[k], b = oc[(k + 1) % 8]; add([a, b, [pc[0], 3.1, pc[1]]], H3C.tent, { out: [(a[0] + b[0]) / 2 - pc[0], 1.4, (a[2] + b[2]) / 2 - pc[1]] }); }
+  box(3.95, 4.05, 0, 1.0, -9.65, -9.55, H3C.dark);
+  S.push({ kind: 'gardenbulb', p: [4, 1.08, -9.6], r: 0.12 });
+  box(18.95, 19.05, 0, 5.2, 12.75, 12.85, [90, 94, 100]);
+  box(18.2, 19.05, 5.1, 5.25, 12.72, 12.88, [90, 94, 100]);
+  S.push({ kind: 'streetlamp', p: [18.35, 5.05, 12.8], r: 0.16 });
+  box(13.2, 13.8, 0, 1.0, 11.4, 11.85, [196, 200, 206], { top: [176, 180, 186] });     // grid connection cabinet (illustrative)
+  // planting
+  [[2.4, 9.6, 0.5], [4.1, 10.4, 0.55], [6.0, 9.9, 0.45], [5.3, 7.4, 0.4], [-3, 9, 0.7], [-6, 10.5, 0.6], [16.0, -14, 0.6],
+    [0.8, -27.5, 0.9], [7.5, -28.4, 0.8], [3, -20, 0.7]].forEach(([x, z, r]) => S.push({ kind: 'bush', p: [x, r * 0.9, z], r, ph: x * 1.7 + z }));
+  [[-4, -14, 2.4, 4.4], [6, -24, 2.0, 3.8], [19.0, -8, 2.0, 4.4]].forEach(([x, z, r, hgt]) => {
+    if (illu && (x < X0 || x > X1)) return;
+    box(x - 0.16, x + 0.16, 0, hgt - r * 0.6, z - 0.16, z + 0.16, [96, 72, 52]);
+    S.push({ kind: 'tree', p: [x, hgt, z], r, ph: x + z });
+  });
+  if (!illu) for (let x = -18; x <= 25; x += 3.4) { const r = 2.2 + ((x * 7.3) % 1.2 + 1.2) % 1.2, z = -39 - ((x * 3.1) % 2 + 2) % 2; S.push({ kind: 'tree', p: [x, 4.2 + r * 0.5, z], r, ph: x, far: true }); }
+  // decals (windows, doors, fan grille …) are drawn right after the face they sit on
+  const faces = P.filter(p => !p.decal && p.layer === 1), out = [];
+  const inPoly = (pt, poly, n) => {                         // point in convex polygon, on plane with normal n
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; if (vdot(vcross(vsub(b, a), vsub(pt, a)), n) < -1e-6) return false; }
+    return true;
+  };
+  P.forEach(p => {
+    if (!p.decal) { out.push(p); return; }
+    // every coplanar face it overlaps carries it (drawn again after each – the last one wins)
+    const c = vmul(p.v.reduce((a, v) => vadd(a, v), [0, 0, 0]), 1 / p.v.length);
+    const probes = [c].concat(p.v.map(v => vadd(vmul(v, 0.9), vmul(c, 0.1))));
+    const hosts = faces.filter(f => vdot(f.n, p.n) > 0.98 && Math.abs(vdot(f.n, vsub(c, f.v[0]))) < 0.12 && probes.some(q => inPoly(q, f.v, f.n)));
+    if (hosts.length) hosts.forEach(hst => (hst.dec = hst.dec || []).push(p)); else out.push(p);
+  });
+  out.forEach(p => { if (p.dec) p.dec.sort((a, b) => a.decal - b.decal); });
+  return { P: out, S };
+}
+
+/* --- car: generic electric SUV with M-style trim (local: +z forward) --- */
+function h3Car(cfg, lights, home) {
+  const P = [], S = [];
+  if (!home) return { P, S };
+  const body = (H3_CARS[cfg.car] || H3_CARS.grau)[1], glass = [40, 50, 62], black = [26, 27, 30];
+  const T = p => [15.7 + p[0], p[1], 2.4 + p[2]];
+  const hexa = (b, t, cols) => {               // b/t: 4 corners each (fl, fr, rr, rl) bottom/top
+    const c = vmul(b.concat(t).reduce((a, p) => vadd(a, p), [0, 0, 0]), 1 / 8);
+    const faces = [[b[0], b[1], t[1], t[0], cols.front], [b[1], b[2], t[2], t[1], cols.right], [b[2], b[3], t[3], t[2], cols.rear],
+      [b[3], b[0], t[0], t[3], cols.left], [t[0], t[1], t[2], t[3], cols.top]];
+    faces.forEach(f => {
+      const v = f.slice(0, 4).map(T); let n = h3Newell(v);
+      if (vdot(n, vsub(v[0], T(c))) < 0) n = vmul(n, -1);
+      P.push({ v, c: f[4], n, layer: 1, kind: 'car', shine: true });
+    });
+  };
+  const xw = 0.89, zf = 2.25, zr = -2.25;
+  hexa([[-0.84, 0.2, zf - 0.14], [0.84, 0.2, zf - 0.14], [0.84, 0.2, zr + 0.1], [-0.84, 0.2, zr + 0.1]],
+    [[-0.87, 0.44, zf - 0.08], [0.87, 0.44, zf - 0.08], [0.87, 0.44, zr + 0.04], [-0.87, 0.44, zr + 0.04]],
+    { front: black, right: black, rear: black, left: black, top: black });
+  hexa([[-xw, 0.42, zf - 0.08], [xw, 0.42, zf - 0.08], [xw, 0.42, zr + 0.04], [-xw, 0.42, zr + 0.04]],
+    [[-0.88, 0.98, zf - 0.32], [0.88, 0.98, zf - 0.32], [0.9, 1.0, zr + 0.12], [-0.9, 1.0, zr + 0.12]],
+    { front: body, right: body, rear: body, left: body, top: body });
+  hexa([[-0.86, 0.98, 0.95], [0.86, 0.98, 0.95], [0.88, 1.0, -1.95], [-0.88, 1.0, -1.95]],
+    [[-0.7, 1.62, 0.02], [0.7, 1.62, 0.02], [0.72, 1.64, -1.62], [-0.72, 1.64, -1.62]],
+    { front: glass, right: glass, rear: glass, left: glass, top: body });
+  // pillars + roof rails, grille, lamps, sills
+  const q = (v, c, kind) => { const w = v.map(T); P.push({ v: w, c, n: h3Newell(w), layer: 1, kind: kind || 'car', two: true }); };
+  q([[-0.72, 1.645, 0.0], [-0.62, 1.645, 0.0], [-0.62, 1.645, -1.6], [-0.72, 1.645, -1.6]], black);
+  q([[0.72, 1.645, 0.0], [0.62, 1.645, 0.0], [0.62, 1.645, -1.6], [0.72, 1.645, -1.6]], black);
+  q([[-0.3, 0.5, zf - 0.095], [-0.04, 0.5, zf - 0.095], [-0.04, 0.86, zf - 0.2], [-0.3, 0.86, zf - 0.2]], [18, 18, 20]);
+  q([[0.04, 0.5, zf - 0.095], [0.3, 0.5, zf - 0.095], [0.3, 0.86, zf - 0.2], [0.04, 0.86, zf - 0.2]], [18, 18, 20]);
+  q([[-0.86, 0.82, zf - 0.17], [-0.42, 0.82, zf - 0.17], [-0.42, 0.88, zf - 0.21], [-0.86, 0.88, zf - 0.21]], lights.head ? [255, 252, 236] : [190, 200, 210], 'headl');
+  q([[0.42, 0.82, zf - 0.17], [0.86, 0.82, zf - 0.17], [0.86, 0.88, zf - 0.21], [0.42, 0.88, zf - 0.21]], lights.head ? [255, 252, 236] : [190, 200, 210], 'headl');
+  q([[-0.88, 0.9, zr + 0.11], [0.88, 0.9, zr + 0.11], [0.88, 0.96, zr + 0.115], [-0.88, 0.96, zr + 0.115]], lights.tail ? [255, 40, 40] : [120, 20, 24], 'taill');
+  q([[-1.0, 1.0, 0.72], [-0.88, 1.0, 0.72], [-0.88, 1.12, 0.62], [-1.0, 1.12, 0.62]], body);
+  q([[1.0, 1.0, 0.72], [0.88, 1.0, 0.72], [0.88, 1.12, 0.62], [1.0, 1.12, 0.62]], body);
+  // wheels: octagonal prisms
+  [[-0.83, 1.4], [0.83, 1.4], [-0.83, -1.38], [0.83, -1.38]].forEach(([x, z]) => {
+    const r = 0.37, s = x < 0 ? -1 : 1, xo = x + s * 0.135, xi = x - s * 0.1, pts = [];
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; pts.push([0.37 + Math.sin(a) * r, z + Math.cos(a) * r]); }
+    for (let k = 0; k < 10; k++) {
+      const a = pts[k], b = pts[(k + 1) % 10];
+      const v = [[xo, a[0], a[1]], [xo, b[0], b[1]], [xi, b[0], b[1]], [xi, a[0], a[1]]].map(T);
+      let n = h3Newell(v); const c = T([x, 0.37, z]); if (vdot(n, vsub(v[0], c)) < 0) n = vmul(n, -1);
+      P.push({ v, c: black, n, layer: 1, kind: 'car' });
+    }
+    const rim = pts.map(p => T([xo + s * 0.005, 0.37 + (p[0] - 0.37) * 0.68, z + (p[1] - z) * 0.68]));
+    const spokes = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; spokes.push([T([xo + s * 0.01, 0.37, z]), T([xo + s * 0.01, 0.37 + Math.sin(a) * 0.24, z + Math.cos(a) * 0.24])]); }
+    P.push({ v: rim, c: [70, 72, 78], n: [s, 0, 0], layer: 1, kind: 'car', lines: spokes, lc: 'rgba(200,204,210,.9)', lw: 1.6 });
+  });
+  if (lights.head) { S.push({ kind: 'beam', p: T([0, 0.6, zf + 0.1]), dir: [0, 0, 1], r: 6 }); S.push({ kind: 'carglow', p: T([-0.64, 0.85, zf]), r: 0.5 }); S.push({ kind: 'carglow', p: T([0.64, 0.85, zf]), r: 0.5 }); }
+  if (lights.tail) S.push({ kind: 'tailglow', p: T([0, 0.93, zr]), r: 0.7 });
+  if (lights.cabin) S.push({ kind: 'cabin', p: T([0, 1.3, -0.6]), r: 1.0 });
+  return { P, S, port: T([-0.93, 0.95, zr + 0.62]) };
+}
+
+/* --- sun position (degrees): elevation, azimuth from north, clockwise --- */
+function h3Sun(ms, lat, lon) {
+  const rad = Math.PI / 180, n = (ms - 946728000000) / 86400000;
+  const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * rad;
+  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, eps = (23.439 - 0.0000004 * n) * rad;
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+  const gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+  const H = ((gmst * 15 + lon) * rad - ra);
+  const la = lat * rad;
+  const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(H));
+  return { el: el / rad, az: ((az / rad) + 360) % 360 };
+}
+
+/* --- live state → what the scene shows --- */
+const H3_WX = { live: 'Live', sun: '☀️', cloud: '⛅', overcast: '☁️', rain: '🌧️', snow: '❄️', storm: '⛈️', fog: '🌫️', night: '🌙' };
+function h3Weather() {
+  const d = H3.data || {}, w = d.weather || {};
+  let code = w.code != null ? w.code : 2, cloud = w.cloud != null ? w.cloud : 40, temp = w.temp, wind = w.wind_kmh != null ? w.wind_kmh : 8;
+  let night = null;
+  switch (H3.wxOv) {
+    case 'sun': code = 0; cloud = 5; night = false; break;
+    case 'cloud': code = 2; cloud = 45; night = false; break;
+    case 'overcast': code = 3; cloud = 95; night = false; break;
+    case 'rain': code = 63; cloud = 100; wind = 22; night = false; break;
+    case 'snow': code = 73; cloud = 100; temp = -2; wind = 10; night = false; break;
+    case 'storm': code = 95; cloud = 100; wind = 48; night = false; break;
+    case 'fog': code = 45; cloud = 100; wind = 3; night = false; break;
+    case 'night': night = true; break;
+  }
+  const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+  const snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
+  const inten = code === 51 || code === 61 || code === 80 || code === 71 || code === 85 ? 0.45 : code === 53 || code === 63 || code === 81 || code === 73 ? 0.75 : 1;
+  return { code, cloud, temp, wind, dir: w.wind_dir != null ? w.wind_dir : 240, rain, snow, storm: code >= 95, fog: code === 45 || code === 48,
+    inten, night, snowCover: snow || (temp != null && temp <= 0.5 && (w.snow_cm || 0) > 0) };
+}
+function h3WxText(x) {
+  const c = x.code;
+  return c === 0 ? '☀️ klar' : c <= 2 ? '⛅ heiter bis wolkig' : c === 3 ? '☁️ bedeckt' : x.fog ? '🌫️ Nebel' : x.storm ? '⛈️ Gewitter'
+    : x.snow ? '❄️ Schnee' : (c >= 51 && c <= 57) ? '🌦️ Nieselregen' : x.rain ? '🌧️ Regen' : '☁️ wolkig';
+}
+function h3State() {
+  const cfg = h3Cfg(), d = H3.data || {};
+  const lights = d.lights || [], wins = d.windows || [];
+  const map = Object.assign({}, cfg.win);
+  const rooms = new Set(lights.map(l => l.room).filter(Boolean));
+  H3_WINDOWS.forEach(([id]) => { if (map[id] == null && rooms.has(H3_WIN_GUESS[id])) map[id] = H3_WIN_GUESS[id]; });
+  const roomOn = r => !!r && lights.some(l => l.room === r && l.light && l.on);
+  const lit = {}, open = {};
+  H3_WINDOWS.forEach(([id]) => { lit[id] = roomOn(map[id]); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
+  const find = (id, re, not) => {
+    if (id) { const l = lights.find(x => x.id === id); return l ? l.on === true : false; }
+    const l = lights.find(x => re.test((x.name || '') + ' ' + (x.room || '')) && !(not && not.test((x.name || '') + ' ' + (x.room || ''))));
+    return l ? l.on === true : false;
+  };
+  const garden = find(cfg.garden, /garten|terrasse/i, /eingang|haust/i);
+  const entry = find(cfg.entry, /eingang|haustür|haustuer/i);
+  const car = d.car || null;
+  const ex = (car && car.extra) || {};
+  const carHome = !car || car.at_home !== 0;
+  const L = frLiveNow(), wb = typeof h2Wallbox === 'function' ? h2Wallbox() : null;
+  const charging = !!(car && car.charging) || !!(wb && wb.w > 300);
+  const hpW = typeof hpLiveW === 'function' ? hpLiveW() : null, hk = (_hdData && _hdData.kpis) || {};
+  const hpOn = (hpW != null ? hpW > 120 : !!hk.heating_now) || (d.hp_demo === true);
+  return { cfg, map, lit, open, garden, entry, car, carHome, charging, wbW: wb ? wb.w : null,
+    carLights: { head: !!(ex.lights || ex.moving), tail: !!(ex.lights || ex.moving), cabin: !!(car && car.climate_on) },
+    pvW: L ? Math.max(0, L.pv_w || 0) : (d.pv_demo != null ? d.pv_demo : null), hpOn, hpW, lights };
+}
+
+/* --- rendering --- */
+function h3Shade(c, k, tint) {
+  return `rgb(${Math.min(255, c[0] * k * tint[0]) | 0},${Math.min(255, c[1] * k * tint[1]) | 0},${Math.min(255, c[2] * k * tint[2]) | 0})`;
+}
+function h3Frame(ts) {
+  H3.raf = 0;
+  const cv = $('h3-cv'); if (!cv || !h3Open()) return;
+  const dt = Math.min(0.1, H3.last ? (ts - H3.last) / 1000 : 0.016); H3.last = ts; H3.t += dt;
+  const ctx = cv.getContext('2d'), W = H3.w, Hh = H3.h, dpr = H3.dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const st = h3State(), wx = h3Weather(), cfg = st.cfg;
+  if (H3.auto === null) H3.auto = cfg.auto;
+  if (H3.auto && !H3.drag && performance.now() - H3.idleAt > 4000) H3.yaw += dt * 0.08;
+  // scene (rebuilt when settings change)
+  const key = JSON.stringify([cfg.neighbor, cfg.style]);
+  if (!H3.polys || H3.cfgKey !== key) { H3.polys = h3Scene(cfg); H3.cfgKey = key; }
+  const car = h3Car(cfg, st.carLights, st.carHome);
+  // sun & light
+  const loc = getLatLon() || { lat: 51, lon: 10 };
+  const sun = h3Sun(Date.now(), loc.lat, loc.lon);
+  let night = wx.night != null ? wx.night : sun.el < -4;
+  const el = night ? -10 : (wx.night === false && sun.el < 8 ? 35 : sun.el);
+  const az = wx.night === false && sun.el < 8 ? (cfg.face + 200) % 360 : sun.az;
+  const d = (az - cfg.face) * Math.PI / 180, er = Math.max(0.05, el) * Math.PI / 180;
+  const Ls = vnorm([-Math.sin(d) * Math.cos(er), Math.sin(er), Math.cos(d) * Math.cos(er)]);
+  const cl = Math.min(1, (wx.cloud || 0) / 100), dusk = !night && el < 10;
+  const sunI = night ? 0 : Math.min(1, Math.max(0, el / 25)) * (1 - 0.75 * cl);
+  const amb = night ? 0.3 : 0.5 + 0.18 * cl;
+  const tint = night ? [0.5, 0.58, 0.85] : dusk ? [1.08, 0.88, 0.74] : wx.rain || wx.snow ? [0.9, 0.94, 1.0] : [1, 1, 1];
+  const snowK = wx.snowCover ? 0.85 : 0, wet = wx.rain ? 0.86 : 1;
+  // camera
+  const Tg = H3.target || [4.5, 2.2, -3.5];
+  H3.pitch = Math.max(0.08, Math.min(1.25, H3.pitch)); H3.dist = Math.max(16, Math.min(90, H3.dist));
+  const cp = Math.cos(H3.pitch), cam = [Tg[0] + H3.dist * cp * Math.sin(H3.yaw), Tg[1] + H3.dist * Math.sin(H3.pitch), Tg[2] + H3.dist * cp * Math.cos(H3.yaw)];
+  const f = vnorm(vsub(Tg, cam)), r = vnorm(vcross(f, [0, 1, 0])), u = vcross(r, f);
+  const F = Math.min(W * 1.45, Hh * 1.35) * 1.05, cx = W / 2, cy = Hh * (W < Hh ? 0.5 : 0.54);
+  const illu = cfg.style !== 'real', S0 = F / H3.dist;          // illustration: isometric (parallel) view
+  const proj = p => { const q = vsub(p, cam), z = vdot(q, f); return z < 0.4 ? null : illu ? [cx + vdot(q, r) * S0, cy - vdot(q, u) * S0, z] : [cx + vdot(q, r) * F / z, cy - vdot(q, u) * F / z, z]; };
+  const sc = q => illu ? S0 : F / q[2];
+  // sky
+  const sky = ctx.createLinearGradient(0, 0, 0, Hh);
+  if (illu) { const k = night ? ['#070d1d', '#0c1428'] : wx.rain || wx.snow || wx.storm || cl > 0.8 ? ['#26304a', '#121a2c'] : ['#1f3560', '#0f1a33'];
+    sky.addColorStop(0, k[0]); sky.addColorStop(1, k[1]); }
+  else if (night) { sky.addColorStop(0, '#060b1a'); sky.addColorStop(1, '#1a2440'); }
+  else if (wx.storm) { sky.addColorStop(0, '#3a4150'); sky.addColorStop(1, '#6b7280'); }
+  else if (wx.rain || wx.snow || cl > 0.8) { sky.addColorStop(0, wx.snow ? '#9aa3ad' : '#7d8794'); sky.addColorStop(1, '#c4cad1'); }
+  else if (dusk) { sky.addColorStop(0, '#3e5c8f'); sky.addColorStop(0.6, '#e9a36d'); sky.addColorStop(1, '#f6d3a1'); }
+  else { sky.addColorStop(0, '#3d7fd0'); sky.addColorStop(1, '#bfe0f7'); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, Hh);
+  if (night && !(cl > 0.85)) {
+    if (!H3.stars.length) for (let i = 0; i < 90; i++) H3.stars.push([Math.random(), Math.random() * 0.55, Math.random() * 6]);
+    H3.stars.forEach(s => { ctx.globalAlpha = (0.4 + 0.6 * Math.abs(Math.sin(H3.t * 0.8 + s[2]))) * (1 - cl); ctx.fillStyle = '#fff'; ctx.fillRect(s[0] * W, s[1] * Hh, 1.6, 1.6); });
+    ctx.globalAlpha = 1;
+  }
+  // sun / moon far away in the sky
+  const sky3 = dir => proj(vadd(Tg, vmul(dir, illu ? 30 : 260)));
+  if (!night && el > -2) {
+    const sp = sky3(Ls);
+    if (sp) { const R = 22 + 30 * (1 - cl); const g = ctx.createRadialGradient(sp[0], sp[1], 2, sp[0], sp[1], R * 3);
+      g.addColorStop(0, `rgba(255,250,220,${0.95 * (1 - cl * 0.8)})`); g.addColorStop(0.25, `rgba(255,230,150,${0.5 * (1 - cl)})`); g.addColorStop(1, 'rgba(255,220,140,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sp[0], sp[1], R * 3, 0, 7); ctx.fill(); }
+  } else if (night) {
+    const mp = sky3(vnorm([0.3, 0.55, -0.75]));
+    if (mp) { ctx.fillStyle = `rgba(240,240,225,${1 - cl * 0.8})`; ctx.beginPath(); ctx.arc(mp[0], mp[1], 13, 0, 7); ctx.fill();
+      ctx.fillStyle = night ? '#0d1428' : '#000'; ctx.beginPath(); ctx.arc(mp[0] + 6, mp[1] - 3, 11, 0, 7); ctx.fill(); }
+  }
+  // clouds drift with the wind (world sprites high up)
+  const nCl = wx.fog ? 0 : Math.round(cl * 16 + (wx.rain || wx.snow ? 4 : 0));
+  while (H3.clouds.length < nCl) H3.clouds.push(illu ? { x: -10 + Math.random() * 30, z: -34 + Math.random() * 48, y: 15 + Math.random() * 4, s: 1.6 + Math.random() * 2, k: Math.random() } : { x: -60 + Math.random() * 120, z: -70 + Math.random() * 110, y: 17 + Math.random() * 8, s: 3 + Math.random() * 4, k: Math.random() });
+  if (H3.clouds.length > nCl) H3.clouds.length = nCl;
+  const wd = (wx.dir - cfg.face) * Math.PI / 180, wv = [Math.sin(wd), 0, -Math.cos(wd)];   // wind blows FROM dir
+  const wsp = (wx.wind || 0) / 3.6 * 0.25;
+  const CB = illu ? [-12, 22, -36, 16] : [-70, 70, -80, 50];
+  H3.clouds.forEach(c => { c.x += wv[0] * wsp * dt; c.z += wv[2] * wsp * dt; if (c.x > CB[1]) c.x = CB[0]; if (c.x < CB[0]) c.x = CB[1]; if (c.z > CB[3]) c.z = CB[2]; if (c.z < CB[2]) c.z = CB[3]; });
+  // collect drawables
+  const items = [], ground = [], hits = [];
+  const sh = (p, extra) => {
+    if (!p.two && vdot(p.n, vsub(cam, p.v[0])) <= 0) return;
+    const pts = []; let zs = 0;
+    for (const v of p.v) { const q = proj(v); if (!q) return; pts.push(q); zs += q[2]; }
+    const lam = Math.max(0, p.two ? Math.abs(vdot(p.n, Ls)) : vdot(p.n, Ls));
+    let base = p.c;
+    if (p.kind === 'roof' && snowK) base = base.map(x => x + (246 - x) * snowK);
+    else if (p.kind === 'lawn') base = snowK ? base.map(x => x + (240 - x) * snowK) : base.map(x => x * wet);
+    else if (p.kind === 'paved' || p.kind === 'street') base = base.map(x => x * (snowK ? 1.25 : wet));
+    let k = amb + 0.65 * sunI * lam + 0.08 * Math.max(0, p.n[1]);
+    let fill;
+    if (p.win) {
+      const on = st.lit[p.win];
+      hits.push({ id: p.win, pts, z: zs / pts.length });
+      if (on) { const fl = 0.92 + 0.08 * Math.sin(H3.t * 3 + p.win.length); fill = `rgb(${255 * fl | 0},${208 * fl | 0},${128 * fl | 0})`; }
+      else fill = night ? 'rgb(28,34,48)' : h3Shade(p.c, 0.75 + 0.35 * sunI, [0.9, 1, 1.15]);
+    } else if (p.kind === 'pv') {
+      const g = st.pvW != null && st.pvW > 50 ? 0.12 * Math.max(0, Math.sin(H3.t * 1.5 + p.v[0][0] * 0.8 + p.v[0][1])) : 0;
+      fill = h3Shade(base, k + g + 0.25 * sunI * Math.pow(Math.max(0, vdot(p.n, vnorm(vadd(Ls, vnorm(vsub(cam, p.v[0])))))), 18), tint);
+    } else if (p.kind === 'wbled') fill = st.charging ? `rgb(60,${150 + 80 * Math.sin(H3.t * 4) | 0},255)` : 'rgb(80,220,140)';
+    else if (p.kind === 'entrylamp' && st.entry) fill = 'rgb(255,226,160)';
+    else if (p.kind === 'headl' || p.kind === 'taill') fill = `rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;
+    else fill = h3Shade(base, k * (p.nb ? 0.97 : 1), tint);
+    const it = { pts, z: extra && extra.z != null ? extra.z : zs / pts.length + (p.bias || 0), fill, p };
+    (p.layer === 0 ? ground : items).push(it);
+    if (p.dec) p.dec.forEach((dp, i) => sh(dp, { z: it.z - 0.0001 * (i + 1) }));
+  };
+  H3.polys.P.forEach(p => sh(p));
+  car.P.forEach(p => sh(p));
+  // dynamic: heat-pump fan blades, charging cable, train
+  const hpSpin = st.hpOn ? H3.t * 9 : H3.t * 0;
+  for (let b = 0; b < 3; b++) {
+    const a = hpSpin + b * 2.094, c0 = [0.8, 0.78, 7.212];
+    const pA = vadd(c0, [Math.cos(a - 0.32) * 0.38, Math.sin(a - 0.32) * 0.38, 0]), pB = vadd(c0, [Math.cos(a + 0.32) * 0.38, Math.sin(a + 0.32) * 0.38, 0]);
+    sh({ v: [c0, pA, pB], c: [70, 74, 80], n: [0, 0, 1], layer: 1 });
+  }
+  if (st.carHome && car.port) {
+    const wbP = [14.19, 1.0, -0.12], pP = car.port, pts = [];
+    for (let k = 0; k <= 14; k++) { const t = k / 14, sag = Math.sin(t * Math.PI) * 0.45; pts.push([wbP[0] + (pP[0] - wbP[0]) * t, wbP[1] + (pP[1] - wbP[1]) * t - sag, wbP[2] + (pP[2] - wbP[2]) * t]); }
+    if (st.charging) items.push({ kind: 'cable', pts3: pts, z: (proj(pts[7]) || [0, 0, 999])[2] - 0.3 });
+  }
+  // a regional train passes now and then
+  if (!illu && H3.trainT < 0 && Math.random() < dt / 70) H3.trainT = 0;
+  if (H3.trainT >= 0) {
+    H3.trainT += dt; const x0 = -40 + H3.trainT * 9;
+    for (let k = 0; k < 3; k++) {
+      const a = x0 - k * 9.2, tb = (x, y, z) => [x, y, z];
+      const faces = [[tb(a - 8.8, 0.5, -35.9), tb(a, 0.5, -35.9), tb(a, 3.6, -35.9), tb(a - 8.8, 3.6, -35.9), [0, 0, -1]],
+        [tb(a - 8.8, 0.5, -33.2), tb(a, 0.5, -33.2), tb(a, 3.6, -33.2), tb(a - 8.8, 3.6, -33.2), [0, 0, 1]],
+        [tb(a - 8.8, 3.6, -35.9), tb(a, 3.6, -35.9), tb(a, 3.6, -33.2), tb(a - 8.8, 3.6, -33.2), [0, 1, 0]],
+        [tb(a, 0.5, -35.9), tb(a, 0.5, -33.2), tb(a, 3.6, -33.2), tb(a, 3.6, -35.9), [1, 0, 0]],
+        [tb(a - 8.8, 0.5, -35.9), tb(a - 8.8, 0.5, -33.2), tb(a - 8.8, 3.6, -33.2), tb(a - 8.8, 3.6, -35.9), [-1, 0, 0]]];
+      faces.forEach(fc => sh({ v: fc.slice(0, 4), c: fc[4][1] ? [220, 222, 226] : [196, 30, 36], n: fc[4], layer: 1,
+        lines: fc[4][2] ? [[vadd(fc[0], [0.6, 1.8, 0]), vadd(fc[1], [-0.6, 1.8, 0])]] : null, lc: 'rgba(40,50,70,.9)', lw: 4 }));
+    }
+    if (x0 > 70) H3.trainT = -1;
+  }
+  // sprites
+  const sway = wx.wind > 15 ? Math.min(1, (wx.wind - 15) / 35) : 0;
+  const spr = H3.polys.S.concat(car.S);
+  spr.forEach(s => {
+    const q = proj(s.p); if (!q) return;
+    items.push({ kind: 'spr', s, q, z: q[2] - (s.kind === 'winglow' ? 0.6 : 0), R: s.r * sc(q) });
+  });
+  H3.clouds.forEach(c => { const q = proj([c.x, c.y, c.z]); if (q) items.push({ kind: 'cloud', c, q, z: q[2] + 500, R: c.s * sc(q) }); });
+  // draw: clouds behind everything, then ground, shadows, objects
+  items.sort((a, b) => b.z - a.z);
+  const drawPoly = it => {
+    const pts = it.pts; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath(); ctx.fillStyle = it.fill; ctx.fill(); ctx.strokeStyle = illu ? 'rgba(16,24,42,.55)' : it.fill; ctx.lineWidth = illu ? 0.9 : 0.6; ctx.stroke();
+    const p = it.p;
+    if (p.lines) {
+      ctx.beginPath();
+      for (const [a, b] of p.lines) { const A = proj(a), B = proj(b); if (A && B) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } }
+      ctx.strokeStyle = p.lc || 'rgba(0,0,0,.3)'; ctx.lineWidth = (p.lw || 1) * Math.min(1.6, Math.max(0.5, 40 / it.z)); ctx.stroke();
+    }
+    if (p.win && st.open[p.win]) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    if (p.win && p.shutter && night && !st.lit[p.win]) {                     // roller shutter down at night
+      ctx.fillStyle = 'rgba(120,124,130,.95)'; ctx.fill();
+    }
+  };
+  const glow = (x, y, R, rgb, a) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+  };
+  items.filter(i => i.kind === 'cloud').forEach(it => {
+    const { q, R, c } = it, grey = night ? 70 : wx.storm ? 120 : wx.rain || wx.snow ? 175 : 248;
+    ctx.fillStyle = `rgba(${grey},${grey},${grey + 6},${night ? 0.55 : 0.92})`;
+    for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(q[0] + (k - 2) * R * 0.55, q[1] - Math.sin(k * 1.3 + c.k * 5) * R * 0.25, R * (0.5 + 0.18 * ((k * 7 + c.k * 10) % 3)), 0, 7); ctx.fill(); }
+  });
+  ground.forEach(drawPoly);
+  // planar shadows of the big volumes (sun up, not overcast)
+  if (!night && sunI > 0.08) {
+    ctx.fillStyle = `rgba(20,30,20,${0.22 * Math.min(1, sunI * 1.6)})`;
+    const shadow = pts3 => {
+      const pr = pts3.map(p => proj([p[0] - Ls[0] * p[1] / Ls[1], 0.03, p[2] - Ls[2] * p[1] / Ls[1]])).filter(Boolean);
+      if (pr.length < 3) return;
+      const hull = h3Hull(pr); ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    };
+    const blk = (x0, x1, y1, z0, z1) => [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+    shadow(blk(cfg.neighbor ? -8.3 : 0, 8.35, 3.1, -6, 6).concat([[cfg.neighbor ? -8.3 : 0, 9.1, 0], [8.35, 9.1, 0]]));
+    shadow(blk(8, 10.5, 3.05, 0.45, 4.1)); shadow(blk(8, 14.06, 3.5, -13, 0.54)); shadow(blk(12.4, 18.6, 3.1, -31, -25));
+    if (st.carHome) shadow(blk(14.8, 16.6, 1.6, 0.2, 4.6));
+  }
+  // light pools on the ground at night
+  const pool = (p, R, rgb, a) => { const q = proj(p); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
+  if (night || cl > 0.85) {
+    pool([18.4, 0, 12.8], 6, '255,214,150', 0.32);
+    if (st.garden) pool([4, 0, -9.6], 5, '255,226,160', 0.45);
+    if (st.entry) pool([9.2, 0, 4.9], 3.5, '255,226,160', 0.4);
+    H3_WINDOWS.forEach(([id]) => { if (st.lit[id] && id !== 'w5' && id !== 'w3' && id !== 'w4') {
+      const g = H3.polys.S.find(s => s.win === id); if (g) pool([g.p[0] + (g.p[2] > 5 ? 0 : 0), 0, g.p[2] + (g.p[2] > 0 ? 1.4 : -1.4)], 2.6, '255,200,120', 0.28); } });
+  }
+  if (st.carLights.head && st.carHome) { const q = proj([15.7, 0, 8.6]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.4); glow(0, 0, 5.5 * sc(q), '255,250,225', night ? 0.5 : 0.2); ctx.restore(); } }
+  // objects back to front
+  items.forEach(it => {
+    if (it.kind === 'cloud') return;
+    if (it.kind === 'cable') {
+      const pp = it.pts3.map(proj); if (pp.some(x => !x)) return;
+      ctx.beginPath(); pp.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.strokeStyle = '#202226'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = 'rgba(80,180,255,.55)'; ctx.lineWidth = 6; ctx.stroke();
+      for (let k = 0; k < 4; k++) {                       // energy pulses wallbox → car
+        const t = ((H3.t * 0.9 + k / 4) % 1) * (pp.length - 1), i = Math.floor(t), fr = t - i, a = pp[i], b = pp[Math.min(pp.length - 1, i + 1)];
+        glow(a[0] + (b[0] - a[0]) * fr, a[1] + (b[1] - a[1]) * fr, 9, '120,210,255', 0.95);
+      }
+      return;
+    }
+    if (it.kind !== 'spr') { drawPoly(it); return; }
+    const { s, q, R } = it;
+    const sw = sway * Math.sin(H3.t * 2.2 + (s.ph || 0)) * R * 0.12;
+    if (s.kind === 'bush' || s.kind === 'tree') {
+      const base = s.kind === 'tree' ? (s.far ? [52, 84, 52] : [64, 108, 58]) : [72, 122, 62];
+      const kk = (amb + 0.5 * sunI) * (snowK && !s.far ? 1 : 1);
+      const g = ctx.createRadialGradient(q[0] + sw - R * 0.3, q[1] - R * 0.35, R * 0.1, q[0] + sw, q[1], R);
+      g.addColorStop(0, h3Shade(base, kk * 1.35, tint)); g.addColorStop(1, h3Shade(base, kk * 0.7, tint));
+      ctx.fillStyle = g; ctx.beginPath();
+      if (s.kind === 'tree') { for (let k = 0; k < 5; k++) ctx.arc(q[0] + sw + Math.cos(k * 1.26) * R * 0.42, q[1] + Math.sin(k * 1.26) * R * 0.32, R * 0.62, 0, 7); }
+      else ctx.arc(q[0] + sw * 0.5, q[1], R, 0, 7);
+      ctx.fill();
+      if (snowK && !s.far) { ctx.fillStyle = 'rgba(250,250,255,.85)'; ctx.beginPath(); ctx.ellipse(q[0] + sw, q[1] - R * 0.55, R * 0.7, R * 0.3, 0, 0, 7); ctx.fill(); }
+      return;
+    }
+    if (s.kind === 'winglow') { if (st.lit[s.win] && (night || cl > 0.7) && !(s.win === 'w3' || s.win === 'w4') || (st.lit[s.win] && night)) glow(q[0], q[1], R * 1.6, '255,196,110', night ? 0.42 : 0.18); return; }
+    if (s.kind === 'entryglow') { if (st.entry) glow(q[0], q[1], R, '255,226,160', night ? 0.75 : 0.3); return; }
+    if (s.kind === 'gardenbulb') {
+      ctx.fillStyle = st.garden ? '#fff3c4' : '#8a8f96'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(2, R), 0, 7); ctx.fill();
+      if (st.garden) glow(q[0], q[1], Math.max(30, R * 30), '255,230,160', night ? 0.8 : 0.35);
+      return;
+    }
+    if (s.kind === 'streetlamp') { if (night || cl > 0.9) glow(q[0], q[1], Math.max(24, R * 26), '255,214,150', 0.75); return; }
+    if (s.kind === 'carglow') { glow(q[0], q[1], R * 3, '255,252,230', 0.85); return; }
+    if (s.kind === 'tailglow') { glow(q[0], q[1], R * 2.2, '255,40,40', 0.6); return; }
+    if (s.kind === 'cabin') { glow(q[0], q[1], R * 1.6, '180,220,255', 0.35); return; }
+    if (s.kind === 'beam') {
+      const a = proj(vadd(s.p, [-0.7, 0, 0])), b = proj(vadd(s.p, [0.7, 0, 0])), c = proj(vadd(s.p, [2.2, -0.55, s.r])), d2 = proj(vadd(s.p, [-2.2, -0.55, s.r]));
+      if (a && b && c && d2) { const g = ctx.createLinearGradient(a[0], a[1], (c[0] + d2[0]) / 2, (c[1] + d2[1]) / 2);
+        g.addColorStop(0, `rgba(255,250,225,${night ? 0.5 : 0.22})`); g.addColorStop(1, 'rgba(255,250,225,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d2[0], d2[1]); ctx.closePath(); ctx.fill(); }
+    }
+  });
+  // heat pump: vapour on cold days while it runs
+  if (st.hpOn && (wx.temp == null || wx.temp < 6)) {
+    for (let k = 0; k < 5; k++) {
+      const t = (H3.t * 0.35 + k / 5) % 1, q = proj([0.8 + Math.sin(k * 2 + H3.t) * 0.2, 0.9 + t * 1.6, 7.3 + t * 1.2]);
+      if (q) glow(q[0], q[1], (6 + t * 22) * sc(q) * 0.032, '255,255,255', 0.35 * (1 - t));
+    }
+  }
+  // precipitation, wind streaks, fog, lightning (screen space)
+  const windX = Math.sin(wd - H3.yaw) * Math.min(1, wsp / 2);
+  if (wx.rain) {
+    const n = Math.round(260 * wx.inten);
+    while (H3.rain.length < n) H3.rain.push([Math.random() * W, Math.random() * Hh, 0.7 + Math.random() * 0.6]);
+    H3.rain.length = n;
+    ctx.strokeStyle = night ? 'rgba(170,190,220,.45)' : 'rgba(225,232,245,.6)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    H3.rain.forEach(p => { p[1] += 900 * p[2] * dt; p[0] += windX * 400 * dt; if (p[1] > Hh) { p[1] = -20; p[0] = Math.random() * W; } if (p[0] > W) p[0] -= W; if (p[0] < 0) p[0] += W;
+      ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] - windX * 12, p[1] - 16 * p[2]); });
+    ctx.stroke();
+  } else H3.rain.length = 0;
+  if (wx.snow) {
+    const n = Math.round(220 * wx.inten);
+    while (H3.snow.length < n) H3.snow.push([Math.random() * W, Math.random() * Hh, 0.5 + Math.random(), Math.random() * 6]);
+    H3.snow.length = n;
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    H3.snow.forEach(p => { p[1] += 55 * p[2] * dt; p[0] += (Math.sin(H3.t + p[3]) * 18 + windX * 120) * dt; if (p[1] > Hh) { p[1] = -5; p[0] = Math.random() * W; } if (p[0] > W) p[0] -= W; if (p[0] < 0) p[0] += W;
+      ctx.beginPath(); ctx.arc(p[0], p[1], 1.2 + p[2] * 1.3, 0, 7); ctx.fill(); });
+  } else H3.snow.length = 0;
+  if (sway > 0.25) {
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 6; k++) { const y = ((k * 97) % 100) / 100 * Hh * 0.7 + 20, x = ((H3.t * 260 * (windX >= 0 ? 1 : -1) + k * 211) % (W + 200) + W + 200) % (W + 200) - 100;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 40, y - 8, x + 90, y); ctx.stroke(); }
+  }
+  if (wx.fog) { const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, 'rgba(225,228,232,.55)'); g.addColorStop(1, 'rgba(225,228,232,.35)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh); }
+  if (wx.storm) {
+    if (H3.t > H3.nextFlash) { H3.flash = 1; H3.nextFlash = H3.t + 3 + Math.random() * 7; }
+    if (H3.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${0.55 * H3.flash})`; ctx.fillRect(0, 0, W, Hh); H3.flash -= dt * 3; }
+  }
+  // labels
+  if (cfg.labels && illu) h3Cards(ctx, proj, st, wx, night);
+  if (cfg.labels && !illu) {
+    const lab = (p, txt, col) => {
+      const q = proj(p); if (!q) return;
+      ctx.font = '600 13px -apple-system,BlinkMacSystemFont,sans-serif';
+      const w = ctx.measureText(txt).width + 18, x = q[0] - w / 2, y = q[1] - 30;
+      ctx.fillStyle = 'rgba(16,22,34,.78)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, 24, 12) : ctx.rect(x, y, w, 24); ctx.fill();
+      ctx.fillStyle = col || '#fff'; ctx.fillText(txt, x + 9, y + 16.5);
+      ctx.strokeStyle = 'rgba(16,22,34,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q[0], y + 24); ctx.lineTo(q[0], q[1] - 3); ctx.stroke();
+    };
+    if (st.pvW != null && st.pvW >= 20 && !night) lab([6, 8.6, 2.6], `☀️ ${st.pvW >= 1000 ? fmt(st.pvW / 1000, 1) + ' kW' : fmt(st.pvW, 0) + ' W'}`, '#ffd76a');
+    lab([0.85, 1.6, 6.95], st.hpOn ? `♨️ Wärmepumpe läuft${st.hpW ? ' · ' + (st.hpW >= 1000 ? fmt(st.hpW / 1000, 1) + ' kW' : fmt(st.hpW, 0) + ' W') : ''}` : '♨️ Wärmepumpe aus', st.hpOn ? '#7fe0b4' : '#c9d1dc');
+    if (st.car && st.carHome) lab([15.7, 1.75, 2.4], `${st.charging ? '⚡' : '🔋'} ${st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–'}${st.charging ? ' · lädt' + (st.wbW > 300 ? ' ' + fmt(st.wbW / 1000, 1) + ' kW' : '') : ''}`, st.charging ? '#8fd3ff' : '#fff');
+    else if (st.charging && st.carHome) lab([15.7, 1.75, 2.4], `⚡ lädt${st.wbW > 300 ? ' ' + fmt(st.wbW / 1000, 1) + ' kW' : ''}`, '#8fd3ff');
+    H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) lab(g.p, '🪟 offen', '#ffcf70'); } });
+  }
+  H3.hits = hits;
+  H3.raf = requestAnimationFrame(h3Frame);
+}
+// illustration: value cards and energy-flow lines (PV → technics → house / grid)
+function h3Cards(ctx, proj, st, wx, night) {
+  const L = frLiveNow(), t = H3.t;
+  const pv = st.pvW, load = L && L.load_w != null ? Math.max(0, L.load_w) : null, grid = L && L.grid_w != null ? L.grid_w : null;
+  const batt = L && L.batt_w != null ? L.batt_w : null, soc = L && L.soc != null ? L.soc : null;
+  const W = v => v == null ? '–' : Math.abs(v) >= 1000 ? fmt(Math.abs(v) / 1000, 1) + ' kW' : fmt(Math.abs(v), 0) + ' W';
+  const glow = (x, y, R, rgb) => { const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${rgb},.95)`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); };
+  const flow = (path, rgb, on, rev) => {
+    const pp = path.map(proj); if (pp.some(x => !x)) return;
+    ctx.beginPath(); pp.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.strokeStyle = `rgba(${rgb},${on ? 0.75 : 0.25})`; ctx.lineWidth = 2; ctx.stroke();
+    if (!on) return;
+    const seg = []; let tot = 0;
+    for (let i = 1; i < pp.length; i++) { const l = Math.hypot(pp[i][0] - pp[i - 1][0], pp[i][1] - pp[i - 1][1]); seg.push(l); tot += l; }
+    for (let k = 0; k < Math.max(2, Math.round(tot / 45)); k++) {
+      let d = ((t * 40 + k * 45) % tot); if (rev) d = tot - d;
+      for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const f = d / (seg[i] || 1), a = pp[i], b = pp[i + 1]; glow(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 6, rgb); break; } d -= seg[i]; }
+    }
+  };
+  flow([[6.3, 6.3, 2.8], [8.3, 3.2, 5.0], [8.3, 0.6, 4.3], [10.85, 0.6, 4.3], [10.85, 0.95, 0.85]], '255,206,64', pv != null && pv > 20);
+  flow([[10.85, 0.3, 0.85], [10.85, 0.05, 4.6], [5.8, 0.05, 6.2], [5.8, 0.6, 5.6]], '90,200,255', load != null && load > 20);
+  flow([[10.85, 0.05, 4.6], [13.5, 0.05, 11.0], [13.5, 0.8, 11.4]], '190,120,255', grid != null && Math.abs(grid) > 20, grid > 0);
+  const placed = [], k = H3.w < 520 ? 0.78 : 1, fs = n => `${n * k}px -apple-system,BlinkMacSystemFont,sans-serif`;
+  const card = (p, title, val, sub, rgb) => {
+    const q = proj(p); if (!q) return;
+    if (k < 1) sub = null;
+    ctx.font = '700 ' + fs(15); const wv = ctx.measureText(val).width;
+    ctx.font = '600 ' + fs(11); const wt = ctx.measureText(title).width, ws = sub ? ctx.measureText(sub).width : 0;
+    const w = Math.max(wv, wt, ws) + 20 * k, h = (sub ? 54 : 40) * k;
+    const x = Math.max(6, Math.min(H3.w - w - 6, q[0] - w / 2)), cxm = x + w / 2;
+    let y = q[1] - h - 16 * k;
+    for (let i = 0; i < 8; i++) {                        // no card on top of another: lift it
+      const hit = placed.find(r => x < r[0] + r[2] + 4 && x + w + 4 > r[0] && y < r[1] + r[3] + 4 && y + h + 4 > r[1]);
+      if (!hit) break; y = hit[1] - h - 6;
+    }
+    placed.push([x, y, w, h]);
+    ctx.strokeStyle = `rgba(${rgb},.7)`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cxm, y + h); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    ctx.save(); ctx.shadowColor = `rgba(${rgb},.6)`; ctx.shadowBlur = 10;
+    ctx.fillStyle = 'rgba(9,16,32,.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8 * k) : ctx.rect(x, y, w, h); ctx.fill();
+    ctx.restore(); ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgb(${rgb})`; ctx.font = '600 ' + fs(11); ctx.fillText(title, cxm, y + 15 * k);
+    ctx.fillStyle = '#fff'; ctx.font = '700 ' + fs(15); ctx.fillText(val, cxm, y + 33 * k);
+    if (sub) { ctx.fillStyle = '#b9c3d6'; ctx.font = '500 ' + fs(11); ctx.fillText(sub, cxm, y + 48 * k); }
+    ctx.textAlign = 'start';
+    ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(q[0], q[1], 2.5, 0, 7); ctx.fill();
+  };
+  if (pv != null && !(night && pv < 20)) card([6.3, 6.6, 2.4], '☀️ PV live', W(pv), 'Dach zur Straße', '255,206,64');
+  if (load != null) card([5.8, 2.9, 5.6], '🏠 Haus', W(load), null, '90,200,255');
+  if (soc != null) card([10.85, 1.6, 0.85], '🔋 Akku ' + fmt(soc, 0) + ' %', batt == null ? '–' : Math.abs(batt) < 25 ? 'Ruhe' : W(batt), batt > 25 ? 'liefert' : batt < -25 ? 'lädt' : null, '80,220,150');
+  if (grid != null) card([13.5, 1.2, 11.6], '⚡ Netz', W(grid), Math.abs(grid) < 20 ? null : grid > 0 ? 'Bezug' : 'Einspeisung', '190,120,255');
+  card([0.85, 1.6, 6.95], '♨️ Wärmepumpe', st.hpOn ? (st.hpW ? W(st.hpW) : 'läuft') : 'aus', null, st.hpOn ? '127,224,180' : '150,160,175');
+  if (st.car && st.carHome) card([15.7, 1.8, 2.4], '🚗 Auto', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'zu Hause', st.charging ? '120,200,255' : '210,216,226');
+  if (wx.temp != null && k === 1) card([-3.5, 0.3, 11.0], '🌡️ außen', fmt(wx.temp, 1) + ' °C', null, '150,190,255');
+  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.map[id] || '', null, '255,190,80'); } });
+}
+function h3Hull(pts) {
+  const p = pts.map(a => [a[0], a[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const x of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], x) <= 0) lo.pop(); lo.push(x); }
+  for (let i = p.length - 1; i >= 0; i--) { const x = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], x) <= 0) up.pop(); up.push(x); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+/* --- data --- */
+function h3Sample() {
+  // without a bridge (demo of the app): the same invented evening as the bridge demo
+  const h = new Date().getHours() + new Date().getMinutes() / 60, dark = h < 7.5 || h >= 16.5;
+  const L = (id, name, room, on) => ({ id, name, room, light: true, on });
+  return { ok: true, sample: true, demo: true, lights: [L('s1', 'Deckenlicht', 'Wohnzimmer', dark), L('s2', 'Küchenlicht', 'Küche', 17 <= h && h < 20.5),
+    L('s3', 'Deckenlicht', 'Kinderzimmer 1', 18.5 <= h && h < 19.8), L('s4', 'Leselampe', 'Kinderzimmer 2', 19 <= h && h < 20.5),
+    L('s5', 'Deckenlicht', 'Schlafzimmer', 21.5 <= h && h < 23), L('s6', 'Flurlicht', 'Flur', dark && h < 22.5),
+    L('s7', 'Gartenlampe', 'Garten', dark && h < 23), L('s8', 'Außenlicht Eingang', 'Eingang', dark && h < 23)],
+    windows: [{ id: 'sw1', room: 'Küche', open: 12 <= h && h < 12.3 }],
+    weather: { code: 2, cloud: 40, temp: 3, wind_kmh: 12, wind_dir: 240 },
+    car: { soc: 64, charging: dark && h >= 18 ? 1 : 0, plugged: 1, at_home: 1, climate_on: 0, extra: {} }, pv_demo: dark ? 0 : 2400, hp_demo: true };
+}
+async function h3Load() {
+  if (H3.busy) return; H3.busy = true;
+  try {
+    if (STATE.demo) H3.data = h3Sample();
+    else {
+      const r = await api('/api/house');
+      if (r && r.ok) { H3.data = r; H3.err = (r.errors || []).join(' · '); } else H3.err = (r && r.error) || 'Fehler';
+      if (r && r.demo) { H3.data.hp_demo = true; if (!frLiveNow()) H3.data.pv_demo = (new Date().getHours() >= 8 && new Date().getHours() < 16) ? 2400 : 0; }
+    }
+  } catch (e) { H3.err = e.message; }
+  H3.busy = false;
+  h3Info();
+}
+function h3Info() {
+  const el = $('h3-info'), tp = $('h3-status'); if (!el) return;
+  const st = h3State(), wx = h3Weather(), d = H3.data || {};
+  const on = H3_WINDOWS.filter(([id]) => st.lit[id]).map(([id]) => st.map[id]).filter((v, i, a) => v && a.indexOf(v) === i);
+  const bits = [];
+  bits.push(on.length ? `💡 Licht an: ${on.map(esc).join(', ')}` : '💡 kein Fenster beleuchtet');
+  if (st.garden) bits.push('🌿 Gartenlicht an');
+  if (st.entry) bits.push('🚪 Eingangslicht an');
+  if (st.car && !st.carHome) bits.push('🚗 Auto unterwegs');
+  else if (st.charging) bits.push('⚡ Auto lädt');
+  if (H3.err) bits.push('⚠️ ' + esc(H3.err));
+  el.innerHTML = bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum zuordnen.</div>`;
+  if (tp) {
+    const w = d.weather || {};
+    tp.textContent = `${h3WxText(wx)}${wx.temp != null ? ' · ' + fmt(wx.temp, 1) + ' °C' : ''}${wx.wind != null ? ' · Wind ' + fmt(wx.wind, 0) + ' km/h' : ''}` +
+      (H3.wxOv !== 'live' ? ' · Vorschau' : w.ts ? '' : '');
+  }
+  const ch = $('h3-wx');
+  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('');
+}
+function h3Rooms() {
+  const d = H3.data || {}, set = new Set();
+  (d.lights || []).forEach(l => { if (l.room && l.light) set.add(l.room); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'de'));
+}
+function h3Pick(id, x, y) {
+  const pop = $('h3-pick'); if (!pop) return;
+  const st = h3State(), cur = st.map[id] || '', name = (H3_WINDOWS.find(w => w[0] === id) || [])[1] || id;
+  const rooms = h3Rooms(), lights = (H3.data && H3.data.lights) || [];
+  pop.innerHTML = `<div class="h3-pt">🪟 ${esc(name)}</div><div class="h3-ps">Welcher Raum liegt hinter diesem Fenster?</div>` +
+    rooms.map(r => { const lit = lights.some(l => l.room === r && l.light && l.on);
+      return `<button data-h3room="${esc(r)}" class="${r === cur ? 'on' : ''}">${lit ? '💡 ' : ''}${esc(r)}</button>`; }).join('') +
+    `<button data-h3room="">— kein Raum —</button>` + (rooms.length ? '' : '<div class="h3-ps">Keine Lampen gefunden – läuft die Bridge mit dem Smart Home Controller?</div>');
+  pop.dataset.win = id; pop.hidden = false;
+  const W = H3.w, Hh = H3.h, pw = Math.min(260, W - 20);
+  pop.style.width = pw + 'px'; pop.style.left = Math.max(10, Math.min(W - pw - 10, x - pw / 2)) + 'px';
+  pop.style.top = Math.max(60, Math.min(Hh - pop.offsetHeight - 20, y + 14)) + 'px';
+}
+function h3Panel() {
+  const el = $('h3-panel'); if (!el) return;
+  const cfg = h3Cfg(), st = h3State(), rooms = h3Rooms(), lights = (H3.data && H3.data.lights) || [];
+  const opt = (v, l, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`;
+  const roomSel = id => `<select data-h3win="${id}">${opt('', '— kein Raum —', st.map[id] || '')}${rooms.map(r => opt(r, r, st.map[id] || '')).join('')}</select>`;
+  const devSel = (k, cur) => `<select data-h3dev="${k}">${opt('', 'automatisch (nach Name)', cur)}${lights.map(l => opt(l.id, (l.room ? l.room + ' · ' : '') + l.name, cur)).join('')}</select>`;
+  el.innerHTML = `<div class="h3-ph"><b>⚙️ 3D-Haus einstellen</b><button id="h3-pclose" aria-label="Schließen">✕</button></div>
+    <div class="h3-ps">Die Zuordnung bleibt auf diesem Gerät und deiner Bridge – nichts davon geht ins Internet.</div>
+    <h4>🪟 Fenster → Raum</h4>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${roomSel(id)}</label>`).join('')}
+    <h4>💡 Außenlicht</h4><label class="h3-row"><span>Gartenlicht</span>${devSel('garden', cfg.garden)}</label>
+    <label class="h3-row"><span>Licht am Eingang</span>${devSel('entry', cfg.entry)}</label>
+    <h4>🏠 Haus &amp; Auto</h4>
+    <label class="h3-row"><span>Darstellung</span><select data-h3k="style">${opt('illu', 'Illustration (isometrisch)', cfg.style)}${opt('real', 'Realistisch (Perspektive)', cfg.style)}</select></label>
+    <label class="h3-row"><span>Straßenseite zeigt nach</span><select data-h3k="face">${H3_FACES.map(([l, v]) => opt(String(v), l, String(cfg.face))).join('')}</select></label>
+    <label class="h3-row"><span>Autofarbe</span><select data-h3k="car">${Object.entries(H3_CARS).map(([k, v]) => opt(k, v[0], cfg.car)).join('')}</select></label>
+    <label class="h3-row"><span>Nachbarhaus zeigen</span><input type="checkbox" data-h3k="neighbor"${cfg.neighbor ? ' checked' : ''}></label>
+    <label class="h3-row"><span>Langsam drehen (Wand-Display)</span><input type="checkbox" data-h3k="auto"${cfg.auto ? ' checked' : ''}></label>
+    <label class="h3-row"><span>Werte am Haus zeigen</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
+    <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus dem PV-Tab. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
+  el.hidden = false;
+}
+function h3Resize() {
+  const cv = $('h3-cv'); if (!cv) return;
+  const r = cv.getBoundingClientRect(); H3.dpr = Math.min(2, window.devicePixelRatio || 1);
+  H3.w = Math.max(200, r.width); H3.h = Math.max(200, r.height);
+  cv.width = Math.round(H3.w * H3.dpr); cv.height = Math.round(H3.h * H3.dpr);
+}
+function h3Open() { const h = $('house3d'); return !!(h && !h.hidden); }
+function openHouse3d() {
+  const h = $('house3d'); if (!h) return;
+  if (typeof kioskOpen === 'function' && kioskOpen()) closeKiosk();
+  if (typeof houseOpen === 'function' && houseOpen()) closeHouse();
+  h.hidden = false;
+  try { if (location.hash !== '#dash3') history.replaceState(null, '', '#dash3'); } catch (e) {}
+  h3Resize(); h3Info(); h3Load();
+  if (!H3.zoomed) H3.dist = H3.w < H3.h ? 34 : 44;
+  if (typeof carLoad === 'function' && !STATE.demo) carLoad();
+  clearInterval(H3.timer); H3.timer = setInterval(() => { h3Load(); try { loadFronius(true); } catch (e) {} }, 30000);
+  try { loadFronius(true); } catch (e) {}
+  H3.idleAt = performance.now(); H3.last = 0;
+  if (!H3.raf) H3.raf = requestAnimationFrame(h3Frame);
+}
+function closeHouse3d(to) {
+  const h = $('house3d'); if (h) h.hidden = true;
+  clearInterval(H3.timer); H3.timer = null;
+  if (H3.raf) cancelAnimationFrame(H3.raf); H3.raf = 0;
+  ['h3-pick', 'h3-panel'].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+  try { if (location.hash === '#dash3') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (to === 'dash') openKiosk();
+  else if (to === 'dash2') openHouse();
+  else if (to && viewExists(to)) switchView(to);
+}
+function initHouse3d() {
+  const h = $('house3d'), cv = $('h3-cv'); if (!h || !cv) return;
+  window.addEventListener('resize', () => { if (h3Open()) h3Resize(); });
+  const pts = new Map();
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    H3.idleAt = performance.now();
+    if (pts.size === 1) H3.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
+    else if (pts.size === 2) { const [a, b] = Array.from(pts.values()); H3.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: H3.dist }; H3.drag = null; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]); H3.idleAt = performance.now();
+    if (H3.pinch && pts.size === 2) { const [a, b] = Array.from(pts.values()); H3.dist = H3.pinch.dist * H3.pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); H3.zoomed = true; return; }
+    const d = H3.drag; if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
+    if (Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) > 6) d.moved = true;
+    H3.yaw -= dx * 0.008; H3.pitch += dy * 0.005;
+  });
+  const up = e => {
+    const d = H3.drag; pts.delete(e.pointerId);
+    if (pts.size < 2) H3.pinch = null;
+    if (d && !d.moved && e.type === 'pointerup') {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const inside = (pp) => { let c = false; for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) { const a = pp[i], b = pp[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+      const hit = H3.hits.filter(hh => inside(hh.pts)).sort((a, b) => a.z - b.z)[0];
+      if (hit) h3Pick(hit.id, x, y); else { const p = $('h3-pick'); if (p) p.hidden = true; }
+    }
+    H3.drag = null; H3.idleAt = performance.now();
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); H3.dist *= Math.exp(e.deltaY * 0.0012); H3.zoomed = true; H3.idleAt = performance.now(); }, { passive: false });
+  cv.addEventListener('dblclick', () => { H3.yaw = 0.62; H3.pitch = 0.36; H3.dist = 44; });
+  h.addEventListener('click', e => {
+    const wxb = e.target.closest('[data-h3wx]');
+    if (wxb) { H3.wxOv = wxb.dataset.h3wx; H3.rain.length = 0; H3.snow.length = 0; h3Info(); return; }
+    const rb = e.target.closest('[data-h3room]');
+    if (rb) { const pop = $('h3-pick'), c = h3Cfg(); c.win[pop.dataset.win] = rb.dataset.h3room; h3Save(c); pop.hidden = true; h3Info(); if (!$('h3-panel').hidden) h3Panel(); return; }
+    if (e.target.closest('#h3-pclose')) { $('h3-panel').hidden = true; return; }
+    if (e.target.closest('#h3-cfg')) { const p = $('h3-panel'); if (p.hidden) h3Panel(); else p.hidden = true; return; }
+    if (e.target.closest('#h3-rot')) { H3.auto = !H3.auto; const b = $('h3-rot'); if (b) b.classList.toggle('on', H3.auto); return; }
+    if (e.target.closest('#h3-exit')) { closeHouse3d(); return; }
+    const go = e.target.closest('[data-h3go]');
+    if (go) { e.preventDefault(); closeHouse3d(go.dataset.h3go); }
+  });
+  h.addEventListener('change', e => {
+    const t = e.target, c = h3Cfg();
+    if (t.dataset.h3win) c.win[t.dataset.h3win] = t.value;
+    else if (t.dataset.h3dev) c[t.dataset.h3dev] = t.value;
+    else if (t.dataset.h3k) { const k = t.dataset.h3k; c[k] = t.type === 'checkbox' ? t.checked : (k === 'face' ? +t.value : t.value); if (k === 'auto') H3.auto = t.checked; }
+    else return;
+    h3Save(c); h3Info();
+  });
+  const ob = $('open-house3d'); if (ob) ob.addEventListener('click', openHouse3d);
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#dash3') openHouse3d();
+    else if (h3Open()) closeHouse3d();
+  });
+  if (location.hash === '#dash3') setTimeout(openHouse3d, 300);
+}
+
 /* ---- Dashboard 2 (#dash2): the house as a picture with the live values ---- */
 // Isometric drawing (own artwork): roof with modules, room with lamp, garage with
 // car and wallbox, heat pump, inverter, battery and the grid line. Values from
@@ -6364,6 +7294,7 @@ async function h2LoadData() {
 function openHouse() {
   const h = $('house2'); if (!h) return;
   if (kioskOpen()) closeKiosk();
+  if (h3Open()) closeHouse3d();
   h.hidden = false;
   partyStop();
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#f5f6f7'); } catch (e) {}
@@ -6379,6 +7310,7 @@ function closeHouse(to) {
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#0b1220'); } catch (e) {}
   try { if (location.hash === '#dash2') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (to === 'dash') openKiosk();
+  else if (to === 'dash3') openHouse3d();
   else if (to && viewExists(to)) switchView(to);
 }
 // a horizontal swipe flips between the two dashboards (not when it starts in
@@ -20861,6 +21793,7 @@ function init() {
   window.addEventListener('hashchange', () => { if (location.hash === '#dash') openKiosk(); });
   if (location.hash === '#dash') setTimeout(openKiosk, 300);
   initHouse();                                   // Dashboard 2 (#dash2)
+  initHouse3d();                                 // 3D-Haus (#dash3)
   initViewportFix();                             // iOS 26: menu/header back to the visible edges
   // device heating-curve points (read off the heat pump), stored locally
   [['hc-p20', 'hc_dev_p20'], ['hc-pm10', 'hc_dev_pm10']].forEach(([id, key]) => {
