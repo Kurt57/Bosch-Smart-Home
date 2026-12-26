@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import SwiftUI
+import UIKit
 
 // What /api/tv delivers – every value is already a display text (German).
 // All fields optional where the bridge may leave them out, so an older or
@@ -122,6 +123,9 @@ struct TVBoardTask: Decodable, Identifiable {
     let id: String
     let title: String
     let who: [String]?          // "🦊 Name" – from Setup → Familien-Board
+    let emoji: String?          // the task's own emoji (bridge ab v257)
+    let due: String?            // "heute", "morgen", "Freitag", "überfällig" …
+    let late: Bool?             // overdue
 }
 
 /// What is in progress and what comes next (changed in the app or on the wall iPad).
@@ -131,6 +135,15 @@ struct TVBoard: Decodable {
     let doing_n: Int?
     let todo_n: Int?
     let done_today: Int?
+}
+
+/// One camera at the house (set up in the app: Setup → Kameras). The bridge talks to
+/// the camera; the Apple TV only gets the pictures and never the password.
+struct TVCam: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let still: String           // path of the still picture (JPEG)
+    let live: String            // path of the live video (HLS)
 }
 
 struct TVPayload: Decodable {
@@ -153,6 +166,7 @@ struct TVPayload: Decodable {
     let weather: TVWeather?
     let consumers: [TVConsumer]?
     let board: TVBoard?
+    let cams: [TVCam]?
     let note: String?
 }
 
@@ -498,6 +512,325 @@ final class RadioPlayer: NSObject, ObservableObject, AVPlayerItemMetadataOutputP
                 self.setNowPlaying(text)
             }
         }
+    }
+}
+
+// MARK: - Technik (the hidden page: heat pump and PV system in detail)
+//
+// /api/tv/tech (bridge ab v258). Like /api/tv every text comes ready to show;
+// the curves come as fractions of the day (x 0 … 1), so the app only draws.
+
+/// One value with a label, e.g. "Laufzeit · 7 h 50 min · Heizen 7 h".
+struct TVFact: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let value: String
+    let sub: String?
+    let tone: String?           // good / warn / bad / cold / heat / muted
+}
+
+/// A measured COP on the scale: "now" (5 minutes) or "hour" (the last hour).
+struct TVCopMark: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let cop: Double
+    let tone: String?
+    let value: String           // "2,37"
+    let text: String            // "78 % – gut, üblich"
+    let sub: String?            // the datasheet there, when it differs
+}
+
+/// The live COP next to the datasheet at the same outdoor and flow temperature,
+/// with the band that real systems usually reach (70–85 % of it).
+struct TVCopScale: Decodable {
+    let lo: Double
+    let hi: Double
+    let ds: Double              // the datasheet value
+    let bandLo: Double
+    let bandHi: Double
+    let marks: [TVCopMark]
+    let tone: String?
+    let head: String
+    let advice: String?
+    let notes: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case lo, hi, ds, marks, tone, head, advice, notes
+        case bandLo = "band_lo"
+        case bandHi = "band_hi"
+    }
+}
+
+struct TVChartSeries: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let color: String           // heat / hp / sun / house / green
+    let v: [Double?]            // one value per x; null = no data (a gap)
+    let fill: Bool?
+    let axis: String?           // "pct": 0 … 100 over the full height
+}
+
+/// A stretch of the day in one state (heating, hot water, defrost, heater).
+struct TVChartBand: Decodable {
+    let a: Double
+    let b: Double
+    let k: String
+}
+
+struct TVChartLegend: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let color: String
+}
+
+struct TVChartYTick: Decodable {
+    let v: Double
+    let label: String
+}
+
+struct TVChartXTick: Decodable {
+    let x: Double
+    let label: String
+}
+
+struct TVChart: Decodable {
+    let x: [Double]             // 0 … 1 of the day
+    let series: [TVChartSeries]
+    let bands: [TVChartBand]?
+    let legend: [TVChartLegend]?
+    let ymax: Double
+    let unit: String?
+    let yticks: [TVChartYTick]?
+    let ticks: [TVChartXTick]?
+    let now: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case x, series, bands, legend, unit, yticks, ticks, now
+        case ymax = "max"
+    }
+}
+
+struct TVTechString: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let value: String
+    let sub: String?
+    let frac: Double            // against the strongest string
+}
+
+struct TVTechHP: Decodable {
+    let title: String
+    let model: String?
+    let state: String
+    let icon: String?
+    let tone: String?
+    let stand: String?
+    let note: String?
+    let tiles: [TVTile]
+    let temps: [TVFact]
+    let cop: TVCopScale?
+    let chart: TVChart?
+    let today: [TVFact]
+    let life: [TVFact]
+}
+
+struct TVTechPV: Decodable {
+    let title: String
+    let model: String?
+    let state: String?
+    let tone: String?
+    let tiles: [TVTile]
+    let strings: [TVTechString]
+    let chart: TVChart?
+    let today: [TVFact]
+    let battery: [TVFact]
+    let inverter: [TVFact]
+}
+
+struct TVTech: Decodable {
+    let ok: Bool?
+    let ts: Int?
+    let stand: String?
+    let demo: Bool?
+    let hp: TVTechHP?
+    let pv: TVTechPV?
+    let empty: String?
+}
+
+/// Polls /api/tv/tech every 20 seconds while the Technik page is open.
+@MainActor
+final class TechModel: ObservableObject {
+    @Published var payload: TVTech?
+    @Published var error: String?
+
+    private var loop: Task<Void, Never>?
+
+    func start() {
+        loop?.cancel()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.load()
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+            }
+        }
+    }
+
+    func stop() {
+        loop?.cancel()
+        loop = nil
+    }
+
+    func load() async {
+        let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+        guard let url = DashboardModel.endpoint(raw, path: "/api/tv/tech") else {
+            error = "Bitte zuerst die Adresse der Bridge eintragen (⚙︎ auf der ersten Seite)."
+            return
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 25            // the first call may compute the heat-pump analysis
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard code == 200 else {
+                error = code == 404
+                    ? "Die Bridge kennt die Technik-Seite noch nicht – bitte die Bridge aktualisieren (ab v258)."
+                    : "Die Bridge antwortet mit Fehler \(code)."
+                return
+            }
+            do {
+                payload = try JSONDecoder().decode(TVTech.self, from: data)
+                error = nil
+            } catch {
+                self.error = "Die Antwort der Bridge passt nicht zu dieser App – bitte Bridge und App auf denselben Stand bringen."
+            }
+        } catch {
+            self.error = "Bridge nicht erreichbar – \(error.localizedDescription)"
+        }
+    }
+}
+
+/// Why there is no picture – in a few words from the bridge.
+private struct CamProblem: Decodable {
+    let short: String?
+    let kind: String?
+}
+
+/// The still picture of one camera, renewed for as long as its tile is on the screen.
+@MainActor
+final class CamPicture: ObservableObject {
+    @Published private(set) var image: UIImage?
+    @Published private(set) var taken: Date?
+    @Published private(set) var problem: String?
+
+    /// Runs until the tile goes away.
+    func follow(_ cam: TVCam) async {
+        while !Task.isCancelled {
+            let seconds = await load(cam)
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+        }
+    }
+
+    /// One look at the camera; returns in how many seconds to look again.
+    private func load(_ cam: TVCam) async -> UInt64 {
+        let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+        guard let url = DashboardModel.endpoint(raw, path: cam.still) else { return 10 }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let answer = try? await URLSession.shared.data(for: request),
+              let http = answer.1 as? HTTPURLResponse else {
+            if !Task.isCancelled { problem = "Die Bridge antwortet nicht" }
+            return 10
+        }
+        if http.statusCode == 200, let picture = UIImage(data: answer.0) {
+            let seconds = http.value(forHTTPHeaderField: "X-Picture-Time").flatMap { Double($0) }
+            image = picture
+            taken = seconds.map { Date(timeIntervalSince1970: $0) } ?? Date()
+            problem = nil
+            return 30
+        }
+        let why = try? JSONDecoder().decode(CamProblem.self, from: answer.0)
+        if why?.kind == "starting" { return 3 }        // the bridge is just connecting
+        problem = why?.short ?? "Gerade kein Bild"
+        return 15
+    }
+}
+
+/// The live video of one camera. The bridge only repacks the camera's picture (HLS);
+/// that costs a few seconds – without delay it is in the Home app.
+@MainActor
+final class CamLive: ObservableObject {
+    /// what to say instead of the picture; nil: it runs
+    @Published private(set) var message: String? = "Livebild startet …"
+    @Published private(set) var failed = false
+    let player = AVPlayer()
+
+    /// Runs until the live picture is closed or another camera is chosen: starts the
+    /// video, watches it and starts it again when it breaks off.
+    func follow(_ cam: TVCam, muted: Bool) async {
+        failed = false
+        message = "Livebild startet …"
+        player.isMuted = muted
+        var breaks = 0                                 // broke off so often within a short time
+        while !Task.isCancelled {
+            let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+            guard let url = DashboardModel.endpoint(raw, path: cam.live) else { return }
+            let why = await CamLive.whyNot(url)
+            if Task.isCancelled { return }
+            if let why {
+                failed = true
+                message = why
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                continue
+            }
+            let item = AVPlayerItem(url: url)
+            player.replaceCurrentItem(with: item)
+            player.play()
+            let began = Date()
+            await watch(item)
+            if player.currentItem === item {           // not yet taken over by the next camera
+                player.replaceCurrentItem(with: nil)
+            }
+            if Task.isCancelled { return }
+            breaks = Date().timeIntervalSince(began) > 30 ? 1 : breaks + 1
+            failed = breaks > 2
+            message = failed ? "Das Livebild bricht immer wieder ab" : "Die Verbindung wird erneuert …"
+            try? await Task.sleep(nanoseconds: failed ? 8_000_000_000 : 2_000_000_000)
+        }
+    }
+
+    /// Comes back when the video broke off – or stood still for 15 seconds.
+    private func watch(_ item: AVPlayerItem) async {
+        var place = -1.0
+        var moved = Date()
+        while !Task.isCancelled && item.status != .failed {
+            let now = item.currentTime().seconds
+            if player.timeControlStatus == .playing && now.isFinite && now != place {
+                place = now
+                moved = Date()
+                if message != nil {
+                    message = nil
+                    failed = false
+                }
+            } else if Date().timeIntervalSince(moved) > 15 {
+                break
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+    }
+
+    /// Asks the bridge for the video: it answers as soon as there is some (nil) – or
+    /// says why there is none.
+    nonisolated private static func whyNot(_ url: URL) async -> String? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 40
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let answer = try? await URLSession.shared.data(for: request) else {
+            return "Die Bridge antwortet nicht"
+        }
+        if (answer.1 as? HTTPURLResponse)?.statusCode == 200 { return nil }
+        return (try? JSONDecoder().decode(CamProblem.self, from: answer.0))?.short ?? "Gerade kein Livebild"
     }
 }
 

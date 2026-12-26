@@ -342,6 +342,31 @@ das aus der Wendel im Speicher zurückkommt (beobachtet: ~55 °C). Die App nimmt
 **Rücklauf + 5 K** als Vorlauf, wenn der Rücklauf deutlich wärmer ist als der gemeldete Vorlauf; sonst
 **Speichertemperatur + 6 K** (ohne beides: 50 °C). Der Wert ist mit * markiert.
 
+### COP jetzt – neben Datenblatt und Praxis (ab v255)
+
+In der Live-Karte (**Wärme → 🔥 Heizung**) steht hinter **Wirkungsgrad jetzt (COP)**, was die Maschine laut Datenblatt
+bei **genau dieser** Außen- und Vorlauftemperatur schafft und was in der Praxis üblich ist – mit einer kleinen Skala
+(Dreieck = jetzt, Punkt = letzte Stunde, Raute = Datenblatt, grünes Band = Praxis):
+
+* **Datenblatt:** dasselbe Modell wie oben (Carnot-Anteil der EN-14511-Punkte, anpassbar in der Arbeitszahl-Karte) für
+  die aktuelle Außentemperatur und den aktuellen Vorlauf; beim Warmwasser der geschätzte Vorlauf zum Speicher (*,
+  siehe „Warmwasser-Vorlauf“).
+* **In der Praxis üblich: 70–85 %** des Datenblattwerts – ein **Faustwert** (derselbe wie im Anlagen-Check), keine
+  Norm: Der Prüfstand misst Dauerlauf bei festen Temperaturen, im Alltag kommen Anlauf, Takten, Abtauen, Pumpen und
+  Leitungsverluste dazu.
+* **Einordnung:** ab 110 % „über dem Datenblatt“ (kommt bei kurzen Messfenstern vor – Zählerschritte, Wärme aus dem
+  Estrich), ab 85 % „sehr gut“, ab 70 % „gut, üblich“, ab 60 % „eher schwach“, darunter „deutlich darunter“ (kurz
+  normal beim Anlauf oder Abtauen, dauerhaft ein Fall für den Anlagen-Check).
+* **Jetzt** ist der 5-Minuten-Wert der letzten Abfrage und springt mit den Zählerschritten. **Letzte Stunde** rechnet die
+  Zähler über die letzte Stunde – nur wenn sie lückenlos ist (mindestens 45 Minuten Daten, keine Lücke über 15 Minuten,
+  letzter Wert höchstens 20 Minuten alt), die Wärmepumpe mindestens 80 % der Zeit lief, dabei nur heizte oder nur
+  Warmwasser machte und die Zählerauflösung höchstens ±20 % Unsicherheit ergibt. Der Rat unter den Werten richtet
+  sich nach diesem ruhigeren Wert.
+* Bei −3 bis +6 °C außen taut die Außeneinheit regelmäßig ab – einzelne Werte fallen dann niedriger aus.
+* Neben der **Jahresarbeitszahl** steht der Feldtest des Fraunhofer ISE „WP-QS im Bestand“ (49 Luft-Wärmepumpen in
+  Bestandsgebäuden, Ø 3,4, Spanne 2,6–4,9): unter 2,6 „unter der Feldtest-Spanne“, bis 3,0 „im unteren Bereich“, bis
+  3,8 „im üblichen Bereich“, darüber „besser als die meisten“.
+
 ### Verbesserungs-Check
 
 Karte **🔧 Verbesserungen ↔ 🩺 Anlagen-Check** (ab v246 eine Karte mit zwei Ansichten), erste Ansicht: was einzelne Stellschrauben mit deinen Messwerten bringen
@@ -417,16 +442,15 @@ zeigt den Tag.
 
 Die Tage kommen aus den eigenen Zählerständen der Bridge (nur Tage, die zu mindestens 80 % gemessen sind) und –
 für Tage, die die Bridge nicht gesehen hat – aus dem HomeCom-Import (Stunden- oder Tageswerte mit
-Außentemperatur). Der laufende Tag fehlt, weil er noch nicht fertig ist; Tage vor dem Bauphasen-Ende aus dem
-Setup sind ausgeblendet. Endpunkt: `GET /api/heatpump/tempdays?days=90|365|730`.
+Außentemperatur). Der laufende Tag fehlt, weil er noch nicht fertig ist. Endpunkt: `GET /api/heatpump/tempdays?days=90|365|730`.
 
 ### Gebäude-Einordnung: „Real je m²“ und Abgleich mit der Bosch-App
 
 Tab **Wärme → 📈 Heizkurve**, Gebäude-Karte → Ansicht **Einordnung** (Skala in kWh/m²·a).
 
 * **Heizwärme gemessen / Heizstrom gemessen (ab v238):** zuerst aus den **Monatswerten von HomeCom** – nur Heizen,
-  ohne Warmwasser (siehe „Direkt aus HomeCom“ unten). Genommen werden die Monate der letzten 12, die nach dem
-  Bauphasen-Ende beginnen (der laufende Monat anteilig), hochgerechnet mit den üblichen Gradtagzahl-Anteilen je
+  ohne Warmwasser (siehe „Direkt aus HomeCom“ unten). Genommen werden die letzten 12 Monate (der laufende
+  Monat anteilig), hochgerechnet mit den üblichen Gradtagzahl-Anteilen je
   Monat (Promille eines Heizjahres: Jan 170, Feb 150, Mär 130, Apr 80, Mai 40, Jun–Aug je 13,3, Sep 30, Okt 80,
   Nov 120, Dez 160 – die Tabelle der Heizkostenabrechnung bei Ablesung mitten im Jahr): Heizwärme der Monate ÷
   ihr Anteil = ein durchschnittliches Heizjahr, geteilt durch die beheizte Fläche. Heizstrom genauso;
@@ -434,7 +458,7 @@ Tab **Wärme → 📈 Heizkurve**, Gebäude-Karte → Ansicht **Einordnung** (Sk
   eines Heizjahres (250 ‰); fehlen Dezember bis Februar, steht das dabei. Mit HomeCom-Werten ist der
   Zählerstands-Gegencheck darunter eingeklappt.
 * **Ersatz ohne HomeCom-Monatswerte (ab v236, ab v238 strenger):** nur aus gemessenen Tagen – kein Gebäudemodell
-  darin. Je Tag der letzten 12 Monate nach dem Bauphasen-Ende (Bridge-Zähler, sonst HomeCom-Import) Wärme
+  darin. Je Tag der letzten 12 Monate (Bridge-Zähler, sonst HomeCom-Import) Wärme
   bzw. Strom der Wärmepumpe gegen die **Heizgradtage** dieses Tages (G20/15: an Tagen unter 15 °C die
   Differenz 20 °C − mittlere Außentemperatur): *je Tag = Sockel (Warmwasser, Bereitschaft) + k × Heizgradtage*.
   Aufs Jahr: k × die Heizgradtage des Gebäudemodells (Standard 3.500 Kd/a) – wetterbereinigt auf dasselbe
@@ -513,13 +537,67 @@ bleibt):
 * Dasselbe mit der **erzeugten Wärme**: Wärme ÷ A<sub>N</sub>. Eine **Gas-Brennwertheizung** bräuchte für dieselbe
   Wärme etwa ÷ 0,9 (Jahresnutzungsgrad 90 %), Primärenergie × 1,1 – beide stehen auf der Skala.
 * Warmwasser ist gemessen; die Pauschale von 20 kWh/(m²·a) gilt nur bei unbekanntem dezentralem Warmwasser.
-* **Bauphase:** Monate vor dem Bauphasen-Ende aus dem Setup werden auf Wunsch geschätzt (Schalter, Standard an):
-  Heizen mit den üblichen Gradtagzahl-Anteilen des Monats aus den Monaten nach der Bauphase, Warmwasser mit deren
-  Tagesdurchschnitt; sonst zählen die echten Werte.
+* **Fehlende Monate:** Nur Monate ganz ohne HomeCom-Werte werden geschätzt – Heizen mit den üblichen
+  Gradtagzahl-Anteilen des Monats aus den gemessenen Monaten, Warmwasser mit deren Tagesdurchschnitt. Alle
+  anderen Monate zählen mit ihren echten Werten.
 * **Transparent:** Rechenweg Schritt für Schritt (jede Zahl mit Formel) und eine Monatstabelle; geschätzte Werte
-  kursiv mit „≈“, Bauphase-Monate mit „B“.
+  kursiv mit „≈“.
 * **Unterschiede zum echten Ausweis:** Der braucht 36 Monate (drei Abrechnungsjahre, die letzte Abrechnung höchstens
   18 Monate alt) und Abrechnungen statt der Messwerte der Wärmepumpe; der Gasvergleich ist eine Schätzung.
+
+### 🔥 Wärmepumpe oder Gas? – nur Betriebskosten (ab v275)
+
+Gebäude-Karte → Ansicht **WP vs. Gas**. Die Karte beantwortet, ob die Wärmepumpe im Betrieb
+die günstigere Wahl war. Sie nimmt dieselbe **Wärme der letzten 12 Monate** (HomeCom, Heizen
+und Warmwasser, mit denselben Monaten und Schätzungen wie der Verbrauchsausweis) und rechnet
+sie zweimal:
+
+| | Wärmepumpe | Gasheizung |
+|---|---|---|
+| Energie | ihr Strom (inkl. Heizstab) × Strompreis bzw. WP-Tarif; der Anteil, der laut Fronius von der PV kam, × Einspeisevergütung (die dir dafür entgangen ist) | Wärme ÷ 90 % (Jahresnutzungsgrad Brennwertkessel) × Gaspreis |
+| Grundpreis | nur mit eigenem WP-Zähler (WP-Tarif: Grundpreis + Zähler) | Gas-Grundpreis (Standard 150 €/Jahr) |
+| Wartung | Standard 120 €/Jahr | Wartung + Schornsteinfeger, Standard 250 €/Jahr |
+
+Angezeigt werden das Urteil („… günstiger/teurer“), zwei gestapelte Balken, eine Tabelle mit
+jeder Zahl und der **Gleichstand-Gaspreis**: der Gaspreis, bei dem beide gleich viel gekostet
+hätten. Dazu kommt, was ein Cent mehr für Gas bzw. Strom im Jahr ausmacht. Unter
+„Annahmen ändern“ lassen sich Gaspreis (Standard 13 ct/kWh brutto), Grundpreis und Wartung
+anpassen.
+
+Zur Einordnung, Stand Dezember 2026:
+- Gas für Neukunden kostet rund 13–15 ct/kWh, Bestandskunden zahlen um 12 ct
+  ([Verivox](https://www.verivox.de/gas/gaspreisentwicklung/),
+  [Finanztip](https://www.finanztip.de/gaspreisvergleich/gaspreis-gaskosten/),
+  [vergleich.de](https://www.vergleich.de/gaspreise.html)).
+- Der CO₂-Preis bleibt 2027 im Korridor 55–65 €/t, das sind etwa 1,2–1,6 ct/kWh Gas. Ab 2028
+  bildet er sich im EU-Emissionshandel ETS2 am Markt
+  ([Bundestag](https://www.bundestag.de/dokumente/textarchiv/2026/kw39-de-brennstoffemissionshandelsgesetz-1211312)).
+
+**Nicht drin:** Anschaffung, Förderung, Gasanschluss und Lebensdauer. Es ist eine reine
+Betriebskosten-Schätzung, ohne Gewähr.
+
+#### 📜 Echter Vergleich mit den Gasabrechnungen des Vorbesitzers (ab v276)
+
+Wer die Abrechnungen aus der Zeit vor dem Kauf hat, trägt in derselben Karte den
+**Jahresverbrauch** ein, auch mehrere Jahre mit „/“ getrennt. Optional kommen dazu der letzte
+Rechnungsbetrag, der Nutzungsgrad des alten Kessels (Standard 85 %), die Personen damals und
+heute sowie das Warmwasser je Person (Standard 700 kWh Wärme/Jahr).
+
+- **Vorher:** Gas × Nutzungsgrad = Wärme, minus geschätztes Warmwasser = Heizwärme.
+- **Heute:** gemessene Heizwärme und gemessenes Warmwasser (HomeCom). Die Veränderung der
+  Heizwärme zeigt die Wirkung von Dämmung, Fenstern und Tür, ist aber auch von
+  Gewohnheiten und vom Wetter der Jahre beeinflusst.
+- **Drei Stufen**, jeweils mit eurer Familie (euer Warmwasser) und heutigen Preisen:
+  1. Haus wie vorher, Gas (alter Kessel)
+  2. gedämmt, Gas (neuer Brennwertkessel)
+  3. gedämmt, Wärmepumpe (gemessen)
+
+  Daraus ergibt sich, was die Sanierung und was die Wärmepumpe spart.
+- Mit Rechnungsbetrag zeigt die Karte außerdem den damaligen Gaspreis „alles inklusive“ in
+  ct/kWh.
+
+Die Werte liegen nur in der App und auf der eigenen Bridge, nicht im Repo. Wetterbereinigt
+ist der Vergleich nicht.
 
 ## Warmwasser-Speicher & Legionellen
 
@@ -593,6 +671,11 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   `cmp.dk` = Unterschied bei gleicher Außentemperatur), `first_day`. Zwischengespeichert: heute 60 s, Vergangenes 30 min.
 * **Arbeitszahl Datenblatt vs. Praxis:** `/api/heatpump/coptheory?days=30&pts=-7:35:2.36,2:35:4.06,7:35:4.8`
   (Punkte: Außen:Vorlauf:COP; ohne `pts` die 6800i AW 7 OR-S).
+* **COP jetzt im Vergleich:** `/api/heatpump/analytics` liefert unter `live` zusätzlich `cop_flow_c` und
+  `cop_flow_src` (Vorlauf fürs Datenblatt; beim Warmwasser `ret` = Rücklauf + 5 K, `tank` = Speicher + 6 K, `fixed` =
+  50 °C), `dhw_c` (Speicher) und `cop_recent` = `{cop, min, elec_kwh, heat_kwh, mode, run_share, outdoor_c, flow_c,
+  flow_est, unc}` für die letzte Stunde (`null`, wenn sie nicht lückenlos ist). Das Datenblatt-Modell rechnet die App
+  selbst (gleiche Formel wie die Bridge).
 * **Warmwasser-Speicher:** `/api/heatpump/dhwtank?days=14` (Ladungen, Minuten je Grad,
   Entladen, Sollwerte, Legionellen-Kennzahlen, Szenarien) aus `dhw_log` + `hp_samples`.
 * **Anlagen-Check:** `/api/heatpump/checkup?days=30&design=-12&lat=…&lon=…` (Heizkurve, Heizlast-Kennlinie mit
@@ -604,3 +687,15 @@ stehen bei Bosch meist im Fachmann-Menü des Reglers.
   [`serbanb11/homecom_alt`](https://github.com/serbanb11/homecom_alt).
 
 > Die Cloud-API ist inoffiziell/reverse-engineered und kann sich ändern.
+
+### Bauphase entfernt (ab v277)
+
+Bis v276 gab es ein einstellbares **Bauphasen-Ende** (Setup → Wärmepumpe), eine **Bauphase-Dämpfung** in der
+Hochrechnung und im Verbrauchsausweis den Schalter „Monate der Bauphase schätzen“. Mit dem ersten vollen Jahr
+nach dem Einzug ist das nicht mehr nötig und wurde überall entfernt: Alle Auswertungen (Hochrechnung, Theorie vs.
+Praxis, Strom & Wärme nach Außentemperatur, Gebäude-Einordnung, Verbrauchsausweis, WP vs. Gas) nehmen jetzt die
+**echten Messwerte** aller Monate und Tage. Geschätzt wird nur noch, wo HomeCom für einen Monat gar keine Werte
+hat. Alte Einstellungen (`bhe_bau_end`, `bhe_hp_damp`, `bhe_va_bau`) werden ignoriert.
+
+Die Karte **WP vs. Gas** nennt den Zeitraum jetzt auch in der Tabelle und weist darauf hin, dass die Bosch-App
+das Kalenderjahr zeigt, die Karte die letzten 12 vollen Monate – deshalb weichen die kWh ab, die Arbeitszahl kaum.

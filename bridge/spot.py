@@ -119,3 +119,39 @@ def demo_prices(hours: int = 48) -> list[tuple[int, float]]:
         base += 1.2 * math.sin(i / 2.0)                             # a little noise
         out.append((ts, round(max(-2.0, base), 3)))
     return out
+
+
+def demo_range(start_ts: int, end_ts: int) -> list[tuple[int, float]]:
+    """Synthetic hourly market prices (ct/kWh) for any past range – the same
+    hour always gets the same price, so paging in the demo stays consistent.
+    Shaped like the real German day-ahead market: dearer in winter, cheaper at
+    weekends, windy days low, calm winter days ("Dunkelflaute") high, and sunny
+    spring/summer middays down to below zero."""
+    import random
+    out = []
+    ts = int(start_ts) - int(start_ts) % 3600
+    day_cache: dict = {}
+    while ts < end_ts:
+        lt = time.localtime(ts)
+        key = (lt.tm_year, lt.tm_yday)
+        w = day_cache.get(key)
+        if w is None:
+            rnd = random.Random(lt.tm_year * 1000 + lt.tm_yday)
+            w = day_cache[key] = (rnd.random(), rnd.random(), rnd.random())
+        wind, sun, noise_seed = w
+        m, h, wd = lt.tm_mon - 1, lt.tm_hour, lt.tm_wday
+        summer = math.sin(math.pi * (lt.tm_yday - 80) / 365.0)          # +1 in June, −1 in December
+        level = 1.32 * TYPICAL_MARKET_CT * DEMO_MONTH_FACTOR[m] * (0.97 if lt.tm_year % 2 == 0 else 1.04)
+        level *= 0.80 if wd == 5 else 0.70 if wd == 6 else 1.0
+        level *= 1.30 - 0.75 * wind if wind > 0.15 else 1.30 + (0.25 if summer < 0 else 0.05)
+        v = level * DEMO_HOUR_FACTOR[h]
+        if summer > -0.3:                                                # the solar dip at midday
+            v -= max(0.0, summer + 0.3) * sun * 11.0 * math.exp(-((h - 13) ** 2) / (2 * 2.0 ** 2))
+        if summer < 0 and 17 <= h <= 20:                                 # winter evening peak
+            v += -summer * (1.0 - wind) * 6.0
+        rnd = random.Random(ts ^ int(noise_seed * 1e6))
+        v += rnd.uniform(-0.8, 0.8)
+        out.append((ts, round(max(-8.0, min(60.0, v)), 3)))
+        ts += 3600
+    return out
+

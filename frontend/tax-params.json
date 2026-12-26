@@ -1,0 +1,28 @@
+{
+  "asOf": "2026-12-15",
+  "note": "Steuerparameter für die E-Auto-Entscheidungshilfe (Laden daheim, Wallbox, PV). Je Steuerjahr gepflegt; fehlt ein Jahr, nimmt die App den letzten bekannten Wert als Annahme und sagt das dazu. Vereinfachte Schätzung, ohne Gewähr.",
+  "strompreispauschale": {
+    "2026": {
+      "eurKwh": 0.34,
+      "from": "2026-08-01",
+      "note": "Je nachgewiesener kWh, die daheim ins betriebliche E-Auto geladen wurde – auch für Strom aus der eigenen PV-Anlage. Bis 31.07.2026 durften Unternehmer noch die alten monatlichen Pauschalen nutzen. Grundlage: Destatis-Durchschnittspreis Haushalte 1. Halbjahr 2025 (34,36 ct), abgerundet.",
+      "src": "https://www.haufe.de/finance/steuern-finanzen/bmf-betriebliche-elektrofahrzeuge-stromkosten_190_696890.html",
+      "srcLabel": "BMF-Schreiben vom 21.07.2026 (Haufe)"
+    }
+  },
+  "strompreispauschaleRule": "Ab 2027 neuer Wert je Kalenderjahr (Destatis-Haushaltsstrompreis des 1. Halbjahrs des Vorjahres, abgerundet) – das BMF veröffentlicht ihn; bis dahin rechnet die App mit dem letzten Wert als Annahme.",
+  "wallbox": {
+    "years": 10,
+    "gwg": 800,
+    "note": "Nutzungsdauer laut amtlicher AfA-Tabelle 10 Jahre; bis 800 € netto als geringwertiges Wirtschaftsgut sofort absetzbar. Installation gehört zu den Anschaffungskosten. Ob Wallbox und Installation ein eigenes Wirtschaftsgut sind, wird nicht überall gleich gesehen – Steuerberater fragen.",
+    "src": "https://onlinebilanz.de/abschreibung-ladestation-elektroauto/",
+    "srcLabel": "Abschreibung Ladestation (onlinebilanz)"
+  },
+  "pv": {
+    "years": 20,
+    "exemptKwp": 30,
+    "note": "PV-Anlagen bis 30 kWp (Einfamilienhaus) sind nach § 3 Nr. 72 EStG steuerfrei – dann keine AfA und kein Betriebsausgabenabzug (§ 3c EStG). Abschreiben nur, wenn dein Steuerberater das bestätigt.",
+    "src": "https://www.haufe.de/steuern/finanzverwaltung/steuerbefreiung-fuer-kleinere-photovoltaikanlagen-ab-2022_164_601416.html",
+    "srcLabel": "Steuerbefreiung kleiner PV-Anlagen (Haufe)"
+  }
+}

@@ -11,6 +11,8 @@ struct SettingsView: View {
     @Binding var themeName: String
     var done: () -> Void
     @State private var draft: String = ""
+    /// open „Zuhause in 3D“ right away when the app starts (a wall display)
+    @AppStorage("start3D") private var start3D = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 60) {
@@ -32,6 +34,12 @@ struct SettingsView: View {
                     .font(.system(size: 28))
                 Text("Aus: Das Apple TV geht wie sonst nach der eingestellten Zeit in den Ruhezustand " +
                      "(spart Strom, schont OLED-Fernseher).")
+                    .font(.system(size: 22))
+                    .foregroundStyle(.secondary)
+                Toggle("Beim Start das 3D-Haus zeigen", isOn: $start3D)
+                    .font(.system(size: 28))
+                Text("Öffnet „Zuhause in 3D“ im Vollbild, sobald die App startet – Menü-Taste führt zum Dashboard. " +
+                     "Sonst ganz unten auf der Seite (unter dem Wetter).")
                     .font(.system(size: 22))
                     .foregroundStyle(.secondary)
                 HStack(spacing: 30) {

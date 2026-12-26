@@ -1,0 +1,26 @@
+{
+  "asOf": "2026-12-20",
+  "note": "Richtpreise für eine kleine Zusatzanlage (4–6 Module, Mikro-Wechselrichter, Bodenaufständerung). Endkundenpreise schwanken stark – in der App je Wert überschreibbar. Ohne Gewähr.",
+  "modules": [
+    { "id": "std", "name": "Standard (Glas-Folie, TOPCon)", "short": "Standard", "wp": 450, "eur": 65, "bif": 0, "deg": 0.4,
+      "note": "Günstigster Preis je Wp; Rückseite blind." },
+    { "id": "gg", "name": "Glas-Glas bifazial (TOPCon)", "short": "Glas-Glas bifazial", "wp": 450, "eur": 80, "bif": 0.75, "deg": 0.35,
+      "note": "Rückseite nutzt Licht vom Boden – lohnt sich frei aufgeständert und senkrecht (Zaun), auf dem Dach kaum. Robuster, meist 30 Jahre Leistungsgarantie." },
+    { "id": "he", "name": "Hocheffizient (Rückkontakt, Full Black)", "short": "Hocheffizient", "wp": 480, "eur": 120, "bif": 0, "deg": 0.35,
+      "note": "Mehr Watt je Modul – sinnvoll, wenn der Platz die Modulzahl begrenzt; je kWh teurer." }
+  ],
+  "inverters": {
+    "plug": { "name": "Steckersolar: 1 Mikro-WR, 800 VA", "acKw": 0.8, "maxMods": 4, "maxWp": 2000, "eur": 150,
+      "note": "Bis 800 VA und 2.000 Wp vereinfacht anmelden (Marktstammdatenregister), ohne Elektriker; keine Einspeisevergütung eingerechnet." },
+    "reg": { "name": "Fest angeschlossen: Mikro-WR je 4 + je 2 Module", "acKwPerMod": 0.4, "eur4": 160, "eur2": 100,
+      "note": "Über 800 VA: normale PV-Anlage – Elektrofachbetrieb, Anmeldung beim Netzbetreiber, eigener Stromkreis." }
+  },
+  "costs": { "rackPerMod": 60, "cablePerM": 6, "elecReg": 500, "plugSocket": 80, "dtu": 60, "feedinCt": 7.7 },
+  "sources": [
+    { "label": "Modulpreise (pv magazine, Feb 2026)", "url": "https://www.pv-magazine.de/2026/02/23/modulpreise-steigen-schneller-als-erwartet/" },
+    { "label": "pvXchange-Preisindex (Solarserver)", "url": "https://www.solarserver.de/pv-modulpreise/" },
+    { "label": "Hoymiles HMS-1600-4T (heise Preisvergleich)", "url": "https://preisvergleich.heise.de/hoymiles-hms-1600-a2863706.html?va=b" },
+    { "label": "800-VA-Grenze und Anmeldung (homeandsmart)", "url": "https://www.homeandsmart.de/balkonkraftwerk-leistungsgrenze-erhoehung-erklaert-0038-325290" },
+    { "label": "Bifazial-Gewinn über Gras (arXiv)", "url": "https://arxiv.org/pdf/1806.06666v1" }
+  ]
+}
