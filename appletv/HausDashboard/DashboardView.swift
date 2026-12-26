@@ -1,9 +1,11 @@
+import AVFoundation
 import SwiftUI
+import UIKit
 
 // Layout for a TV (1920 × 1080 points, of which about 1760 × 960 lie inside
 // the safe area): clock and status on top; on the left what needs attention,
-// the power flowing right now and today's totals; on the right the rooms and
-// the next dates. Frosted-glass cards over a slowly drifting colour light that
+// the power flowing right now and today's totals; on the right the radio, the
+// cameras, the rooms and the next dates. Frosted-glass cards over a slowly drifting colour light that
 // turns warm while the sun supplies the house. Every section is limited so the
 // whole page fits without scrolling.
 
@@ -324,6 +326,9 @@ struct DashboardView: View {
     @AppStorage("start3D") private var start3D = false
     @State private var startChecked = false
     @Environment(\.tvTheme) private var theme
+    /// the camera whose live video is open
+    @State private var liveCam: TVCam?
+    @Environment(\.scenePhase) private var scenePhase
 
     /// 0 … 1: how much of the house the sun covers right now (warms the light).
     private var warmth: Double {
@@ -412,6 +417,19 @@ struct DashboardView: View {
                 .environment(\.tvTheme, theme)
                 .preferredColorScheme(.dark)
         }
+        .fullScreenCover(item: $liveCam) { cam in
+            CamLiveView(cams: model.payload?.cams ?? [cam], first: cam,
+                        muted: radio.playingID != nil, close: { liveCam = nil })
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { liveCam = nil }      // nobody watches any more
+        }
+    }
+
+    /// The cameras take the room of three rows – all rooms are then below the first screen.
+    private func roomRows(_ payload: TVPayload) -> Int {
+        if (payload.cams ?? []).isEmpty { return RoomsView.allRows }
+        return payload.party != nil && radio.playingID != nil ? RoomsView.fewRows - 2 : RoomsView.fewRows
     }
 
     @ViewBuilder private var page: some View {
@@ -454,8 +472,12 @@ struct DashboardView: View {
                                 // on a birthday the banner has the header: what plays sits here then
                                 RadioBar(stations: payload.radio ?? [], radio: radio, showsTitle: payload.party != nil)
                             }
+                            if let cams = payload.cams, !cams.isEmpty {
+                                CamStrip(cams: cams, resting: showHouse || showTech || liveCam != nil,
+                                         open: { liveCam = $0 })
+                            }
                             // the rooms always stay up here; the routine (a few hours a day) is below
-                            RoomsView(rooms: payload.rooms ?? [])
+                            RoomsView(rooms: payload.rooms ?? [], maxRows: roomRows(payload))
                             EventsView(events: payload.events ?? [])
                         }
                         .frame(width: 620, alignment: .topLeading)
@@ -522,6 +544,12 @@ private struct MoreSections: View {
                     FocusCard {
                         NewsCard(news: payload.news ?? [])
                     }
+                }
+            }
+            // with cameras only some of the rooms fit on the first screen
+            if let rooms = payload.rooms, !(payload.cams ?? []).isEmpty, rooms.count > RoomsView.fewRows {
+                FocusCard {
+                    RoomsView(rooms: rooms, maxRows: rooms.count)
                 }
             }
             // new things come last – "Sonne & Wetter" with its gauges
@@ -1524,8 +1552,10 @@ struct TileView: View {
 // MARK: - Rooms
 
 struct RoomsView: View {
+    static let allRows = 9
+    static let fewRows = 6            // next to the cameras
     let rooms: [TVRoom]
-    private let maxRows = 9
+    var maxRows = RoomsView.allRows
 
     var body: some View {
         if !rooms.isEmpty {
@@ -1899,6 +1929,227 @@ private struct RadioChipBody: View {
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
             .scaleEffect(configuration.isPressed ? 0.95 : (isFocused ? 1.05 : 1))
             .animation(.easeOut(duration: 0.15), value: isFocused)
+    }
+}
+
+// MARK: - Cameras
+
+/// The cameras at the house as small pictures that renew themselves twice a minute;
+/// a click opens the live video. Two fit side by side, more scroll sideways.
+private struct CamStrip: View {
+    let cams: [TVCam]
+    /// another page covers the pictures – then the cameras are left alone
+    let resting: Bool
+    let open: (TVCam) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 14) {
+                ForEach(cams) { cam in
+                    Button {
+                        open(cam)
+                    } label: {
+                        CamTile(cam: cam, alone: cams.count == 1, resting: resting)
+                    }
+                    .buttonStyle(CamTileStyle())
+                    .focusEffectDisabled()
+                }
+            }
+            .padding(8)               // room for the selected tile to grow into …
+        }
+        .padding(-8)                  // … without moving the others
+    }
+}
+
+private struct CamTile: View {
+    let cam: TVCam
+    /// the only camera: its name stands beside the picture and fills the row
+    let alone: Bool
+    let resting: Bool
+    @StateObject private var picture = CamPicture()
+
+    private var time: String {
+        picture.taken?.formatted(date: .omitted, time: .shortened) ?? ""
+    }
+
+    var body: some View {
+        HStack(spacing: 20) {
+            screen
+            if alone {
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionTitle(text: "Kamera")
+                    Text(cam.name)
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                    Text(time.isEmpty ? "Klick: Livebild" : "Bild von \(time) · Klick: Livebild")
+                        .font(.system(size: 18))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                .frame(width: 281, alignment: .leading)
+                .padding(.trailing, 16)
+            }
+        }
+        .background(Color.white.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .task(id: resting ? "" : cam.id) {
+            if !resting { await picture.follow(cam) }
+        }
+    }
+
+    private var screen: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+            if let image = picture.image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .opacity(picture.problem == nil ? 1 : 0.35)
+            } else if picture.problem == nil {
+                ProgressView()
+            }
+            if let problem = picture.problem {
+                Text("⚠︎ " + problem)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, alone ? 0 : 26)
+            }
+        }
+        .frame(width: 303, height: 160)      // two side by side – and six rooms still fit below
+        .overlay(alignment: .bottom) {
+            if !alone { caption }
+        }
+        .clipped()
+    }
+
+    private var caption: some View {
+        HStack(spacing: 8) {
+            Text(cam.name)
+                .font(.system(size: 19, weight: .semibold))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Text(time)
+                .font(.system(size: 17, weight: .medium))
+                .monospacedDigit()
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, 14)
+        .padding(.top, 24)
+        .padding(.bottom, 9)
+        .background(LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.75)],
+                                   startPoint: .top, endPoint: .bottom))
+    }
+}
+
+private struct CamTileStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        CamTileBody(configuration: configuration)
+    }
+}
+
+private struct CamTileBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        configuration.label
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(Color.white.opacity(isFocused ? 0.9 : 0.12), lineWidth: isFocused ? 4 : 1))
+            .scaleEffect(configuration.isPressed ? 0.98 : (isFocused ? 1.025 : 1))
+            .animation(.easeOut(duration: 0.15), value: isFocused)
+    }
+}
+
+/// The live video, as big as the TV: left and right change the camera, Zurück closes it.
+/// While the radio plays, the camera is silent.
+private struct CamLiveView: View {
+    let cams: [TVCam]
+    let first: TVCam
+    let muted: Bool
+    let close: () -> Void
+    @StateObject private var live = CamLive()
+    @State private var other: TVCam?
+    @State private var showName = true
+    @FocusState private var focused: Bool
+
+    private var cam: TVCam { other ?? first }
+
+    var body: some View {
+        ZStack {
+            Color.black
+            CamScreen(player: live.player)
+            if let message = live.message {
+                HStack(spacing: 24) {
+                    if !live.failed {
+                        ProgressView()
+                    }
+                    Text(live.failed ? "⚠︎ " + message : message)
+                        .font(.system(size: 34, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                }
+                .padding(.horizontal, 40)
+                .padding(.vertical, 28)
+                .background(Color.black.opacity(0.6), in: Capsule())
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            Text(cams.count > 1 ? "‹  " + cam.name + "  ›" : cam.name)
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 14)
+                .background(Color.black.opacity(0.6), in: Capsule())
+                .padding(80)
+                .opacity(showName || live.message != nil ? 1 : 0)
+                .animation(.easeInOut(duration: 0.6), value: showName)
+        }
+        .ignoresSafeArea()
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            if direction == .left { step(-1) }
+            if direction == .right { step(1) }
+        }
+        .onExitCommand(perform: close)
+        .onAppear { focused = true }
+        .task(id: cam.id) {
+            await live.follow(cam, muted: muted)
+        }
+        .task(id: cam.id) {
+            // the name goes after a while – nothing may stand still on an OLED screen
+            showName = true
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            if !Task.isCancelled { showName = false }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func step(_ by: Int) {
+        guard cams.count > 1, let i = cams.firstIndex(where: { $0.id == cam.id }) else { return }
+        other = cams[(i + by + cams.count) % cams.count]
+    }
+}
+
+/// The player's picture alone, without buttons – there is nothing to rewind.
+private struct CamScreen: UIViewRepresentable {
+    let player: AVPlayer
+
+    final class Surface: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+    }
+
+    func makeUIView(context: Context) -> Surface {
+        let view = Surface()
+        (view.layer as? AVPlayerLayer)?.player = player
+        return view
+    }
+
+    func updateUIView(_ view: Surface, context: Context) {
+        (view.layer as? AVPlayerLayer)?.player = player
     }
 }
 

@@ -123,6 +123,10 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ledstrip = None
 try:
+    import cameras  # optional Bosch outdoor cameras for Apple Home, the Apple TV and the app
+except Exception:  # pragma: no cover - keeps the bridge running without it
+    cameras = None
+try:
     import ytmusic  # optional YouTube Music playlist links for the dashboard (metadata only)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ytmusic = None
@@ -303,11 +307,25 @@ def _git_pull() -> tuple[bool, bool, str]:
     return True, changed, log.strip()
 
 
+def _stop_cams_async(ctx) -> threading.Thread:
+    """End the cameras' helper programs next to the rest of a shutdown (join it)."""
+    def run():
+        try:
+            if ctx is not None:
+                ctx.stop_cams()
+        except Exception as exc:  # pragma: no cover
+            print(f"[cams] {exc}", file=sys.stderr)
+    th = threading.Thread(target=run, daemon=True, name="cams-stop")
+    th.start()
+    return th
+
+
 def _schedule_restart(delay: float = 1.2) -> None:
     """Re-exec this process after a short delay so any in-flight HTTP response
     can flush first."""
     def _restart():
         time.sleep(delay)
+        cams = _stop_cams_async(_RUNTIME)     # go2rtc would live on and hold its ports
         try:
             if _RUNTIME is not None:          # never re-exec in the middle of a token refresh
                 _RUNTIME.quiesce_tokens()
@@ -318,6 +336,7 @@ def _schedule_restart(delay: float = 1.2) -> None:
                 _RUNTIME.store.event_add("stop", {"reason": "restart"})
         except Exception:
             pass
+        cams.join(10)
         try:
             os.execv(sys.executable, [sys.executable] + sys.argv)
         except Exception as exc:  # pragma: no cover
@@ -15110,6 +15129,10 @@ class Runtime:
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
         self.led = None                 # LedRunner (LED strip as a signal display)
+        self.demo_only = False          # started with --demo: no real cameras
+        self.cams = None                # cameras.CamManager, see cam_manager()
+        self._cams_lock = threading.Lock()
+        self.cam_cfg_lock = threading.Lock()   # read – change – save of the camera list
         self._headless_cls = None
         self.cal_cache = {}             # calendar url -> {"ts", "cal", "error"}
         self.awb_cache = {}             # AWB Köln: {"key", "ts", "dates", "error"}
@@ -15673,6 +15696,47 @@ class Runtime:
         self.led.start()
         return True
 
+    # -- cameras (Apple Home, Apple TV app – see cameras.py) -------------- #
+    def cam_manager(self):
+        """The camera manager, created on first use; None in the demo."""
+        if not cameras or self.demo_only:
+            return None
+        with self._cams_lock:
+            if self.cams is None:
+                base = os.path.dirname(os.path.abspath(self.cfg.get("_config_path", DEFAULT_CONFIG)))
+                self.cams = cameras.CamManager(os.path.join(base, "camdata"), self.cam_list, local_ip, self._cam_found)
+            return self.cams
+
+    def cam_list(self) -> list:
+        return cameras.clean(self.cfg.get("cameras")) if cameras else []
+
+    def cam_save(self, cams: list):
+        """Store the list (hold cam_cfg_lock from reading it until here)."""
+        self.cfg["cameras"] = cameras.clean(cams)
+        save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+
+    def _cam_found(self, cid: str, fields: dict):
+        """The manager found something out itself (picture format, another port)."""
+        with self.cam_cfg_lock:
+            self.cam_save([{**c, **fields} if c["id"] == cid else c for c in self.cam_list()])
+
+    def start_cams(self) -> bool:
+        """Start the cameras' thread (once) – later it only hears about changes."""
+        m = self.cam_manager()
+        if m is None or not (m.is_alive() or self.cam_list()):
+            return False
+        if m.is_alive():
+            m.poke()
+        else:
+            m.start()
+        return True
+
+    def stop_cams(self):
+        with self._cams_lock:
+            m, self.cams = self.cams, None
+        if m is not None:
+            m.stop()
+
     # -- PV system (Fronius) --------------------------------------------- #
     def fronius_connected(self) -> bool:
         return self.mode == "demo" or bool((self.cfg.get("fronius_host") or "").strip())
@@ -15812,6 +15876,7 @@ def save_config(cfg: dict, path: str):
             "fronius_host", "fronius_interval", "calendar_urls",
             "awb_street_code", "awb_building_number", "awb_label",
             "ledstrip", "govee_api_key",
+            "cameras",
             # v273: the wallbox/car sensor mapping (v270) was not kept across restarts
             "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w",
             # v278: BMW CarData
@@ -15824,7 +15889,9 @@ def save_config(cfg: dict, path: str):
         data = {k: cfg[k] for k in keep if k in cfg and not str(k).startswith("_")}
         tmp = f"{path}.tmp"
         try:
-            with open(tmp, "w", encoding="utf-8") as fh:
+            # passwords and tokens: only for the user the bridge runs as
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with open(fd, "w", encoding="utf-8") as fh:
                 json.dump(data, fh, indent=2, ensure_ascii=False)
                 fh.flush()
                 try:
@@ -15929,6 +15996,11 @@ class Handler(BaseHTTPRequestHandler):
                                                 hp_unknown=hp_unknown, min_w=dev_w, rest_min_w=rest_w)
             except Exception:
                 out["consumers"] = []
+            try:
+                m = self.ctx.cam_manager()
+                out["cams"] = m.tv() if m else []
+            except Exception:
+                out["cams"] = []
             return out
         return self.ctx.calc_get(("tvlite",) if lite else ("tv",), 20, build)
 
@@ -16617,11 +16689,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_bytes(self, status: int, body: bytes, ctype: str,
                     headers: dict | None = None, gz: bytes | None = None,
-                    compress: bool = True):
+                    compress: bool = True, cors: bool = True):
         """The one place a response body is written: always with Content-Length
         (required for keep-alive), gzip-compressed when the client accepts it.
         ``gz`` is an already compressed copy of ``body`` (static files cache
-        theirs); otherwise text bodies above 1 kB are compressed here."""
+        theirs); otherwise text bodies above 1 kB are compressed here.
+        ``cors=False``: not readable for other web sites (cameras)."""
         enc = None
         if compress and self._gzip_ok():
             if gz is None and len(body) >= 1024:
@@ -16631,7 +16704,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.send_response(status)
             self.send_header("Content-Type", ctype)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            if cors:
+                self.send_header("Access-Control-Allow-Origin", "*")
             if enc:
                 self.send_header("Content-Encoding", enc)
             if compress:
@@ -16802,6 +16876,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_led_test(body)
             if parsed.path == "/api/led/scenes":
                 return self._post_led_scenes(body)
+            if parsed.path.startswith("/api/cams/"):
+                return self._post_cams(parsed.path[len("/api/cams/"):], body)
             if parsed.path == "/api/meter":
                 return self._post_meter(body)
             if parsed.path == "/api/meter/delete":
@@ -17611,6 +17687,138 @@ class Handler(BaseHTTPRequestHandler):
                            "sent_n": st.get("sent_n") or 0, "devices": st.get("devices") or [],
                            "moving": bool(st.get("moving")), "scene": st.get("scene")},
                 "limits": {"per_min": ledstrip.LIMIT_PER_MIN, "per_day": ledstrip.LIMIT_PER_DAY}}
+
+    # -- cameras: Setup → Kameras, pictures for the app and the Apple TV --- #
+    _CAM_HEAD = {"Cache-Control": "no-store", "Cross-Origin-Resource-Policy": "same-origin",
+                 "X-Content-Type-Options": "nosniff"}
+    _CAM_PATH = re.compile(r"/api/cams/([a-z0-9]{4,16})/(?:still\.jpg|live/([A-Za-z0-9._]{1,40}))")
+
+    def _cams_json(self, obj, status=200):
+        self._send_bytes(status, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8",
+                         self._CAM_HEAD, cors=False)
+
+    def _cams_foreign(self) -> bool:
+        """Does another web site ask? Pictures of the house and the HomeKit code are
+        only for this app and the Apple TV: a page someone at home opens must not
+        reach them, not even with a name of its own that points to this computer
+        (DNS rebinding). Answers with 403 if so."""
+        if self.cfg.get("allow_public_clients"):       # behind the user's own proxy, under any name
+            return False
+        host = (self.headers.get("Host") or "").strip().lower()
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        site = (self.headers.get("Sec-Fetch-Site") or "same-origin").strip().lower()
+        if (not host or _is_home_name(host)) and site in ("same-origin", "none") \
+                and (not origin or urlparse(origin).netloc == host):
+            return False
+        self._cams_json({"ok": False, "error": "Kameras gibt es nur, wenn die Seite von der Bridge geöffnet ist – unter "
+                                               "ihrer Adresse im Heimnetz oder per VPN."}, 403)
+        return True
+
+    def _cams_payload(self) -> dict:
+        m = self.ctx.cam_manager()
+        if m is None:
+            return {"ok": False, "demo": self.ctx.demo_only,
+                    "error": "Das Kamera-Modul fehlt (bridge/cameras.py)." if not self.ctx.demo_only
+                    else "In der Demo gibt es keine Kameras."}
+        return {"ok": True, "tools": m.tools.status(), "cams": [m.status(c) for c in self.ctx.cam_list()],
+                "max": cameras.MAX_CAMS}
+
+    def _get_cams(self, path):
+        if self._cams_foreign():
+            return
+        if path == "/api/cams":
+            return self._cams_json(self._cams_payload())
+        m, p = self.ctx.cam_manager(), self._CAM_PATH.fullmatch(path)
+        if m is None or not p:
+            return self._cams_json({"ok": False, "error": "Diese Kamera gibt es nicht."}, 404)
+        try:
+            if p.group(2):
+                data, ctype = m.live_file(p.group(1), p.group(2))
+                return self._send_bytes(200, data, ctype, self._CAM_HEAD, compress=False, cors=False)
+            data, ts = m.still(p.group(1))
+            return self._send_bytes(200, data, "image/jpeg", {**self._CAM_HEAD, "X-Picture-Time": str(int(ts))},
+                                    compress=False, cors=False)
+        except cameras.CamError as exc:
+            return self._cams_json({"ok": False, "error": str(exc), "kind": exc.kind, "short": exc.short},
+                                   404 if exc.kind == "gone" else 503)
+
+    def _post_cams(self, what, body):
+        if self._cams_foreign():
+            return
+        m = self.ctx.cam_manager()
+        if m is None:
+            return self._cams_json(self._cams_payload(), 400)
+        cid = str(body.get("id") or "")
+        try:
+            if what == "install":
+                if not m.tools.install(then=self.ctx.start_cams) and not m.tools.ready():
+                    raise cameras.CamError(m.tools.status()["hint"] or "Es gibt nichts zu laden.")
+            elif what == "scan":
+                known = {cameras.cam_host(c): c["name"] for c in self.ctx.cam_list()}
+                found = cameras.scan(local_subnet(), local_ip())
+                return self._cams_json({"ok": True, "found": [{**f, "known": known.get(f["ip"])} for f in found]})
+            elif what == "save":
+                cid = self._cams_save(body)
+            elif what == "delete":
+                with self.ctx.cam_cfg_lock:
+                    self.ctx.cam_save([c for c in self.ctx.cam_list() if c["id"] != cid])
+                self.ctx.start_cams()
+            elif what == "unpair":
+                m.unpair(cid)
+            else:
+                return self._cams_json({"ok": False, "error": "unbekannt"}, 404)
+        except cameras.CamError as exc:
+            return self._cams_json({"ok": False, "error": str(exc), "kind": exc.kind}, 400)
+        return self._cams_json({**self._cams_payload(), "id": cid})
+
+    def _cams_save(self, body) -> str:
+        """Add or change a camera. It is asked for its picture first – a wrong password
+        shows here and not weeks later; ``force`` saves it unseen (camera is off)."""
+        cams, cid = self.ctx.cam_list(), str(body.get("id") or "")
+        old = next((c for c in cams if c["id"] == cid), None)
+        others = [c for c in cams if c is not old]
+        if cid and not old:
+            raise cameras.CamError("Diese Kamera gibt es nicht (mehr).", "gone")
+        if not old and len(cams) >= cameras.MAX_CAMS:
+            raise cameras.CamError(f"Mehr als {cameras.MAX_CAMS} Kameras gehen nicht.", "max")
+        new = dict(old or {"id": cameras.new_id(), "port": 0, "video": "", "audio": "", "password": ""})
+        new["name"] = " ".join(str(body.get("name") or "").split())[:40]
+        new["quality"] = "low" if body.get("quality") == "low" else "high"
+        new["tv"] = body.get("tv", True) is not False
+        if not new["name"]:
+            raise cameras.CamError("Bitte einen Namen eingeben, z. B. Einfahrt.", "name")
+        if any(cameras.homekit_name(c["name"]).lower() == cameras.homekit_name(new["name"]).lower() for c in others):
+            raise cameras.CamError("Eine Kamera mit diesem Namen gibt es schon.", "name")
+        pw = str(body.get("password") or "")
+        if str(body.get("url") or "").strip():         # another camera, or another stream of this one
+            u = cameras.split_url(body["url"])
+            new.update(url=u["url"], ip="", user=(u["user"] or str(body.get("user") or "").strip())[:80])
+            pw = u["password"] or pw
+        else:
+            new.update(ip=str(body.get("ip") or "").strip(), url="", user="")
+            if not re.fullmatch(r"[A-Za-z0-9.\-]{1,120}", new["ip"]):
+                raise cameras.CamError("Bitte die IP-Adresse der Kamera eingeben, z. B. 192.168.1.40.", "ip")
+        if pw or (new["url"] and not new["user"]):
+            new["password"] = pw[:200]
+        if not _led_host_ok(cameras.cam_host(new)):
+            raise cameras.CamError(f"{cameras.cam_host(new)} liegt nicht im Heimnetz oder ist dort nicht bekannt.", "host")
+        dup = next((c for c in others if (c["ip"], c["url"]) == (new["ip"], new["url"])), None)
+        if dup:
+            raise cameras.CamError(f"Diese Kamera ist schon eingetragen („{dup['name']}“).", "dup")
+        if not new["video"] or any(new[k] != old[k] for k in ("ip", "url", "user", "password", "quality")):
+            new["video"] = new["audio"] = ""
+            try:
+                new.update({k: v for k, v in cameras.probe(new).items() if k in ("video", "audio")})
+            except cameras.CamError:
+                if not body.get("force"):
+                    raise
+        with self.ctx.cam_cfg_lock:
+            cams = self.ctx.cam_list()                  # may have changed during the look at the camera
+            new["port"] = new["port"] or cameras.free_port(cams)
+            self.ctx.cam_save([new if c["id"] == new["id"] else c for c in cams]
+                              + ([] if any(c["id"] == new["id"] for c in cams) else [new]))
+        self.ctx.start_cams()
+        return new["id"]
 
     def _post_led_config(self, body):
         if not ledstrip:
@@ -18469,6 +18677,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._tv_payload())
             if path == "/api/led":
                 return self._send_json(self._led_payload())
+            if path == "/api/cams" or path.startswith("/api/cams/"):
+                return self._get_cams(path)
             if path == "/api/tv/consumers":
                 return self._send_json(self._tv_consumers_preview())
             if path == "/api/tv/tech":
@@ -19515,6 +19725,20 @@ def _led_host_ok(host: str) -> bool:
         except ValueError:
             return False
     return bool(infos)
+
+
+def _is_home_name(host: str) -> bool:
+    """Is a Host header an address or a name only the home network (or a VPN) knows –
+    and not a public domain that merely points here?"""
+    name = host[1:].split("]")[0] if host.startswith("[") else (host.rsplit(":", 1)[0] if host.count(":") == 1 else host)
+    name = name.rstrip(".")
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return bool(name) and ("." not in name or name.endswith(
+            (".local", ".fritz.box", ".ts.net", ".home.arpa", ".lan", ".home", ".internal", ".localdomain",
+             ".speedport.ip")))
 
 
 def local_ip() -> str:
@@ -22842,6 +23066,7 @@ def cmd_serve(args, cfg):
         cfg["price_per_kwh"] = args.price
 
     ctx = Runtime(store, cfg)
+    ctx.demo_only = bool(args.demo)
     _RUNTIME = ctx
     ctx.started_at = int(time.time())
     frontend = args.frontend or DEFAULT_FRONTEND
@@ -22886,6 +23111,10 @@ def cmd_serve(args, cfg):
     # optional: LED strip as a signal display
     if ctx.start_led():
         print(f"  LED-Leiste:  {led_config(cfg)['driver']}")
+
+    # optional: outdoor cameras for Apple Home and the Apple TV
+    if ctx.start_cams():
+        print(f"  Kameras:     {', '.join(c['name'] for c in ctx.cam_list())}")
 
     # optional: automatic self-update (git pull + restart when new commits land)
     if _ensure_auto_update(cfg):
@@ -22932,6 +23161,7 @@ def cmd_serve(args, cfg):
     except KeyboardInterrupt:
         print("\nStopping …")
     finally:
+        cams = _stop_cams_async(ctx)
         try:
             ctx.quiesce_tokens()
         except Exception as exc:  # pragma: no cover
@@ -22944,6 +23174,7 @@ def cmd_serve(args, cfg):
             pass
         ctx.stop()
         ctx.stop_fronius()
+        cams.join(10)
         httpd.server_close()
         if _lock_fh is not None:
             _lock_fh.close()

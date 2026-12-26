@@ -8,3 +8,5 @@ __pycache__/
 *.pyc
 .bridge.lock
 config.json.tmp
+# cameras: helper programs, HomeKit keys and pairings
+camdata/
