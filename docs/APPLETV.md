@@ -23,7 +23,7 @@ nichts selbst: Alle 15 Sekunden holt sie `GET /api/tv` von der Bridge, dort steh
 Der Bildschirmschoner bleibt aus, solange die App offen ist (abschaltbar, siehe unten). ▶︎❙❙ auf der
 Fernbedienung lädt sofort neu; ein Klick auf die Mitte der Fernbedienung öffnet die Einstellungen
 (⚙︎ oben rechts: Adresse der Bridge, „Bildschirm anlassen“, Farbschema). Damit alles ohne Blättern auf den Fernseher passt,
-zeigt die App höchstens 2 Hinweis-Kacheln (weitere als Zeile „+ N weitere: …“), 9 Räume und so viele Termine,
+zeigt die App höchstens 2 Hinweis-Kacheln (weitere als Zeile „+ N weitere: …“), 9 Räume (mit Kameras 6) und so viele Termine,
 wie darunter Platz haben.
 
 **Farbschema 🎨:** In den Einstellungen (⚙︎) rechts – nach rechts wischen – wählst du das Aussehen; es wirkt
@@ -143,7 +143,7 @@ Braucht die Bridge ab v258 und die neu gebaute App (Xcode → ▶︎ Run); eine 
 „bitte die Bridge aktualisieren“.
 
 **Platz auf dem Fernseher – erste Seite und „weiter unten“:** Die erste Seite ist genau so hoch wie der Bildschirm
-(nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Räume und – wenn noch Platz
+(nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Kameras, Räume und – wenn noch Platz
 ist – die nächsten Termine, ganz unten ein **Laufband** mit Fußball-Ergebnissen, den nächsten Spielen und
 Schlagzeilen. Alles Weitere liegt darunter – **nach unten wischen**: die Kinder-Routine (während sie läuft), alle
 Termine (mit den Fußballspielen), die Nachrichten, **Sonne & Wetter** (siehe unten) und als letzte Karte der Weg zur
@@ -153,6 +153,16 @@ und die Seite rollt mit; nach oben wischen führt zurück.
 **Fußball ⚽ und Nachrichten 📰:** Mannschaften (Vereine und Nationalmannschaften) und Nachrichten-Feeds stellst du in
 der App im Setup ein (siehe [DASHBOARD.md](DASHBOARD.md)). Die Spiele stehen bei den Terminen und kündigen sich eine
 Stunde vorher als Hinweis an; Ergebnisse der letzten drei Tage und die nächsten Spiele laufen durchs Laufband.
+
+**Kameras 📷 (ab v285):** Außenkameras, die du in der App unter Setup → Verbindungen → *Kameras* eingetragen hast
+(siehe [KAMERAS.md](KAMERAS.md)), stehen rechts unter den Radiosendern: zwei nebeneinander, weitere durch Wischen zur
+Seite. Das Standbild erneuert sich alle 30 Sekunden und trägt die Uhrzeit der Aufnahme; klappt das nicht, steht der Grund
+im Bild („Kein Zugang – Privatsphäre-Modus an?“). **Klick = Livebild im Vollbild**, ◀︎ ▶︎ wechselt die Kamera, Zurück
+(Menü) schließt es. Das Livebild läuft einige Sekunden hinterher und hat Ton – nur wenn gerade das Radio spielt, bleibt
+die Kamera stumm. Damit alles auf die erste Seite passt, stehen dort mit Kameras höchstens 6 Räume; sind es mehr, gibt es
+weiter unten eine Karte mit allen. Solange das 3D-Haus oder die Technik-Seite offen ist, werden keine Bilder geholt.
+Braucht die Bridge ab v285 und die neu gebaute App (Xcode → ▶︎ Run). Unabhängig davon zeigt das Apple TV die Kameras auch
+im Kontrollzentrum, sobald sie in Apple Home sind.
 
 **Radio 📻:** Sender, die du in der App unter Setup → *Radio auf dem Apple TV* eingetragen hast, stehen rechts
 oben als Knöpfe. Hinwischen und klicken spielt den Sender in der App selbst – das Dashboard bleibt vorne;

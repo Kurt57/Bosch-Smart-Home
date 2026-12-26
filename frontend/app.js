@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v284';   // short tag shown always-on in the header
-const APP_VERSION = 'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
+const APP_BUILD = 'v285';   // short tag shown always-on in the header
+const APP_VERSION = 'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
+  'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
   'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
   'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
   'v281 · 2026-12-24 · 🧊 3D-Haus: ⏸/▶-Knopf zum Anhalten des Drehens (bleibt gespeichert). 🪟 Rollläden aus dem Smart Home: zu, halb oder offen am Fenster zu sehen, Licht scheint nur durch den offenen Teil, beim Hoch- und Runterfahren läuft der Rollladen sichtbar mit (Zuordnung nach Raum oder je Fenster in ⚙️). 🚗 Doppelgarage ganz hinten mit zwei Toren nach Osten; offen/zu per Tür-/Fensterkontakt oder Torsteuerung, das Tor fährt sichtbar auf und zu. Haus nach deiner Beschreibung: vorne zwei Fenster, eine Gaube vorne (Südwest) und eine hinten (Nordost), Fenster in der Ostwand neben dem Eingang, Dreierfenster am Anbau nach Osten, zwei Hebe-Schiebe-Türen nach Norden zur Terrasse, Sonnenschirm statt Pavillon, keine Garage mehr mitten im Grundstück. Wärmepumpe pustet nach Osten, Wallbox auf einem Metall-Ständer im Beet am Eingang, Akku-Kachel „im Keller“. ☀️ PV: 12 Module auf dem Satteldach, 22 auf dem Flachdach (15° nach Osten); in ⚙️ jedem Feld einen String (MPP 1/2) zuordnen – die Kacheln zeigen dann die Leistung je String live vom Wechselrichter (sonst nach Modulzahl geteilt), Modulzahl und Ausrichtung landen in den String-Einstellungen, wo diese noch leer sind. Schornstein genau auf der Grenze der beiden Haushälften. Hinten statt Anbau eine offene Terrassen-Überdachung auf Stützen, die Hebe-Schiebe-Türen sitzen in der Hauswand. Weglicht links der Einfahrt: zwei 30-cm-Poller und eine Laterne mit drei Birnen vor der Garage (eigenes Gerät wählbar, sonst wie das Gartenlicht). Bridge: Rollläden (ShutterControl) in /api/house. ' +
@@ -3733,14 +3734,15 @@ const VIEW_RENDERS = {
   pv: ['renderPvReal', 'renderPv', 'renderCarbon', 'renderSmart'],          // renderPv also runs renderKonzept (financing)
   borse: ['renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept'],
   settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
-    'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup'],
+    'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup',
+    'renderCamSetup'],
 };
 // the order renderAll() always used (some renders build on earlier ones)
 const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHistory', 'renderHeatpump', 'renderProfile', 'renderPv',
   'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
   'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
-  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup', 'renderReviewEntry'];
+  'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup', 'renderCamSetup', 'renderReviewEntry'];
 const _viewStale = {};                 // view -> Set of render names waiting for that view
 function activeView() { const el = document.querySelector('.view.on'); return el ? el.id.replace(/^v-/, '') : 'overview'; }
 function _runRender(name) {
@@ -21579,7 +21581,7 @@ function evtInit() {
 const SUB_DEFAULT = { history: 'verlauf', pv: 'anlage', settings: 'verb' };
 // renders only one sub-tab needs – they fetch from the bridge, so lazily
 const SUB_RENDER = { history: { muster: ['renderLoadPeaks'], geraete: ['renderStandby', 'renderDeviceTimeline'] },
-  pv: { eauto: ['renderEvTool'] }, settings: { dash: ['renderLedSetup'] } };
+  pv: { eauto: ['renderEvTool'] }, settings: { verb: ['renderCamSetup'], dash: ['renderLedSetup'] } };
 function subNav(view) { return document.querySelector(`.vsub[data-subnav="${view}"]`); }
 function subOf(view) { const n = subNav(view), b = n && n.querySelector('button.on'); return b ? b.dataset.s : null; }
 function subActive(view, sub) { const s = subOf(view); return s == null || s === sub; }
@@ -26136,6 +26138,7 @@ function initCalSetup() {
   initSchoolSetup();
   initMusicSetup();
   initLedSetup();
+  initCamSetup();
   const b = $('cal-save'); if (b) b.addEventListener('click', calSave);
   const c = $('cal-clear'); if (c) c.addEventListener('click', calClear);
   const s = $('awb-search'); if (s) s.addEventListener('click', awbSearch);
@@ -26976,6 +26979,256 @@ function initLedSetup() {
     });
   }
   document.addEventListener('visibilitychange', () => { if (ledVisible()) ledLoad(); });
+}
+
+/* ================================================================== Kameras
+ * Setup → Verbindungen → 📷: Bosch-Außenkameras für Apple Home und den Apple TV
+ * (bridge/cameras.py). Bilder und der HomeKit-Code kommen nur zur Seite, die die
+ * Bridge selbst ausliefert – von einer anderen Adresse aus bleibt die Karte leer. */
+const CAM = { data: null, err: '', timer: null, edit: null, pics: {}, live: null, ids: '' };
+const CAM_ONLY = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.';
+const CAM_PIC_S = 30, CAM_SLOW_S = 11;            // ein neues Standbild alle …, ohne Livebild im Browser alle …
+const CAM_VIDEO = { h264: 'H.264', h265: 'H.265' };
+
+function camVisible() {
+  const c = $('cam-card');
+  return !!c && document.visibilityState === 'visible' && activeView() === 'settings' && subActive('settings', 'verb');
+}
+function camHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }        // only write on a change
+function camNote(h) { camHtml($('cam-note'), h); }
+function camGet(id) { return ((CAM.data && CAM.data.cams) || []).find(c => c.id === id); }
+function camRow(id) { return document.querySelector(`#cam-list [data-cam="${id}"]`); }
+function camUrl(id, what) { return `${STATE.base || ''}/api/cams/${id}/${what}`; }
+
+async function camLoad() {
+  clearTimeout(CAM.timer);
+  if (!$('cam-card')) return;
+  try {
+    const r = await fetch((STATE.base || '') + '/api/cams', { cache: 'no-store' });
+    const j = r.status === 404 ? { error: 'Diese Bridge kennt noch keine Kameras – bitte aktualisieren (Setup → System).' } : await r.json();
+    CAM.err = j.ok ? '' : (j.error || 'Die Bridge antwortet nicht.');
+    if (j.ok) CAM.data = j;
+  } catch (e) { CAM.err = CAM.data ? 'Die Bridge antwortet gerade nicht.' : CAM_ONLY; }
+  camPaint();
+  if (camVisible()) CAM.timer = setTimeout(camLoad, CAM.data && CAM.data.tools.busy ? 700 : 3000);
+  else camLiveStop();
+}
+function renderCamSetup() { if ($('cam-card') && camVisible()) camLoad(); }
+
+function camToolsHtml(t) {
+  if (t.busy) {
+    const pct = t.total ? Math.min(100, Math.round(t.done / t.total * 100)) : 0;
+    return `<div class="note" style="margin-top:10px">Lade die Hilfsprogramme … ${pct} %</div><div class="cam-bar"><i style="width:${pct}%"></i></div>`;
+  }
+  const err = t.error ? `<div class="note" style="margin-top:10px">⚠︎ ${escIp(t.error)}</div>` : '';
+  if (t.ready) return err;
+  return `<div class="note" style="margin-top:10px; line-height:1.6">Zum Übersetzen braucht die Bridge einmalig <b>go2rtc</b> (dasselbe
+    Programm nutzt Home Assistant) und <b>ffmpeg</b> für Standbilder und Ton – beide frei und kostenlos, geladen von GitHub
+    und PyPI, mit Prüfsumme geprüft.</div>` + err + (t.hint ? `<div class="note" style="margin-top:8px">⚠︎ ${esc(t.hint)}</div>` : '') +
+    (t.total ? `<button class="btn" data-ca="install">⬇️ ${t.error ? 'Noch einmal laden' : 'Hilfsprogramme laden'} (${Math.round(t.total / 1e6)} MB)</button>` : '');
+}
+function camRowHtml(c) {
+  return `<div class="cam-row" data-cam="${esc(c.id)}"><div class="cam-pic"><img alt="" hidden><video playsinline muted controls hidden></video>
+    <div class="cam-ts"></div><div class="cam-msg">Bild wird geladen …</div></div>
+    <div class="cam-head"><b class="cam-name"></b><span class="badge cam-badge"></span></div>
+    <div class="note cam-info" style="margin:4px 2px 0"></div>
+    <div class="cam-btns"><button class="btn" data-ca="live">▶︎ Live</button><button class="btn sec" data-ca="edit">Ändern</button>
+    <button class="btn sec" data-ca="del">Entfernen</button></div><div class="note cam-hk"></div></div>`;
+}
+function camHkHtml(c) {
+  if (c.paired) return `✅ <b>In Apple Home.</b> Bleibt dort „Keine Antwort“ stehen: <a href="#" data-ca="unpair">neu koppeln</a>`;
+  if (!c.pin) return '';
+  return `<b>In die Home-App bringen</b> – der Code:<span class="cam-code">${esc(c.pin)}</span>
+    <ol><li>Am iPhone (im selben WLAN) die <b>Home-App</b> öffnen: <b>＋</b> → <b>Gerät hinzufügen</b> → <b>Weitere Optionen …</b></li>
+    <li><b>„${esc(c.homekit_name)}“</b> antippen. Beim Hinweis, dass das Gerät nicht zertifiziert ist: <b>Trotzdem hinzufügen</b>.</li>
+    <li>Den Code eingeben und einen Raum wählen – fertig, auch auf dem Apple TV.</li></ol>`;
+}
+function camPaint() {
+  if (!$('cam-card')) return;
+  const d = CAM.data, t = d && d.tools, cams = (d && d.cams) || [];
+  camHtml($('cam-state'), CAM.err ? esc(CAM.err) : '');
+  camHtml($('cam-tools'), t ? camToolsHtml(t) : '');
+  const list = $('cam-list'), ids = cams.map(c => c.id).join();
+  if (CAM.ids !== ids) {                            // a camera came or went: new rows, the pictures stay
+    camLiveStop();
+    list.innerHTML = cams.map(camRowHtml).join('');
+    CAM.ids = ids;
+    cams.forEach(c => camPic(c.id));
+  }
+  cams.forEach(c => {
+    const row = camRow(c.id), q = k => row.querySelector(k);
+    camHtml(q('.cam-name'), esc(c.name));
+    camHtml(q('.cam-badge'), c.error ? '⚠︎ Störung' : !c.running ? 'startet …' : c.paired ? 'in Apple Home' : 'bereit für Apple Home');
+    camHtml(q('.cam-info'), [CAM_VIDEO[c.video] ? CAM_VIDEO[c.video] + (c.audio ? ' mit Ton' : ' ohne Ton') : 'noch nicht gesehen',
+      c.quality === 'low' ? 'niedrige Qualität' : '', c.tv ? 'Kachel am Apple TV' : '',
+      ipTag(c.ip || c.url.replace(/^\w+:\/\/|[/:?].*$/g, ''))].filter(Boolean).join(' · ') +
+      (c.video === 'h265' ? '<br>Apple Home kann nur H.264 – der Mac rechnet das Bild um, solange jemand zuschaut.' : ''));
+    camHtml(q('.cam-hk'), t.ready ? camHkHtml(c) : '');
+    if (t.ready && camVisible()) camStill(c.id);
+  });
+  const form = !!d && t.ready && (CAM.edit !== null || !cams.length);
+  $('cam-edit').hidden = !form;
+  $('cam-cancel').hidden = !cams.length;
+  $('cam-new').hidden = !d || !t.ready || form || cams.length >= d.max;
+}
+
+/* ---- Standbild und Livebild */
+function camPic(id) {
+  const row = camRow(id), p = CAM.pics[id] || {}; if (!row) return;
+  const img = row.querySelector('img');
+  if (p.url && img.src !== p.url) img.src = p.url;
+  img.hidden = !p.url;
+  const live = CAM.live && CAM.live.id === id;
+  row.querySelector('.cam-ts').textContent = live && CAM.live.on ? '● live' : p.ts ? new Date(p.ts * 1000).toLocaleTimeString('de-DE') : '';
+  camHtml(row.querySelector('.cam-msg'), live ? (CAM.live.on ? '' : CAM.live.msg || '') : p.err ? '⚠︎ ' + escIp(p.err) : p.url ? '' : 'Bild wird geladen …');
+  row.querySelector('[data-ca="live"]').textContent = live ? '⏹ Beenden' : '▶︎ Live';
+}
+async function camStill(id) {
+  const p = CAM.pics[id] || (CAM.pics[id] = { next: 0 });
+  if (p.busy || Date.now() < p.next || (CAM.live && CAM.live.id === id && !CAM.live.slow)) return;
+  p.busy = true;
+  let wait = CAM.live && CAM.live.id === id ? CAM_SLOW_S : CAM_PIC_S;
+  try {
+    const r = await fetch(camUrl(id, 'still.jpg'), { cache: 'no-store' });
+    if (r.ok) {
+      const b = await r.blob(), old = p.url;
+      p.url = URL.createObjectURL(b); p.ts = +r.headers.get('X-Picture-Time') || Date.now() / 1000; p.err = '';
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 2000);
+    } else {
+      const j = await r.json();
+      wait = j.kind === 'starting' ? 2 : 12;
+      p.err = j.kind === 'starting' ? '' : j.error || 'Die Kamera liefert kein Bild.';
+    }
+  } catch (e) { p.err = 'Die Bridge antwortet gerade nicht.'; wait = 5; }
+  p.next = Date.now() + wait * 1000; p.busy = false;
+  camPic(id);
+}
+function camLiveStop() {
+  const l = CAM.live; if (!l) return;
+  CAM.live = null;
+  const row = camRow(l.id), v = row && row.querySelector('video');
+  if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.hidden = true; }
+  if (CAM.pics[l.id]) CAM.pics[l.id].next = 0;
+  camPic(l.id);
+}
+// this browser cannot play it: at least a new picture every few seconds
+function camSlow(l) {
+  if (CAM.live !== l) return;
+  const v = camRow(l.id).querySelector('video');
+  l.slow = true; l.msg = ''; v.hidden = true;
+  camNote('Dieser Browser spielt das Livebild nicht ab – hier kommt stattdessen alle 10 Sekunden ein neues Bild. In Safari (iPhone, iPad, Mac), in der Home-App und am Apple TV läuft es live.');
+  if (CAM.pics[l.id]) CAM.pics[l.id].next = 0;
+  camPic(l.id); camStill(l.id);
+}
+async function camLive(id) {
+  if (CAM.live && CAM.live.id === id) return camLiveStop();
+  camLiveStop(); camNote('');
+  const l = CAM.live = { id, on: false, msg: 'Livebild startet …' }, v = camRow(id).querySelector('video');
+  camPic(id);
+  if (!v.canPlayType('application/vnd.apple.mpegurl')) return camSlow(l);
+  try {                                             // waits for the first piece of video – or says why there is none
+    const r = await fetch(camUrl(id, 'live/index.m3u8'), { cache: 'no-store' });
+    const why = r.ok ? '' : (await r.json()).error || 'Kein Livebild.';
+    if (CAM.live !== l) return;
+    if (why) { camLiveStop(); CAM.pics[id] = { ...CAM.pics[id], err: why, next: Date.now() + 12000 }; return camPic(id); }
+  } catch (e) { if (CAM.live === l) { camLiveStop(); camNote('Die Bridge antwortet gerade nicht.'); } return; }
+  const play = () => { v.src = camUrl(id, 'live/index.m3u8'); v.hidden = false; v.play().catch(() => {}); };
+  v.onplaying = () => { if (CAM.live === l) { l.on = true; camPic(id); } };
+  v.onerror = () => {                               // Chrome stumbles over a list that has just begun: once more, then pictures
+    if (CAM.live !== l) return;
+    l.on = false; l.tries = (l.tries || 0) + 1;
+    if (l.tries > 3) return camSlow(l);
+    camPic(id); setTimeout(() => { if (CAM.live === l) play(); }, 2500);
+  };
+  play();
+}
+
+/* ---- hinzufügen, ändern, entfernen */
+function camOther(on) {
+  $('cam-other').checked = on;
+  $('cam-own').hidden = !on;
+  ['cam-bosch', 'cam-scan', 'cam-found', 'cam-qrow'].forEach(i => { $(i).hidden = on; });
+  $('cam-prep').hidden = on || !!CAM.edit;
+}
+function camOpen(id) {
+  const c = id ? camGet(id) : null;
+  CAM.edit = c ? c.id : id === '' ? '' : null;
+  $('cam-form-h').textContent = c ? `„${c.name}“ ändern` : 'Kamera hinzufügen';
+  [['cam-name', c && c.name], ['cam-ip', c && c.ip], ['cam-url', c && c.url], ['cam-user', c && c.user], ['cam-pw', '']]
+    .forEach(([i, v]) => { $(i).value = v || ''; });
+  $('cam-pw').placeholder = c && c.has_password ? 'gespeichert – nur zum Ändern ausfüllen' : '';
+  $('cam-q').value = (c && c.quality) || 'high';
+  $('cam-tv').checked = !c || c.tv;
+  camHtml($('cam-found'), ''); $('cam-force').hidden = true;
+  camOther(!!(c && c.url));
+  if (id !== null) camNote('');
+  camPaint();
+}
+async function camSend(what, body, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await postJSON('/api/cams/' + what, body);
+    if (r && r.ok && r.cams) { CAM.data = r; CAM.err = ''; }
+    return r || {};
+  } catch (e) { return { error: CAM_ONLY }; } finally { if (btn) btn.disabled = false; }
+}
+async function camSave(force) {
+  const own = $('cam-other').checked, val = i => $(i).value.trim();
+  $('cam-force').hidden = true;
+  camNote('⏳ Die Bridge fragt die Kamera nach einem Bild …');
+  const r = await camSend('save', { ...(CAM.edit ? { id: CAM.edit } : {}), name: val('cam-name'), password: $('cam-pw').value,
+    quality: $('cam-q').value, tv: $('cam-tv').checked, force: !!force, ...(own ? { url: val('cam-url'), user: val('cam-user') } : { ip: val('cam-ip') }) },
+  $(force ? 'cam-force' : 'cam-save'));
+  if (!r.ok) {                                      // the camera is off right now: saving it anyway makes sense
+    $('cam-force').hidden = !['refused', 'timeout', 'tls', 'io', 'busy', 'rtsp', 'dns'].includes(r.kind);
+    return camNote('⚠︎ ' + escIp(r.error || 'Nicht gespeichert.'));
+  }
+  const neu = !CAM.edit, c = camGet(r.id);
+  camOpen(null);
+  if (CAM.pics[r.id]) CAM.pics[r.id].next = 0;
+  camNote(c && c.video ? (neu ? '✅ Die Kamera antwortet. Mit dem Code oben kommt sie in die Home-App.' : '✅ Gespeichert.')
+    : '✅ Gespeichert – die Bridge versucht es weiter, bis die Kamera antwortet.');
+  camLoad();
+  const row = camRow(r.id); if (row) row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function camScan() {
+  camNote(''); camHtml($('cam-found'), '<div class="note" style="margin-top:8px">🔎 Suche im Heimnetz …</div>');
+  const r = await camSend('scan', {}, $('cam-scan')), f = r.found || [];
+  if (!r.ok) return camHtml($('cam-found'), `<div class="note" style="margin-top:8px">⚠︎ ${esc(r.error || 'Die Suche hat nicht geklappt.')}</div>`);
+  // no "anzeigen" link inside a button: on a phone the tap would hit the link instead of choosing
+  camHtml($('cam-found'), f.map(x => `<button class="btn sec ledpick" data-ca="pick" data-ip="${esc(x.ip)}"${x.known ? ' disabled' : ''}>${x.known ? '✓' : '＋'} 📷 ` +
+    `${esc(x.known || x.name || 'Kamera')} · Adresse …${esc(x.ip.split('.').pop())}${x.known ? ' · schon eingetragen' : ''}</button>`).join('') ||
+    '<div class="note" style="margin-top:8px; line-height:1.6">Keine Kamera mit eingeschalteter „Lokaler Datenschnittstelle“ gefunden. Ist sie in der Bosch-App eingeschaltet und die Kamera im selben Netz (nicht im Gäste-WLAN)? Sonst die IP-Adresse von Hand eintragen – sie steht im Router.</div>');
+  const neu = f.filter(x => !x.known);
+  if (neu.length === 1) $('cam-ip').value = neu[0].ip;
+}
+async function camAct(what, id, btn) {
+  const c = camGet(id);
+  if (what === 'live') return camLive(id);
+  if (what === 'edit') { camOpen(id); return $('cam-edit').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (what === 'pick') { $('cam-ip').value = btn.dataset.ip; return camNote('Adresse übernommen – jetzt Name und Passwort eintragen.'); }
+  if (what === 'del' && !confirm(`„${c.name}“ aus der Bridge entfernen?` + (c.paired ? ' In der Home-App bitte danach ebenfalls entfernen.' : ''))) return;
+  if (what === 'unpair' && !confirm(`„${c.name}“ neu koppeln? Die Kamera bekommt einen neuen Code. In der Home-App bitte zuerst dort entfernen, dann neu hinzufügen.`)) return;
+  if (what === 'del' && CAM.edit === id) camOpen(null);
+  const r = await camSend(what === 'del' ? 'delete' : what, id ? { id } : {}, btn);
+  camNote(r.ok ? (what === 'del' ? `„${esc(c.name)}“ ist entfernt.` : what === 'unpair' ? 'Der neue Code steht bei der Kamera.' : '') : '⚠︎ ' + escIp(r.error || 'Das hat nicht geklappt.'));
+  camLoad();
+}
+function initCamSetup() {
+  const card = $('cam-card'); if (!card) return;
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-ca]'); if (!b) return;
+    e.preventDefault();
+    const row = b.closest('[data-cam]');
+    camAct(b.dataset.ca, row ? row.dataset.cam : '', b);
+  });
+  $('cam-scan').addEventListener('click', camScan);
+  $('cam-save').addEventListener('click', () => camSave(false));
+  $('cam-force').addEventListener('click', () => camSave(true));
+  $('cam-new').addEventListener('click', () => camOpen(''));
+  $('cam-cancel').addEventListener('click', () => camOpen(null));
+  $('cam-other').addEventListener('change', e => camOther(e.target.checked));
+  document.addEventListener('visibilitychange', () => { if (camVisible()) camLoad(); else camLiveStop(); });
 }
 
 function initHpDiag() {

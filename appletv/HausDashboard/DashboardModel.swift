@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import SwiftUI
+import UIKit
 
 // What /api/tv delivers – every value is already a display text (German).
 // All fields optional where the bridge may leave them out, so an older or
@@ -136,6 +137,15 @@ struct TVBoard: Decodable {
     let done_today: Int?
 }
 
+/// One camera at the house (set up in the app: Setup → Kameras). The bridge talks to
+/// the camera; the Apple TV only gets the pictures and never the password.
+struct TVCam: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let still: String           // path of the still picture (JPEG)
+    let live: String            // path of the live video (HLS)
+}
+
 struct TVPayload: Decodable {
     let ok: Bool?
     let ts: Int?
@@ -156,6 +166,7 @@ struct TVPayload: Decodable {
     let weather: TVWeather?
     let consumers: [TVConsumer]?
     let board: TVBoard?
+    let cams: [TVCam]?
     let note: String?
 }
 
@@ -696,6 +707,130 @@ final class TechModel: ObservableObject {
         } catch {
             self.error = "Bridge nicht erreichbar – \(error.localizedDescription)"
         }
+    }
+}
+
+/// Why there is no picture – in a few words from the bridge.
+private struct CamProblem: Decodable {
+    let short: String?
+    let kind: String?
+}
+
+/// The still picture of one camera, renewed for as long as its tile is on the screen.
+@MainActor
+final class CamPicture: ObservableObject {
+    @Published private(set) var image: UIImage?
+    @Published private(set) var taken: Date?
+    @Published private(set) var problem: String?
+
+    /// Runs until the tile goes away.
+    func follow(_ cam: TVCam) async {
+        while !Task.isCancelled {
+            let seconds = await load(cam)
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+        }
+    }
+
+    /// One look at the camera; returns in how many seconds to look again.
+    private func load(_ cam: TVCam) async -> UInt64 {
+        let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+        guard let url = DashboardModel.endpoint(raw, path: cam.still) else { return 10 }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let answer = try? await URLSession.shared.data(for: request),
+              let http = answer.1 as? HTTPURLResponse else {
+            if !Task.isCancelled { problem = "Die Bridge antwortet nicht" }
+            return 10
+        }
+        if http.statusCode == 200, let picture = UIImage(data: answer.0) {
+            let seconds = http.value(forHTTPHeaderField: "X-Picture-Time").flatMap { Double($0) }
+            image = picture
+            taken = seconds.map { Date(timeIntervalSince1970: $0) } ?? Date()
+            problem = nil
+            return 30
+        }
+        let why = try? JSONDecoder().decode(CamProblem.self, from: answer.0)
+        if why?.kind == "starting" { return 3 }        // the bridge is just connecting
+        problem = why?.short ?? "Gerade kein Bild"
+        return 15
+    }
+}
+
+/// The live video of one camera. The bridge only repacks the camera's picture (HLS);
+/// that costs a few seconds – without delay it is in the Home app.
+@MainActor
+final class CamLive: ObservableObject {
+    /// what to say instead of the picture; nil: it runs
+    @Published private(set) var message: String? = "Livebild startet …"
+    @Published private(set) var failed = false
+    let player = AVPlayer()
+
+    /// Runs until the live picture is closed or another camera is chosen: starts the
+    /// video, watches it and starts it again when it breaks off.
+    func follow(_ cam: TVCam, muted: Bool) async {
+        failed = false
+        message = "Livebild startet …"
+        player.isMuted = muted
+        var breaks = 0                                 // broke off so often within a short time
+        while !Task.isCancelled {
+            let raw = UserDefaults.standard.string(forKey: "bridgeURL") ?? ""
+            guard let url = DashboardModel.endpoint(raw, path: cam.live) else { return }
+            let why = await CamLive.whyNot(url)
+            if Task.isCancelled { return }
+            if let why {
+                failed = true
+                message = why
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                continue
+            }
+            let item = AVPlayerItem(url: url)
+            player.replaceCurrentItem(with: item)
+            player.play()
+            let began = Date()
+            await watch(item)
+            if player.currentItem === item {           // not yet taken over by the next camera
+                player.replaceCurrentItem(with: nil)
+            }
+            if Task.isCancelled { return }
+            breaks = Date().timeIntervalSince(began) > 30 ? 1 : breaks + 1
+            failed = breaks > 2
+            message = failed ? "Das Livebild bricht immer wieder ab" : "Die Verbindung wird erneuert …"
+            try? await Task.sleep(nanoseconds: failed ? 8_000_000_000 : 2_000_000_000)
+        }
+    }
+
+    /// Comes back when the video broke off – or stood still for 15 seconds.
+    private func watch(_ item: AVPlayerItem) async {
+        var place = -1.0
+        var moved = Date()
+        while !Task.isCancelled && item.status != .failed {
+            let now = item.currentTime().seconds
+            if player.timeControlStatus == .playing && now.isFinite && now != place {
+                place = now
+                moved = Date()
+                if message != nil {
+                    message = nil
+                    failed = false
+                }
+            } else if Date().timeIntervalSince(moved) > 15 {
+                break
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+    }
+
+    /// Asks the bridge for the video: it answers as soon as there is some (nil) – or
+    /// says why there is none.
+    nonisolated private static func whyNot(_ url: URL) async -> String? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 40
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let answer = try? await URLSession.shared.data(for: request) else {
+            return "Die Bridge antwortet nicht"
+        }
+        if (answer.1 as? HTTPURLResponse)?.statusCode == 200 { return nil }
+        return (try? JSONDecoder().decode(CamProblem.self, from: answer.0))?.short ?? "Gerade kein Livebild"
     }
 }
 
