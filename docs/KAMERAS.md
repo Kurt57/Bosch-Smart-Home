@@ -17,7 +17,7 @@ Einrichten: **Setup → 🔌 Verbindungen → 📷 Kameras** (ab v285).
 | Weg | Apple Home | Apple TV | Haken |
 |---|---|---|---|
 | **Nur Bosch** | nein | nein | Die Außenkamera II kann weder HomeKit noch Matter. Matter kennt Kameras zwar seit Version 1.5, Apple Home zeigt solche aber (Stand Dezember 2026) noch nicht an. |
-| **Home Assistant** | ja, über dessen HomeKit-Bridge | ja | eigenes System, das durchlaufen muss. Das Livebild kommt aus einer inoffiziellen Erweiterung (HACS); die offizielle Bosch-Kamera-Integration zeigt nur Ereignisbilder. |
+| **Home Assistant** | ja, über dessen HomeKit-Bridge; seit 2026.12 laut mehreren Berichten auch mit **Aufnahmen in iCloud** (braucht iCloud+, eine Steuerzentrale und einen Bewegungssensor, der zur Kamera gehört) | ja | eigenes System, das durchlaufen muss. Das Livebild kommt aus einer inoffiziellen Erweiterung (HACS); die offizielle Bosch-Kamera-Integration zeigt nur Ereignisbilder. |
 | **Diese Bridge** | **ja** | **ja, plus Kachel in der Haus-App** | der Mac muss laufen; keine Aufnahmen in Apple Home |
 
 Möglich ist das seit Herbst 2026: Bosch hat der 2. Generation eine **„Lokale Datenschnittstelle“** gegeben – einen
@@ -64,7 +64,7 @@ Kamera, bekommt aber kein Bild. Gib der Kamera im Router **immer dieselbe IP-Adr
 | Standbild in der Home-App, auf dem Apple TV und in dieser App | ✅ |
 | Von unterwegs in der Home-App | ✅ mit einer Steuerzentrale (Apple TV oder HomePod) |
 | Livebild in dieser App und in der Haus-App | ✅ läuft einige Sekunden hinterher (HLS in Stücken) |
-| Aufnahmen in iCloud (HomeKit Secure Video) | ❌ kann go2rtc noch nicht – Aufnahmen bleiben in der Bosch-App |
+| Aufnahmen in iCloud (HomeKit Secure Video) | ❌ kann go2rtc noch nicht – Aufnahmen bleiben in der Bosch-App. Wer sie in Apple Home will, kommt derzeit eher mit Home Assistant ab 2026.12 ans Ziel (mit Bosch-Kameras nicht geprüft) |
 | Mitteilungen bei Bewegung aus Apple Home | ❌ bleiben in der Bosch-App |
 | Gegensprechen, Licht, Sirene | ❌ nur in der Bosch-App |
 | Bild im Privatsphäre-Modus | ❌ die Kamera schließt dann den lokalen Zugang |
@@ -125,7 +125,9 @@ Kamera, bekommt aber kein Bild. Gib der Kamera im Router **immer dieselbe IP-Adr
 * Stream-Adresse und Anmeldung (aus der Community): [PyPI](https://pypi.org/project/bosch-smart-home-camera-tool/10.13.2/),
   [ioBroker](https://libraries.io/npm/iobroker.bosch-smart-home-camera)
 * Home Assistant: [offizielle Integration](https://www.home-assistant.io/integrations/bosch_smart_camera/),
-  [HACS-Projekt](https://community.home-assistant.io/t/bosch-smart-home-camera-full-ha-integration-hacs/998974)
+  [HACS-Projekt](https://community.home-assistant.io/t/bosch-smart-home-camera-full-ha-integration-hacs/998974);
+  Aufnahmen in Apple Home: [simon42](https://www.simon42.com/homekit-secure-video-home-assistant/),
+  [iGeneration](https://www.igen.fr/domotique/2026/12/home-assistant-202612-ajoute-la-video-securisee-aux-cameras-dans-maison-159651)
 * [go2rtc](https://github.com/AlexxIT/go2rtc), [go2rtc und HomeKit](https://go2rtc.org/internal/homekit/); derselbe Weg bei
   [Frigate](https://docs.frigate.video/integrations/homekit/)
 * Kameras auf dem Apple TV: [Apple-Support](https://support.apple.com/en-nz/guide/tv/atvb90537bb0/tvos)
