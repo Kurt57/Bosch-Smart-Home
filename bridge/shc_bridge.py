@@ -198,6 +198,7 @@ def load_config(path: str) -> dict:
         "bmw_container": "",
         "bmw_container_keys": "",
         "bmw_interval_min": 40,        # BMW allows about 50 requests a day
+        "bmw_home": None,              # [lat, lon] where the car is at home (v287) – never returned
         "bmw_extra": {},               # role → extra descriptor (lights, moving, locked, doors_open)
         # Optional Home Assistant: read power/energy sensors (e.g. a Koogeek plug
         # paired via HA's HomeKit Controller) over HA's REST API.
@@ -12587,10 +12588,38 @@ def bmw_descriptors(cfg) -> list[str]:
     return sorted(set(bmw_cardata.DESCRIPTORS) | set(bmw_extra(cfg).values()))
 
 
-def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -> dict:
+BMW_ROUGH_M = 15000             # the PV location may be the middle of the town, not the house
+
+
+def bmw_home(cfg, settings) -> tuple:
+    """Where the car is at home → ((lat, lon) or None, source). "car": the spot saved
+    with "the car is at home now"; "pv": the location of the PV tab, often only
+    the centre of the town."""
+    h = cfg.get("bmw_home")
+    if isinstance(h, (list, tuple)) and len(h) == 2:
+        try:
+            return (float(h[0]), float(h[1])), "car"
+        except (TypeError, ValueError):
+            pass
+    try:
+        return (float((settings or {}).get("bhe_pv_lat")), float((settings or {}).get("bhe_pv_lon"))), "pv"
+    except (TypeError, ValueError):
+        return None, None
+
+
+def bmw_pos_stale(store, pos_ts, odo, now) -> bool:
+    """True when the car has driven on since BMW last reported its position."""
+    if pos_ts is None or odo is None:
+        return False
+    old = [r["odo_km"] for r in store.car_rows(pos_ts - 7 * 86400, min(pos_ts, now) + 1) if r.get("odo_km") is not None]
+    return bool(old) and odo - old[-1] > 0.5
+
+
+def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None, set_home=False) -> dict:
     """One round: refresh the token if needed, find the car and our container
     once, then one telematicData request → car_samples. Never more than
-    BMW_SOFT_LIMIT requests a (local) day."""
+    BMW_SOFT_LIMIT requests a (local) day. `set_home`: remember the reported
+    position as the car's home."""
     if not bmw_configured(cfg):
         return {"ok": False, "error": "BMW nicht verbunden"}
     now = int(now if now is not None else time.time())
@@ -12632,17 +12661,31 @@ def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -
             cfg["bmw_container"] = ""
             save()
         raise
-    st = settings or {}
-    try:
-        home = (float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon")))
-    except (TypeError, ValueError):
-        home = None
-    v = bmw_cardata.interpret(tele, home, bmw_extra(cfg))
+    pos = bmw_cardata.position(tele)
+    odo = bmw_cardata.interpret(tele)["odo_km"]
+    stale = bool(pos) and bmw_pos_stale(store, pos[2], odo, now)
+    home_error = None
+    if set_home:
+        if not pos:
+            home_error = ("BMW liefert für dein Auto keine Position. Im CarData-Portal prüfen, ob die Standortdaten "
+                          "freigegeben sind, und im Auto, ob die Standortfreigabe an ist.")
+        elif stale:
+            home_error = "BMW kennt noch die Position von vor der letzten Fahrt – bitte später noch einmal versuchen."
+        else:
+            cfg["bmw_home"] = [round(pos[0], 5), round(pos[1], 5)]
+            save()
+    home, src = bmw_home(cfg, settings)
+    v = bmw_cardata.interpret(tele, home, bmw_extra(cfg), rough_m=BMW_ROUGH_M if src == "pv" else 0)
+    if stale:
+        v["at_home"] = None                    # older than the last drive: says nothing about now
+    where = {"src": src, "dist_m": v.pop("home_dist_m", None), "pos_ts": pos[2] if pos else None,
+             "has_pos": bool(pos), "stale": stale, "at_home": v.get("at_home")}
     if not any(v.get(k) is not None for k in ("soc", "range_km", "odo_km", "charging", "plugged")):
         return {"ok": False, "error": "BMW lieferte keine Werte (Datenliste im CarData-Portal prüfen).",
                 "keys": len(tele)}
     store.car_add(now, v)
-    return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele)}
+    return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele), "where": where,
+            "home_error": home_error}
 
 
 # --------------------------------------------------------------------------- #
@@ -15481,6 +15524,7 @@ class Runtime:
         self.bmw_pending = None             # device-code sign-in in progress (v278) – private
         self.bmw_last_error = None
         self.bmw_last_ok = None
+        self.bmw_where = None               # last position check: distance only, in memory (v287)
         self.mpv_last_error = None
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
@@ -15885,12 +15929,13 @@ class Runtime:
         self._mpv_thread = threading.Thread(target=loop, daemon=True, name="growatt-poller")
         self._mpv_thread.start()
 
-    def bmw_poll(self) -> dict:
-        res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store),
+    def bmw_poll(self, set_home: bool = False) -> dict:
+        res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store), set_home=set_home,
                             save=lambda: save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG)))
         self.bmw_last_error = None if res.get("ok") else res.get("error")
         if res.get("ok"):
             self.bmw_last_ok = int(time.time())
+            self.bmw_where = res.get("where")
             self.calc_clear("car")
         return res
 
@@ -16237,7 +16282,7 @@ def save_config(cfg: dict, path: str):
             "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w",
             # v278: BMW CarData
             "bmw_client_id", "bmw_tokens", "bmw_vin", "bmw_container", "bmw_container_keys",
-            "bmw_interval_min", "bmw_extra")
+            "bmw_interval_min", "bmw_extra", "bmw_home")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -17208,6 +17253,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_bmw_disconnect(body)
             if parsed.path == "/api/bmw/refresh":
                 return self._post_bmw_refresh(body)
+            if parsed.path == "/api/bmw/home":
+                return self._post_bmw_home(body)
             if parsed.path == "/api/bmw/config":
                 return self._post_bmw_config(body)
             if parsed.path == "/api/mpv/config":
@@ -17820,6 +17867,26 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": str(exc)})
         return self._send_json({"ok": bool(res.get("ok")), "error": res.get("error"),
                                 "values": res.get("values")})
+
+    def _post_bmw_home(self, body):
+        """"The car is at home now": keep its position as home; {"clear": true} forgets it."""
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": True, "demo": True})
+        if body.get("clear"):
+            self.cfg["bmw_home"] = None
+            save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+            self.ctx.bmw_where = None
+            return self._send_json({"ok": True, "home_set": False})
+        if not bmw_configured(self.cfg):
+            return self._send_json({"ok": False, "error": "BMW nicht verbunden."})
+        try:
+            res = self.ctx.bmw_poll(set_home=True)
+        except Exception as exc:
+            self.ctx.bmw_last_error = str(exc)
+            return self._send_json({"ok": False, "error": str(exc)})
+        err = res.get("error") or res.get("home_error")
+        return self._send_json({"ok": not err, "error": err, "home_set": bool(self.cfg.get("bmw_home")),
+                                "where": res.get("where")})
 
     def _post_bmw_config(self, body):
         if "interval_min" in body:
@@ -19500,7 +19567,8 @@ class Handler(BaseHTTPRequestHandler):
                             "vin_end": vin[-4:] if vin else None,
                             "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
                             "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
-                            "extra": bmw_extra(self.cfg),
+                            "extra": bmw_extra(self.cfg), "where": self.ctx.bmw_where,
+                            "home_set": bool(self.cfg.get("bmw_home")),
                             "pending": ({"user_code": p["user_code"], "verification_uri": p["verification_uri_complete"],
                                          "interval": p["interval"]} if p else None),
                             "last_ok": self.ctx.bmw_last_ok, "last_error": self.ctx.bmw_last_error})

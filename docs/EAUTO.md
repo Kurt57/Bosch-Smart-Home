@@ -899,8 +899,15 @@ jetzt direkt an (`bridge/bmw_cardata.py`, nur Standardbibliothek) – Home Assis
   `/api/bmw/config`, `/api/bmw/disconnect`.
 
 **Datenschutz:** Client-ID und Tokens stehen **nur** in `config.json` (nicht im Git, kein Endpunkt gibt sie heraus).
-Die **GPS-Position wird nicht gespeichert** – nur, ob das Auto im Umkreis von 150 m um den Standort aus dem PV-Tab steht.
+Die **GPS-Position wird nicht aufgezeichnet** – nur, ob das Auto im Umkreis von 150 m um dein Zuhause steht. Einzige Ausnahme:
+tippst du auf „Auto steht jetzt zu Hause“, bleibt diese eine Position als Stellplatz in `config.json` (kein Endpunkt gibt sie heraus).
 Im Demo-Modus wird kein echtes Konto verbunden.
+
+**Zeigt „unterwegs“, obwohl das Auto daheim steht? (ab v287)** Ohne gemerkten Stellplatz vergleicht die Bridge mit dem Standort
+aus dem PV-Tab, und der ist über die Ortssuche oft nur die Ortsmitte. Einmal **„🏠 Auto steht jetzt zu Hause“** tippen, wenn das Auto
+wirklich dort steht (Karte „Dein Auto“ oder Setup → Auto; kostet einen BMW-Abruf). Ohne Stellplatz gilt ein Auto bis 15 km um den
+PV-Standort als „unbekannt“ und bleibt im 3D-Haus in der Einfahrt. Ist die Position älter als die letzte Fahrt (Kilometerstand),
+zählt sie nicht. `POST /api/bmw/home` (`{"clear": true}` vergisst den Stellplatz).
 
 **Anzeige:** PV → 🚗 E-Auto → **„🚗 Dein Auto: Akku & Kilometer“**: Akku jetzt, Reichweite, Kilometerstand, Ladestatus,
 zu Hause/unterwegs, gefahrene km im Zeitraum (7/30/90 Tage, 1 Jahr), **km im Jahr hochgerechnet** (ab 14 Tagen) und der

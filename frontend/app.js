@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v286';   // short tag shown always-on in the header
-const APP_VERSION = 'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
+const APP_BUILD = 'v287';   // short tag shown always-on in the header
+const APP_VERSION = 'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
+  'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
   'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
   'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
   'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
@@ -24388,6 +24389,32 @@ function carChart(rows) {
   g += `<text class="axis" x="${x0}" y="${h - 2}">vor ${days} T.</text><text class="axis" x="${x1}" y="${h - 2}" text-anchor="end">jetzt</text>`;
   return svg(h, g) + `<div class="note" style="margin-top:2px"><span style="color:${COL.sh}">━</span> Akku in % · <span style="color:${COL.pv}">▬</span> lädt (zum Zeitpunkt eines Abrufs)</div>`;
 }
+// why "zu Hause / unterwegs": how far from home BMW reported the car, and the button to fix it
+function carWhere(d) {
+  if (d.sample || d.demo || !d.connected) return '';
+  const w = d.where, km = w && w.dist_m != null ? (w.dist_m < 1000 ? w.dist_m + ' m' : fmt(w.dist_m / 1000, 1) + ' km') : null, age = w && w.pos_ts ? `, Position ${carAge(w.pos_ts)}` : '';
+  let t = '';
+  if (w && !w.has_pos) t = 'BMW liefert keine Position – ob das Auto zu Hause steht, ist unbekannt.';
+  else if (w && w.stale) t = `BMW kennt nur die Position von vor der letzten Fahrt${age} – zu Hause oder unterwegs ist gerade unbekannt.`;
+  else if (w && w.src === 'pv' && w.at_home !== 1 && km) t = `BMW meldet das Auto <b>${km}</b> vom Standort im PV-Tab entfernt${age}. Der ist oft nur die Ortsmitte – steht das Auto zu Hause, tippe hier:`;
+  else if (w && km && w.at_home === 0) t = `${km} vom Stellplatz zu Hause entfernt${age}.`;
+  else if (w && !w.src) t = 'Noch kein Zuhause bekannt – steht das Auto gerade zu Hause, tippe hier:';
+  if (d.home_set && !t) return '';
+  return `<div class="note" style="margin:6px 0">${t}</div><button class="btn sec" data-bmwhome="1" style="margin:0 0 10px">🏠 Auto steht jetzt zu Hause${d.home_set ? ' (neu merken)' : ''}</button><div class="note" data-bmwhome-note></div>`;
+}
+async function bmwSetHome(btn) {
+  const out = document.querySelectorAll('[data-bmwhome-note]'), say = h => out.forEach(x => { x.innerHTML = h; });
+  if (STATE.demo) { say('Im Demo-Modus ohne Bridge wird nichts gespeichert.'); return; }
+  if (!confirm('Steht das Auto gerade zu Hause? Die Bridge fragt BMW nach der Position und merkt sie sich als Stellplatz (nur in deiner config.json).')) return;
+  btn.disabled = true; say('Frage BMW …');
+  try {
+    const r = await postJSON('/api/bmw/home', {});
+    if (r.ok) { CAR.d = null; CAR.p = null; await carLoad(true); carRender(); bmwSetupRender(); try { h3Load(); } catch (e) {} }
+    document.querySelectorAll('[data-bmwhome-note]').forEach(x => { x.innerHTML = r.demo ? 'Demo – nichts gespeichert.' : r.ok ? '✅ Stellplatz gemerkt.' : '⚠︎ ' + esc(r.error || 'Fehler'); });
+  } catch (e) { say('⚠︎ ' + (/^HTTP 404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : esc(e.message))); }
+  btn.disabled = false;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bmwhome]'); if (b) bmwSetHome(b); });
 function carRender() {
   const body = $('evt-car'); if (!body) return;
   const sel = $('evt-car-sel');
@@ -24414,6 +24441,7 @@ function carRender() {
     `<div class="car-soc-v">${soc != null ? soc + ' %' : '–'}</div></div>` +
     `<div class="note">${L.charging ? '⚡ ' : L.plugged ? '🔌 ' : ''}${st}${L.at_home === 1 ? ' · 🏠 zu Hause' : L.at_home === 0 ? ' · 🛣️ unterwegs' : ''}` +
     `${L.climate_on ? ' · ❄️🔥 klimatisiert vor' : ''} · Stand ${carAge(L.ts)}</div></div>`;
+  h += carWhere(d);
   h += '<div class="grid2">' + kp(L.range_km != null ? fmt(L.range_km, 0) + ' km' : '–', 'Reichweite') +
     kp(L.odo_km != null ? fmt(L.odo_km, 0) + ' km' : '–', 'Kilometerstand') +
     kp(d.km != null ? fmt(d.km, 0) + ' km' : '–', `gefahren in ${d.days === 365 ? '1 Jahr' : d.days + ' Tagen'}`) +
