@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v287';   // short tag shown always-on in the header
-const APP_VERSION = 'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
+const APP_BUILD = 'v288';   // short tag shown always-on in the header
+const APP_VERSION = 'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
+  'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
   'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
   'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
   'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
@@ -633,6 +634,10 @@ const INFO = {
     'Ladestatus und Vorklimatisierung ab. BMW erlaubt <b>etwa 50 Abrufe am Tag</b> – die Bridge hört bei 46 auf. Die Anmeldung hält zwei Wochen und ' +
     'verlängert sich bei jedem Abruf; ist die Bridge länger aus, einmal neu anmelden. Welche Werte dein Auto liefert, zeigt die Datenliste im CarData-Portal. ' +
     'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um deinen Standort (PV-Tab) steht.',
+  'evt-plan': () => 'Die Bridge rechnet mit den Werten von <b>BMW CarData</b> (alle ~40 Minuten), der Wetter-Prognose, deinem üblichen Hausverbrauch und deiner PV-Anlage. ' +
+    '<b>Sonne fürs Auto</b> ist, was nach Haus und Hausakku übrig bleibt – nur in Stunden, in denen das Auto meist zu Hause steht, und ab 1,4 kW (einphasig) bzw. 4,2 kW (dreiphasig). ' +
+    '<b>Kosten:</b> Netzstrom zu deinem Strompreis, Sonnenstrom zur entgangenen Einspeisevergütung. <b>Reicht der Akku</b> nimmt deine üblichen km je Wochentag plus Termine mit eingetragener Strecke. ' +
+    'Alles Schätzungen ohne Gewähr – die App steuert weder Auto noch Wallbox.',
   'evt-car': () => 'Die Werte, die die Bridge über <b>BMW CarData</b> holt (Setup → Verbindungen): Akku, Reichweite, Kilometerstand und ob das Auto lädt. ' +
     'Aus dem Kilometerstand rechnet die Karte die <b>gefahrenen km</b> und hochgerechnet die <b>km im Jahr</b> – die echte Zahl für Fahrprofil, Steuer und Leasing. ' +
     'Die Bridge fragt nur alle 40 Minuten (BMW-Tageslimit), die Kurve zeigt also Stützpunkte, keine Sekundenwerte.',
@@ -4357,6 +4362,8 @@ function kioskAlerts() {
     A.push({ level: 'warn', icon: '♨️', title: 'Wärmepumpe: keine aktuellen Daten',
       detail: (ago != null ? `letzte Werte vor ${fmtMin(ago)}` : '') + (hl.last_error ? (ago != null ? ' · ' : '') + trunc(hl.last_error, 70) : '') });
   }
+  // 6) the car: plug it in (the bridge decides, same hint as on the TV)
+  ((CARP.d && CARP.d.alerts) || []).forEach(a => A.push({ level: a.level, icon: a.icon, title: a.title, detail: a.detail }));
   try { schoolAlerts(A); } catch (e) { console.error(e); }
   const rank = { urgent: 0, warn: 1, info: 2, good: 3 };
   return A.sort((x, y) => rank[x.level] - rank[y.level]);
@@ -6086,6 +6093,7 @@ async function kioskLoadData() {
   try { await routineLoad(); } catch (e) {}
   try { await boardLoad(); } catch (e) {}
   try { await kioskLoadNews(); } catch (e) {}
+  try { await carPlanLoad(); } catch (e) {}
   paintKiosk();
 }
 function kioskTick() {
@@ -6618,6 +6626,30 @@ function h3Car(cfg, lights, home) {
   return { P, S, port: T([-0.93, 0.92, -1.62]) };
 }
 
+// the way out: straight down the driveway, right into the street, along the front (u: 0 at home … 1 gone)
+function h3CarPath(u) {
+  const R = 3.2, zt = 10.5 - R, a1 = zt - 0.6, a2 = R * Math.PI / 2, a3 = 17.2, s = u * (a1 + a2 + a3);
+  if (s <= a1) return [12.9, 0.6 + s, 0];
+  if (s <= a1 + a2) { const w = (s - a1) / R; return [12.9 - R + R * Math.cos(w), zt + R * Math.sin(w), -w]; }
+  return [12.9 - R - (s - a1 - a2), 10.5, -Math.PI / 2];
+}
+function h3CarAt(car, u) {
+  if (u <= 0) return car;
+  const [x, z, a] = h3CarPath(u), c = Math.cos(a), s = Math.sin(a);
+  const rot = p => [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c], mv = p => { const q = rot([p[0] - 12.9, p[1], p[2] - 0.6]); return [q[0] + x, q[1], q[2] + z]; };
+  const F = f => Object.assign({}, f, { v: f.v.map(mv), n: rot(f.n) }, f.lines ? { lines: f.lines.map(l => l.map(mv)) } : {}, f.dec ? { dec: f.dec.map(F) } : {});
+  return { P: car.P.map(F), S: car.S.map(q => Object.assign({}, q, { p: mv(q.p) }, q.dir ? { dir: rot(q.dir) } : {})), port: null, mv };
+}
+// battery level: ten light fields on the ground on both sides of the car
+function h3SocBar(soc, charging, t) {
+  const out = [], on = Math.round(soc / 10), col = soc < 20 ? [239, 108, 77] : soc < 50 ? [246, 185, 59] : [75, 224, 176], run = charging ? on + Math.floor(t * 3) % Math.max(1, 11 - on) : -1;
+  for (let i = 0; i < 10; i++) [[11.5, 11.78], [14.02, 14.3]].forEach(([x0, x1]) => {
+    const z0 = -1.6 + i * 0.44, z1 = z0 + 0.36;
+    out.push({ v: [[x0, 0.03, z1], [x1, 0.03, z1], [x1, 0.03, z0], [x0, 0.03, z0]], c: i < Math.max(on, 1) ? col : i <= run ? [120, 210, 255] : [58, 64, 76], n: [0, 1, 0], layer: 0, kind: 'socbar' });
+  });
+  return out;
+}
+
 /* --- sun position (degrees): elevation, azimuth from north, clockwise --- */
 function h3Sun(ms, lat, lon) {
   const rad = Math.PI / 180, n = (ms - 946728000000) / 86400000;
@@ -6735,7 +6767,13 @@ function h3Frame(ts) {
   // scene (rebuilt when settings change)
   const key = JSON.stringify([cfg.neighbor, cfg.style]);
   if (!H3.polys || H3.cfgKey !== key) { H3.polys = h3Scene(cfg); H3.cfgKey = key; }
-  const car = h3Car(cfg, st.carLights, st.carHome);
+  // the car drives off and comes back when "zu Hause" changes while the house is on screen (or with the 🚗 button)
+  const play = H3.carPlay ? H3.t - H3.carPlay : null, carT = play != null ? (play < 7.5 ? 1 : 0) : st.carHome ? 0 : 1;
+  H3.carU = H3.carU == null || (!H3.data && play == null) ? carT : stepTo(H3.carU, carT, 1 / 6.5);
+  if (play != null && play > 9 && H3.carU <= 0) H3.carPlay = 0;
+  const drive = H3.carU > 0 && H3.carU < 1, carE = H3.carU * H3.carU * (3 - 2 * H3.carU);
+  const car = H3.carU >= 1 ? { P: [], S: [] } : h3CarAt(h3Car(cfg, drive ? { head: true, tail: true, cabin: false } : st.carLights, true), carE);
+  st.carHome = H3.carU <= 0;
   // sun & light
   const loc = getLatLon() || { lat: 51, lon: 10 };
   const sun = h3Sun(Date.now(), loc.lat, loc.lon);
@@ -6816,7 +6854,7 @@ function h3Frame(ts) {
       fill = h3Shade(base, k + g + 0.25 * sunI * Math.pow(Math.max(0, vdot(p.n, vnorm(vadd(Ls, vnorm(vsub(cam, p.v[0])))))), 18), tint);
     } else if (p.kind === 'wbled') fill = st.charging ? `rgb(60,${150 + 80 * Math.sin(H3.t * 4) | 0},255)` : 'rgb(80,220,140)';
     else if (p.kind === 'entrylamp' && st.entry) fill = 'rgb(255,226,160)';
-    else if (p.kind === 'headl' || p.kind === 'taill') fill = `rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;
+    else if (p.kind === 'headl' || p.kind === 'taill' || p.kind === 'socbar') fill = `rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;
     else fill = h3Shade(base, k * (p.nb ? 0.97 : 1), tint);
     const it = { pts, z: extra && extra.z != null ? extra.z : zs / pts.length + (p.bias || 0), fill, p };
     (p.layer === 0 ? ground : items).push(it);
@@ -6824,6 +6862,7 @@ function h3Frame(ts) {
   };
   H3.polys.P.forEach(p => sh(p));
   car.P.forEach(p => sh(p));
+  if (st.carHome && st.car && st.car.soc != null) h3SocBar(st.car.soc, st.charging, H3.t).forEach(p => sh(p));
   // dynamic: heat-pump fan blades, charging cable, train
   const hpSpin = st.hpOn ? H3.t * 9 : H3.t * 0;
   for (let b = 0; b < 3; b++) {
@@ -6914,6 +6953,7 @@ function h3Frame(ts) {
     if (cfg.neighbor) shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5));
     shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42));
     if (st.carHome) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9));
+    else if (car.mv) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9).map(car.mv));
   }
   // light pools on the ground at night
   const pool = (p, R, rgb, a) => { const q = proj([p[0], p[1] + h3TY(p[0], p[2]), p[2]]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
@@ -6974,7 +7014,8 @@ function h3Frame(ts) {
     if (s.kind === 'tailglow') { glow(q[0], q[1], R * 2.2, '255,40,40', 0.6); return; }
     if (s.kind === 'cabin') { glow(q[0], q[1], R * 1.6, '180,220,255', 0.35); return; }
     if (s.kind === 'beam') {
-      const a = proj(vadd(s.p, [-0.7, 0, 0])), b = proj(vadd(s.p, [0.7, 0, 0])), c = proj(vadd(s.p, [2.2, -0.55, s.r])), d2 = proj(vadd(s.p, [-2.2, -0.55, s.r]));
+      const D = s.dir || [0, 0, 1], bp = (x, y, f) => proj([s.p[0] + D[2] * x + D[0] * f, s.p[1] + y, s.p[2] - D[0] * x + D[2] * f]);
+      const a = bp(-0.7, 0, 0), b = bp(0.7, 0, 0), c = bp(2.2, -0.55, s.r), d2 = bp(-2.2, -0.55, s.r);
       if (a && b && c && d2) { const g = ctx.createLinearGradient(a[0], a[1], (c[0] + d2[0]) / 2, (c[1] + d2[1]) / 2);
         g.addColorStop(0, `rgba(255,250,225,${night ? 0.5 : 0.22})`); g.addColorStop(1, 'rgba(255,250,225,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d2[0], d2[1]); ctx.closePath(); ctx.fill(); }
@@ -7278,7 +7319,7 @@ function h3Info() {
       (H3.wxOv !== 'live' ? ' · Vorschau' : w.ts ? '' : '');
   }
   const ch = $('h3-wx');
-  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('');
+  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('') + '<button class="h3-chip" data-h3car="1" aria-label="Abfahrt und Ankunft ansehen">🚗 Fahrt</button>';
 }
 function h3Rooms() {
   const d = H3.data || {}, set = new Set();
@@ -7399,6 +7440,7 @@ function initHouse3d() {
   h.addEventListener('click', e => {
     const wxb = e.target.closest('[data-h3wx]');
     if (wxb) { H3.wxOv = wxb.dataset.h3wx; H3.rain.length = 0; H3.snow.length = 0; h3Info(); return; }
+    if (e.target.closest('[data-h3car]')) { if (!H3.carPlay) H3.carPlay = H3.t || 0.001; return; }
     const rb = e.target.closest('[data-h3room]');
     if (rb) { const pop = $('h3-pick'), c = h3Cfg(); c.win[pop.dataset.win] = rb.dataset.h3room; h3Save(c); pop.hidden = true; h3Info(); if (!$('h3-panel').hidden) h3Panel(); return; }
     if (e.target.closest('#h3-pclose')) { $('h3-panel').hidden = true; return; }
@@ -24417,6 +24459,7 @@ async function bmwSetHome(btn) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bmwhome]'); if (b) bmwSetHome(b); });
 function carRender() {
   const body = $('evt-car'); if (!body) return;
+  carPlanLoad().then(carPlanRender);
   const sel = $('evt-car-sel');
   if (sel && !sel.dataset.init) {
     sel.dataset.init = '1';
@@ -24456,6 +24499,104 @@ function carRender() {
   h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
   body.innerHTML = h;
 }
+/* ---- 🔌 Laden, Kosten & Reichweite (v288) --------------------------------------
+ * Bridge: /api/car/plan (bridge/car_plan.py) rechnet und formuliert, die App zeigt.
+ * Einstellungen: bhe_car (synchronisiert). Ohne Bridge erfundene Beispielwerte. */
+const CARP = { d: null, p: null, err: null, ts: 0 }, CAR_LS = 'bhe_car';
+function carCfg() { try { const c = JSON.parse(localStorage.getItem(CAR_LS) || '{}'); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } }
+function carPlanSample() {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const T = (k, h) => d0.getTime() / 1000 + k * 86400 + h * 3600, wd = k => k < 2 ? ['Heute', 'Morgen'][k] : EVT_WD[(new Date((T(k, 12)) * 1000).getDay() + 6) % 7];
+  return { ok: true, sample: true, empty: false, cap: 64.5, cap_src: 'bmw', soc: 46, need_kwh: 24.4, range_now: 151, has_forecast: true, ready: null, alerts: [],
+    settings: { cap: null, target: 80, reserve: 15, low: 30, from_h: 18, ready: 7, remind: true, km: {} },
+    advice: { kind: 'sun', icon: '☀️', title: 'Morgen 11–15 Uhr anstecken', text: 'Die Sonne reicht für ≈ 13 kWh, das sind ≈ 61 km.' },
+    sun: [{ label: wd(0), kwh: 0, from: null }, { label: wd(1), kwh: 13.2, from: T(1, 11), to: T(1, 15) }, { label: wd(2), kwh: 5.1, from: T(2, 12), to: T(2, 14) }],
+    cheap: { from: T(1, 2), to: T(1, 5), ct: 24.8, save_eur: 2.1 },
+    consumption: { kwh100: 18.6, km: 1650, days: 61, now: 19.6, bins: [{ label: '0–5°', kwh100: 21.4, km: 420 }, { label: '5–10°', kwh100: 19.2, km: 610 }, { label: '10–15°', kwh100: 17.3, km: 380 }, { label: '15–20°', kwh100: 16.1, km: 240 }] },
+    cost: { measured: true, home_kwh: 341, pv_kwh: 118, grid_kwh: 223, away_kwh: 0, ct_kwh: 25.7, eur100: 5.31, pv_share: 0.35, wall100: 20.7, eur100_grid: 7.24, eur100_pv: 1.65 },
+    outlook: { fail: null, days: [0, 1, 2, 3].map(k => ({ label: wd(k), km: 26, trip_km: 0, temp: 5, soc: 46 - 7 * (k + 1), ok: true, trips: k === 1 ? [{ title: 'Schwimmen', place: 'Hallenbad', key: 'hallenbad', km: null }] : [] })) },
+    health: { src: 'bmw', soh: 99, change_pct: null, months: [{ m: '2026-11', kwh: 64.6, range100: 352 }, { m: '2026-12', kwh: 64.5, range100: 331 }] } };
+}
+function carPlanLoad(force) {
+  if (STATE.demo) { CARP.d = CARP.d || carPlanSample(); return Promise.resolve(CARP.d); }
+  if (CARP.p && !force && Date.now() - CARP.ts < 120000) return CARP.p;
+  CARP.ts = Date.now();
+  CARP.p = api('/api/car/plan').then(r => { CARP.d = r && r.ok ? r : null; CARP.err = r && !r.ok ? r.error || 'Fehler' : null; return CARP.d; })
+    .catch(e => { CARP.d = null; CARP.p = null; CARP.err = /404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : e.message; return null; });
+  return CARP.p;
+}
+async function carCfgSave(c) {
+  const v = JSON.stringify(c);
+  try { localStorage.setItem(CAR_LS, v); } catch (e) {}
+  if (STATE.demo) { carPlanRender(); return; }
+  try { await postJSON('/api/settings', { settings: { [CAR_LS]: v } }); } catch (e) { /* the sweep sends it again */ }
+  await carPlanLoad(true); carPlanRender();
+}
+const carHH = ts => { const d = new Date(ts * 1000), m = d.getMinutes(); return d.getHours() + (m ? ':' + String(m).padStart(2, '0') : ''); };
+function carBar(label, frac, val, col, sub) {
+  return `<div class="cp-r"><span class="cp-l">${label}</span><span class="cp-b"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(0)}%;background:${col}"></i></span><span class="cp-v">${val}</span>${sub ? `<span class="cp-s">${sub}</span>` : ''}</div>`;
+}
+function carPlanRender() {
+  const el = $('evt-plan'); if (!el) return;
+  const d = CARP.d;
+  if (!d) {
+    if (CARP.err) { el.innerHTML = `<div class="note">⚠️ ${esc(CARP.err)}</div>`; return; }
+    el.innerHTML = '<div class="note">Lade …</div>'; carPlanLoad().then(() => { if (CARP.d || CARP.err) carPlanRender(); }); return;
+  }
+  if (d.empty) { el.innerHTML = '<div class="note">Sobald dein Auto über BMW CarData verbunden ist, stehen hier Lade-Empfehlung, Kosten je 100 km und ob der Akku für die nächsten Tage reicht.</div>'; return; }
+  // the car is there: both cards move to the top of the tab
+  const intro = $('evt-intro'), pc = $('evt-plan-card'), cc = $('evt-car-card');
+  if (intro && pc && cc && intro.nextElementSibling !== pc) { intro.after(pc); pc.after(cc); }
+  const open = new Set(Array.from(el.querySelectorAll('details[open]')).map(x => x.dataset.k)), A = d.advice, C = d.cost || {}, N = d.consumption || {}, S = d.settings;
+  let h = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundenes Auto.</div>' : '';
+  h += `<div class="cp-adv cp-${esc(A.kind)}"><div class="cp-ic">${A.icon}</div><div><b>${esc(A.title)}</b><div>${esc(A.text)}</div></div></div>`;
+  const c100 = N.now || 20, sun = d.sun || [];
+  if (sun.length) {
+    const mx = Math.max(6, ...sun.map(x => x.kwh));
+    h += '<div class="cp-h">☀️ Sonne fürs Auto</div>' + sun.map(x => carBar(x.label, x.kwh / mx, x.kwh >= 0.5 ? `≈ ${fmt(x.kwh, 0)} kWh` : '–', '#f6b93b',
+      x.from && x.kwh >= 0.5 ? `${carHH(x.from)}–${carHH(x.to) === '0' ? '24' : carHH(x.to)} Uhr · ≈ ${fmt(x.kwh * 0.9 / c100 * 100, 0)} km` : x.away_kwh >= 2 ? `≈ ${fmt(x.away_kwh, 0)} kWh, aber Auto meist weg` : 'nichts übrig')).join('');
+  } else h += '<div class="note">Für die Sonnen-Prognose fehlt der Standort im PV-Tab oder ein paar Tage PV-Daten.</div>';
+  if (d.cheap) h += `<div class="note" style="margin-top:6px">💶 Mit deinem Tibber-Tarif am günstigsten: <b>${carHH(d.cheap.from)}–${carHH(d.cheap.to)} Uhr</b>, ${fmt(d.cheap.ct, 1)} ct/kWh${d.cheap.save_eur >= 0.1 ? ` – spart ≈ ${fmt(d.cheap.save_eur, 2)} € gegenüber sofort` : ''}.</div>`;
+  const kp = (v, l, col) => `<div class="kpi sm"><div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  const env = evtEnv(evtCfg()), fuel = env.l100 * env.fuelP, own = localStorage.getItem(EV_LS.l100) != null;
+  h += '<div class="cp-h">💶 Kosten je 100 km</div><div class="grid2">' +
+    kp(C.eur100 != null ? fmt(C.eur100, 2) + ' €' : '–', `Strom, letzte 90 Tage${C.measured ? '' : ' (geschätzt)'}`, '#4be0b0') +
+    kp(fmt(fuel, 2) + ' €', `${own ? 'Sprit' : 'Sprit (Annahme)'}: ${fmt(env.l100, 1)} l × ${fmt(env.fuelP, 2)} €`) +
+    kp(C.pv_share != null ? fmt(C.pv_share * 100, 0) + ' %' : '–', 'Sonne im Akku') +
+    kp(N.kwh100 != null ? fmt(N.kwh100, 1) : '–', 'kWh je 100 km aus dem Akku') + '</div>';
+  if (C.eur100_grid != null) h += `<div class="note">Nur Netzstrom ${fmt(C.eur100_grid, 2)} €, nur Sonne ${fmt(C.eur100_pv, 2)} € (entgangene Einspeisung). ${C.measured ? 'kWh und Sonnenanteil von der Wallbox.' : 'Ohne Wallbox-Werte aus Akku-% und Netzbezug während des Ladens geschätzt.'}${C.away_kwh >= 1 ? ` Unterwegs geladen: ≈ ${fmt(C.away_kwh, 0)} kWh.` : ''} 10 % Ladeverlust angenommen.</div>`;
+  else h += '<div class="note">Der Verbrauch erscheint nach etwa 50 gefahrenen km.</div>';
+  const O = d.outlook || { days: [] };
+  h += `<div class="cp-h">📅 Reicht der Akku ohne Laden?</div>` + O.days.map(x => carBar(x.label, (x.soc || 0) / 100, x.soc != null ? x.soc + ' %' : '–', x.ok ? '#4be0b0' : '#ef6c4d',
+    `${fmt(x.km + x.trip_km, 0)} km${x.trip_km ? ` (${fmt(x.trip_km, 0)} für Termine)` : ''}${x.temp != null ? ` · ${fmt(x.temp, 0)}°` : ''}${x.ok ? '' : ` · unter ${fmt(S.reserve, 0)} % Reserve`}`)).join('');
+  const trips = []; O.days.forEach(x => x.trips.forEach(t => { if (!trips.some(q => q.key === t.key)) trips.push(Object.assign({ label: x.label }, t)); }));
+  if (trips.length) h += '<div class="note" style="margin-top:6px">Termine mit Ort – trag die einfache Strecke ein, sie bleibt auf deiner Bridge:</div>' + trips.slice(0, 8).map(t =>
+    `<label class="cp-t"><span>${esc(t.label)}: ${esc(t.title)}${t.place && t.place !== t.title ? ` <small>${esc(t.place.split('\n')[0])}</small>` : ''}</span><input type="number" inputmode="decimal" min="0" max="2000" data-cpkm="${esc(t.key)}" value="${t.km != null ? t.km : ''}" placeholder="km"></label>`).join('');
+  const det = (k, t, b) => `<details class="evt-more" data-k="${k}"${open.has(k) ? ' open' : ''}><summary>${t}</summary>${b}</details>`;
+  const bm = Math.max(1, ...(N.bins || []).map(b => b.kwh100));
+  h += det('temp', '❄️ Verbrauch nach Außentemperatur', (N.bins || []).length ? N.bins.map(b => carBar(b.label, b.kwh100 / bm, fmt(b.kwh100, 1) + ' kWh', '#338ced', `≈ ${fmt(d.cap / b.kwh100 * 100, 0)} km mit vollem Akku · aus ${fmt(b.km, 0)} km`)).join('') +
+    `<div class="note">Bei der heutigen Temperatur ≈ ${fmt(c100, 1)} kWh/100 km${d.range_now != null ? `, damit reicht der Akku jetzt für ≈ <b>${fmt(d.range_now, 0)} km</b>` : ''}. Gemessen inklusive Standverbrauch.</div>` : '<div class="note">Braucht Fahrten bei verschiedenen Temperaturen (je Stufe mindestens 40 km) und den Standort im PV-Tab.</div>');
+  const H = d.health || { months: [] }, hm = H.months.slice(-12);
+  h += det('soh', '🔋 Akku-Gesundheit', (H.soh != null ? `<div class="note">BMW meldet <b>${fmt(H.soh, 0)} %</b> Gesundheit.</div>` : '') + (hm.length ? '<div style="overflow-x:auto"><table class="cp-tab"><tr><th>Monat</th><th>nutzbar</th><th>Reichweite bei 100 %</th></tr>' +
+    hm.map(m => `<tr><td>${m.m.slice(5)}/${m.m.slice(0, 4)}</td><td>${m.kwh != null ? fmt(m.kwh, 1) + ' kWh' : '–'}</td><td>${m.range100 != null ? fmt(m.range100, 0) + ' km' : '–'}</td></tr>`).join('') + '</table></div>' : '') +
+    `<div class="note">${H.src === 'bmw' ? 'Nutzbare Energie direkt von BMW.' : H.src === 'wallbox' ? 'Gemessen aus Wallbox-kWh und Akku-Hub je Ladung (ab 20 %).' : 'BMW liefert die Kapazität für dieses Auto (noch) nicht – sie wird auch aus Wallbox-Ladungen ab 20 % Hub berechnet.'} ` +
+    `${H.change_pct != null ? `Seit Beginn ${H.change_pct > 0 ? '+' : ''}${fmt(H.change_pct, 1)} %. ` : 'Ein Trend erscheint ab vier Monaten. '}Die Reichweite schwankt vor allem mit dem Wetter.</div>`);
+  const inp = (k, l, v, a) => `<div><label>${l}</label><input type="number" inputmode="decimal" data-cpset="${k}" value="${v != null ? v : ''}" ${a}></div>`;
+  h += det('set', '⚙️ Einstellungen', `<div class="grid2">` + inp('target', 'Laden bis (%)', S.target, 'min="30" max="100"') + inp('reserve', 'Reserve (%)', S.reserve, 'min="0" max="50"') +
+    inp('low', 'Erinnern ab Akku (%)', S.low, 'min="5" max="80"') + inp('from_h', 'Erinnern ab (Uhr)', S.from_h, 'min="12" max="23"') + inp('ready', 'Fertig bis (Uhr)', S.ready, 'min="0" max="23"') +
+    inp('cap', 'Akku nutzbar (kWh)', S.cap, `min="10" max="200" placeholder="${d.cap_src === 'bmw' ? 'von BMW: ' + fmt(d.cap, 1) : 'Annahme: ' + fmt(d.cap, 0)}"`) + '</div>' +
+    `<label class="cp-t"><span>🔌 Erinnerung im Dashboard und auf dem Apple TV</span><input type="checkbox" data-cpset="remind"${S.remind ? ' checked' : ''}></label>` +
+    '<div class="note">Wallbox-Leistung, Phasen, „Auto zuerst“ und öffentlicher Ladepreis kommen aus ⚙️ Annahmen → 🚗 Fahren &amp; Laden, der Hausakku aus dem PV-Tab.</div>');
+  if (d.cap_src === 'default') h += `<div class="note">⚠️ Akkugröße noch angenommen (${fmt(d.cap, 0)} kWh) – trag sie unter ⚙️ ein, dann stimmen kWh und Kosten.</div>`;
+  el.innerHTML = h;
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !(t.dataset.cpkm != null || t.dataset.cpset)) return;
+  const c = carCfg(), v = t.type === 'checkbox' ? t.checked : t.value === '' ? null : parseFloat(t.value);
+  if (typeof v === 'number' && !isFinite(v)) return;
+  if (t.dataset.cpset) { if (v === null) delete c[t.dataset.cpset]; else c[t.dataset.cpset] = v; }
+  else { c.km = c.km && typeof c.km === 'object' ? c.km : {}; if (v === null) delete c.km[t.dataset.cpkm]; else c.km[t.dataset.cpkm] = v; }
+  carCfgSave(c);
+});
 function bmwSetupRender() {
   const st = $('bmw-status'); if (!st) return;
   const d = CAR.d, hh = STATE.health || {};

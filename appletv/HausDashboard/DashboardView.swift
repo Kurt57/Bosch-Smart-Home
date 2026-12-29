@@ -558,6 +558,11 @@ private struct MoreSections: View {
                     WeatherCard(weather: weather)
                 }
             }
+            if let car = payload.car, !car.tiles.isEmpty {
+                FocusCard {
+                    CarCard(car: car)
+                }
+            }
             // the house in 3D, full screen
             House3DEntryCard(open: openHouse)
             // the very last card: heat pump and PV system in detail
@@ -660,6 +665,45 @@ private struct BoardColumn: View {
 /// Sun and weather today and the next two days: the sky, the sunshine as a
 /// gauge (share of the daylight), the yield the PV system should make of it as
 /// a bar – and a tip when to run the washing machine & co.
+private struct CarCard: View {
+    let car: TVCar
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle(text: "🚗 " + car.title)
+                Spacer(minLength: 12)
+                if let note = car.note, !note.isEmpty {
+                    Text(note)
+                        .font(.system(size: 18))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(car.tiles) { tile in
+                    TileView(tile: tile, big: true)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if let advice = car.advice, !advice.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(advice)
+                        .font(.system(size: 26, weight: .bold))
+                    if let detail = car.detail, !detail.isEmpty {
+                        Text(detail)
+                            .font(.system(size: 21))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
+    }
+}
+
 private struct WeatherCard: View {
     let weather: TVWeather
 

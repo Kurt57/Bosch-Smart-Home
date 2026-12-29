@@ -917,3 +917,28 @@ Quellen: [BMW CarData Kundenportal (API-Dokumentation)](https://bmw-cardata.bmwg
 [evcc – BMW CarData](https://github.com/evcc-io/evcc/tree/master/vehicle/bmw/cardata),
 [bmw-cardata-ha (Community-Doku)](https://github.com/JjyKsi/bmw-cardata-ha/blob/main/cardata_api_documentation.md).
 Die Feldnamen stammen aus diesen Quellen und sind nicht am echten Auto geprüft.
+
+## 🔌 Laden, Kosten & Reichweite (ab v288)
+
+Sobald CarData Werte liefert, stehen im E-Auto-Tab oben zwei Karten: **„🔌 Laden, Kosten & Reichweite“** und „🚗 Dein Auto“.
+Gerechnet wird auf der Bridge (`bridge/car_plan.py`, `GET /api/car/plan`), alle Sätze sind für App, Dashboard und Apple TV gleich.
+Die App **steuert nichts** – weder Auto noch Wallbox – und BMW-Werte sind bis zu 40 Minuten alt.
+
+| Bereich | So wird gerechnet |
+|---|---|
+| **Lade-Empfehlung** | Prognose-Einstrahlung je Stunde × Ertragsfaktor deiner Anlage (letzte 30 Tage) − üblicher Hausverbrauch je Stunde (Median 14 Tage) − Hausakku (zuerst, außer „Auto zuerst“). Es zählen nur Stunden ab 1,4 kW (einphasig, mit Phasenumschaltung) bzw. 4,2 kW (dreiphasig), in denen das Auto meist zu Hause steht (letzte 4 Wochen). |
+| **Günstigste Stunden** | nur mit **Tibber**: zusammenhängende Stunden bis „Fertig bis“, passend zur nötigen Energie und Wallbox-Leistung |
+| **Kosten je 100 km** | Verbrauch ab Akku ÷ 0,9 (10 % Ladeverlust, Annahme) × Mischpreis der letzten 90 Tage: Netz = Strompreis, Sonne = entgangene Einspeisevergütung, unterwegs = öffentlicher Ladepreis. Mit Wallbox-Werten gemessen, sonst aus Akku-% und Netzbezug beim Laden **geschätzt**. |
+| **Verbrauch nach Temperatur** | Tage mit mindestens 5 km, Akku-% × Kapazität ÷ km, nach Tagesmitteltemperatur; inklusive Standverbrauch |
+| **Reicht der Akku?** | heute + 3 Tage ohne Laden: übliche km je Wochentag (Median 8 Wochen) plus Termine mit Ort, für die du die einfache Strecke eingetragen hast (hin und zurück gerechnet) |
+| **Akku-Gesundheit** | nutzbare kWh je Monat von BMW (`…batteryManagement.maxEnergy`, sonst `batterySizeMax`) oder aus Wallbox-kWh je Ladung ab 20 % Hub; Trend ab vier Monaten |
+
+**Erinnerung „Auto anstecken“** (Dashboard und Apple TV): ab 18 Uhr, wenn das Auto sicher zu Hause steht, nicht angesteckt ist und der Akku
+unter 30 % liegt oder für morgen nicht reicht. Tagsüber der Hinweis „Sonne übrig“, wenn mindestens 1,5 kW ins Netz gehen. Voraussetzung ist der
+gemerkte Stellplatz („🏠 Auto steht jetzt zu Hause“). „Unterwegs“ aus der Zeit davor wird nicht gewertet. Nach dem Anstecken kann der Hinweis bis zum
+nächsten BMW-Abruf stehen bleiben – mit gemessener Wallbox verschwindet er früher.
+
+**Neue Datenfelder:** Die Bridge legt bei BMW einmal einen neuen Container mit Akku-Kapazität und -Gesundheit an. Lehnt BMW die Felder ab, geht es ohne weiter;
+dann die Kapazität unter ⚙️ eintragen (sonst werden 65 kWh angenommen).
+
+**Datenschutz:** Termine, Orte und Strecken bleiben auf deiner Bridge; Orte werden **nicht** an einen Kartendienst geschickt – deshalb trägst du die km selbst ein.

@@ -325,7 +325,8 @@ Live-Werten der App):
 | oranger Rahmen + „🪟 offen“ | ein **Fensterkontakt** im zugeordneten Raum meldet offen |
 | Gartenlampe mit Lichtkegel | die als **Gartenlicht** gewählte Lampe ist an (oder automatisch eine mit „Garten“/„Terrasse“ im Namen) |
 | Licht am Eingang | die als **Eingangslicht** gewählte Lampe (oder „Eingang“/„Haustür“) |
-| Auto in der Einfahrt | über **BMW CarData** zu Hause (unterwegs = Einfahrt leer); ohne CarData steht es immer da |
+| Auto in der Einfahrt | über **BMW CarData** zu Hause (unterwegs = Einfahrt leer); ohne CarData steht es immer da. Ändert sich das, während du zuschaust, **fährt es weg oder kommt an** (Vorschau: 🚗 Fahrt) |
+| Leuchtbalken links und rechts vom Auto | **Akkustand** in zehn Feldern: grün ab 50 %, gelb ab 20 %, darunter rot; beim Laden läuft blaues Licht nach (ab v288) |
 | Scheinwerfer, Rücklichter | CarData-Zusatzwert „Licht an“ oder „fährt gerade“ (Setup → Auto); Innenraum leuchtet beim **Vorklimatisieren** |
 | Kabel Wallbox → Auto mit Energie-Pulsen | das Auto **lädt** (CarData) oder eine gemessene Wallbox zieht über 300 W |
 | Lüfter der Wärmepumpe dreht, Dampf bei Kälte | die Wärmepumpe läuft (HomeCom-Leistung über 120 W oder „heizt“) |

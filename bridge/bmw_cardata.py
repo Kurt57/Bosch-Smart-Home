@@ -90,10 +90,15 @@ KEYS = {
     "time_remaining": ["vehicle.drivetrain.electricEngine.charging.timeRemaining"],
     "climate": ["vehicle.cabin.hvac.preconditioning.status.comfortState",
                 "vehicle.vehicle.preConditioning.activity"],
+    # battery: usable energy now, else the rated size; health in percent (v288, not every car sends them)
+    "battery_kwh": ["vehicle.drivetrain.batteryManagement.maxEnergy",
+                    "vehicle.drivetrain.batteryManagement.batterySizeMax"],
+    "soh": ["vehicle.powertrain.electric.battery.stateOfHealth.displayed"],
     "lat": ["vehicle.cabin.infotainment.navigation.currentLocation.latitude"],
     "lon": ["vehicle.cabin.infotainment.navigation.currentLocation.longitude"],
 }
 DESCRIPTORS = sorted({k for ks in KEYS.values() for k in ks})
+OPTIONAL = set(KEYS["battery_kwh"] + KEYS["soh"])       # left out if BMW refuses a container with them
 
 CHARGING_ON = {"CHARGINGACTIVE", "CHARGING"}
 CHARGING_PLUGGED = {"INITIALIZATION", "CHARGINGPAUSED", "CHARGINGENDED", "WAITING_FOR_CHARGING",
@@ -354,6 +359,9 @@ def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None, 
     if odo is not None and unit and str(unit).lower() in ("mi", "miles"):
         odo *= 1.609344
     out["odo_km"] = odo
+    cap = [x for x in (_num(_first(tele, [k])[0]) for k in KEYS["battery_kwh"]) if x is not None and 10 <= x <= 200]
+    out["battery_kwh"] = cap[0] if cap else None
+    out["soh"] = _num(_first(tele, KEYS["soh"])[0])
     cs = str(_first(tele, KEYS["charge_status"])[0] or "").upper()
     port = str(_first(tele, KEYS["port"])[0] or "").upper()
     out["charge_status"] = cs or None

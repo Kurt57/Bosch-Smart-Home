@@ -167,6 +167,17 @@ struct TVPayload: Decodable {
     let consumers: [TVConsumer]?
     let board: TVBoard?
     let cams: [TVCam]?
+    let car: TVCar?
+    let note: String?
+}
+
+/// The car (BMW CarData through the bridge): battery, range, ready time, costs –
+/// and when to plug in. Every text comes from the bridge (car_plan.py).
+struct TVCar: Decodable {
+    let title: String
+    let tiles: [TVTile]
+    let advice: String?
+    let detail: String?
     let note: String?
 }
 
