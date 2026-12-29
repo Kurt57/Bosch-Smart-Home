@@ -6534,6 +6534,12 @@ def compute_hp_day(store: "Store", date_str: str | None = None,
             events.append({"ts": a, "kind": "heater", "dur_s": b - a})
     events.sort(key=lambda e: e["ts"])
 
+    # averages while heating (v286), same evaluation as the two-day comparison
+    eff = _hc_window(store.hp_samples_between(start - HC_MARGIN_S, min(now + 1, end + HC_MARGIN_S)),
+                     start, min(end, now), hp_cop_model(HP_SPEC_DEFAULT["pts"])[0])
+    if eff:
+        kpis["temps"] = {k: eff.get(k) for k in ("out", "flow", "ret", "spread", "cop_h", "cop_w", "dhw_share")}
+
     return {**meta, "n": len(rows), "kpis": kpis, "raw": raw, "rooms": rooms_out,
             "data_start": rows[0]["ts"], "data_end": rows[-1]["ts"],
             "segments": [{"state": s[0], "start": s[1], "end": s[2]} for s in segs],
@@ -6571,6 +6577,356 @@ def compute_hp_trend(store: "Store", days: int = 21, hp_live: dict | None = None
             "heater_min": k["heater_min"], "avg_outdoor": k["avg_outdoor"],
         })
     return {"ok": True, "days": days, "n": len(daily), "daily": daily}
+
+
+# --------------------------------------------------------------------------- #
+# Two days compared (v286): what drove the efficiency? Per day the outdoor, flow
+# and return temperature WHILE HEATING, the heat pump's work and its COP – and the
+# COP difference of the two days split into its causes with the datasheet model.
+#   electricity ÷ heat = (1−w−x)/(k·M(o,f)) + w/cw + l + x
+# M(o,f) datasheet COP at the mean outdoor (o) and flow (f) temperature, k what the
+# unit reached of it (cycling, part load, defrost …), w hot-water share of the heat,
+# cw hot-water COP, l standby and x electric-heater kWh per kWh of heat. This is an
+# identity per day; the change is shared out over all orders of swapping the terms
+# (Shapley), so the parts add up to the difference exactly.
+# --------------------------------------------------------------------------- #
+HC_MARGIN_S = 6 * 3600          # look beyond midnight, so a counter step is spread over its real time
+HC_FLOWDAYS = 60
+HC_BIN_S = 1800
+HC_PARTS = ("outdoor", "flow", "operation", "dhw_share", "dhw_cop", "standby", "heater")
+
+
+def _hc_kind(a: dict, b: dict) -> str:
+    """Operating mode of the interval between two samples."""
+    for m in (a.get("mode"), b.get("mode")):
+        m = (m or "off").lower()
+        if m in ("", "off", "standby", "idle"):
+            continue
+        return "dhw" if _is_dhw_mode(m) else "cooling" if "cool" in m else "heating"
+    return "idle"
+
+
+def _hc_step(rows: list[dict], col: str) -> float:
+    """Resolution of a counter as it is stored: 1, 0.1 or finer (kWh)."""
+    vals = [s[col] for s in rows if s.get(col) is not None]
+    for step in (1.0, 0.1):
+        if vals and all(abs(v / step - round(v / step)) < 1e-4 for v in vals):
+            return step
+    return 0.01
+
+
+def _hc_spread(rows: list[dict], col: str, weights: list, gap: float) -> list:
+    """kWh of the counter `col` per interval. A counter step stands for the time
+    since the previous step, not only for the last poll: share it out by `weights`
+    (the expected power). Nothing is spread across a data gap."""
+    out = [0.0] * max(0, len(rows) - 1)
+    anchor, hole = None, 0
+    for j, s in enumerate(rows):
+        v = s.get(col)
+        if j and s["ts"] - rows[j - 1]["ts"] > gap:
+            hole = j
+        if v is None:
+            continue
+        if anchor is None or v < rows[anchor][col] - 1e-9:
+            anchor = j
+            continue
+        if hole > anchor:               # what happened in the gap stays in the gap
+            out[hole - 1] += v - rows[anchor][col]
+            anchor = j
+            continue
+        d = v - rows[anchor][col]
+        if d <= 1e-9:
+            continue
+        ws = [weights[i] * (rows[i + 1]["ts"] - rows[i]["ts"]) for i in range(anchor, j)]
+        tot = sum(ws)
+        if tot <= 0:
+            ws = [rows[i + 1]["ts"] - rows[i]["ts"] for i in range(anchor, j)]
+            tot = sum(ws) or 1.0
+        for i, w in zip(range(anchor, j), ws):
+            out[i] += d * w / tot
+        anchor = j
+    return out
+
+
+def _hc_window(rows: list[dict], t0: int, t1: int, cop_th, bins: bool = False) -> dict | None:
+    """Figures of one window [t0, t1); `rows` may reach beyond it on both sides."""
+    rows = [s for s in rows if s.get("ts") and _hp_has_data(s)]
+    if len(rows) < 3:
+        return None
+    gap = _hp_gap_s(rows)
+    kinds, we, wh = [], [], []
+    for a, b in zip(rows, rows[1:]):
+        k = _hc_kind(a, b)
+        kinds.append(k)
+        mod = max([x["modulation"] for x in (a, b) if x.get("modulation") is not None] or [40.0])
+        e = 15.0 if k == "idle" else 200.0 + 20.0 * mod
+        we.append(e)
+        o = a.get("outdoor_c") if a.get("outdoor_c") is not None else 5.0
+        f = a.get("supply_c") if k == "heating" and a.get("supply_c") is not None else 50.0 if k == "dhw" else 33.0
+        wh.append(0.0 if k == "idle" else e * cop_th(o, f))
+    es = _hc_spread(rows, "energy_kwh", we, gap)
+    hs = _hc_spread(rows, "heat_kwh", wh, gap)
+    has_he = any(s.get("eheater_kwh") is not None for s in rows)
+    xs = _hc_spread(rows, "eheater_kwh", [0.0 if k == "idle" else 1.0 for k in kinds], gap) if has_he else None
+    E = {k: 0.0 for k in ("heating", "dhw", "cooling", "idle")}
+    H, T, X = dict(E), dict(E), dict(E)
+    mean: dict = {}                       # name -> [sum(v·s), sum(s)]
+
+    def add(name, v, w):
+        if v is not None:
+            m = mean.setdefault(name, [0.0, 0.0])
+            m[0] += v * w
+            m[1] += w
+    cov = gap_e = dfr_s = 0.0
+    starts_c = starts_m = dfr_n = 0
+    has_starts = in_dfr = False
+    nb = int((t1 - t0 + HC_BIN_S - 1) // HC_BIN_S)
+    bb = [{"f": [0.0, 0.0], "r": [0.0, 0.0], "o": [0.0, 0.0]} for _ in range(nb)] if bins else []
+    for i, (a, b) in enumerate(zip(rows, rows[1:])):
+        lo, hi = max(a["ts"], t0), min(b["ts"], t1)
+        dt = b["ts"] - a["ts"]
+        if hi <= lo or dt <= 0:
+            continue
+        part = (hi - lo) / dt
+        if a.get("starts") is not None and b.get("starts") is not None and t0 <= b["ts"] - 1 < t1:
+            has_starts = True
+            if 0 <= b["starts"] - a["starts"] < 100:
+                starts_c += b["starts"] - a["starts"]
+        if dt > gap:
+            gap_e += es[i] * part
+            in_dfr = False
+            continue
+        w, k = hi - lo, kinds[i]
+        cov += w
+        E[k] += es[i] * part
+        H[k] += hs[i] * part
+        T[k] += w
+        if xs is not None:
+            X[k] += min(xs[i], es[i]) * part
+        if i and k != "idle" and kinds[i - 1] == "idle":
+            starts_m += 1
+        add("out", a.get("outdoor_c"), w)
+        if bins and a.get("outdoor_c") is not None:
+            q = bb[int((lo - t0) // HC_BIN_S)]["o"]
+            q[0] += a["outdoor_c"] * w
+            q[1] += w
+        if k != "heating":
+            in_dfr = False
+            continue
+        su, re_, o = a.get("supply_c"), a.get("return_c"), a.get("outdoor_c")
+        kw = es[i] / (dt / 3600.0)
+        # defrost takes heat out of the water: return above flow, or heat collapses under load
+        dfr = (o is None or o < 9.0) and ((su is not None and re_ is not None and su < re_ - 0.5)
+                                          or (kw > 0.25 and hs[i] < 0.6 * es[i]))
+        if dfr:
+            dfr_s += w
+            dfr_n += 0 if in_dfr else 1
+        in_dfr = dfr
+        add("mod", a.get("modulation"), w)
+        add("out_h", o, w)
+        if dfr:
+            continue
+        add("flow", su, w)
+        add("ret", re_, w)
+        if su is not None and re_ is not None:
+            add("spread", su - re_, w)
+        if bins:
+            c = bb[int((lo - t0) // HC_BIN_S)]
+            for key, v in (("f", su), ("r", re_)):
+                if v is not None:
+                    c[key][0] += v * w
+                    c[key][1] += w
+    if cov < 1800:
+        return None
+    avg = {k: m[0] / m[1] for k, m in mean.items() if m[1] > 0}
+    e_tot = E["heating"] + E["dhw"] + E["idle"]
+    q_heat = H["heating"] + H["idle"]              # heat counted right after a run belongs to it
+    q_tot = q_heat + H["dhw"]
+    res_e, res_h = _hc_step(rows, "energy_kwh"), _hc_step(rows, "heat_kwh")
+
+    def ratio(q, e):
+        """COP and its reading error: each end of the window is off by up to one counter step."""
+        if e < max(0.3, 1.5 * res_e) or q <= 0:
+            return None, None
+        c = q / e
+        return c, 2.0 * 0.41 * c * math.sqrt((res_e / e) ** 2 + (res_h / q) ** 2)
+    cop, err = ratio(q_tot, e_tot)
+    cop_h, err_h = ratio(q_heat, E["heating"])
+    cop_w, err_w = ratio(H["dhw"], E["dhw"])
+    run_s = T["heating"] + T["dhw"] + T["cooling"]
+    starts = starts_c if has_starts else starts_m
+    r = lambda v, n=1: round(v, n) if v is not None else None
+    res = {"cov_h": r(cov / 3600.0, 1), "span_h": r((t1 - t0) / 3600.0, 1),
+           "cop": r(cop, 2), "cop_err": r(err, 2), "cop_h": r(cop_h, 2), "cop_h_err": r(err_h, 2),
+           "cop_w": r(cop_w, 2), "cop_w_err": r(err_w, 2),
+           "elec": r(e_tot, 2), "heat": r(q_tot, 2), "elec_h": r(E["heating"], 2), "heat_h": r(q_heat, 2),
+           "elec_w": r(E["dhw"], 2), "heat_w": r(H["dhw"], 2), "elec_idle": r(E["idle"], 2),
+           "elec_cool": r(E["cooling"], 2), "gap_e": r(gap_e, 2),
+           "heater": r(sum(X.values()), 2) if xs is not None else None,
+           "dhw_share": r(H["dhw"] / q_tot, 3) if q_tot > 0 else None,
+           "out": r(avg.get("out")), "out_h": r(avg.get("out_h")), "flow": r(avg.get("flow")),
+           "ret": r(avg.get("ret")), "spread": r(avg.get("spread")), "mod": r(avg.get("mod"), 0),
+           "starts": int(starts), "starts_src": "counter" if has_starts else "mode",
+           "run_min": r(run_s / 60.0, 0), "heating_min": r(T["heating"] / 60.0, 0), "dhw_min": r(T["dhw"] / 60.0, 0),
+           "min_per_start": r(run_s / 60.0 / starts, 0) if starts else None,
+           "defrost_n": dfr_n, "defrost_min": r(dfr_s / 60.0, 0),
+           "res_e": res_e, "res_h": res_h}
+    # terms of the identity (see above); None when the day did not heat enough
+    terms = None
+    x_h, x_w = X["heating"] + X["idle"], X["dhw"]
+    o, f = avg.get("out_h"), avg.get("flow")
+    if cop is not None and cop_h is not None and o is not None and f is not None:
+        qh, eh, qw, ew = q_heat - x_h, E["heating"] - X["heating"], H["dhw"] - x_w, E["dhw"] - x_w
+        if qh > 0.5 and eh > 0.1:
+            m = cop_th(o, f)
+            terms = {"o": o, "f": f, "k": qh / eh / m, "w": max(0.0, qw) / q_tot,
+                     "cw": qw / ew if qw > 0.2 and ew > 0.1 else None,
+                     "l": (E["idle"] - X["idle"]) / q_tot, "x": (x_h + x_w) / q_tot, "rest": 0.0}
+            res["cop_model"] = r(m, 2)
+            res["quality"] = r(terms["k"], 3)
+            res["flow_gain"] = r(terms["k"] * (cop_th(o, f - 1.0) - m), 3)     # heating COP per 1 K less flow
+    res["_t"] = terms
+    if bins:
+        g = lambda c: round(c[0] / c[1], 1) if c[1] >= 120 else None
+        res["bins"] = [{"f": g(c["f"]), "r": g(c["r"]), "o": g(c["o"])} for c in bb]
+    return res
+
+
+def _hc_split(ta: dict | None, tb: dict | None, cop_th) -> list | None:
+    """COP difference B − A shared out over its causes; the parts add up exactly."""
+    if not ta or not tb:
+        return None
+    ta, tb = dict(ta), dict(tb)
+    if ta["cw"] is None and tb["cw"] is None:
+        ta["cw"] = tb["cw"] = 3.0
+        ta["w"] = tb["w"] = 0.0
+    ta["cw"] = ta["cw"] if ta["cw"] is not None else tb["cw"]
+    tb["cw"] = tb["cw"] if tb["cw"] is not None else ta["cw"]
+    names = ("o", "f", "k", "w", "cw", "l", "x")
+    n = len(names)
+    val = []
+    for mask in range(1 << n):
+        t = {k: (tb if mask >> i & 1 else ta)[k] for i, k in enumerate(names)}
+        y = max(0.0, 1.0 - t["w"] - t["x"]) / (t["k"] * cop_th(t["o"], t["f"])) + t["w"] / t["cw"] + t["l"] + t["x"]
+        val.append(1.0 / y if y > 0 else 0.0)
+    fac = [math.factorial(i) for i in range(n + 1)]
+    out = []
+    for i, key in enumerate(HC_PARTS):
+        d = 0.0
+        for mask in range(1 << n):
+            if mask >> i & 1:
+                continue
+            c = bin(mask).count("1")
+            d += fac[c] * fac[n - c - 1] / fac[n] * (val[mask | 1 << i] - val[mask])
+        out.append({"key": key, "d": round(d, 3)})
+    return out
+
+
+def _hc_date(raw, default):
+    try:
+        return datetime.strptime(str(raw)[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return default
+
+
+def _hc_midnight(d) -> int:
+    return int(datetime.combine(d, datetime.min.time()).timestamp())
+
+
+def _hc_rooms(store: "Store", spans: list) -> tuple:
+    """Mean room temperature and setpoint per window over the rooms seen in all of
+    them (so a missing room cannot shift the mean), and the setpoints that changed."""
+    acc: list = [{} for _ in spans]
+    for x in store.room_log_since(min(a for a, _ in spans)):
+        if x.get("temp") is None or not x.get("room"):
+            continue
+        for i, (a, b) in enumerate(spans):
+            if a <= x["ts"] < b:
+                t = acc[i].setdefault(x["room"], ([], []))
+                t[0].append(x["temp"])
+                if x.get("setpoint") is not None:
+                    t[1].append(x["setpoint"])
+    common = set(acc[0]).intersection(*acc[1:]) if acc else set()
+    mean = lambda v: sum(v) / len(v) if v else None
+    out = []
+    for i in range(len(spans)):
+        ts = [mean(acc[i][rm][0]) for rm in common]
+        sp = [mean(acc[i][rm][1]) for rm in common if all(a[rm][1] for a in acc)]
+        out.append({"t": round(mean(ts), 1) if ts else None, "set": round(mean(sp), 1) if sp else None})
+    changed = []
+    if len(spans) == 2:
+        for rm in sorted(common):
+            a, b = mean(acc[0][rm][1]), mean(acc[1][rm][1])
+            if a is not None and b is not None and abs(b - a) >= 0.3:
+                changed.append({"room": rm, "a": round(a, 1), "b": round(b, 1)})
+    return out, changed
+
+
+def compute_hp_compare(store: "Store", a: str | None = None, b: str | None = None, spec: dict | None = None,
+                       same_clock: bool = True, now: int | None = None) -> dict:
+    """Two local days side by side (see the block comment above). With `same_clock`
+    a comparison with today only covers both days up to the present time of day."""
+    now = int(now or time.time())
+    today = datetime.fromtimestamp(now).date()
+    db_ = min(_hc_date(b, today), today)
+    da = min(_hc_date(a, db_ - timedelta(days=1)), today)
+    spec = spec or dict(HP_SPEC_DEFAULT)
+    cop_th, _ = hp_cop_model(spec["pts"])
+    partial = today in (da, db_)
+    cut = now - _hc_midnight(today) if partial and same_clock else None
+    days, spans = [], []
+    for d in (da, db_):
+        t0, t1 = _hc_midnight(d), _hc_midnight(d + timedelta(days=1))
+        t1 = min(t1, now, t0 + cut if cut is not None else t1)
+        spans.append((t0, max(t1, t0 + 1)))
+        m = _hc_window(store.hp_samples_between(t0 - HC_MARGIN_S, min(now + 1, t1 + HC_MARGIN_S)), t0, t1, cop_th, True) \
+            if t1 - t0 >= 1800 else None
+        days.append({"date": d.isoformat(), "weekday": d.weekday(), "is_today": d == today, "ok": bool(m), **(m or {})})
+    rooms, changed = _hc_rooms(store, spans)
+    for d, rm in zip(days, rooms):
+        d["room"], d["room_set"] = rm["t"], rm["set"]
+        # heating electricity per day and degree between inside and outside: comparable across the weather
+        dk = (rm["t"] if rm["t"] is not None else 21.0) - d["out"] if d.get("out") is not None else None
+        d["elec_per_k"] = round(d["elec_h"] / (d["cov_h"] / 24.0) / dk, 3) if d["ok"] and dk and dk >= 3 else None
+    ta, tb = days[0].pop("_t", None), days[1].pop("_t", None)
+    diff = None
+    if days[0].get("cop") and days[1].get("cop"):
+        diff = {"cop": round(days[1]["cop"] - days[0]["cop"], 2),
+                "err": round(math.hypot(days[0]["cop_err"], days[1]["cop_err"]), 2),
+                "parts": _hc_split(ta, tb, cop_th)}
+        if days[0].get("cop_h") and days[1].get("cop_h"):
+            diff["cop_h"] = round(days[1]["cop_h"] - days[0]["cop_h"], 2)
+            diff["cop_h_err"] = round(math.hypot(days[0]["cop_h_err"], days[1]["cop_h_err"]), 2)
+    first = store.hp_first_ts()
+    return {"ok": True, "a": days[0], "b": days[1], "diff": diff, "setpoints": changed, "bin_s": HC_BIN_S,
+            "partial": partial, "cut_min": round(cut / 60) if cut is not None else None,
+            "first_day": _local_day(first) if first else None, "today": today.isoformat()}
+
+
+def compute_hp_flowdays(store: "Store", days: int = HC_FLOWDAYS, spec: dict | None = None,
+                        now: int | None = None) -> dict:
+    """The complete days of the last `days`: outdoor, flow and return temperature
+    while heating and the heating COP – which flow temperature did better in
+    similar weather? (The client picks the days near one outdoor temperature.)"""
+    now = int(now or time.time())
+    days = max(7, min(200, int(days)))
+    cop_th, _ = hp_cop_model((spec or HP_SPEC_DEFAULT)["pts"])
+    today = datetime.fromtimestamp(now).date()
+    rows = [s for s in store.hp_samples_since(_hc_midnight(today - timedelta(days=days)) - HC_MARGIN_S) if s.get("ts")]
+    rows.sort(key=lambda s: s["ts"])
+    ts = [s["ts"] for s in rows]
+    keep = ("cop", "cop_h", "cop_h_err", "out", "out_h", "flow", "ret", "spread", "mod", "starts", "min_per_start",
+            "dhw_share", "elec_h", "heat_h", "defrost_n", "quality")
+    out = []
+    for back in range(days, 0, -1):
+        d = today - timedelta(days=back)
+        t0, t1 = _hc_midnight(d), _hc_midnight(d + timedelta(days=1))
+        m = _hc_window(rows[bisect.bisect_left(ts, t0 - HC_MARGIN_S):bisect.bisect_left(ts, t1 + HC_MARGIN_S)], t0, t1, cop_th)
+        # a day that hardly heated or was logged with holes says nothing about the flow temperature
+        if not m or m["cov_h"] < 18 or m["heating_min"] < 120 or not m["cop_h"] or m["flow"] is None or m["out_h"] is None:
+            continue
+        out.append({"date": d.isoformat(), **{k: m[k] for k in keep if k in m}})
+    return {"ok": True, "days": days, "n": len(out), "daily": out}
 
 
 def compute_heat_timeseries(store: "Store", days: int = 4) -> dict:
@@ -19345,6 +19701,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self.ctx.calc_get(
                     ("hpday", dts or "today"), 45,
                     lambda: compute_hp_day(self.store, dts or None, self._hp_live())))
+            if path in ("/api/heatpump/compare", "/api/heatpump/flowdays"):
+                pts = qs.get("pts", [""])[0]
+                if path.endswith("flowdays"):
+                    try:
+                        fdd = max(7, min(200, int(qs.get("days", [str(HC_FLOWDAYS)])[0])))
+                    except ValueError:
+                        fdd = HC_FLOWDAYS
+                    return self._send_json(self.ctx.calc_get(
+                        ("hpflowdays", fdd, pts), 900,
+                        lambda: compute_hp_flowdays(self.store, fdd, parse_hp_spec(pts))))
+                da, db_ = ((qs.get(k, [""])[0] or "").strip()[:10] for k in ("a", "b"))
+                clock = qs.get("clock", ["1"])[0] != "0"
+                return self._send_json(self.ctx.calc_get(
+                    ("hpcompare", da, db_, clock, pts), 60,
+                    lambda: compute_hp_compare(self.store, da, db_, parse_hp_spec(pts), clock)))
             if path == "/api/heatpump/trend":
                 try:
                     trd = max(7, min(90, int(qs.get("days", ["21"])[0])))

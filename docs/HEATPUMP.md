@@ -205,6 +205,32 @@ Startskripte (`start-macos.command`, `update-macos.command`, …) nehmen ein sol
 
 ---
 
+## Zwei Tage vergleichen: welcher lief effizienter – und warum? (ab v286)
+
+Wärme → **🔥 Heizung** → **⚖️ Zwei Tage vergleichen**. Tag A = vorher, Tag B = nachher; Schnellwahl *Gestern ↔ heute*,
+*Vorgestern ↔ gestern* und *🌡️ Ähnlichster Tag zu B* (ähnlichste Außentemperatur beim Heizen).
+
+* **Heute** ist noch nicht vorbei: Beide Tage zählen dann nur bis zur jetzigen Uhrzeit (abschaltbar).
+* **Ergebnis** mit Einordnung: Aus der Auflösung der Zähler (ganze kWh, 0,1 kWh …) rechnet die Bridge, wie genau die
+  Arbeitszahl eines Tages überhaupt ist. Kleinere Unterschiede (mindestens 0,1) gelten als „kein belastbarer Unterschied“.
+* **Was hat die Arbeitszahl verändert?** Aufteilung auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser-Anteil, Warmwasser
+  selbst, Bereitschaft und Heizstab; die Teile ergeben zusammen den Unterschied. Außentemperatur und Vorlauf kommen aus dem
+  Datenblatt-Modell (eigene Punkte unter „Arbeitszahl Datenblatt vs. Praxis“). „Betriebsweise“ ist der Rest: Takten, Teillast,
+  Abtauen und Messfehler. Eine Rechnung, ohne Gewähr.
+* **Tabelle**: Ø Außen, Vorlauf, Rücklauf, Spreizung (nur während geheizt wird, ohne Warmwasser und Abtauen), Räume und Raum-Soll,
+  Takte, Modulation, Abtauen, Warmwasser-Anteil, Bereitschaft, Heizstab. **Fett** = wesentlicher Unterschied.
+  **Heizstrom je Grad** = Heizstrom pro Tag ÷ (Raum − außen): sinkt er, sparst du, auch wenn die Arbeitszahl gleich bleibt.
+* **Bei welchem Vorlauf läuft sie effizienter?** Alle vollständigen Heiztage der letzten 60 Tage, die höchstens 1,5 K von der
+  Außentemperatur des Tages B entfernt lagen, als Punkte (Vorlauf ↔ Arbeitszahl Heizen). Ab 8 Tagen rechnet die App
+  aus, was 1 K weniger Vorlauf bringt. Den Einfluss der Außentemperatur zieht sie dabei ab – sonst sähe ein niedriger Vorlauf
+  immer gut aus, weil er durch die Heizkurve mit mildem Wetter zusammenfällt. Ist die Unsicherheit größer als der Effekt oder
+  folgte der Vorlauf nur dem Wetter, steht das so da.
+
+**Ein Tag** zeigt dieselben Mittelwerte (Außen, Vorlauf, Rücklauf, Spreizung, Arbeitszahl Heizen und Warmwasser) als Kacheln.
+API: `/api/heatpump/compare?a=JJJJ-MM-TT&b=…&clock=1` und `/api/heatpump/flowdays?days=60`.
+
+---
+
 ## Aufbau des Wärme-Tabs (ab v246)
 
 Fünf Unter-Tabs, jede Grafik nur noch einmal:

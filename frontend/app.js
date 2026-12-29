@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v285';   // short tag shown always-on in the header
-const APP_VERSION = 'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
+const APP_BUILD = 'v286';   // short tag shown always-on in the header
+const APP_VERSION = 'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
+  'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
   'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
   'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
   'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
@@ -506,9 +507,11 @@ const INFO = {
     'So siehst du die Wirkung von Einstellungen wie dem <b>hydraulischen Abgleich</b>: läuft die WP jetzt <b>länger und ruhiger durch</b> (wenige Takte) oder <b>taktet</b> sie (viele kurze Pausen)? ' +
     'Über die <b>Räume</b>-Chips legst du einzelne <b>Raumtemperaturen</b> (aus deinen Bosch-Thermostaten) auf dieselbe Zeitachse – so siehst du chronologisch, wie jeder Raum auf Heizen, Pausen und Warmwasser reagiert. ' +
     '<b>Abtauen</b> &amp; <b>Zuheizer</b> werden aus dem Betrieb <b>erkannt</b> (Wärme bricht ein / Leistung über dem Verdichter-Limit), nicht aus einem Gerätesignal.',
-  'hp-compare': () => 'Stellt <b>zwei Tage direkt gegenüber</b> – perfekt für „vorher/nachher", z.&nbsp;B. ein Tag vor und einer nach dem <b>hydraulischen Abgleich</b>. ' +
-    'Die Tabelle zeigt je Kennzahl Tag A, Tag B und die Differenz; <b>grün</b> markiert eine Verbesserung (weniger <b>Takte</b>, mehr <b>Min/Takt</b> &amp; Laufzeit). Darunter die beiden <b>Zustandsbänder</b> zum direkten Hinsehen. ' +
-    '<b>Fair vergleichen:</b> zwei Tage mit ähnlicher <b>Ø Außentemperatur</b> wählen – kältere Tage takten von allein weniger.',
+  'hp-compare': () => 'Stellt <b>zwei Tage gegenüber</b> und erklärt, <b>warum</b> einer effizienter war. Die <b>Arbeitszahl</b> (Wärme ÷ Strom) hängt vor allem an Außentemperatur, Vorlauf, Warmwasser-Anteil und Laufweise – darum reicht ein Blick auf die Zahl allein nicht.<br><br>' +
+    '<b>Was hat sie verändert?</b> Mit dem Datenblatt deiner Wärmepumpe rechnet die App aus, wie viel jede Einflussgröße ausmacht; zusammen ergeben die Teile genau den gemessenen Unterschied. „<b>Betriebsweise</b>“ ist der Rest: Takten, Teillast, Abtauen und Messfehler.<br><br>' +
+    '<b>Ablesegenauigkeit:</b> Melden die Zähler nur ganze kWh, ist die Arbeitszahl eines Tages auf wenige Zehntel unsicher. Ein Unterschied von 0,1 sagt dann nichts aus.<br><br>' +
+    '<b>Bei welchem Vorlauf läuft sie effizienter?</b> Hier zählen alle vollständigen Heiztage mit ähnlicher Außentemperatur, der Rest des Wettereinflusses wird herausgerechnet – viel verlässlicher als ein einzelnes Tagespaar. Nach einer Änderung braucht eine Fußbodenheizung ein bis zwei Tage, bis sie sich eingependelt hat.<br><br>' +
+    '<b>Heizstrom je Grad</b> ist der Heizstrom pro Tag, geteilt durch den Abstand zwischen Raum- und Außentemperatur: Er zeigt, ob du <b>insgesamt</b> sparst, auch wenn die Arbeitszahl gleich bleibt.',
   'hp-trend': () => 'Zeigt über <b>Wochen</b>, wie oft die Wärmepumpe pro Tag <b>taktet</b> (Verdichterstarts, Balken) und wie lang jeder Lauf dauert (<b>Min/Takt</b>, grüne Linie). ' +
     'Ziel nach einem guten Abgleich: <b>weniger Takte, längere Läufe</b>. Trägst du oben dein <b>Abgleich-Datum</b> ein, setze ich eine Marke und rechne den Schnitt <b>vorher vs. nachher</b> aus (Takte, Min/Takt, Laufzeit) – deine Verbesserung in einer Zahl. ' +
     '<span>Weil kältere Tage von allein weniger takten, zeige ich die <b>Ø Außentemperatur</b> mit – am aussagekräftigsten bei ähnlichem Wetter.</span>',
@@ -11285,7 +11288,9 @@ function paintHpDay(r) {
     kpi(k.defrost_count + '× · ' + k.defrost_min + ' min', 'Abtauen') +
     kpi(k.heater_min > 0 ? _hpdHm(k.heater_min) : '–', 'Zuheizer') +
     kpi(fmt(k.max_power_kw, 1) + ' kW', 'Spitze elektr.') +
-    kpi(k.avg_mod != null ? fmt(k.avg_mod, 0) + ' %' : '–', 'Ø Modulation');
+    kpi(k.avg_mod != null ? fmt(k.avg_mod, 0) + ' %' : '–', 'Ø Modulation') +
+    (k.temps ? [['out', 'Ø Außen', 1, ' °C'], ['flow', 'Ø Vorlauf (Heizen)', 1, ' °C'], ['ret', 'Ø Rücklauf (Heizen)', 1, ' °C'], ['spread', 'Ø Spreizung', 1, ' K'], ['cop_h', 'Arbeitszahl Heizen', 2, ''], ['cop_w', 'Arbeitszahl Warmwasser', 2, '']]
+      .map(([key, l, d, u]) => kpi(k.temps[key] != null ? fmt(k.temps[key], d) + u : '–', l)).join('') : '');
   if (tgEl) tgEl.innerHTML = HPD_SERIES.map(s => { const on = !!tg[s.key]; return `<button class="hpd-t" data-hpt="${s.key}" aria-pressed="${on}" style="padding:6px 10px;border-radius:999px;font-size:12px;cursor:pointer;border:1px solid ${on ? s.color : 'var(--line)'};background:${on ? 'color-mix(in srgb,' + s.color + ' 20%,transparent)' : 'transparent'};color:var(--fg)"><span style="color:${s.color}">●</span> ${esc(s.label)}${s.unit ? (' ' + esc(s.unit)) : ''}</button>`; }).join('');
   const rr = $('hpd-rooms');
   if (rr) rr.innerHTML = (r.rooms || []).length
@@ -11324,13 +11329,19 @@ function paintHpDay(r) {
     `<span style="color:var(--muted)"><b>Abtauen</b> und <b>Zuheizer</b> sind aus dem Betrieb <b>erkannt</b> (Wärme bricht ein bzw. Leistung über dem Verdichter-Limit ~${r.comp_max_w ? fmt(r.comp_max_w / 1000, 1) + ' kW' : '–'}), nicht aus einem Gerätesignal – als Hinweis zu verstehen. Tipp/Overlay auf dem Diagramm zeigt die Werte zur Uhrzeit.</span>`;
 }
 
-// ===== Tagesvergleich (zwei Tage nebeneinander) ============================ #
-let _hpcData = {};
+// ===== Tagesvergleich (zwei Tage nebeneinander, v286) ====================== #
+// Bridge: /api/heatpump/compare (Kennzahlen je Tag, COP-Unterschied nach Ursachen)
+// und /api/heatpump/flowdays (alle Tage: Vorlauf ↔ Heiz-COP bei ähnlichem Wetter).
+const HPC_COL = { a: '#3987e5', b: '#c98500' };
+let _hpcData = {}, _hpcCmp = {}, _hpcFlow = null, _hpcSeq = 0;
+function hpcShift(iso, n) { const [y, m, d] = iso.split('-').map(Number); return _hpdDateStr(new Date(y, m - 1, d + n)); }
 function hpcGet() {
-  try { const v = JSON.parse(localStorage.getItem('bhe_hpc') || 'null'); if (v && v.a && v.b) return v; } catch (e) {}
-  const t = new Date(), b = new Date(t), a = new Date(t); b.setDate(b.getDate() - 1); a.setDate(a.getDate() - 7);
-  return { a: _hpdDateStr(a), b: _hpdDateStr(b) };
+  const t = _hpdDateStr(new Date());
+  // a pair picked with the then current day moves on with the calendar, any other stays
+  try { const v = JSON.parse(localStorage.getItem('bhe_hpc') || 'null'); if (v && v.a && v.b && !(v.live && v.live !== t)) return v; } catch (e) {}
+  return { a: hpcShift(t, -1), b: t };
 }
+function hpcClock() { const el = $('hpc-clock'); return !el || el.checked; }
 async function renderHpCompare(force) {
   const card = $('hpc-card'); if (!card) return;
   const ia = $('hpc-a'), ib = $('hpc-b'), cfg = hpcGet(), today = _hpdDateStr(new Date());
@@ -11338,45 +11349,236 @@ async function renderHpCompare(force) {
   if (ib) { ib.max = today; if (!ib.value || force) ib.value = cfg.b; }
   const a = ia ? ia.value : cfg.a, b = ib ? ib.value : cfg.b;
   if (!a || !b) return;
-  try { localStorage.setItem('bhe_hpc', JSON.stringify({ a, b })); } catch (e) {}
-  const getDay = async d => { if (_hpcData[d]) return _hpcData[d]; const r = await api('/api/heatpump/day?date=' + d); _hpcData[d] = r; return r; };
-  const tbl = $('hpc-table');
-  try { const [ra, rb] = await Promise.all([getDay(a), getDay(b)]); paintHpCompare(ra, rb); }
-  catch (e) { if (tbl) tbl.innerHTML = '<div class="note">Nur mit laufender Bridge verfügbar.</div>'; }
+  try { localStorage.setItem('bhe_hpc', JSON.stringify(a === today || b === today ? { a, b, live: today } : { a, b })); } catch (e) {}
+  const seq = ++_hpcSeq, pts = encodeURIComponent(hpSpecQuery(hpSpec()));
+  const cached = async (store, key, live, url) => {
+    const h = store[key]; if (h && (!live || Date.now() - h.at < 60000)) return h.r;
+    const r = await api(url); store[key] = { at: Date.now(), r }; return r;
+  };
+  const live = d => d === today, ck = hpcClock() ? 1 : 0, tbl = $('hpc-table'), ver = $('hpc-verdict');
+  const cr = $('hpc-clock-row'); if (cr) cr.hidden = !(live(a) || live(b));
+  try {
+    const cmp = await cached(_hpcCmp, [a, b, ck, pts].join('|'), live(a) || live(b), `/api/heatpump/compare?a=${a}&b=${b}&clock=${ck}&pts=${pts}`);
+    if (seq !== _hpcSeq) return;                       // meanwhile another day was picked
+    paintHpCompare(cmp);
+  } catch (e) {
+    if (seq !== _hpcSeq) return;
+    ['hpc-table', 'hpc-why', 'hpc-chart', 'hpc-ribbons', 'hpc-legend', 'hpc-note', 'hpc-flow'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
+    if (ver) ver.innerHTML = `<div class="note">${/^HTTP 404/.test(e.message || '') ? 'Die Bridge kennt den neuen Vergleich noch nicht – bitte die Bridge auf dem Mac neu starten.' : 'Nur mit laufender Bridge verfügbar.'}</div>`;
+    return;
+  }
+  try {
+    const [ra, rb] = await Promise.all([a, b].map(d => cached(_hpcData, d, live(d), '/api/heatpump/day?date=' + d)));
+    if (seq === _hpcSeq) paintHpcRibbons(ra, rb);
+  } catch (e) {}
+  try {
+    if (!_hpcFlow || _hpcFlow.pts !== pts || Date.now() - _hpcFlow.at > 900000) _hpcFlow = { at: Date.now(), pts, r: await api('/api/heatpump/flowdays?days=60&pts=' + pts) };
+    if (seq === _hpcSeq) paintHpcFlow();
+  } catch (e) {}
 }
-function _hpcDate(r) { if (!r || !r.date) return '–'; const p = r.date.split('-'), WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']; return (WD[r.weekday] || '') + ', ' + p[2] + '.' + p[1] + '.'; }
-function paintHpCompare(ra, rb) {
-  const tbl = $('hpc-table'), rib = $('hpc-ribbons'), leg = $('hpc-legend'), note = $('hpc-note');
-  const ka = (ra && ra.kpis) || {}, kb = (rb && rb.kpis) || {};
-  const okA = ra && ra.ok && ra.n > 1, okB = rb && rb.ok && rb.n > 1;
-  const metr = [
-    ['Takte', 'starts', '×', -1], ['Min/Takt', 'min_per_start', ' min', 1],
-    ['Laufzeit', 'runtime_min', ' min', 1], ['Pause', 'pause_min', ' min', 0],
-    ['Abtauen', 'defrost_count', '×', 0], ['Ø Modulation', 'avg_mod', ' %', 0],
-    ['Arbeitszahl', 'cop', '', 1], ['Strom', 'elec_kwh', ' kWh', 0],
-    ['Wärme', 'heat_kwh', ' kWh', 0], ['Ø Außen', 'avg_outdoor', ' °C', 0],
-  ];
-  const num = (v, u) => v == null ? '–' : fmt(v, (Number.isInteger(v) ? 0 : (Math.abs(v) < 10 ? (u === '' || u === ' kWh' ? 2 : 1) : 0))) + (v == null ? '' : u);
-  let html = `<div style="display:grid;grid-template-columns:1.25fr 1fr 1fr 0.9fr;gap:3px 6px;font-size:12.5px;align-items:center">` +
-    `<div></div><div style="text-align:right;font-weight:600">A · ${esc(_hpcDate(ra))}</div>` +
-    `<div style="text-align:right;font-weight:600">B · ${esc(_hpcDate(rb))}</div><div style="text-align:right;color:var(--muted)">Δ</div>`;
-  metr.forEach(([lbl, key, unit, dir]) => {
-    const va = ka[key], vb = kb[key];
-    let dtxt = '', dcol = 'var(--muted)';
-    if (typeof va === 'number' && typeof vb === 'number') {
-      const dd = vb - va, s = dd > 0 ? '+' : '';
-      dtxt = s + fmt(dd, (Number.isInteger(dd) ? 0 : (Math.abs(dd) < 10 ? 1 : 0))) + unit.trim();
-      if (dir !== 0 && dd !== 0) dcol = ((dir < 0) ? dd < 0 : dd > 0) ? COL.pv : '#ff8a8a';
-    }
-    html += `<div>${esc(lbl)}</div><div style="text-align:right">${num(va, unit)}</div>` +
-      `<div style="text-align:right">${num(vb, unit)}</div><div style="text-align:right;color:${dcol};font-weight:600">${dtxt}</div>`;
+function _hpcDate(r) { if (!r || !r.date) return '–'; const p = r.date.split('-'), WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']; return (r.weekday != null ? (WD[r.weekday] || '') + ', ' : '') + p[2] + '.' + p[1] + '.'; }
+const _hpcF = (v, d) => fmt(Number(Number(v).toFixed(d)) || 0, d);      // no „-0,0“
+const _hpcSgn = (v, d) => { const z = Number(v.toFixed(d)); return (z > 0 ? '+' : z < 0 ? '−' : '±') + fmt(Math.abs(z), d); };
+// [Bezeichnung, Schlüssel, Einheit, Stellen, Richtung für die Effizienz (+1 mehr = besser, −1, 0), ab wann wesentlich]
+const HPC_ROWS = [
+  ['Ergebnis', [
+    ['Arbeitszahl gesamt', 'cop', '', 2, 1, 0.1], ['… nur Heizen', 'cop_h', '', 2, 1, 0.1], ['… nur Warmwasser', 'cop_w', '', 2, 1, 0.2],
+    ['Strom', 'elec', ' kWh', 1, 0, null], ['Wärme', 'heat', ' kWh', 1, 0, null],
+    ['Heizstrom je Grad', 'elec_per_k', ' kWh', 2, -1, 0.05]]],
+  ['Temperaturen', [
+    ['Ø Außen', 'out', ' °C', 1, 1, 1], ['Ø Vorlauf*', 'flow', ' °C', 1, -1, 0.5], ['Ø Rücklauf*', 'ret', ' °C', 1, -1, 0.5],
+    ['Spreizung*', 'spread', ' K', 1, 0, 0.7], ['Ø Räume', 'room', ' °C', 1, 0, 0.3], ['Ø Raum-Soll', 'room_set', ' °C', 1, 0, 0.3]]],
+  ['Betrieb', [
+    ['Takte', 'starts', '×', 0, -1, 3], ['Min/Takt', 'min_per_start', ' min', 0, 1, 15], ['Laufzeit Heizen', 'heating_min', 'hm', 0, 0, 90],
+    ['Ø Modulation', 'mod', ' %', 0, 0, 8], ['Abtauen (erkannt)', 'defrost_n', '×', 0, -1, 3]]],
+  ['Stromverbraucher neben dem Heizen', [
+    ['Warmwasser-Anteil', 'dhw_share', '%', 0, -1, 0.05], ['Bereitschaft', 'elec_idle', ' kWh', 2, -1, 0.2], ['Heizstab', 'heater', ' kWh', 1, -1, 0.3]]],
+];
+const HPC_PART = {
+  outdoor: ['🌡️', 'Außentemperatur'], flow: ['♨️', 'Vorlauf'], operation: ['⚙️', 'Betriebsweise'], dhw_share: ['🚿', 'Warmwasser-Anteil'],
+  dhw_cop: ['🛁', 'Warmwasser selbst'], standby: ['💤', 'Bereitschaft'], heater: ['🔌', 'Heizstab'],
+};
+function hpcPartText(k, A, B) {
+  const ch = (key, d, u) => A[key] != null && B[key] != null ? `${_hpcF(A[key], d)} → ${_hpcF(B[key], d)}${u}` : '';
+  if (k === 'outdoor') return ch('out_h', 1, ' °C beim Heizen');
+  if (k === 'flow') return ch('flow', 1, ' °C');
+  if (k === 'dhw_share') return `${fmt((A.dhw_share || 0) * 100, 0)} → ${fmt((B.dhw_share || 0) * 100, 0)} % der Wärme`;
+  if (k === 'dhw_cop') return ch('cop_w', 2, ' Arbeitszahl');
+  if (k === 'standby') return ch('elec_idle', 2, ' kWh');
+  if (k === 'heater') return ch('heater', 1, ' kWh');
+  // what differs in the way the unit ran: hints, not a measured split
+  const h = [];
+  if (Math.abs((B.starts || 0) - (A.starts || 0)) >= 3) h.push(`Takte ${ch('starts', 0, '')}`);
+  if (A.mod != null && B.mod != null && Math.abs(B.mod - A.mod) >= 5) h.push(`Modulation ${ch('mod', 0, ' %')}`);
+  if (Math.abs((B.defrost_n || 0) - (A.defrost_n || 0)) >= 2) h.push(`Abtauen ${ch('defrost_n', 0, '×')}`);
+  if (A.spread != null && B.spread != null && Math.abs(B.spread - A.spread) >= 0.7) h.push(`Spreizung ${ch('spread', 1, ' K')}`);
+  return h.length ? h.join(' · ') : 'Takten, Teillast, Abtauen, Messfehler';
+}
+function hpcVerdict(r) {
+  const A = r.a, B = r.b, D = r.diff;
+  const box = (col, head, body) => `<div style="border:1px solid ${col};border-radius:12px;padding:10px 12px;margin-top:12px;background:color-mix(in srgb,${col} 7%,transparent)"><div style="font-weight:700;font-size:15px">${head}</div><div style="font-size:13px;line-height:1.5;margin-top:4px">${body}</div></div>`;
+  if (!A.ok || !B.ok) return box('var(--warn)', 'Zu wenig Daten', `Für ${[!A.ok && 'Tag A (' + _hpcDate(A) + ')', !B.ok && 'Tag B (' + _hpcDate(B) + ')'].filter(Boolean).join(' und ')} liegen keine oder zu wenige Wärmepumpen-Daten vor.` + (r.first_day ? ` Daten gibt es ab ${esc(r.first_day.split('-').reverse().join('.'))}.` : ''));
+  if (!D) return box('var(--warn)', 'Noch keine Arbeitszahl', 'An mindestens einem der Tage lief die Wärmepumpe zu wenig, um eine Arbeitszahl auszurechnen.');
+  const lim = Math.max(0.1, D.err || 0), same = Math.abs(D.cop) < lim + 0.005, up = D.cop > 0;
+  const head = (same ? 'Kein belastbarer Unterschied' : `Tag B war ${up ? 'effizienter' : 'weniger effizient'}`) + `: ${fmt(A.cop, 2)} → ${fmt(B.cop, 2)} (${_hpcSgn(D.cop, 2)})`;
+  const coarse = Math.max(A.res_e, A.res_h, B.res_e, B.res_h) >= 0.99;
+  let t = !same ? '' : (D.err || 0) >= 0.1 ? `Der Unterschied liegt innerhalb der Ablesegenauigkeit der Zähler (hier <b>±${fmt(lim, 2)}</b>${coarse ? ', weil sie nur ganze kWh melden' : ''}). `
+    : 'Bis 0,1 wertet die App als normales Auf und Ab von Tag zu Tag. ';
+  const P = (D.parts || []).filter(p => Math.abs(p.d) >= 0.02).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+  const nm = p => `${HPC_PART[p.key][1]} (${_hpcSgn(p.d, 2)})`;
+  const neg = P.filter(p => p.d < 0).slice(0, 2).map(nm), pos = P.filter(p => p.d > 0).slice(0, 2).map(nm);
+  if (neg.length) t += `Schlechter gemacht: <b>${neg.join(', ')}</b>. `;
+  if (pos.length) t += `Besser gemacht: <b>${pos.join(', ')}</b>. `;
+  if (!P.length && D.parts) t += 'Keine Einflussgröße sticht heraus. ';
+  const fd = A.flow != null && B.flow != null ? B.flow - A.flow : null, fp = (D.parts || []).find(p => p.key === 'flow');
+  if (fd != null && fp) t += Math.abs(fd) < 0.25 ? 'Der <b>Vorlauf</b> war praktisch gleich. '
+    : `Der <b>Vorlauf</b> war ${fmt(Math.abs(fd), 1)} K ${fd < 0 ? 'niedriger' : 'höher'}; das allein macht rechnerisch ${_hpcSgn(fp.d, 2)} aus. `;
+  if (A.elec_per_k && B.elec_per_k) { const pc = (B.elec_per_k / A.elec_per_k - 1) * 100; if (Math.abs(pc) >= 3) t += `Beim <b>Heizstrom je Grad</b> zwischen innen und außen lag Tag B ${fmt(Math.abs(pc), 0)} % ${pc < 0 ? 'niedriger' : 'höher'}.`; }
+  return box(same ? 'var(--accent)' : up ? COL.pv : '#ff8a8a', head, t);
+}
+function hpcWhy(r) {
+  const D = r.diff; if (!D) return '';
+  if (!D.parts) return '<div class="note" style="margin-top:12px">Ursachen lassen sich nur aufteilen, wenn an beiden Tagen geheizt wurde und Vorlauf und Außentemperatur gespeichert sind.</div>';
+  const mx = Math.max(0.1, ...D.parts.map(p => Math.abs(p.d)));
+  const rows = D.parts.filter(p => Math.abs(p.d) >= 0.005 || p.key === 'flow' || p.key === 'outdoor').sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).map(p => {
+    const w = Math.abs(p.d) / mx * 50, c = p.d >= 0 ? COL.pv : '#ff8a8a';
+    return `<div class="hpc-p" data-part="${p.key}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${HPC_PART[p.key][0]} <b>${HPC_PART[p.key][1]}</b></span><b>${_hpcSgn(p.d, 2)}</b></div>` +
+      `<div style="position:relative;height:8px;margin:4px 0;background:var(--card2);border-radius:4px"><i style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--muted)"></i><i style="position:absolute;top:0;bottom:0;border-radius:4px;background:${c};width:${w.toFixed(1)}%;${p.d >= 0 ? 'left:50%' : 'right:50%'}"></i></div>` +
+      `<div style="font-size:12px;color:var(--muted)">${hpcPartText(p.key, r.a, r.b)}</div></div>`;
+  }).join('');
+  const g = r.b.flow_gain;
+  return `<h2 style="font-size:14px;margin:16px 0 2px">Was hat die Arbeitszahl verändert?</h2><div class="note">Von A nach B, in Punkten der Arbeitszahl. Links = schlechter, rechts = besser. Zusammen ergeben sie ${_hpcSgn(D.cop, 2)}.</div>${rows}` +
+    (g > 0 ? `<div class="note" style="margin-top:8px">💡 <b>Faustwert für Tag B:</b> 1 K weniger Vorlauf bringt beim Heizen rechnerisch etwa <b>+${fmt(g, 2)}</b> Arbeitszahl, ein halbes Grad also etwa +${fmt(g / 2, 2)}.${g / 2 < Math.max(0.1, D.err || 0) ? ' Das ist an einem einzelnen Tagespaar kaum zu sehen – dafür ist unten der Blick über viele Tage da.' : ''}</div>` : '');
+}
+function hpcTable(r) {
+  const A = r.a, B = r.b;
+  const val = (v, u, d) => v == null ? '–' : u === 'hm' ? _hpdHm(v) : u === '%' ? _hpcF(v * 100, d) + ' %' : _hpcF(v, d) + u;
+  const cell = 'text-align:right;padding:3px 0;white-space:nowrap';
+  let h = `<div style="display:grid;grid-template-columns:1.45fr 1fr 1fr .85fr;gap:0 6px;font-size:12.5px;align-items:center;margin-top:16px">` +
+    `<div></div><div style="${cell};font-weight:600"><span style="color:${HPC_COL.a}">■</span> A · ${esc(_hpcDate(A))}</div><div style="${cell};font-weight:600"><span style="color:${HPC_COL.b}">■</span> B · ${esc(_hpcDate(B))}</div><div style="${cell};color:var(--muted)">Δ</div>`;
+  HPC_ROWS.forEach(([grp, rows]) => {
+    const use = rows.filter(x => A[x[1]] != null || B[x[1]] != null); if (!use.length) return;
+    h += `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:8px;border-bottom:1px solid var(--line)">${grp}</div>`;
+    use.forEach(([lbl, key, u, d, dir, thr]) => {
+      const a = A[key], b = B[key]; let dt = '', big = false, col = 'var(--muted)';
+      if (typeof a === 'number' && typeof b === 'number') {
+        const x = b - a, lim = key === 'cop' ? Math.max(thr, r.diff ? r.diff.err : 0) : key === 'cop_h' ? Math.max(thr, r.diff && r.diff.cop_h_err || 0) : thr;
+        big = lim != null && Math.abs(x) >= lim - 1e-9;
+        dt = u === 'hm' ? (x < 0 ? '−' : '+') + _hpdHm(Math.abs(x)) : _hpcSgn(u === '%' ? x * 100 : x, d);
+        if (big) col = dir === 0 ? 'var(--ink)' : dir * x > 0 ? COL.pv : '#ff8a8a';
+      }
+      h += `<div data-k="${key}"${big ? ' data-big="1"' : ''} style="padding:3px 0">${big ? '<b>' + lbl + '</b>' : lbl}</div><div style="${cell}">${val(a, u, d)}</div><div style="${cell}">${val(b, u, d)}</div><div style="${cell};color:${col};${big ? 'font-weight:700' : ''}">${dt}</div>`;
+    });
   });
-  html += `</div>`;
-  if (tbl) tbl.innerHTML = (okA || okB) ? html : '<div class="note">Für die gewählten Tage liegen keine Wärmepumpen-Daten vor.</div>';
+  return h + `</div><div class="note" style="margin-top:6px"><b>Fett</b> = wesentlicher Unterschied. Grün hilft der Effizienz, rot schadet ihr. * nur während geheizt wird, ohne Warmwasser und Abtauen.</div>` +
+    ((r.setpoints || []).length ? `<div class="note" style="margin-top:6px">🎯 <b>Raum-Soll geändert:</b> ${r.setpoints.map(x => `${esc(x.room)} ${fmt(x.a, 1)} → ${fmt(x.b, 1)} °C`).join(' · ')}</div>` : '');
+}
+function hpcChart(r, keys, title, h) {
+  const A = r.a.bins || [], B = r.b.bins || [], n = 48, padL = 42, padR = 14, top = 14, base = h - 20;
+  const vals = []; [A, B].forEach(s => s.forEach(x => keys.forEach(k => { if (x[k] != null) vals.push(x[k]); })));
+  if (vals.length < 2) return '';
+  const X = i => padL + (CW - padL - padR) * (i / (n - 1)), lo = Math.min(...vals) - 0.5, hi = Math.max(...vals) + 0.5, sp = Math.max(3, hi - lo);
+  const Y = v => top + (1 - (v - lo) / sp) * (base - top);
+  let g = `<text class="axis" x="${CW - 2}" y="9" text-anchor="end">${title}</text>`;
+  [0.08, 0.5, 0.92].forEach(q => { const v = lo + sp * q; g += `<line class="gl" x1="${padL}" x2="${CW - 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${fmt(v, 1)}°</text>`; });
+  [0, 6, 12, 18, 24].forEach(t => { g += `<text class="axis" x="${X(Math.min(47, t * 2)).toFixed(1)}" y="${h - 4}" text-anchor="${t === 24 ? 'end' : 'middle'}">${t} Uhr</text>`; });
+  [['a', A], ['b', B]].forEach(([d, s]) => keys.forEach((k, ki) => {
+    g += `<path d="${_hpdLine(s, x => x[k], X, Y)}" fill="none" stroke="${HPC_COL[d]}" stroke-width="2" stroke-linecap="round"${ki ? ' stroke-dasharray="5 4"' : ''}/>`;
+    s.forEach((x, i) => { if (x[k] != null && (!s[i - 1] || s[i - 1][k] == null) && (!s[i + 1] || s[i + 1][k] == null)) g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[k]).toFixed(1)}" r="2" fill="${HPC_COL[d]}"/>`; });
+  }));
+  const NM = { f: 'VL', r: 'RL', o: 'außen' }, tips = [];
+  for (let i = 0; i < n; i++) {
+    const t = s => keys.filter(k => s && s[k] != null).map(k => `${NM[k]} ${fmt(s[k], 1)}°`).join(' / ');
+    const ta = t(A[i]), tb = t(B[i]);
+    tips.push(ta || tb ? `<b>${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}</b> · A ${ta || '–'} · B ${tb || '–'}` : null);
+  }
+  return svg(h, g, { kind: 'area', pad: padL, padR, n, h, tips });
+}
+function paintHpCompare(r) {
+  const set = (id, h) => { const el = $(id); if (el) el.innerHTML = h; }, both = r.a.ok && r.b.ok;
+  set('hpc-verdict', hpcVerdict(r));
+  set('hpc-why', both ? hpcWhy(r) : '');
+  set('hpc-table', r.a.ok || r.b.ok ? hpcTable(r) : '');
+  const c1 = hpcChart(r, ['f', 'r'], 'Vorlauf / Rücklauf beim Heizen °C', 170), c2 = hpcChart(r, ['o'], 'Außen °C', 100);
+  const ln = (c, dash, t) => `<div class="it"><svg viewBox="0 0 22 6" style="width:22px;height:6px;flex:none"><line x1="1" x2="21" y1="3" y2="3" stroke="${c}" stroke-width="2.5"${dash ? ' stroke-dasharray="5 4"' : ''}/></svg>${t}</div>`;
+  set('hpc-chart', c1 || c2 ? `<h2 style="font-size:14px;margin:16px 0 6px">Temperaturen im Tagesverlauf</h2><div style="touch-action:none">${c1}</div><div style="touch-action:none">${c2}</div>` +
+    `<div class="legend" style="margin-top:6px">${ln(HPC_COL.a, 0, 'A Vorlauf')}${ln(HPC_COL.a, 1, 'A Rücklauf')}${ln(HPC_COL.b, 0, 'B Vorlauf')}${ln(HPC_COL.b, 1, 'B Rücklauf')}</div>` : '');
+  const w = [];
+  if (r.cut_min != null) w.push(`Der heutige Tag ist noch nicht vorbei: Beide Tage zählen nur <b>bis ${String(Math.floor(r.cut_min / 60)).padStart(2, '0')}:${String(r.cut_min % 60).padStart(2, '0')} Uhr</b>.`);
+  else if (r.partial) w.push('⚠️ Ein ganzer Tag gegen einen <b>unvollständigen</b> Tag: Nachtstunden, Sonne und Warmwasser verzerren das Ergebnis.');
+  [['A', r.a], ['B', r.b]].forEach(([l, d]) => {
+    if (d.ok && d.cov_h < 0.85 * d.span_h) w.push(`⚠️ Tag ${l}: nur ${fmt(d.cov_h, 1)} von ${fmt(d.span_h, 1)} Stunden aufgezeichnet.`);
+    if (d.ok && d.elec_cool > 0.3) w.push(`Tag ${l}: ${fmt(d.elec_cool, 1)} kWh fürs Kühlen sind nicht eingerechnet.`);
+  });
+  if (both && r.a.out != null && r.b.out != null && Math.abs(r.b.out - r.a.out) > 3) w.push(`⚠️ Die Tage lagen außen ${fmt(Math.abs(r.b.out - r.a.out), 1)} K auseinander. Aussagekräftiger ist „Ähnlichster Tag“.`);
+  set('hpc-warn', w.map(x => `<div class="note" style="margin-top:8px">${x}</div>`).join(''));
+  set('hpc-note', `<span style="color:var(--muted)">Arbeitszahl, Strom und Wärme stammen aus den Zählern der Wärmepumpe. Die Aufteilung nach Ursachen ist eine <b>Rechnung mit dem Datenblatt-Modell</b> (ohne Gewähr): Was Außentemperatur, Vorlauf, Warmwasser, Bereitschaft und Heizstab nicht erklären, steht unter „Betriebsweise“ – dort landen auch Messfehler. Vorlauf und Rücklauf zählen nur, solange geheizt wird, ohne Warmwasser und Abtauen.</span>`);
+}
+function paintHpcRibbons(ra, rb) {
+  const rib = $('hpc-ribbons'), leg = $('hpc-legend');
   if (rib) { let rh = ''; [['A', ra], ['B', rb]].forEach(([l, r]) => { if (r && r.segments && r.segments.length) rh += `<div style="font-size:11px;color:var(--muted);margin:6px 0 2px">${l} · ${esc(_hpcDate(r))}</div><div style="touch-action:none">${hpdRibbon(r, r.start, r.start + 86400)}</div>`; }); rib.innerHTML = rh; }
   if (leg) { const seen = new Set(); [ra, rb].forEach(r => (r && r.segments || []).forEach(s => seen.add(s.state))); leg.innerHTML = Object.keys(HP_ST).filter(s => seen.has(s)).map(s => `<div class="it"><span class="sw" style="background:${HP_ST[s].color}"></span>${HP_ST[s].label}</div>`).join(''); }
-  if (note) note.innerHTML = `Grün = Verbesserung von A → B (weniger <b>Takte</b>, mehr <b>Min/Takt</b> &amp; Laufzeit). ` +
-    `<span style="color:var(--muted)">Fairer Vergleich: zwei Tage mit <b>ähnlicher Ø Außentemperatur</b> wählen – kältere Tage takten von allein weniger.</span>`;
+}
+// Which flow temperature did better? All logged days near the outdoor temperature of tag B.
+function hpcCurrent() { const k = [$('hpc-a').value, $('hpc-b').value, hpcClock() ? 1 : 0, encodeURIComponent(hpSpecQuery(hpSpec()))].join('|'); return (_hpcCmp[k] || {}).r; }
+// Milder days have a lower flow by the heating curve alone, so comparing days by flow would
+// credit the weather to the flow: fit COP = c + a·outdoor + b·flow and read off b (per K).
+function hpcFlowSplit(sim) {
+  if (sim.length < 8) return null;
+  const n = sim.length, o = sim.map(x => x.out_h), f = sim.map(x => x.flow), c = sim.map(x => x.cop_h);
+  const mo = mean(o), mf = mean(f), mc = mean(c), S = (p, mp, q, mq) => p.reduce((s, v, i) => s + (v - mp) * (q[i] - mq), 0);
+  const oo = S(o, mo, o, mo), ff = S(f, mf, f, mf), of = S(o, mo, f, mf), oc = S(o, mo, c, mc), fc = S(f, mf, c, mc);
+  const free = oo > 1e-6 ? ff - of * of / oo : ff;       // flow variation the weather does not explain
+  const r = { n, sd: Math.sqrt(Math.max(0, free) / n), lo: Math.min(...f), hi: Math.max(...f) };
+  if (r.sd < 0.25) return r;
+  const b = (fc - (oo > 1e-6 ? of * oc / oo : 0)) / free, a = oo > 1e-6 ? (oc - b * of) / oo : 0;
+  const sse = c.reduce((s, v, i) => s + (v - mc - a * (o[i] - mo) - b * (f[i] - mf)) ** 2, 0);
+  r.gain = -b; r.err = 2.2 * Math.sqrt(sse / (n - 3) / free);
+  return r;
+}
+function paintHpcFlow() {
+  const el = $('hpc-flow'); if (!el || !_hpcFlow) return;
+  const all = (_hpcFlow.r && _hpcFlow.r.daily) || [], cur = hpcCurrent();
+  const ref = cur && (cur.b.out_h != null ? cur.b : cur.a.out_h != null ? cur.a : null);
+  const head = '<h2 style="font-size:14px;margin:18px 0 4px">Bei welchem Vorlauf läuft sie effizienter?</h2>';
+  if (!ref || all.length < 2) { el.innerHTML = all.length < 2 ? head + '<div class="note">Dafür braucht es mehrere vollständig aufgezeichnete Heiztage.</div>' : ''; return; }
+  const near = 1.5, sim = all.filter(x => Math.abs(x.out_h - ref.out_h) <= near), sp = hpcFlowSplit(sim);
+  let txt;
+  if (!sp) txt = `Erst ${sim.length} vollständige${sim.length === 1 ? 'r' : ''} Tag${sim.length === 1 ? '' : 'e'} bei ähnlichem Wetter (${_hpcF(ref.out_h, 1)} °C ±${fmt(near, 1)} K) – ab 8 Tagen gibt es hier eine Antwort.`;
+  else if (sp.gain == null) txt = `An den ${sp.n} Tagen mit ähnlichem Wetter folgte der Vorlauf fast nur der Außentemperatur (${fmt(sp.lo, 1)}–${fmt(sp.hi, 1)} °C). Daraus lässt sich nicht ablesen, welcher besser ist. Eine Antwort gibt es, wenn du die Heizkurve ein paar Tage lang um 1–2 K anders einstellst.`;
+  else {
+    const clear = Math.abs(sp.gain) > Math.max(0.02, sp.err);
+    txt = `${sp.n} Tage mit ${fmt(sp.lo, 1)}–${fmt(sp.hi, 1)} °C Vorlauf, Wetter herausgerechnet:<br>1 K weniger Vorlauf = <b>${_hpcSgn(sp.gain, 2)}</b> Arbeitszahl (Unsicherheit ±${fmt(sp.err, 2)}).<br>` +
+      (clear ? `Bei diesem Wetter lief sie mit <b>${sp.gain > 0 ? 'niedrigerem' : 'höherem'} Vorlauf effizienter</b>.`
+        : 'Das ist kleiner als die Schwankung von Tag zu Tag – <b>noch keine klare Antwort</b>.');
+  }
+  const mk = ['a', 'b'].map(d => [d, cur[d]]).filter(([, x]) => x.ok && x.cop_h != null && x.flow != null);
+  const xs = [...all, ...mk.map(m => m[1])], h = 210, padL = 42, padR = 16, top = 16, base = h - 34;
+  const lim = (k, p) => { const v = xs.map(x => x[k]); return [Math.min(...v) - p, Math.max(...v) + p]; };
+  const [x0, x1] = lim('flow', 0.5), [y0, y1] = lim('cop_h', 0.15);
+  const X = v => padL + (v - x0) / (x1 - x0) * (CW - padL - padR), Y = v => top + (1 - (v - y0) / (y1 - y0)) * (base - top);
+  let g = `<text class="axis" x="0" y="10">Arbeitszahl Heizen</text><text class="axis" x="${CW - 2}" y="${h - 3}" text-anchor="end">Ø Vorlauf beim Heizen °C</text>`;
+  const ys = niceScale(y1 - y0).step, xst = Math.max(0.5, niceScale(x1 - x0, 5).step);
+  for (let v = Math.ceil(y0 / ys) * ys; v <= y1; v += ys) g += `<line class="gl" x1="${padL}" x2="${CW - 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${fmt(v, ys < 0.1 ? 2 : 1)}</text>`;
+  for (let v = Math.ceil(x0 / xst) * xst; v <= x1; v += xst) g += `<text class="axis" x="${X(v).toFixed(1)}" y="${base + 14}" text-anchor="middle">${fmt(v, xst < 1 ? 1 : 0)}</text>`;
+  const isSim = new Set(sim.map(x => x.date)), tip = x => `${_hpcDate(x)} · außen ${fmt(x.out_h, 1)} °C · Vorlauf ${fmt(x.flow, 1)} °C · Arbeitszahl ${fmt(x.cop_h, 2)}`;
+  [...all].sort((p, q) => isSim.has(p.date) - isSim.has(q.date)).forEach(x => { const s = isSim.has(x.date); g += `<circle cx="${X(x.flow).toFixed(1)}" cy="${Y(x.cop_h).toFixed(1)}" r="${s ? 5 : 3.5}" fill="${s ? COL.pv : 'var(--muted)'}" fill-opacity="${s ? 0.9 : 0.35}" stroke="var(--card)" stroke-width="1.5"><title>${esc(tip(x))}</title></circle>`; });
+  mk.forEach(([d, x]) => { const px = X(x.flow), py = Y(x.cop_h); g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8" fill="none" stroke="${HPC_COL[d]}" stroke-width="3"/><text x="${(px + (d === 'a' ? -12 : 12)).toFixed(1)}" y="${(py + 4).toFixed(1)}" text-anchor="${d === 'a' ? 'end' : 'start'}" font-size="13" font-weight="700" fill="var(--ink)">${d.toUpperCase()}</text>`; });
+  const best = [...sim].filter(x => x.date !== $('hpc-b').value).sort((p, q) => Math.abs(p.out_h - ref.out_h) - Math.abs(q.out_h - ref.out_h)).slice(0, 6);
+  el.innerHTML = head + `<div class="note">Vollständige Heiztage der letzten ${_hpcFlow.r.days} Tage, die beim Heizen höchstens ${fmt(near, 1)} K von ${fmt(ref.out_h, 1)} °C (Tag ${ref === cur.b ? 'B' : 'A'}) entfernt lagen:</div>` +
+    `<div id="hpc-flow-txt" style="font-size:13px;line-height:1.55;margin:8px 0">${txt}</div>${svg(h, g)}` +
+    `<div class="legend" style="margin-top:4px"><div class="it"><span class="sw" style="background:${COL.pv};border-radius:50%"></span>ähnliches Wetter</div><div class="it"><span class="sw" style="background:var(--muted);opacity:.5;border-radius:50%"></span>andere Tage</div></div>` +
+    (best.length ? `<div class="note" style="margin:10px 0 4px">Ähnlich kalte Tage – antippen, um sie als Tag A zu nehmen:</div><div class="mchips" id="hpc-sim">${best.map(x => `<button data-hpcday="${x.date}"${x.date === $('hpc-a').value ? ' class="on"' : ''}>${esc(x.date.split('-').reverse().slice(0, 2).join('.'))}. · ${_hpcF(x.out_h, 1)}° · VL ${fmt(x.flow, 1)} · ${fmt(x.cop_h, 2)}</button>`).join('')}</div>` : '');
+}
+function hpcPick(a, b) { if (a) $('hpc-a').value = a; if (b) $('hpc-b').value = b; renderHpCompare(); }
+function hpcQuick(k) {
+  const t = _hpdDateStr(new Date());
+  if (k === 'today') return hpcPick(hpcShift(t, -1), t);
+  if (k === 'yest') return hpcPick(hpcShift(t, -2), hpcShift(t, -1));
+  const cur = hpcCurrent(), all = (_hpcFlow && _hpcFlow.r && _hpcFlow.r.daily) || [], b = $('hpc-b').value;
+  const ref = cur && cur.b.ok ? cur.b : null, w = $('hpc-warn');
+  const c = ref && ref.out_h != null ? all.filter(x => x.date !== b).sort((p, q) => Math.abs(p.out_h - ref.out_h) - Math.abs(q.out_h - ref.out_h))[0] : null;
+  if (c) hpcPick(c.date); else if (w) w.innerHTML = '<div class="note" style="margin-top:8px">Noch kein vollständiger Heiztag zum Vergleichen gefunden.</div>';
 }
 
 // ===== Takt-Trend über Wochen (+ Abgleich-Marke, vorher/nachher) =========== #
@@ -21906,7 +22108,9 @@ function init() {
   const hpn = $('hpd-next'); if (hpn) hpn.addEventListener('click', () => hpdShift(1));
   const hsp = $('hpd-span');
   if (hsp) hsp.addEventListener('click', e => { const b = e.target.closest('button'); if (b) hpdSetSpan(b.dataset.hsp); });
-  ['hpc-a', 'hpc-b'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => renderHpCompare()); });
+  ['hpc-a', 'hpc-b', 'hpc-clock'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => renderHpCompare()); });
+  const hcc = $('hpc-card');
+  if (hcc) hcc.addEventListener('click', e => { const q = e.target.closest('[data-hpcq]'), d = e.target.closest('[data-hpcday]'); if (q) hpcQuick(q.dataset.hpcq); else if (d) hpcPick(d.dataset.hpcday); });
   // Strom & Wärme nach Außentemperatur: range, series toggles (kept), tap readout
   const sgd = $('hpsig-span');
   if (sgd) {

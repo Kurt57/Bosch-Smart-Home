@@ -167,6 +167,7 @@
   .mchips button .sw{width:10px; height:10px; border-radius:3px; flex:none; opacity:.3}
   .mchips button.on{color:var(--ink); border-color:var(--accent)}
   .mchips button.on .sw{opacity:1}
+  #hpc-clock-row:not([hidden]){display:flex}
   .mtable{overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px}
   /* 🚗 E-Auto-Auswahl (v261) */
   .evt-g{display:grid; grid-template-columns:1fr 1fr; gap:8px 10px}
@@ -1840,14 +1841,21 @@
       </div>
       <div class="card" id="hpc-card">
         <h2><span class="info" data-info="hp-compare" role="button" aria-label="Info">i</span>⚖️ Tagesvergleich Wärmepumpe</h2>
-        <div class="note" style="margin-bottom:10px">Zwei Tage direkt nebeneinander – ideal für <b>„vorher / nachher"</b> (z.&nbsp;B. ein Tag vor und einer nach dem hydraulischen Abgleich). Grün = Verbesserung von A → B.</div>
+        <div class="note" style="margin-bottom:10px">Welcher Tag lief effizienter – und <b>woran lag es</b>? Tag A = vorher, Tag B = nachher.</div>
+        <div class="mchips"><button data-hpcq="today">Gestern ↔ heute</button><button data-hpcq="yest">Vorgestern ↔ gestern</button><button data-hpcq="near">🌡️ Ähnlichster Tag zu B</button></div>
         <div class="grid2">
           <div><label>Tag A</label><input id="hpc-a" type="date"></div>
           <div><label>Tag B</label><input id="hpc-b" type="date"></div>
         </div>
-        <div id="hpc-table" style="margin-top:12px"></div>
+        <label id="hpc-clock-row" hidden style="align-items:center;gap:8px;margin-top:10px"><input id="hpc-clock" type="checkbox" checked style="width:auto;margin:0"> Beide Tage nur bis zur jetzigen Uhrzeit</label>
+        <div id="hpc-warn"></div>
+        <div id="hpc-verdict"></div>
+        <div id="hpc-why"></div>
+        <div id="hpc-table"></div>
+        <div id="hpc-chart"></div>
         <div id="hpc-ribbons" style="margin-top:12px"></div>
         <div class="legend" id="hpc-legend" style="margin-top:8px"></div>
+        <div id="hpc-flow"></div>
         <div class="note" id="hpc-note" style="margin-top:10px"></div>
       </div>
     </div>
