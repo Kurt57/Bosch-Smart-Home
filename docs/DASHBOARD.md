@@ -280,17 +280,25 @@ Luftbild, Straßenansicht und deiner Beschreibung gebaut (Straße im Süden):
   hinten rechts (Nordost), der Schornstein genau auf der Grenze zur anderen Haushälfte, **12 PV-Module** auf der
   Straßenseite, im verschieferten Ostgiebel ein Fenster, unten in der Ostwand ein Fenster neben dem Eingang.
 - **Anbau** dahinter mit Flachdach und **22 PV-Modulen (15° nach Osten)**: Haustür nach Süden unter dem
-  Schiefer-Vordach, nach Osten drei Fenster am Stück, nach Norden **zwei Hebe-Schiebe-Türen** in der Hauswand. Davor
+  Schiefer-Vordach, nach Osten drei Fenster am Stück (ab v289 einzeln, jedes mit eigenem Rollladen), nach Norden **zwei Hebe-Schiebe-Türen** in der Hauswand. Davor
   eine offene **Terrassen-Überdachung** auf Stützen mit Oberlichtern.
 - **Garten** mit rundem Sonnenschirm, **Doppelgarage ganz hinten** mit einem breiten Tor nach Osten zur Einfahrt. Links der
   Einfahrt auf dem Rasen zwei 30 cm hohe Poller-Leuchten und kurz vor der Garage eine Laterne mit drei Birnen.
 - **Wärmepumpe** vorne links an der Grenzmauer, sie pustet nach Osten. **Wallbox** auf einem Metall-Ständer im Beet am
   Eingang. Wechselrichter und Akku stehen im Keller; der Akku-Wert hängt deshalb am Haus.
 
-**Rollläden:** Die Bridge liest alle Rollladen-Steuerungen (ShutterControl) mit. Ein Fenster zeigt den Rollladen
-seines Raums (bei mehreren den Mittelwert) oder den in ⚙️ gewählten. Zu, halb oder offen ist zu sehen; Licht scheint
+**Rollläden:** Die Bridge liest alle Rollladen-Steuerungen (ShutterControl) mit. Ab v289 zeigt
+jedes Fenster **einen** Rollladen, nie mehr den Mittelwert des Raums: den selbst gewählten oder den des Raums. Gibt es im
+Raum mehrere und du hast noch nichts gewählt, rät die App (links/Mitte/rechts im Namen, sonst der Reihe nach) und sagt das
+mit ❓. Meldet eine Steuerung keine Höhe, bleibt das Fenster ohne Rollladen. Zu, halb oder offen ist zu sehen; Licht scheint
 nur durch den offenen Teil. Ändert sich die Höhe, fährt der Rollladen im Bild sichtbar (etwa 12 s für den ganzen Weg –
 die Bridge fragt alle 30 s ab, die Animation startet also mit bis zu 30 s Verzögerung).
+
+**Fenster antippen (ab v289):** Das Fenster wird blau umrandet und das Haus hält an. Du wählst den **Raum**, eine oder
+mehrere **Lampen** (oder alle im Raum) und den **Rollladen** – auch aus anderen Räumen. Neben jedem Schalter steht der
+Stand; solange die Auswahl offen ist, fragt die App alle 4 Sekunden ab. Weißt du nicht, welcher Schalter es ist: Rollladen
+kurz fahren oder Licht drücken, die Zeile wird mit „gerade geändert“ markiert. Die Auswahl **schaltet nichts**. Gespeichert
+wird sie in `bhe_h3d` (`win`, `lamp`, `shut`) und gilt auch auf dem Apple TV. Die Fensterkontakte gelten weiter je Raum.
 
 **PV-Strings:** In ⚙️ → „PV-Strings“ legst du fest, an welchem MPP-Tracker (String 1 oder 2) das Satteldach und
 das Flachdach hängen. Auf den beiden Modulfeldern steht dann die Leistung je String live vom Wechselrichter; meldet er
@@ -320,8 +328,8 @@ Live-Werten der App):
 
 | Im Bild | Woher |
 |---|---|
-| Fenster leuchten warm | eine **Lampe im Raum dahinter** ist an (Smart Home Controller: Lichtschalter, Unterputz-Lichtsteuerung, Hue & Co. – `PowerSwitch` und `BinarySwitch`). **Fenster antippen = Raum zuordnen** – die Zuordnung bleibt auf dem Gerät und deiner Bridge. |
-| Rollladen der Gauben unten | nachts, solange im Raum kein Licht an ist |
+| Fenster leuchten warm | eine **Lampe im Raum dahinter** ist an (Smart Home Controller: Lichtschalter, Unterputz-Lichtsteuerung, Hue & Co. – `PowerSwitch` und `BinarySwitch`). **Fenster antippen = Raum oder einzelne Lampen wählen** – die Zuordnung bleibt auf dem Gerät und deiner Bridge. |
+| Rollladen der Gauben unten | nur zur Zierde und nur, wenn die Bridge gar keinen Rollladen kennt: nachts, solange im Raum kein Licht an ist |
 | oranger Rahmen + „🪟 offen“ | ein **Fensterkontakt** im zugeordneten Raum meldet offen |
 | Gartenlampe mit Lichtkegel | die als **Gartenlicht** gewählte Lampe ist an (oder automatisch eine mit „Garten“/„Terrasse“ im Namen) |
 | Licht am Eingang | die als **Eingangslicht** gewählte Lampe (oder „Eingang“/„Haustür“) |

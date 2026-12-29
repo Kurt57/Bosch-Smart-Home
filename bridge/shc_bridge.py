@@ -12741,6 +12741,8 @@ def house_demo(now: int | None = None) -> dict:
                     ("sz", "Schlafzimmer", 1.0 if 7.5 <= h < 21.5 else 0.0),
                     ("k1", "Kinderzimmer 1", 0.5 if 13 <= h < 15.5 else (1.0 if 7 <= h < 19.8 else 0.0)),
                     ("k2", "Kinderzimmer 2", 1.0 if 7 <= h < 20.5 else 0.0), ("bu", "Büro", 1.0 if up else 0.0))]
+    for k, n, lv in (("bu2", "Rollladen Büro Mitte", 0.5 if up else 0.0), ("bu3", "Rollladen Büro rechts", 0.0)):
+        shutters.append({"id": "demo-s-" + k, "name": n, "room": "Büro", "moving": False, "level": lv})
     # weather: a plausible December day – frost in the morning, clouds, a shower in the afternoon
     seq = [(0, 3, 90, -1.5), (7, 2, 60, -0.5), (10, 1, 25, 2.5), (13, 3, 85, 4.0), (15, 61, 100, 3.5), (17, 3, 95, 2.5), (21, 2, 50, 1.0)]
     code, cloud, temp = seq[0][1:]
@@ -17123,7 +17125,7 @@ class Handler(BaseHTTPRequestHandler):
             out.update(house_demo(now))
         else:
             hit = cache.get("shc")
-            if hit and now - hit[0] < 20:
+            if hit and now - hit[0] < (3 if qs.get("fast") else 20):      # fast: a window is being set up in the app
                 out["lights"], out["windows"], out["shutters"] = hit[1], hit[2], hit[3]
             elif ctx.mode == "live" and self.cfg.get("shc_ip"):
                 try:
@@ -22651,7 +22653,11 @@ def compute_tv_tech(hp_live: dict | None, hp_an: dict | None, hp_day: dict | Non
 # the 3D view in the app); the TV draws it itself. What changes – lamps, roller
 # shutters, garage doors, PV per string, the car – the bridge works out here,
 # with the same rules and settings (bhe_h3d) as the app.
-H3_WIN_IDS = ("w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w8", "w10")
+H3_WIN_IDS = ("w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10")
+# left / middle / right in the window's name (as in the app) and the row that follows its first window
+H3_WIN_SIDE = {"w1": "links", "w2": "rechts", "w13": "links", "w14": "mitte", "w15": "rechts", "w8": "links", "w10": "rechts"}
+H3_WIN_SAME = {"w14": "w13", "w15": "w13"}
+H3_GATE = re.compile(r"garag|\btor\b", re.I)
 H3_WIN_GUESS = {"w1": "Küche", "w2": "Wohnzimmer", "w3": "Kinderzimmer 1", "w4": "Kinderzimmer 2", "w5": "Schlafzimmer",
                 "w6": "Flur", "w9": "Eingang", "w13": "Büro", "w8": "Wohnzimmer", "w10": "Esszimmer"}
 H3_SCENE_KEY = "house3d_scene"
@@ -22706,12 +22712,74 @@ def h3_cfg(settings: dict | None) -> dict:
     if not isinstance(c, dict):
         c = {}
     base = {"win": {}, "garden": "", "entry": "", "path": "", "car": "grau", "face": 180, "neighbor": True,
-            "auto": True, "labels": True, "tags": False, "shut": {}, "gar1": "", "gar2": "", "pvStr": {}}
+            "auto": True, "labels": True, "tags": False, "shut": {}, "lamp": {}, "gar1": "", "gar2": "", "pvStr": {}}
     base.update(c)
-    for k in ("win", "shut", "pvStr"):
+    for k in ("win", "shut", "lamp", "pvStr"):
         if not isinstance(base.get(k), dict):
             base[k] = {}
     return base
+
+
+def h3_assign(cfg: dict, lights: list, shutters: list) -> dict:
+    """Room, lamps and roller shutter of each window – the same rules as h3Assign
+    in the app: own choice first, otherwise all lamps of the room and ONE shutter
+    of the room (never an average; with several in the room it is a guess)."""
+    rooms = {x.get("room") for x in list(lights) + list(shutters) if x.get("room")}
+    m = dict(cfg.get("win") or {})
+    lc, sp = cfg.get("lamp") or {}, cfg.get("shut") or {}
+    lamps, shd, guess, label = {}, {}, {}, {}
+    for w in H3_WIN_IDS:
+        if m.get(w) is None:
+            if w in H3_WIN_SAME:
+                m[w] = m.get(H3_WIN_SAME[w])
+            elif H3_WIN_GUESS[w] in rooms:
+                m[w] = H3_WIN_GUESS[w]
+    for w in H3_WIN_IDS:
+        v = lc.get(H3_WIN_SAME[w]) if lc.get(w) is None and w in H3_WIN_SAME else lc.get(w)
+        own = isinstance(v, list) and bool(v)
+        lamps[w] = ([] if v == "-" else [x for x in lights if x.get("id") in v] if own else
+                    [x for x in lights if x.get("room") == m[w] and x.get("light")] if m.get(w) else [])
+        label[w] = m.get(w) or ((lamps[w][0].get("room") or lamps[w][0].get("name") or "") if own and lamps[w] else "")
+    auto, used = [], set()
+    for w in H3_WIN_IDS:
+        v = sp.get(w) or ("-" if sp.get(H3_WIN_SAME.get(w)) == "-" else "")
+        shd[w] = None
+        if not v:
+            auto.append(w)
+        elif v != "-":
+            shd[w] = next((x for x in shutters if x.get("id") == v), None)
+            used.add(v)
+    for r in dict.fromkeys(m.get(w) or "" for w in auto):
+        ws = [w for w in auto if (m.get(w) or "") == r]
+        cand = [x for x in shutters if x.get("room") == r
+                and not H3_GATE.search(f"{x.get('name') or ''} {x.get('room') or ''}")] if r else []
+        if not cand:
+            for w in ws:
+                if w in H3_WIN_SAME:
+                    shd[w] = shd[H3_WIN_SAME[w]]
+            continue
+        free = [x for x in cand if x.get("id") not in used] or cand
+        left = list(free)
+        for w in ws:
+            side = H3_WIN_SIDE.get(w)
+            hit = next((x for x in left if side in (x.get("name") or "").lower()), None) if side else None
+            if hit is not None:
+                shd[w] = hit
+                left.remove(hit)
+        for w in ws:
+            if shd[w] is None:
+                shd[w] = left.pop(0) if left else free[-1]
+            guess[w] = len(cand) > 1
+    return {"map": m, "label": label, "lamps": lamps, "shd": shd, "guess": guess}
+
+
+def h3_shut_text(shut: dict, shd: dict) -> str | None:
+    """"2 zu, 1 halb, 4 offen" – every shutter once, even if it covers several windows."""
+    v = list({shd[w].get("id"): c for w, c in shut.items()}.values())
+    if not v:
+        return None
+    z, hl = sum(c > 0.95 for c in v), sum(0.05 < c <= 0.95 for c in v)
+    return f"{z} zu" + (f", {hl} halb" if hl else "") + f", {len(v) - z - hl} offen"
 
 
 def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | None, hp_on: bool, hp_w,
@@ -22721,13 +22789,9 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
     wins = house.get("windows") or []
     shutters = house.get("shutters") or []
     txt = lambda x: f"{x.get('name') or ''} {x.get('room') or ''}"
-    rooms = {l.get("room") for l in lights if l.get("room")}
-    m = dict(cfg.get("win") or {})
-    for wid in H3_WIN_IDS:
-        if m.get(wid) is None and H3_WIN_GUESS[wid] in rooms:
-            m[wid] = H3_WIN_GUESS[wid]
-    room_on = lambda r: bool(r) and any(l.get("room") == r and l.get("light") and l.get("on") for l in lights)
-    lit = {w: room_on(m.get(w)) for w in H3_WIN_IDS}
+    asg = h3_assign(cfg, lights, shutters)
+    m, shd = asg["map"], asg["shd"]
+    lit = {w: any(x.get("on") is True for x in asg["lamps"][w]) for w in H3_WIN_IDS}
     opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in H3_WIN_IDS}
 
     def find(dev_id, rx, nrx=None):
@@ -22741,16 +22805,8 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
             else next((x for x in lights if re.search(r"\bweg|poller|laterne|einfahrt", txt(x), re.I)), None))
     path = (pdev.get("on") is True) if pdev else garden
     entry = find(cfg.get("entry"), r"eingang|haustür|haustuer")
-    shut, sp = {}, cfg.get("shut") or {}
-    for wid in H3_WIN_IDS:
-        if sp.get(wid) == "-":
-            continue
-        lst = ([x for x in shutters if x.get("id") == sp[wid]] if sp.get(wid) else
-               [x for x in shutters if x.get("room") == m.get(wid)] if m.get(wid) else [])
-        lst = [x for x in lst if x.get("level") is not None]
-        if lst:
-            shut[wid] = round(1 - sum(float(x["level"]) for x in lst) / len(lst), 3)
-    is_g = lambda x: re.search(r"garag|\btor\b", txt(x), re.I)
+    shut = {w: round(1 - float(x["level"]), 3) for w, x in shd.items() if x and x.get("level") is not None}
+    is_g = lambda x: H3_GATE.search(txt(x))
     gc = [f"c:{w.get('id')}" for w in wins if is_g(w)] + [f"s:{x.get('id')}" for x in shutters if is_g(x)]
 
     def gval(ref):
@@ -22788,9 +22844,9 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
     return {
         "ok": True, "ts": int(now), "face": cfg.get("face", 180), "labels": cfg.get("labels", True) is not False, "tags": cfg.get("tags") is True,
         "auto": cfg.get("auto", True) is not False, "sun": {"el": round(el, 2), "az": round(az, 2)},
-        "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "gar": gar,
+        "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "shut_text": h3_shut_text(shut, shd), "has_shut": bool(shutters), "gar": gar,
         "garden": garden, "path": path, "entry": entry,
-        "rooms": {w: m.get(w) or "" for w in H3_WIN_IDS},
+        "rooms": asg["label"],
         "car": {"home": car_home, "known": car is not None, "soc": (car or {}).get("soc"), "charging": charging,
                 "wb_w": rnd(wb_w), "head": bool(ex.get("lights") or ex.get("moving")),
                 "tail": bool(ex.get("lights") or ex.get("moving")), "cabin": bool(car and car.get("climate_on"))},

@@ -112,7 +112,7 @@ So kommt das Haus auf den Fernseher: tvOS kann keine Webseiten anzeigen, deshalb
 (nach denselben Regeln wie die App: Illustration, Flächen nach Abstand sortiert). Die **Form** des Hauses gibt die App der
 Bridge – einmal ein paar Sekunden nach dem Start und nach jeder Änderung in den 3D-Einstellungen (`POST /api/house3d/scene`,
 gespeichert in der Bridge-Datenbank, etwa 130 kB). Den **Zustand** rechnet die Bridge alle 10 Sekunden mit denselben
-Zuordnungen wie die App aus (Fenster → Raum, Rollläden, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
+Zuordnungen wie die App aus (je Fenster Raum, Lampen und Rollladen, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
 `bhe_h3d`), die TV-App holt ihn mit `GET /api/tv/house3d`, die Form mit `GET /api/tv/house3d/scene`. Steht dort
 „Noch keine Hausform“, öffne einmal die App auf dem iPhone oder iPad mit dieser Bridge. Auf dem Fernseher ist es immer
 der Illustrations-Stil.

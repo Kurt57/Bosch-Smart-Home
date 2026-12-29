@@ -128,6 +128,8 @@ struct H3StateData: Decodable {
     let lit: [String: Bool]?
     let open: [String: Bool]?
     let shut: [String: Double]?
+    let shut_text: String?
+    let has_shut: Bool?
     let gar: [Double?]?
     let garden: Bool?
     let path: Bool?
@@ -391,7 +393,7 @@ struct H3Scene {
 
 // MARK: - The view
 
-private let h3WinIDs = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w8", "w10"]
+private let h3WinIDs = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
 
 struct House3DView: View {
     var close: () -> Void
@@ -561,7 +563,9 @@ struct House3DView: View {
         if st.garden == true { bits.append("🌿 Gartenlicht an") }
         if st.entry == true { bits.append("🚪 Eingangslicht an") }
         let sh = st.shut ?? [:]
-        if !sh.isEmpty {
+        if let txt = st.shut_text {
+            bits.append("🪟 Rollläden: " + txt)
+        } else if !sh.isEmpty {
             let closed = sh.values.filter { $0 > 0.95 }.count
             let half = sh.values.filter { $0 > 0.05 && $0 <= 0.95 }.count
             bits.append("🪟 Rollläden: \(closed) zu" + (half > 0 ? ", \(half) halb" : "") + ", \(sh.count - closed - half) offen")
@@ -918,7 +922,7 @@ enum H3Renderer {
                     }
                     g.stroke(sl, with: .color(rgb(40, 44, 50, 0.45)), lineWidth: 0.9)
                 }
-            } else if let w = p.win, p.shutter, night, lit[w] != true, shut[w] == nil {
+            } else if let w = p.win, p.shutter, night, lit[w] != true, shut[w] == nil, st.has_shut != true {
                 g.fill(path, with: .color(rgb(120, 124, 130, 0.95)))
             }
             if p.kind == "gdoor", let o = A.garCur[0], o > 0.01 { _ = frac(0, o, rgb(26, 28, 32)) }
@@ -962,7 +966,7 @@ enum H3Renderer {
             for id in h3WinIDs where lit[id] == true && id != "w5" && id != "w3" && id != "w4" {
                 if let s = scene.sprites.first(where: { $0.win == id }), openK(id) > 0.03 {
                     let n = s.n ?? V3(0, 0, 1)
-                    pool(V3(s.p.x + n.x * 1.4, 0, s.p.z + n.z * 1.4), 2.6, (255, 200, 120), 0.28 * openK(id))
+                    pool(V3(s.p.x + n.x * 1.4, 0, s.p.z + n.z * 1.4), 2.6, (255, 200, 120), (["w13", "w14", "w15"].contains(id) ? 0.12 : 0.28) * openK(id))
                 }
             }
         }

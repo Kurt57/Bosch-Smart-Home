@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v288';   // short tag shown always-on in the header
-const APP_VERSION = 'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
+const APP_BUILD = 'v289';   // short tag shown always-on in the header
+const APP_VERSION = 'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
+  'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
   'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
   'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
   'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
@@ -634,7 +635,7 @@ const INFO = {
     'Ladestatus und Vorklimatisierung ab. BMW erlaubt <b>etwa 50 Abrufe am Tag</b> – die Bridge hört bei 46 auf. Die Anmeldung hält zwei Wochen und ' +
     'verlängert sich bei jedem Abruf; ist die Bridge länger aus, einmal neu anmelden. Welche Werte dein Auto liefert, zeigt die Datenliste im CarData-Portal. ' +
     'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um deinen Standort (PV-Tab) steht.',
-  'evt-plan': () => 'Die Bridge rechnet mit den Werten von <b>BMW CarData</b> (alle ~40 Minuten), der Wetter-Prognose, deinem üblichen Hausverbrauch und deiner PV-Anlage. ' +
+  'evt-carplan': () => 'Die Bridge rechnet mit den Werten von <b>BMW CarData</b> (alle ~40 Minuten), der Wetter-Prognose, deinem üblichen Hausverbrauch und deiner PV-Anlage. ' +
     '<b>Sonne fürs Auto</b> ist, was nach Haus und Hausakku übrig bleibt – nur in Stunden, in denen das Auto meist zu Hause steht, und ab 1,4 kW (einphasig) bzw. 4,2 kW (dreiphasig). ' +
     '<b>Kosten:</b> Netzstrom zu deinem Strompreis, Sonnenstrom zur entgangenen Einspeisevergütung. <b>Reicht der Akku</b> nimmt deine üblichen km je Wochentag plus Termine mit eingetragener Strecke. ' +
     'Alles Schätzungen ohne Gewähr – die App steuert weder Auto noch Wallbox.',
@@ -6156,17 +6157,45 @@ const H3 = { yaw: 0.62, pitch: 0.4, dist: 52, auto: null, data: null, wxOv: 'liv
 const H3_WINDOWS = [
   ['w1', 'Erdgeschoss vorne links'], ['w2', 'Erdgeschoss vorne rechts'], ['w3', 'Gaube vorne (Südwest)'], ['w4', 'Gaube hinten (Nordost)'],
   ['w5', 'Giebelfenster Ost (Schiefer)'], ['w6', 'Ostwand neben dem Eingang'], ['w9', 'Haustür (Glas)'],
-  ['w13', 'Anbau Ost, drei Fenster'], ['w8', 'Hebe-Schiebe-Tür links (Terrasse)'], ['w10', 'Hebe-Schiebe-Tür rechts (Terrasse)']];
+  ['w13', 'Anbau Ost, Fenster links (Straßenseite)'], ['w14', 'Anbau Ost, Fenster Mitte'], ['w15', 'Anbau Ost, Fenster rechts (Gartenseite)'], ['w8', 'Hebe-Schiebe-Tür links (Terrasse)'], ['w10', 'Hebe-Schiebe-Tür rechts (Terrasse)']];
 // generic suggestions – only used where a room of that name exists
 const H3_WIN_GUESS = { w1: 'Küche', w2: 'Wohnzimmer', w3: 'Kinderzimmer 1', w4: 'Kinderzimmer 2', w5: 'Schlafzimmer', w6: 'Flur',
   w9: 'Eingang', w13: 'Büro', w8: 'Wohnzimmer', w10: 'Esszimmer' };
 const H3_CARS = { weiss: ['Weiß', [236, 238, 240]], schwarz: ['Schwarz', [34, 36, 40]], grau: ['Grau', [118, 124, 132]],
   blau: ['Blau', [38, 74, 140]], rot: ['Rot', [160, 30, 34]], gruen: ['Grün', [46, 92, 70]], silber: ['Silber', [176, 182, 188]] };
 const H3_FACES = [['N', 0], ['NO', 45], ['O', 90], ['SO', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+// the row at the annex: without an own choice the other two follow the first
+const H3_SAME = { w14: 'w13', w15: 'w13' };
+/* Which room, lamps and roller shutter belong to each window (same rules in the bridge: h3_assign).
+ * Own choice first (cfg.win / lamp / shut). Otherwise: all lamps of the room, and ONE shutter of the
+ * room – never an average. With several shutters in a room that is a guess (left/middle/right in the
+ * name, then in order) and marked as such, so the picker can ask for it. */
+function h3Assign(cfg, d) {
+  const lights = d.lights || [], shutters = d.shutters || [], ids = H3_WINDOWS.map(w => w[0]), nameOf = Object.fromEntries(H3_WINDOWS);
+  const rooms = new Set(lights.concat(shutters).map(l => l.room).filter(Boolean)), map = Object.assign({}, cfg.win), lamps = {}, shd = {}, guess = {}, label = {};
+  ids.forEach(id => { if (map[id] == null) { if (H3_SAME[id]) map[id] = map[H3_SAME[id]]; else if (rooms.has(H3_WIN_GUESS[id])) map[id] = H3_WIN_GUESS[id]; } });
+  ids.forEach(id => {
+    const lc = cfg.lamp || {}, v = lc[id] == null && H3_SAME[id] ? lc[H3_SAME[id]] : lc[id], own = Array.isArray(v) && v.length;
+    lamps[id] = v === '-' ? [] : own ? lights.filter(l => v.includes(l.id)) : map[id] ? lights.filter(l => l.room === map[id] && l.light) : [];
+    label[id] = map[id] || (own && lamps[id].length ? lamps[id][0].room || lamps[id][0].name : '') || '';
+  });
+  const sp = cfg.shut || {}, val = id => sp[id] || (H3_SAME[id] && sp[H3_SAME[id]] === '-' ? '-' : ''), auto = [], used = new Set();
+  ids.forEach(id => { const v = val(id); shd[id] = null; if (!v) auto.push(id); else if (v !== '-') { shd[id] = shutters.find(x => x.id === v) || null; used.add(v); } });
+  Array.from(new Set(auto.map(id => map[id] || ''))).forEach(r => {
+    const W = auto.filter(id => (map[id] || '') === r), cand = r ? shutters.filter(x => x.room === r && !H3_GATE.test((x.name || '') + ' ' + (x.room || ''))) : [];
+    if (!cand.length) { W.forEach(id => { if (H3_SAME[id]) shd[id] = shd[H3_SAME[id]]; }); return; }
+    let free = cand.filter(x => !used.has(x.id)); if (!free.length) free = cand;
+    const left = free.slice();
+    W.forEach(id => { const m = /links|mitte|rechts/i.exec(nameOf[id]), i = m ? left.findIndex(x => (x.name || '').toLowerCase().includes(m[0].toLowerCase())) : -1; if (i >= 0) shd[id] = left.splice(i, 1)[0]; });
+    W.forEach(id => { if (!shd[id]) shd[id] = left.length ? left.shift() : free[free.length - 1]; guess[id] = cand.length > 1; });
+  });
+  return { map, label, lamps, shd, guess };
+}
+const H3_GATE = /garag|\btor\b/i;
 function h3Cfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
-  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, gar1: '', gar2: '' }, c);
+  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, lamp: {}, gar1: '', gar2: '' }, c);
 }
 function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
 
@@ -6350,7 +6379,7 @@ function h3Scene(cfg) {
   box(9.1, 9.24, 1.95, 2.2, -0.8, -0.68, H3C.dark, { kind: 'entrylamp' });
   S.push({ kind: 'entryglow', p: [9.17, 2.05, -0.3], r: 1.1 });
   // three windows in a row in the block's east wall
-  win('w13', [10.8, 0.95, -3.4], [0, 0, -1], [0, 1, 0], [1, 0, 0], 3.6, 1.3, { bars: [2, 0] });
+  ['w13', 'w14', 'w15'].forEach((id, i) => win(id, [10.8, 0.95, -3.4 - i * 1.22], [0, 0, -1], [0, 1, 0], [1, 0, 0], 1.16, 1.3));
   // open terrace roof at the back (on posts) with skylights
   box(0.9, 11, 2.7, 2.92, -13.5, -9.5, [246, 246, 242], { top: [214, 216, 219] });
   [1.0, 4.3, 7.6, 10.86].forEach(x => box(x - 0.07, x + 0.07, 0, 2.7, -13.45, -13.31, [236, 236, 232]));
@@ -6694,12 +6723,9 @@ function h3WxText(x) {
 function h3State() {
   const cfg = h3Cfg(), d = H3.data || {};
   const lights = d.lights || [], wins = d.windows || [];
-  const map = Object.assign({}, cfg.win);
-  const rooms = new Set(lights.map(l => l.room).filter(Boolean));
-  H3_WINDOWS.forEach(([id]) => { if (map[id] == null && rooms.has(H3_WIN_GUESS[id])) map[id] = H3_WIN_GUESS[id]; });
-  const roomOn = r => !!r && lights.some(l => l.room === r && l.light && l.on);
+  const { map, label, lamps, shd, guess } = h3Assign(cfg, d);
   const lit = {}, open = {};
-  H3_WINDOWS.forEach(([id]) => { lit[id] = roomOn(map[id]); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
+  H3_WINDOWS.forEach(([id]) => { lit[id] = lamps[id].some(l => l.on === true); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
   const find = (id, re, not) => {
     if (id) { const l = lights.find(x => x.id === id); return l ? l.on === true : false; }
     const l = lights.find(x => re.test((x.name || '') + ' ' + (x.room || '')) && !(not && not.test((x.name || '') + ' ' + (x.room || ''))));
@@ -6716,15 +6742,11 @@ function h3State() {
   const charging = !!(car && car.charging) || !!(wb && wb.w > 300);
   const hpW = typeof hpLiveW === 'function' ? hpLiveW() : null, hk = (_hdData && _hdData.kpis) || {};
   const hpOn = (hpW != null ? hpW > 120 : !!hk.heating_now) || (d.hp_demo === true);
-  // roller shutters: closed fraction per window (1 = down); explicit pick or all shutters in the window's room
-  const shutters = d.shutters || [], shut = {}, sp = cfg.shut || {};
-  H3_WINDOWS.forEach(([id]) => {
-    if (sp[id] === '-') return;
-    const list = (sp[id] ? shutters.filter(x => x.id === sp[id]) : map[id] ? shutters.filter(x => x.room === map[id]) : []).filter(x => x.level != null);
-    if (list.length) shut[id] = 1 - list.reduce((a, x) => a + x.level, 0) / list.length;
-  });
+  // roller shutters: closed fraction per window (1 = down), each window its own device
+  const shutters = d.shutters || [], shut = {};
+  H3_WINDOWS.forEach(([id]) => { if (shd[id] && shd[id].level != null) shut[id] = 1 - shd[id].level; });
   // garage doors: open fraction from a door contact ("c:") or a shutter/door control ("s:")
-  const isG = x => /garag|\btor\b/i.test((x.name || '') + ' ' + (x.room || ''));
+  const isG = x => H3_GATE.test((x.name || '') + ' ' + (x.room || ''));
   const gc = wins.filter(isG).map(w => 'c:' + w.id).concat(shutters.filter(isG).map(x => 's:' + x.id));
   const gval = ref => {
     if (!ref || ref === '-') return null;
@@ -6740,9 +6762,9 @@ function h3State() {
   const sP = i => { const x = inv.find(y => y.n === i + 1); return x && x.p_w != null ? Math.max(0, x.p_w) : null; };
   let pvRoof = pvW != null ? pvW * 12 / 34 : null, pvFlat = pvW != null ? pvW * 22 / 34 : null, strLive = false;
   if (rs !== fs && sP(rs) != null && sP(fs) != null) { pvRoof = sP(rs); pvFlat = sP(fs); strLive = true; }
-  return { cfg, map, lit, open, shut, gar, garden, path, entry, car, pvRoof, pvFlat, strLive, rs, fs, carHome, charging, wbW: wb ? wb.w : null,
+  return { cfg, map, label, lamps, shd, guess, lit, open, shut, gar, garden, path, entry, car, pvRoof, pvFlat, strLive, rs, fs, carHome, charging, wbW: wb ? wb.w : null,
     carLights: { head: !!(ex.lights || ex.moving), tail: !!(ex.lights || ex.moving), cabin: !!(car && car.climate_on) },
-    pvW, hpOn, hpW, lights };
+    pvW, hpOn, hpW, lights, shutters };
 }
 
 /* --- rendering --- */
@@ -6763,7 +6785,7 @@ function h3Frame(ts) {
   Object.keys(H3.shCur).forEach(id => { if (st.shut[id] == null) delete H3.shCur[id]; });
   st.gar.forEach((g, i) => { H3.garCur[i] = g == null ? null : stepTo(H3.garCur[i], g, 1 / 10); });
   const openK = id => 1 - (H3.shCur[id] || 0);
-  if (H3.auto && !H3.drag && performance.now() - H3.idleAt > 4000) H3.yaw += dt * 0.08;
+  if (H3.auto && !H3.drag && !H3.sel && performance.now() - H3.idleAt > 4000) H3.yaw += dt * 0.08;
   // scene (rebuilt when settings change)
   const key = JSON.stringify([cfg.neighbor, cfg.style]);
   if (!H3.polys || H3.cfgKey !== key) { H3.polys = h3Scene(cfg); H3.cfgKey = key; }
@@ -6911,7 +6933,8 @@ function h3Frame(ts) {
       for (const [a, b] of p.lines) { const A = proj(a), B = proj(b); if (A && B) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } }
       ctx.strokeStyle = p.lc || 'rgba(0,0,0,.3)'; ctx.lineWidth = (p.lw || 1) * Math.min(1.6, Math.max(0.5, 40 / it.z)); ctx.stroke();
     }
-    if (p.win && st.open[p.win]) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5 + 1.5 * Math.sin(H3.t * 4); ctx.stroke(); }
+    const outline = () => { ctx.beginPath(); pts.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.closePath(); };
+    if (p.win && st.open[p.win]) { outline(); ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5 + 1.5 * Math.sin(H3.t * 4); ctx.stroke(); }
     const frac = (f0, f1, col) => {                     // part of a face between two heights (0 = bottom, 1 = top)
       const [A, B, C, E] = pts, L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
       const q4 = [L(A, E, f0), L(B, C, f0), L(B, C, f1), L(A, E, f1)];
@@ -6923,9 +6946,10 @@ function h3Frame(ts) {
       ctx.beginPath();
       for (let i = 1; i < n; i++) { const t = i / n, a = [q4[0][0] + (q4[3][0] - q4[0][0]) * t, q4[0][1] + (q4[3][1] - q4[0][1]) * t], b = [q4[1][0] + (q4[2][0] - q4[1][0]) * t, q4[1][1] + (q4[2][1] - q4[1][1]) * t]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
       ctx.strokeStyle = 'rgba(40,44,50,.45)'; ctx.lineWidth = 0.8; ctx.stroke();
-    } else if (p.win && p.shutter && night && !st.lit[p.win] && st.shut[p.win] == null) {
-      ctx.fillStyle = 'rgba(120,124,130,.95)'; ctx.fill();
+    } else if (p.win && p.shutter && night && !st.lit[p.win] && !(st.shutters || []).length) {      // decoration only while no shutter is known at all
+      outline(); ctx.fillStyle = 'rgba(120,124,130,.95)'; ctx.fill();
     }
+    if (p.win && p.win === H3.sel) { outline(); ctx.strokeStyle = '#39c8ff'; ctx.lineWidth = 3.5; ctx.stroke(); }      // the one being set up
     if (p.kind === 'gdoor') { const o = H3.garCur[p.gid === 'g2' ? 1 : 0]; if (o > 0.01) frac(0, o, 'rgb(26,28,32)'); }
   };
   const glow = (x, y, R, rgb, a) => {
@@ -6963,7 +6987,7 @@ function h3Frame(ts) {
     if (st.garden) { pool([4.9, 0, -12.2], 3.2, '255,226,160', 0.4); pool([4.9, 0, -15.2], 3.5, '255,226,160', 0.35); }
     if (st.entry) pool([9.4, 0, 0.6], 3.5, '255,226,160', 0.4);
     H3_WINDOWS.forEach(([id]) => { if (st.lit[id] && id !== 'w5' && id !== 'w3' && id !== 'w4') {
-      const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', 0.28 * openK(id)); } });
+      const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', (/^w1[345]$/.test(id) ? 0.12 : 0.28) * openK(id)); } });
   }
   if (st.carLights.head && st.carHome) { const q = proj([12.9, 0, 5.4]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.4); glow(0, 0, 5.5 * sc(q), '255,250,225', night ? 0.5 : 0.2); ctx.restore(); } }
   // objects back to front
@@ -7139,7 +7163,7 @@ function h3ValList(st, wx, night) {
   out.push(['♨️', st.hpOn ? (st.hpW ? W(st.hpW) : 'an') : 'aus', 'Wärmepumpe', st.hpOn ? '127,224,180' : '150,160,175']);
   if (st.car && st.carHome) out.push(['🚗', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'Auto', st.charging ? '120,200,255' : '210,216,226']);
   if (wx.temp != null) out.push(['🌡️', fmt(wx.temp, 1) + ' °C', 'außen', '150,190,255']);
-  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.map[id] || 'Fenster', 'offen', '255,190,80']); });
+  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.label[id] || 'Fenster', 'offen', '255,190,80']); });
   return out;
 }
 function h3Vals(st, wx, night) {
@@ -7211,7 +7235,7 @@ function h3Cards(ctx, proj, st, wx, night, lean) {
   card([0.55, 1.6, 4.5], '♨️ Wärmepumpe', st.hpOn ? (st.hpW ? W(st.hpW) : 'läuft') : 'aus', null, st.hpOn ? '127,224,180' : '150,160,175');
   if (st.car && st.carHome) card([12.9, 1.8, 0.6], '🚗 Auto', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'zu Hause', st.charging ? '120,200,255' : '210,216,226');
   if (wx.temp != null && k === 1) card([-4, 0.3, 7.5], '🌡️ außen', fmt(wx.temp, 1) + ' °C', null, '150,190,255');
-  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.map[id] || '', null, '255,190,80'); } });
+  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.label[id] || '', null, '255,190,80'); } });
 }
 function h3Hull(pts) {
   const p = pts.map(a => [a[0], a[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -7237,18 +7261,18 @@ function h3Sample() {
     weather: { code: 2, cloud: 40, temp: 3, wind_kmh: 12, wind_dir: 240 },
     car: { soc: 64, charging: dark && h >= 18 ? 1 : 0, plugged: 1, at_home: 1, climate_on: 0, extra: {} }, pv_demo: dark ? 0 : 2400, hp_demo: true };
 }
-async function h3Load() {
+async function h3Load(fast) {
   if (H3.busy) return; H3.busy = true;
   try {
     if (STATE.demo) H3.data = h3Sample();
     else {
-      const r = await api('/api/house');
+      const r = await api('/api/house' + (fast ? '?fast=1' : ''));
       if (r && r.ok) { H3.data = r; H3.err = (r.errors || []).join(' · '); } else H3.err = (r && r.error) || 'Fehler';
       if (r && r.demo) { H3.data.hp_demo = true; if (!frLiveNow()) H3.data.pv_demo = (new Date().getHours() >= 8 && new Date().getHours() < 16) ? 2400 : 0; }
     }
   } catch (e) { H3.err = e.message; }
   H3.busy = false;
-  h3Info();
+  h3Info(); h3PickLive();
 }
 // fill module count and orientation into the PV string settings (only where still empty)
 function h3StrFill(c) {
@@ -7300,19 +7324,20 @@ function h3RotBtn() {
 function h3Info() {
   const el = $('h3-info'), tp = $('h3-status'); if (!el) return;
   const st = h3State(), wx = h3Weather(), d = H3.data || {};
-  const on = H3_WINDOWS.filter(([id]) => st.lit[id]).map(([id]) => st.map[id]).filter((v, i, a) => v && a.indexOf(v) === i);
+  const on = H3_WINDOWS.filter(([id]) => st.lit[id]).map(([id]) => st.label[id]).filter((v, i, a) => v && a.indexOf(v) === i);
   const bits = [];
   bits.push(on.length ? `💡 Licht an: ${on.map(esc).join(', ')}` : '💡 kein Fenster beleuchtet');
   if (st.garden) bits.push('🌿 Gartenlicht an');
   if (st.entry) bits.push('🚪 Eingangslicht an');
-  const sk = Object.keys(st.shut);
-  if (sk.length) { const z = sk.filter(id => st.shut[id] > 0.95).length, hl = sk.filter(id => st.shut[id] > 0.05 && st.shut[id] <= 0.95).length;
+  const byDev = {}; Object.keys(st.shut).forEach(id => { byDev[st.shd[id].id] = st.shut[id]; });      // one shutter may cover several windows
+  const sk = Object.values(byDev);
+  if (sk.length) { const z = sk.filter(v => v > 0.95).length, hl = sk.filter(v => v > 0.05 && v <= 0.95).length;
     bits.push(`🪟 Rollläden: ${z} zu${hl ? `, ${hl} halb` : ''}, ${sk.length - z - hl} offen`); }
   st.gar.forEach(g => { if (g != null) bits.push(`🚗 Garagentor ${g > 0.95 ? 'offen' : g < 0.05 ? 'zu' : 'halb offen'}`); });
   if (st.car && !st.carHome) bits.push('🚗 Auto unterwegs');
   else if (st.charging) bits.push('⚡ Auto lädt');
   if (H3.err) bits.push('⚠️ ' + esc(H3.err));
-  el.innerHTML = bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum zuordnen.</div>`;
+  el.innerHTML = bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum, Licht und Rollladen wählen.${Object.values(st.guess).some(Boolean) ? ` <b>❓ Bei ${Object.values(st.guess).filter(Boolean).length} Fenstern ist der Rollladen geraten</b> – antippen und wählen.` : ''}</div>`;
   if (tp) {
     const w = d.weather || {};
     tp.textContent = `${h3WxText(wx)}${wx.temp != null ? ' · ' + fmt(wx.temp, 1) + ' °C' : ''}${wx.wind != null ? ' · Wind ' + fmt(wx.wind, 0) + ' km/h' : ''}` +
@@ -7324,20 +7349,68 @@ function h3Info() {
 function h3Rooms() {
   const d = H3.data || {}, set = new Set();
   (d.lights || []).forEach(l => { if (l.room && l.light) set.add(l.room); });
+  (d.shutters || []).forEach(x => { if (x.room) set.add(x.room); });
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'de'));
 }
+/* tap on a window: room, lamps and shutter of exactly this window, with their live state.
+ * Whatever changes while the picker is open gets marked – run a shutter or press a switch and
+ * you see which one it is. */
+const h3LvTxt = x => x.level == null ? 'unbekannt' : (x.level >= 0.97 ? 'offen' : x.level <= 0.03 ? 'zu' : Math.round((1 - x.level) * 100) + ' % zu') + (x.moving ? ' · fährt' : '');
+const h3OnTxt = l => l.on == null ? 'unbekannt' : l.on ? 'an' : 'aus';
+function h3PickClose() { const p = $('h3-pick'); if (p) p.hidden = true; H3.sel = null; clearInterval(H3.pickT); H3.pickT = null; }
 function h3Pick(id, x, y) {
   const pop = $('h3-pick'); if (!pop) return;
-  const st = h3State(), cur = st.map[id] || '', name = (H3_WINDOWS.find(w => w[0] === id) || [])[1] || id;
-  const rooms = h3Rooms(), lights = (H3.data && H3.data.lights) || [];
-  pop.innerHTML = `<div class="h3-pt">🪟 ${esc(name)}</div><div class="h3-ps">Welcher Raum liegt hinter diesem Fenster?</div>` +
-    rooms.map(r => { const lit = lights.some(l => l.room === r && l.light && l.on);
-      return `<button data-h3room="${esc(r)}" class="${r === cur ? 'on' : ''}">${lit ? '💡 ' : ''}${esc(r)}</button>`; }).join('') +
-    `<button data-h3room="">— kein Raum —</button>` + (rooms.length ? '' : '<div class="h3-ps">Keine Lampen gefunden – läuft die Bridge mit dem Smart Home Controller?</div>');
-  pop.dataset.win = id; pop.hidden = false;
-  const W = H3.w, Hh = H3.h, pw = Math.min(260, W - 20);
-  pop.style.width = pw + 'px'; pop.style.left = Math.max(10, Math.min(W - pw - 10, x - pw / 2)) + 'px';
-  pop.style.top = Math.max(60, Math.min(Hh - pop.offsetHeight - 20, y + 14)) + 'px';
+  H3.sel = id; H3.pickXY = [x, y]; H3.pickBase = {}; H3.pickChg = {};
+  const d = H3.data || {}; (d.lights || []).forEach(l => { H3.pickBase['l' + l.id] = l.on; }); (d.shutters || []).forEach(s => { H3.pickBase['s' + s.id] = s.level; });
+  pop.dataset.win = id; pop.hidden = false; h3PickRender();
+  clearInterval(H3.pickT); let n = 0;
+  if (!STATE.demo) H3.pickT = setInterval(() => { if (document.hidden) return; if (++n > 60) { clearInterval(H3.pickT); return; } h3Load(true); }, 4000);      // 4 minutes at most
+}
+function h3PickRender() {
+  const pop = $('h3-pick'), id = H3.sel; if (!pop || !id) return;
+  const cfg = h3Cfg(), st = h3State(), room = st.map[id] || '', rooms = h3Rooms(), name = (H3_WINDOWS.find(w => w[0] === id) || [])[1] || id;
+  const lc = cfg.lamp || {}, lv = lc[id] == null && H3_SAME[id] ? lc[H3_SAME[id]] : lc[id], own = Array.isArray(lv) ? lv : [], sv = (cfg.shut || {})[id] || (H3_SAME[id] && (cfg.shut || {})[H3_SAME[id]] === '-' ? '-' : '');
+  const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`, full = x => (x.room ? x.room + ' · ' : '') + x.name;
+  const btn = (at, v, on, l, k, sub) => `<button data-${at}="${esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${on}"${k ? ` data-lk="${esc(k)}"` : ''}><span>${l}</span><small>${sub || ''}</small></button>`;
+  const L1 = st.lights.filter(l => own.includes(l.id) || (l.light && room && l.room === room)), L2 = st.lights.filter(l => !L1.includes(l));
+  const S1 = st.shutters.filter(x => x.id === sv || (room && x.room === room)), S2 = st.shutters.filter(x => !S1.includes(x)), g = st.guess[id], cur = st.shd[id];
+  const more = (k, list) => list.length ? `<select data-h3more="${k}">${opt('', S1.length || L1.length ? 'anderer Schalter …' : 'Schalter wählen …', true)}${list.map(x => opt(x.id, full(x))).join('')}</select>` : '';
+  const top = pop.scrollTop;
+  pop.innerHTML = `<div class="h3-pt">🪟 ${esc(name)}</div>
+    <label class="h3-pr"><span>Raum</span><select data-h3win="${id}">${opt('', '— kein Raum —', !room)}${(room && !rooms.includes(room) ? [room] : []).concat(rooms).map(r => opt(r, r, r === room)).join('')}</select></label>
+    <div class="h3-pg">🪟 Rollladen</div>${st.shutters.length ? (g ? `<div class="h3-ps">❓ In diesem Raum gibt es mehrere. Gezeigt wird gerade „${esc(cur.name)}“ – das ist geraten.</div>` : '') +
+      btn('h3sh', '', !sv, 'automatisch', '', !sv && cur ? esc(cur.name) : '') + S1.map(x => btn('h3sh', x.id, sv === x.id, esc(x.room === room ? x.name : full(x)), 's' + x.id, h3LvTxt(x))).join('') +
+      btn('h3sh', '-', sv === '-', 'kein Rollladen') + more('sh', S2) : '<div class="h3-ps">Keine Rollladen-Steuerung gefunden.</div>'}
+    <div class="h3-pg">💡 Licht</div>${st.lights.length ? (room ? btn('h3lamp', '', !own.length && lv !== '-', 'Alle Lampen im Raum') : '') +
+      L1.map(l => btn('h3lamp', l.id, own.includes(l.id), '💡 ' + esc(l.room === room ? l.name : full(l)), 'l' + l.id, h3OnTxt(l))).join('') + btn('h3lamp', '-', lv === '-', 'kein Licht') + more('lamp', L2)
+      : '<div class="h3-ps">Keine Lampen gefunden – läuft die Bridge mit dem Smart Home Controller?</div>'}
+    <div class="h3-ps">Tipp: Fahr den Rollladen kurz oder drück den Lichtschalter – was sich ändert, wird hier blau markiert.</div>
+    <button data-h3pdone="1" class="h3-pd">Fertig</button>`;
+  const W = H3.w, Hh = H3.h, pw = Math.min(320, W - 20), [x, y] = H3.pickXY, phone = W < 600, up = y - 50 > Hh - y - 64;      // on a phone above or below the window, whichever has more room
+  pop.style.width = pw + 'px'; pop.style.maxHeight = phone && up ? `calc(${Math.max(260, y - 50)}px - env(safe-area-inset-top, 0px))` : (phone ? Math.max(260, Hh - y - 64) : Math.max(240, Math.min(Hh - 90, Hh * 0.8))) + 'px';
+  pop.style.left = Math.max(10, Math.min(W - pw - 10, phone ? x - pw / 2 : x + 60 + pw > W ? x - pw - 60 : x + 60)) + 'px';      // a tablet: beside the window
+  pop.style.top = phone && up ? 'calc(env(safe-area-inset-top, 0px) + 10px)' : (phone ? Hh - pop.offsetHeight - 14 : Math.max(60, Math.min(Hh - pop.offsetHeight - 20, y - 60))) + 'px';
+  pop.scrollTop = top; h3PickLive();
+}
+// only the states change in place, an open selection list stays open
+function h3PickLive() {
+  const pop = $('h3-pick'); if (!H3.sel || !pop || pop.hidden) return;
+  const d = H3.data || {}, upd = (k, v, txt) => {
+    if (H3.pickBase[k] === undefined) H3.pickBase[k] = v; else if (v != null && v !== H3.pickBase[k]) { H3.pickBase[k] = v; H3.pickChg[k] = true; }
+    pop.querySelectorAll('[data-lk]').forEach(b => { if (b.dataset.lk !== k) return; b.querySelector('small').textContent = txt + (H3.pickChg[k] ? ' · gerade geändert' : ''); b.classList.toggle('chg', !!H3.pickChg[k]); });
+  };
+  (d.lights || []).forEach(l => upd('l' + l.id, l.on, h3OnTxt(l))); (d.shutters || []).forEach(s => upd('s' + s.id, s.level, h3LvTxt(s)));
+}
+function h3PickSet(kind, v) {
+  const id = H3.sel, c = h3Cfg(); if (!id) return;
+  if (kind === 'sh') { c.shut = c.shut || {}; c.shut[id] = v; }
+  else {
+    c.lamp = c.lamp || {};
+    let cur = c.lamp[id] == null && H3_SAME[id] ? c.lamp[H3_SAME[id]] : c.lamp[id]; cur = Array.isArray(cur) ? cur : [];
+    c.lamp[id] = v === '' || v === '-' ? v : cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v);
+    if (Array.isArray(c.lamp[id]) && !c.lamp[id].length) c.lamp[id] = '';
+  }
+  h3Save(c); h3Info(); h3PickRender(); if (!$('h3-panel').hidden) h3Panel();
 }
 function h3Panel() {
   const el = $('h3-panel'); if (!el) return;
@@ -7345,14 +7418,14 @@ function h3Panel() {
   const opt = (v, l, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`;
   const roomSel = id => `<select data-h3win="${id}">${opt('', '— kein Raum —', st.map[id] || '')}${rooms.map(r => opt(r, r, st.map[id] || '')).join('')}</select>`;
   const shutters = (H3.data && H3.data.shutters) || [], wins = (H3.data && H3.data.windows) || [], sp = cfg.shut || {};
-  const shutSel = id => `<select data-h3shut="${id}">${opt('', 'nach Raum', sp[id] || '')}${opt('-', 'kein Rollladen', sp[id] || '')}${shutters.map(x => opt(x.id, (x.room ? x.room + ' · ' : '') + x.name, sp[id] || '')).join('')}</select>`;
+  const shutSel = id => `<select data-h3shut="${id}">${opt('', st.guess[id] ? '❓ automatisch: ' + st.shd[id].name : 'automatisch', sp[id] || '')}${opt('-', 'kein Rollladen', sp[id] || '')}${shutters.map(x => opt(x.id, (x.room ? x.room + ' · ' : '') + x.name, sp[id] || '')).join('')}</select>`;
   const gOpts = wins.map(w => ['c:' + w.id, 'Kontakt · ' + (w.room ? w.room + ' · ' : '') + (w.name || '')]).concat(shutters.map(x => ['s:' + x.id, 'Steuerung · ' + (x.room ? x.room + ' · ' : '') + x.name]));
   const garSel = k => `<select data-h3dev="${k}">${opt('', 'automatisch („Garage“/„Tor“ im Namen)', cfg[k] || '')}${opt('-', 'keins', cfg[k] || '')}${gOpts.map(([v, l]) => opt(v, l, cfg[k] || '')).join('')}</select>`;
   const devSel = (k, cur) => `<select data-h3dev="${k}">${opt('', 'automatisch (nach Name)', cur)}${lights.map(l => opt(l.id, (l.room ? l.room + ' · ' : '') + l.name, cur)).join('')}</select>`;
   el.innerHTML = `<div class="h3-ph"><b>⚙️ 3D-Haus einstellen</b><button id="h3-pclose" aria-label="Schließen">✕</button></div>
     <div class="h3-ps">Die Zuordnung bleibt auf diesem Gerät und deiner Bridge – nichts davon geht ins Internet.</div>
     <h4>🪟 Fenster → Raum</h4>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${roomSel(id)}</label>`).join('')}
-    ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">„nach Raum“ nimmt die Rollläden des zugeordneten Raums (bei mehreren den Mittelwert).</div>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
+    ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">Leichter geht es direkt am Haus: Fenster antippen, dort wählst du auch die Lampe. „automatisch“ nimmt einen Rollladen des zugeordneten Raums; gibt es dort mehrere, ist er geraten (❓).</div>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
     <h4>🚗 Garagentor</h4><label class="h3-row"><span>Tor (zur Einfahrt)</span>${garSel('gar1')}</label>
     <div class="h3-ps">Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder von einer Rollladen-/Torsteuerung im Smart Home.</div>
     <h4>☀️ PV-Strings</h4>
@@ -7398,7 +7471,7 @@ function closeHouse3d(to) {
   const h = $('house3d'); if (h) h.hidden = true;
   clearInterval(H3.timer); H3.timer = null;
   if (H3.raf) cancelAnimationFrame(H3.raf); H3.raf = 0;
-  ['h3-pick', 'h3-panel'].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+  h3PickClose(); const pn = $('h3-panel'); if (pn) pn.hidden = true;
   try { if (location.hash === '#dash3') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (to === 'dash') openKiosk();
   else if (to === 'dash2') openHouse();
@@ -7430,7 +7503,7 @@ function initHouse3d() {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       const inside = (pp) => { let c = false; for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) { const a = pp[i], b = pp[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
       const hit = H3.hits.filter(hh => inside(hh.pts)).sort((a, b) => a.z - b.z)[0];
-      if (hit) h3Pick(hit.id, x, y); else { const p = $('h3-pick'); if (p) p.hidden = true; }
+      if (hit) h3Pick(hit.id, x, y); else h3PickClose();
     }
     H3.drag = null; H3.idleAt = performance.now();
   };
@@ -7441,8 +7514,9 @@ function initHouse3d() {
     const wxb = e.target.closest('[data-h3wx]');
     if (wxb) { H3.wxOv = wxb.dataset.h3wx; H3.rain.length = 0; H3.snow.length = 0; h3Info(); return; }
     if (e.target.closest('[data-h3car]')) { if (!H3.carPlay) H3.carPlay = H3.t || 0.001; return; }
-    const rb = e.target.closest('[data-h3room]');
-    if (rb) { const pop = $('h3-pick'), c = h3Cfg(); c.win[pop.dataset.win] = rb.dataset.h3room; h3Save(c); pop.hidden = true; h3Info(); if (!$('h3-panel').hidden) h3Panel(); return; }
+    if (e.target.closest('[data-h3pdone]')) { h3PickClose(); return; }
+    const pb = e.target.closest('[data-h3lamp],[data-h3sh]');
+    if (pb) { if (pb.dataset.h3sh != null) h3PickSet('sh', pb.dataset.h3sh); else h3PickSet('lamp', pb.dataset.h3lamp); return; }
     if (e.target.closest('#h3-pclose')) { $('h3-panel').hidden = true; return; }
     if (e.target.closest('#h3-cfg')) { const p = $('h3-panel'); if (p.hidden) h3Panel(); else p.hidden = true; return; }
     if (e.target.closest('#h3-rot')) { H3.auto = !H3.auto; const c = h3Cfg(); c.auto = H3.auto; h3Save(c); h3RotBtn(); return; }
@@ -7452,6 +7526,7 @@ function initHouse3d() {
   });
   h.addEventListener('change', e => {
     const t = e.target, c = h3Cfg();
+    if (t.dataset.h3more) { if (t.value) h3PickSet(t.dataset.h3more, t.value); return; }
     if (t.dataset.h3win) c.win[t.dataset.h3win] = t.value;
     else if (t.dataset.h3dev) c[t.dataset.h3dev] = t.value;
     else if (t.dataset.h3pv) { c.pvStr = Object.assign({ roof: 0, flat: 1 }, c.pvStr); c.pvStr[t.dataset.h3pv] = +t.value; h3StrFill(c); }
@@ -7459,6 +7534,8 @@ function initHouse3d() {
     else if (t.dataset.h3k) { const k = t.dataset.h3k; c[k] = t.type === 'checkbox' ? t.checked : (k === 'face' ? +t.value : t.value); if (k === 'auto') { H3.auto = t.checked; h3RotBtn(); } }
     else return;
     h3Save(c); h3Info();
+    if (H3.sel) h3PickRender();
+    if (t.closest('#h3-pick') && !$('h3-panel').hidden) h3Panel();
   });
   const ob = $('open-house3d'); if (ob) ob.addEventListener('click', openHouse3d);
   window.addEventListener('hashchange', () => {
