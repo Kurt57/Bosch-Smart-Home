@@ -64,6 +64,9 @@ viel vom heute erwarteten Ertrag schon da ist („von ≈ 12 kWh“, ist er erre
 „außen 4°“ steht das Wetter
 des Tages als Symbol.
 
+**Gespart 💶 (ab v290, unter „Sonne & Wetter“):** PV-Anlage, E-Auto und Wärmepumpe mit „insgesamt“ und „heute“, dazu die Summe; im
+3D-Haus als zweite Zeile unter den Live-Werten. Rechenweg siehe `DASHBOARD.md`. Braucht die neue TV-App und die neue Bridge.
+
 **Auto 🚗 (ab v288, unter „Sonne & Wetter“):** Akku, Reichweite bei der heutigen Temperatur, „Fertig um …“ beim Laden, Stromkosten je
 100 km und wann sich Anstecken lohnt – dieselben Werte wie im E-Auto-Tab der App (siehe `EAUTO.md`). Der Hinweis „Auto anstecken“
 erscheint oben bei den Hinweisen, auch in einer älteren TV-App.

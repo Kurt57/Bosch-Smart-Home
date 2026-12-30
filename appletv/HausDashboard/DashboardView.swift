@@ -558,6 +558,11 @@ private struct MoreSections: View {
                     WeatherCard(weather: weather)
                 }
             }
+            if let savings = payload.savings, !savings.items.isEmpty {
+                FocusCard {
+                    SavingsCard(savings: savings)
+                }
+            }
             if let car = payload.car, !car.tiles.isEmpty {
                 FocusCard {
                     CarCard(car: car)
@@ -665,6 +670,67 @@ private struct BoardColumn: View {
 /// Sun and weather today and the next two days: the sky, the sunshine as a
 /// gauge (share of the daylight), the yield the PV system should make of it as
 /// a bar – and a tip when to run the washing machine & co.
+/// "Gespart": PV system, car and heat pump, today and so far (bridge ab v290).
+private struct SavingsCard: View {
+    let savings: TVSavings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle(text: "💶 Gespart")
+                Spacer(minLength: 12)
+                if savings.demo == true {
+                    Text("🧪 Demo-Werte")
+                        .font(.system(size: 18))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(savings.items) { item in
+                    SavingsTile(title: item.icon + " " + item.label, today: item.today_txt,
+                                total: item.total_txt, since: item.since ?? "")
+                }
+                if let sum = savings.sum {
+                    SavingsTile(title: "Zusammen", today: sum.today_txt, total: sum.total_txt, since: "")
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
+    }
+}
+
+private struct SavingsTile: View {
+    let title: String
+    let today: String
+    let total: String
+    let since: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text(total)
+                .font(.system(size: 40, weight: .bold))
+                .monospacedDigit()
+            Text(since.isEmpty ? "insgesamt" : "insgesamt " + since)
+                .font(.system(size: 18))
+                .foregroundStyle(.secondary)
+            Text("heute " + today)
+                .font(.system(size: 24, weight: .semibold))
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white.opacity(0.06)))
+    }
+}
+
 private struct CarCard: View {
     let car: TVCar
 

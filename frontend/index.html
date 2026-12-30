@@ -1405,6 +1405,25 @@
   /* Heute: kumulierte Werte (Autarkie-Ring + Kacheln) */
   #kiosk-today:not(:empty){margin:16px 0; background:var(--k-card); border:.5px solid var(--k-sep);
     border-radius:22px; padding:16px 18px; box-shadow:var(--k-shadow)}
+  /* 💶 Gespart (v290): one table for the Wohn-Dashboard and the house dashboard */
+  #kiosk-save{margin:16px 0; background:var(--k-card); border:.5px solid var(--k-sep); border-radius:22px; padding:14px 18px; box-shadow:var(--k-shadow); --sv-sub:var(--k-sub); --sv-line:var(--k-sep); --sv-neg:var(--kb-red)}
+  #h2-save{margin-top:12px; --sv-sub:#6e6e73; --sv-line:#e8eaed; --sv-neg:#c2410c}
+  #kiosk-save[hidden],#h2-save[hidden],#h3-save[hidden]{display:none}
+  .sv-t{width:100%; border-collapse:collapse; font-size:17px; font-variant-numeric:tabular-nums}
+  .sv-t th,.sv-t td{padding:8px 0 8px 10px; text-align:right; font-weight:500; white-space:nowrap; border-top:.5px solid var(--sv-line); background:none; color:inherit}
+  .sv-t thead th{border-top:0; padding-top:0; font-size:13px; font-weight:600; color:var(--sv-sub)}
+  .sv-t th:first-child{text-align:left; padding-left:0; white-space:normal; width:99%}
+  .sv-t tbody th > div{display:flex; align-items:center; gap:10px}
+  .sv-t small{display:block; font-size:12px; font-weight:400; color:var(--sv-sub)}
+  .sv-t td b{font-size:19px; font-weight:750} .sv-t .neg,.sv-t .neg b{color:var(--sv-neg)}
+  .sv-t .sum th,.sv-t .sum td{font-weight:700} .sv-i{width:24px; text-align:center; flex:none} .sum .sv-i{display:none}
+  .sv-d{font-size:13px; color:var(--sv-sub); line-height:1.5} .sv-d summary{cursor:pointer; padding:6px 0} .sv-d p{margin:4px 0 8px} .sv-n{font-size:12px; color:var(--sv-sub)}
+  #h3-save{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-variant-numeric:tabular-nums; text-shadow:none; pointer-events:none}
+  .sv-c,.sv-h{display:flex; flex-direction:column; gap:1px; padding:6px 10px; border-radius:12px; background:rgba(9,16,32,.6); line-height:1.3; font-size:12px}
+  .sv-c{align-items:flex-end} .sv-c > span{align-self:flex-start; color:#dbe3f1} .sv-c i{font-style:normal; font-size:14px} .sv-c b{font-size:15px}
+  .sv-h{color:#dbe3f1} .sv-h small{font-size:12px; line-height:18.5px; color:#b9c3d6}
+  .sv-c em{font-style:normal} .sv-c em + em{display:none}
+  @media (max-width:560px){#h3-save{flex-wrap:nowrap; gap:4px} .sv-c,.sv-h{padding:6px 8px; flex:1 1 auto; white-space:nowrap} .sv-c em{display:none} .sv-c em + em{display:inline}}
   .kt-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px}
   .kt-cmp{font-size:13px; color:var(--k-sub); white-space:nowrap}
   .kt-body{display:flex; flex-wrap:wrap; gap:16px 20px; align-items:center}
@@ -4018,6 +4037,7 @@
     <div id="kiosk-flow"></div>
     <div id="kiosk-today"></div>
   </div>
+  <div id="kiosk-save" hidden></div>
   <div id="kiosk-loads"></div>
   <div id="kiosk-rooms"></div>
   <div id="kiosk-vent" class="k-sub"></div>
@@ -4044,6 +4064,7 @@
       <div class="h2-head"><h3>Tägliche Energie</h3>
         <a href="#pv" data-h2go="pv" aria-label="PV-Auswertung öffnen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></svg></a></div>
       <div id="h2-card" class="h2-card"></div>
+      <div id="h2-save" class="h2-card" hidden></div>
       <div id="h2-foot" class="h2-foot"></div>
     </div>
   </div>
@@ -4062,6 +4083,7 @@
   <div id="h3-wx" role="group" aria-label="Wetter-Vorschau"></div>
   <div id="h3-vals" aria-live="off" hidden></div>
   <div id="h3-bottom">
+    <div id="h3-save" hidden></div>
     <div id="h3-info"></div>
     <div class="dash-dots"><a href="#dash" data-h3go="dash" aria-label="Wohn-Dashboard"></a><a href="#dash2" data-h3go="dash2" aria-label="Haus-Dashboard"></a><span class="on" aria-label="3D-Haus"></span></div>
   </div>

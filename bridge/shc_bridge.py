@@ -107,6 +107,10 @@ try:
 except ImportError:                              # pragma: no cover
     car_plan = None
 try:
+    import savings  # what PV, car and heat pump saved, today and so far (v290)
+except ImportError:                              # pragma: no cover
+    savings = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -1499,6 +1503,18 @@ class Store:
                     d["extra"] = {}
                 out.append(d)
             return out
+
+    def car_odo(self) -> list[tuple]:
+        """(ts, odometer) of every reading, oldest first."""
+        with self.lock:
+            cur = self.conn.execute("SELECT ts, odo_km FROM car_samples WHERE odo_km IS NOT NULL ORDER BY ts")
+            return [(int(r["ts"]), float(r["odo_km"])) for r in cur.fetchall()]
+
+    def pv_first_export(self) -> float | None:
+        """The meter's export counter (Wh) at the first stored reading."""
+        with self.lock:
+            r = self.conn.execute("SELECT exp_wh FROM pv_samples WHERE exp_wh IS NOT NULL ORDER BY ts LIMIT 1").fetchone()
+            return float(r["exp_wh"]) if r else None
 
     def car_count(self) -> int:
         with self.lock:
@@ -13476,10 +13492,42 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
             "hourly": hourly, "series": series, "series_step": ser_step, "strings": strings, "checks": checks}
 
 
+PV_MONEY_OLD_KEY = "pv_money_old_v1"
+PV_MONEY_SUM = ("pv_kwh", "self_kwh", "exp_kwh", "load_kwh", "imp_kwh", "avoid_kwh", "days")
+
+
+def _pv_money_old(store: "Store", first: int, until: int) -> dict:
+    """kWh of all days before `until` (a local midnight) – the part older than
+    compute_pv's 400 days. Those days are finished, so their sums are kept and
+    only the days that dropped out of the window since are added."""
+    try:
+        c = json.loads(store.kv_get(PV_MONEY_OLD_KEY) or "{}")
+    except (TypeError, ValueError):
+        c = {}
+    if c.get("first") != first or not first <= (c.get("until") or 0) <= until:
+        c = {"first": first, "until": _day_of(first)[0], **{k: 0.0 for k in PV_MONEY_SUM}}
+    at = c["until"]
+    if at >= until:
+        return c
+    while at < until:
+        end = min(until, _day_of(at + 380 * 86400 + 43200)[0])
+        for d in compute_pv(store, round((end - at) / 86400), 0.0, 0.0, now=end - 1).get("daily") or []:
+            if d.get("load_kwh") is None:
+                continue
+            for k in PV_MONEY_SUM[:5]:
+                c[k] += d.get(k) or 0.0
+            c["avoid_kwh"] += max(0.0, d["load_kwh"] - d["imp_kwh"])
+            c["days"] += 1
+        at = end
+    c["until"] = until
+    store.kv_set(PV_MONEY_OLD_KEY, json.dumps(c))
+    return c
+
+
 def compute_pv_money(store: "Store", price: float, feedin: float, now: int | None = None) -> dict | None:
     """What the PV system brought in money: today, this calendar month and since
-    the first stored reading (up to 400 days) – own consumption not bought from
-    the grid × electricity price, plus feed-in × feed-in tariff."""
+    the first stored reading – own consumption not bought from the grid ×
+    electricity price, plus feed-in × feed-in tariff."""
     now = int(now or time.time())
     first, _last, n = store.pv_span()
     if not n:
@@ -13490,7 +13538,7 @@ def compute_pv_money(store: "Store", price: float, feedin: float, now: int | Non
         return None
     today = _day_of(now)[2]
     month = today[:7]
-    keys = ("self_eur", "feed_eur", "saved_eur", "pv_kwh", "self_kwh", "exp_kwh", "load_kwh", "imp_kwh")
+    keys = ("self_eur", "feed_eur", "saved_eur", "pv_kwh", "self_kwh", "exp_kwh", "load_kwh", "imp_kwh", "hp_sun_kwh")
 
     def agg(items):
         out = {k: round(sum((x.get(k) or 0.0) for x in items), 2) for k in keys}
@@ -13507,14 +13555,90 @@ def compute_pv_money(store: "Store", price: float, feedin: float, now: int | Non
     full = [d for d in daily if d["day"] != today and (d.get("pv_cov") or 0.0) >= 0.9]
     best = max(full, key=lambda d: d.get("pv_kwh") or 0.0) if full else None
     besta = max((d for d in full if d.get("autarky") is not None), key=lambda d: d["autarky"], default=None)
+    total = agg(daily)
+    w0 = int((datetime.fromtimestamp(_day_of(now)[0]) - timedelta(days=days - 1)).timestamp())
+    if first < w0:                       # older than the 400 days: from the kept sums
+        old = _pv_money_old(store, first, w0)
+        for k in PV_MONEY_SUM[:5]:
+            total[k] = round(total[k] + old[k], 2)
+        total["self_eur"] = round(total["self_eur"] + old["avoid_kwh"] * price, 2)
+        total["feed_eur"] = round(total["feed_eur"] + old["exp_kwh"] * feedin, 2)
+        total["saved_eur"] = round(total["self_eur"] + total["feed_eur"], 2)
+        total["days"] += int(old["days"])
+        if total["load_kwh"] > 0.05:
+            total["autarky"] = round(max(0.0, total["load_kwh"] - total["imp_kwh"]) / total["load_kwh"], 3)
     return {"today": agg([d for d in daily if d["day"] == today]),
             "yesterday": agg(yd) if yd else None,
             "week": agg([d for d in daily if d["day"] in week]),
             "month": agg([d for d in daily if d["day"].startswith(month)]),
-            "total": agg(daily), "since": first, "price": price, "feedin": feedin,
+            "total": total, "since": first, "price": price, "feedin": feedin,
             "best_pv": {"day": best["day"], "pv_kwh": best["pv_kwh"]} if best and best.get("pv_kwh") else None,
             "best_autarky": {"day": besta["day"], "autarky": besta["autarky"]} if besta else None,
-            "capped": days >= 400}
+            "capped": False}
+
+
+def compute_savings(store: "Store", st: dict, fr: dict | None, hp: dict | None, plan: dict | None,
+                    price: float, now: int | None = None, demo: bool = False) -> dict:
+    """/api/savings – PV system, car and heat pump: saved today and so far.
+    Each part on its own: one that fails or is not connected leaves the others."""
+    now = int(now or time.time())
+    midnight = _day_of(now)[0]
+
+    def num(k, lo, hi, d):
+        try:
+            v = float(str(st.get(k)).replace(",", "."))
+            return v if lo <= v <= hi else d
+        except (TypeError, ValueError):
+            return d
+
+    def pv():
+        if not (fr or {}).get("connected"):
+            return None
+        inv = (fr.get("details") or {}).get("inverters") or {}
+        etot = (sum(float(v.get("total_wh") or 0) for v in inv.values() if isinstance(v, dict))
+                or (fr.get("live") or {}).get("e_total_wh"))
+        exp0 = store.pv_first_export()
+        return savings.pv_part(fr.get("money"), (fr.get("today") or {}).get("today"), etot / 1000.0 if etot else None,
+                               exp0 / 1000.0 if exp0 is not None else None)
+
+    def car():
+        if not plan or not plan.get("ok") or plan.get("empty"):
+            return None
+        try:
+            odo0 = float(json.loads(st.get("bhe_car") or "{}").get("odo0"))
+        except (TypeError, ValueError, AttributeError):
+            odo0 = None
+        cfg = {"l100": num("bhe_ev_l100", 1, 40, savings.DEFAULTS["l100"]),
+               "fuel": num("bhe_ev_fuelp", 0.3, 9, savings.DEFAULTS["fuel"]),
+               "own": st.get("bhe_ev_l100") is not None and st.get("bhe_ev_fuelp") is not None}
+        return savings.car_part(savings.car_odo(store.car_odo(), midnight), plan, price, cfg, odo0)
+
+    def heatpump():
+        if not (hp or {}).get("connected"):
+            return None
+        val = {}
+        for k, col in (("e", "energy_kwh"), ("h", "heat_kwh")):
+            a, _ = store.hp_counter_around(now, col)
+            v = hp.get(col) if hp.get(col) is not None else (a or {}).get("v")
+            val[k] = float(v) if v is not None else None
+        life = val if None not in val.values() else None
+        w = _hp_window(store, midnight, now)
+        wp = str(st.get("bhe_tar_wp") or "") == "1"
+        p = num("bhe_tar_wpct", 0.01, 5, max(0.1, price - 0.05)) if wp else price
+        D = savings.DEFAULTS
+        fixed = (num("bhe_gas_base", 0, 5000, D["gas_base"]) + num("bhe_gas_serv", 0, 5000, D["gas_serv"])
+                 - num("bhe_wp_serv", 0, 5000, D["wp_serv"])
+                 - (num("bhe_tar_wpbase", 0, 5000, 0) + num("bhe_tar_meter2", 0, 5000, 0) if wp else 0))
+        return savings.hp_part({"e": w["elec_kwh"], "h": w["heat_kwh"]}, life, p,
+                               num("bhe_gas_ct", 1, 100, D["gas_ct"]), st.get("bhe_gas_ct") is not None, fixed,
+                               sun=None if wp else (fr or {}).get("money"))
+    parts = []
+    for name, fn in (("pv", pv), ("car", car), ("hp", heatpump)):
+        try:
+            parts.append(fn())
+        except Exception as exc:
+            print(f"[savings] {name}: {exc}", file=sys.stderr)
+    return savings.combine(parts, now, demo)
 
 
 # --------------------------------------------------------------------------- #
@@ -16474,6 +16598,20 @@ class Handler(BaseHTTPRequestHandler):
                            .encode()).hexdigest()[:10]
         return self.ctx.calc_get(("car", "plan", sig), 120, build)
 
+    def _savings(self, st: dict | None = None) -> dict:
+        """What PV, car and heat pump saved today and so far, cached 60 s."""
+        if savings is None:
+            return {"ok": False, "error": "savings.py fehlt", "items": []}
+        st = self._settings_load() if st is None else st
+
+        def build():
+            return compute_savings(self.store, st, self._fronius_payload(), self._hp_live(), self._car_plan(st),
+                                   self._pv_prices()[0], demo=self.ctx.mode == "demo")
+        sig = hashlib.sha1(json.dumps([st.get(k) for k in (
+            "bhe_price", "bhe_pv_feedin", "bhe_car", "bhe_ev_cfg", "bhe_ev_l100", "bhe_ev_fuelp", "bhe_gas_ct", "bhe_gas_base",
+            "bhe_gas_serv", "bhe_wp_serv", "bhe_tar_wp", "bhe_tar_wpct", "bhe_tar_wpbase", "bhe_tar_meter2")]).encode()).hexdigest()[:10]
+        return self.ctx.calc_get(("savings", 0, sig), 60, build)
+
     def _tv_payload(self, lite: bool = False) -> dict:
         """The Wohn-Dashboard for the Apple TV app (see compute_tv). Cached 20 s:
         several TVs polling must not hammer the Smart Home Controller.
@@ -16511,6 +16649,10 @@ class Handler(BaseHTTPRequestHandler):
                 out["routines"] = []
             if lite:
                 return out
+            try:
+                out["savings"] = self._savings(st)
+            except Exception:
+                out["savings"] = None
             try:
                 out["board"] = kanban_tv(self.store, st, now)
             except Exception:
@@ -16600,6 +16742,10 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, AttributeError):
                 out["scene"] = None
             out["errors"] = house.get("errors") or []
+            try:
+                out["savings"] = self._savings(st)
+            except Exception:
+                out["savings"] = None
             return out
         return self.ctx.calc_get(("house3d",), 10, build)
 
@@ -19691,6 +19837,8 @@ class Handler(BaseHTTPRequestHandler):
                             "configured": demo or bool(ents),
                             "last_error": getattr(self.ctx, "ext_last_error", None)})
                 return self._send_json(res)
+            if path == "/api/savings":
+                return self._send_json(self._savings())
             if path == "/api/car/plan":
                 return self._send_json({**self._car_plan(), "demo": self.ctx.mode == "demo"})
             if path == "/api/bmw":

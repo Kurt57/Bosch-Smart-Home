@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v289';   // short tag shown always-on in the header
-const APP_VERSION = 'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
+const APP_BUILD = 'v290';   // short tag shown always-on in the header
+const APP_VERSION = 'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
+  'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
   'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
   'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
   'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
@@ -4030,6 +4031,47 @@ function kioskRing(frac, label) {
     `<text x="60" y="64" text-anchor="middle" class="kt-pct">${frac == null ? '–' : fmt(f * 100, 0) + ' %'}</text>` +
     `<text x="60" y="82" text-anchor="middle" class="kt-rl">${esc(label)}</text></svg>`;
 }
+/* ---- 💶 Gespart: PV, E-Auto, Wärmepumpe (v290) -----------------------------------
+ * Bridge: /api/savings (bridge/savings.py) rechnet und formuliert, die Dashboards zeigen. */
+const SAV = { d: null, p: null, ts: 0 };
+function savSample() {
+  const it = (id, icon, label, a, b, since, line) => ({ id, icon, label, today: 1, total: 1, today_txt: a, total_txt: b, since, lines: [line] });
+  return { ok: true, sample: true, items: [it('pv', '☀️', 'PV-Anlage', '4,20 €', '612 €', 'seit 1.5.26', 'Heute: 10,0 kWh nicht gekauft × 35,0 ct + 8,8 kWh eingespeist × 8,0 ct'),
+    it('car', '🚗', 'E-Auto', '2,10 €', '274 €', 'seit 1.7.26', 'Je 100 km: Sprit 12,60 € − Strom 7,00 €'), it('hp', '♨️', 'Wärmepumpe', '1,85 €', '198 €', 'seit Inbetriebnahme', 'Vergleich: Gas-Brennwertkessel, 13,0 ct/kWh')],
+    sum: { today_txt: '8,15 €', total_txt: '1.084 €' }, note: 'Erfundene Beispielwerte.' };
+}
+function savLoad(force) {
+  if (STATE.demo) { SAV.d = SAV.d || savSample(); return Promise.resolve(SAV.d); }
+  if (SAV.p && !force && Date.now() - SAV.ts < 55000) return SAV.p;
+  SAV.ts = Date.now();
+  SAV.p = api('/api/savings').then(r => { SAV.d = r && r.ok && r.items.length ? r : null; return SAV.d; }).catch(() => { SAV.p = null; return SAV.d; });
+  return SAV.p;
+}
+function savTable(d) {
+  const neg = v => /^(≈ )?−/.test(v) ? ' class="neg"' : '';
+  const row = (ic, l, sub, a, b, c) => `<tr${c ? ` class="${c}"` : ''}><th scope="row"><div><span class="sv-i">${ic}</span><span>${esc(l)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div></th><td${neg(a)}>${esc(a)}</td><td${neg(b)}><b>${esc(b)}</b></td></tr>`;
+  return `<table class="sv-t"><thead><tr><th>💶 Gespart</th><th>heute</th><th>insgesamt</th></tr></thead><tbody>${d.items.map(x => row(x.icon, x.label, x.since, x.today_txt, x.total_txt)).join('')}` +
+    `${d.sum ? row('', 'Zusammen', '', d.sum.today_txt, d.sum.total_txt, 'sum') : ''}</tbody></table>` +
+    `<details class="sv-d"><summary>So wird gerechnet</summary>${d.items.map(x => `<p><b>${x.icon} ${esc(x.label)}</b><br>${x.lines.map(esc).join('<br>')}</p>`).join('')}<p>${esc(d.note)}</p></details>` +
+    (d.sample || d.demo ? `<div class="sv-n">🧪 ${d.sample ? 'Beispielwerte' : 'Demo der Bridge – erfundene Werte'}</div>` : '');
+}
+function savPaint() {
+  const d = SAV.d;
+  ['kiosk-save', 'h2-save'].forEach(id => {
+    const el = $(id); if (!el) return;
+    const html = d ? savTable(d) : '', box = el.querySelector('details'), open = !!(box && box.open);
+    el.hidden = !html;
+    if (el._html === html) return;
+    el._html = html; el.innerHTML = html;
+    if (open && el.querySelector('details')) el.querySelector('details').open = true;
+  });
+  const h = $('h3-save'); if (!h) return;
+  const c = h3Cfg(), show = !!(d && c.labels);
+  h.hidden = !show;
+  if (show) h.innerHTML = `<span class="sv-h">💶 Gespart<small>heute</small><small>insgesamt</small></span>` + d.items.map(x =>
+    `<span class="sv-c" title="${esc(x.label + ', ' + x.since)}"><span>${x.icon} <em>${esc(x.label)}</em><em>${{ pv: 'PV', car: 'Auto', hp: 'WP' }[x.id]}</em></span><i>${esc(x.today_txt)}</i><b>${esc(x.total_txt)}</b></span>`).join('');
+}
+function savShow(force) { savPaint(); return savLoad(force).then(savPaint); }
 function renderKioskToday() {
   const el = $('kiosk-today'); if (!el) return;
   const F = STATE.fr, d = kioskTodayData();
@@ -6089,6 +6131,7 @@ async function kioskLoadData() {
   try { const a = await api('/api/analytics?days=2'); if (a && a.live) _kioskLive = a.live; } catch (e) {}
   try { const h = await api('/api/heatpump/analytics?days=2'); if (h && h.live) _kioskHp = h.live; } catch (e) {}
   try { await loadFronius(true); } catch (e) {}
+  savShow();
   try { await kioskLoadCal(); } catch (e) {}
   try { await kioskPullSettings(); } catch (e) {}
   try { await routineLoad(); } catch (e) {}
@@ -6197,7 +6240,7 @@ function h3Cfg() {
   try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
   return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, lamp: {}, gar1: '', gar2: '' }, c);
 }
-function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
+function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; if (h3Open()) savPaint(); clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
 
 /* --- vector helpers --- */
 const v3 = (x, y, z) => [x, y, z];
@@ -7441,7 +7484,7 @@ function h3Panel() {
     <label class="h3-row"><span>Autofarbe</span><select data-h3k="car">${Object.entries(H3_CARS).map(([k, v]) => opt(k, v[0], cfg.car)).join('')}</select></label>
     <label class="h3-row"><span>Nachbarhaus zeigen</span><input type="checkbox" data-h3k="neighbor"${cfg.neighbor ? ' checked' : ''}></label>
     <label class="h3-row"><span>Langsam drehen (Wand-Display)</span><input type="checkbox" data-h3k="auto"${cfg.auto ? ' checked' : ''}></label>
-    <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
+    <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen, Gespart)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
     <label class="h3-row"><span>Stattdessen Schilder am Haus (wie früher)</span><input type="checkbox" data-h3k="tags"${cfg.tags ? ' checked' : ''}></label>
     <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus dem PV-Tab. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
   el.hidden = false;
@@ -7462,7 +7505,8 @@ function openHouse3d() {
   h3Resize(); h3Info(); h3Load(); h3RotBtn();
   if (!H3.zoomed) H3.dist = H3.w < H3.h ? 40 : 52;
   if (typeof carLoad === 'function' && !STATE.demo) carLoad();
-  clearInterval(H3.timer); H3.timer = setInterval(() => { h3Load(); try { loadFronius(true); } catch (e) {} }, 30000);
+  savShow();
+  clearInterval(H3.timer); H3.timer = setInterval(() => { h3Load(); savShow(); try { loadFronius(true); } catch (e) {} }, 30000);
   try { loadFronius(true); } catch (e) {}
   H3.idleAt = performance.now(); H3.last = 0;
   if (!H3.raf) H3.raf = requestAnimationFrame(h3Frame);
@@ -7783,6 +7827,7 @@ function h2Msg(html) {
 }
 async function h2LoadData() {
   try { const a = await api('/api/analytics?days=2'); if (a && a.live) _h2Live = a.live; } catch (e) { /* wallbox optional */ }
+  savShow();
   try { await loadFronius(true); } catch (e) {}
   try { await kioskPullSettings(); } catch (e) {}       // Feier-Modus: settings from the phone …
   try { await kioskLoadCal(); } catch (e) {}            // … and birthdays in the calendar
@@ -24606,6 +24651,7 @@ async function carCfgSave(c) {
   try { localStorage.setItem(CAR_LS, v); } catch (e) {}
   if (STATE.demo) { carPlanRender(); return; }
   try { await postJSON('/api/settings', { settings: { [CAR_LS]: v } }); } catch (e) { /* the sweep sends it again */ }
+  SAV.p = null;
   await carPlanLoad(true); carPlanRender();
 }
 const carHH = ts => { const d = new Date(ts * 1000), m = d.getMinutes(); return d.getHours() + (m ? ':' + String(m).padStart(2, '0') : ''); };
@@ -24660,9 +24706,10 @@ function carPlanRender() {
   const inp = (k, l, v, a) => `<div><label>${l}</label><input type="number" inputmode="decimal" data-cpset="${k}" value="${v != null ? v : ''}" ${a}></div>`;
   h += det('set', '⚙️ Einstellungen', `<div class="grid2">` + inp('target', 'Laden bis (%)', S.target, 'min="30" max="100"') + inp('reserve', 'Reserve (%)', S.reserve, 'min="0" max="50"') +
     inp('low', 'Erinnern ab Akku (%)', S.low, 'min="5" max="80"') + inp('from_h', 'Erinnern ab (Uhr)', S.from_h, 'min="12" max="23"') + inp('ready', 'Fertig bis (Uhr)', S.ready, 'min="0" max="23"') +
+    inp('odo0', 'Kilometerstand bei Übernahme', S.odo0, 'min="0" max="999999" placeholder="Neuwagen: 0"') +
     inp('cap', 'Akku nutzbar (kWh)', S.cap, `min="10" max="200" placeholder="${d.cap_src === 'bmw' ? 'von BMW: ' + fmt(d.cap, 1) : 'Annahme: ' + fmt(d.cap, 0)}"`) + '</div>' +
     `<label class="cp-t"><span>🔌 Erinnerung im Dashboard und auf dem Apple TV</span><input type="checkbox" data-cpset="remind"${S.remind ? ' checked' : ''}></label>` +
-    '<div class="note">Wallbox-Leistung, Phasen, „Auto zuerst“ und öffentlicher Ladepreis kommen aus ⚙️ Annahmen → 🚗 Fahren &amp; Laden, der Hausakku aus dem PV-Tab.</div>');
+    '<div class="note">Wallbox-Leistung, Phasen, „Auto zuerst“ und öffentlicher Ladepreis kommen aus ⚙️ Annahmen → 🚗 Fahren &amp; Laden, der Hausakku aus dem PV-Tab. Mit dem Kilometerstand bei Übernahme zählt „E-Auto gespart“ in den Dashboards alle Kilometer, sonst erst ab der Verbindung mit BMW CarData.</div>');
   if (d.cap_src === 'default') h += `<div class="note">⚠️ Akkugröße noch angenommen (${fmt(d.cap, 0)} kWh) – trag sie unter ⚙️ ein, dann stimmen kWh und Kosten.</div>`;
   el.innerHTML = h;
 }

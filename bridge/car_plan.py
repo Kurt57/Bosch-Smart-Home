@@ -41,7 +41,8 @@ def settings(raw) -> dict:
     return {"cap": _clamp(r.get("cap"), 10, 200, None) if r.get("cap") not in (None, "", 0) else None,
             "target": _clamp(r.get("target"), 30, 100, 80), "reserve": _clamp(r.get("reserve"), 0, 50, 15),
             "low": _clamp(r.get("low"), 5, 80, 30), "from_h": int(_clamp(r.get("from_h"), 12, 23, 18)),
-            "ready": int(_clamp(r.get("ready"), 0, 23, 7)), "remind": r.get("remind") is not False, "km": km}
+            "ready": int(_clamp(r.get("ready"), 0, 23, 7)), "remind": r.get("remind") is not False, "km": km,
+            "odo0": _clamp(r.get("odo0"), 0, 999999, None)}
 
 
 def _day(ts) -> str:

@@ -142,6 +142,7 @@ struct H3StateData: Decodable {
     let demo: Bool?
     let scene: String?
     let errors: [String]?
+    let savings: TVSavings?
 }
 
 /// Polls /api/tv/house3d every 10 seconds; fetches the house shape when it changed.
@@ -470,6 +471,7 @@ struct House3DView: View {
                     .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.secondary)
                 if valsOn && !(st.tags ?? false) { valueBar(st) }
+                if valsOn, let s = st.savings, !s.items.isEmpty { savingsBar(s) }
             }
             Spacer()
             if let err = model.error {
@@ -522,6 +524,23 @@ struct House3DView: View {
             }
         }
         .padding(.top, 6)
+    }
+
+    // what PV, car and heat pump saved: today and so far
+    @ViewBuilder private func savingsBar(_ s: TVSavings) -> some View {
+        HStack(spacing: 12) {
+            Text("💶 Gespart")
+                .font(.system(size: 22, weight: .semibold))
+            ForEach(s.items) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.icon).font(.system(size: 24))
+                    Text(item.total_txt).font(.system(size: 26, weight: .bold))
+                    Text("heute " + item.today_txt).font(.system(size: 20, weight: .medium)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.5)))
+            }
+        }
     }
 
     private func valueList(_ st: H3StateData) -> [(String, String, String, Color)] {

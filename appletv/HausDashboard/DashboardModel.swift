@@ -168,7 +168,30 @@ struct TVPayload: Decodable {
     let board: TVBoard?
     let cams: [TVCam]?
     let car: TVCar?
+    let savings: TVSavings?
     let note: String?
+}
+
+/// What PV system, car and heat pump saved, today and so far. Every text comes
+/// from the bridge (savings.py).
+struct TVSavings: Decodable {
+    let items: [TVSaving]
+    let sum: TVSavingSum?
+    let demo: Bool?
+}
+
+struct TVSaving: Decodable, Identifiable {
+    let id: String
+    let icon: String
+    let label: String
+    let since: String?
+    let today_txt: String
+    let total_txt: String
+}
+
+struct TVSavingSum: Decodable {
+    let today_txt: String
+    let total_txt: String
 }
 
 /// The car (BMW CarData through the bridge): battery, range, ready time, costs –

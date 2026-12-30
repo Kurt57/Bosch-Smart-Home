@@ -70,6 +70,26 @@ tippen (zurück: nach rechts wischen oder der erste Punkt).
   Balken-Symbol öffnet die PV-Auswertung, ein Tipp auf „Solar ›“ ebenfalls.
 * Ohne verbundene PV-Anlage stehen überall Striche und ein Hinweis aufs Setup.
 
+## 💶 Gespart: PV-Anlage, E-Auto, Wärmepumpe (ab v290)
+
+Alle Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) zeigen je **„heute“** und **„insgesamt“**, dazu die Summe
+(im 3D-Haus ohne Summe). Was nicht verbunden ist, fehlt einfach. „So wird gerechnet“ klappt den Rechenweg auf.
+Gerechnet wird auf der Bridge (`bridge/savings.py`, `GET /api/savings`).
+
+| | Rechnung | „insgesamt“ ab |
+|---|---|---|
+| ☀️ **PV-Anlage** | (Verbrauch − Netzbezug) × Strompreis + Einspeisung × Vergütung | erster Messung der Bridge, auch über 400 Tage hinaus. War die Anlage vorher schon in Betrieb und liefern Wechselrichter und Zähler ihre Zählerstände, kommt die Zeit davor als Schätzung dazu („≈“, „seit Inbetriebnahme“). |
+| 🚗 **E-Auto** | km × (Sprit je 100 km − Strom je 100 km) | erstem Kilometerstand aus BMW CarData. Mit **Kilometerstand bei Übernahme** (PV → E-Auto → „Laden, Kosten & Reichweite“ → ⚙️ Einstellungen, Neuwagen: 0) zählen alle Kilometer. |
+| ♨️ **Wärmepumpe** | Wärme ÷ 90 % × Gaspreis − Strom × Strompreis (bzw. Wärmepumpen-Tarif) | Inbetriebnahme (Zähler der Wärmepumpe) |
+
+- **Nichts doppelt:** Auto und Wärmepumpe rechnen mit dem Netzpreis, auch wenn der Strom vom Dach kam. Dieser Vorteil steckt schon in
+  der PV-Zahl. Deshalb ist die Wärmepumpe hier niedriger als in der Karte „Wärmepumpe oder Gas?“, die Sonnenstrom, Grundpreis und
+  Wartung mitrechnet.
+- **Rot mit Minus** heißt: an dem Tag teurer als der Vergleich, z. B. die Wärmepumpe bei starkem Frost.
+- **Annahmen**, solange nichts eingetragen ist: 7 l/100 km, 1,80 €/l, Gas 13 ct/kWh. Alles mit heutigen Preisen, ohne Gewähr.
+- Ein Mikro-Wechselrichter hinter dem Zähler ist nicht enthalten. Kaufpreise sind nicht abgezogen.
+- Im 3D-Haus blendet ⚙️ „Werte zeigen“ auch diese Zeile aus.
+
 ## Stundenplan
 
 Setup → **🎒 Stundenplan im Wohn-Dashboard**: eine Zeile je Stunde im Format

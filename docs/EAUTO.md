@@ -941,4 +941,7 @@ nächsten BMW-Abruf stehen bleiben – mit gemessener Wallbox verschwindet er fr
 **Neue Datenfelder:** Die Bridge legt bei BMW einmal einen neuen Container mit Akku-Kapazität und -Gesundheit an. Lehnt BMW die Felder ab, geht es ohne weiter;
 dann die Kapazität unter ⚙️ eintragen (sonst werden 65 kWh angenommen).
 
+**Gespart (ab v290):** Die Dashboards zeigen, was das Auto gegenüber einem Verbrenner heute und insgesamt gespart hat (siehe
+`DASHBOARD.md`). Dafür gibt es unter ⚙️ Einstellungen den **Kilometerstand bei Übernahme**; ohne ihn zählt erst, was seit der Verbindung gefahren wurde.
+
 **Datenschutz:** Termine, Orte und Strecken bleiben auf deiner Bridge; Orte werden **nicht** an einen Kartendienst geschickt – deshalb trägst du die km selbst ein.
