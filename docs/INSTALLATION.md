@@ -49,6 +49,25 @@ bei jeder Anmeldung. Ein zweiter Doppelklick schaltet das wieder aus.
   Fenster. Schließt du das Fenster, läuft bis zur nächsten Anmeldung keine.
 * Protokoll: `~/Library/Logs/Energie-Bridge.log`
 
+## Erster Start: Was gibt es im Haus?
+
+Ab v292 fragt eine neue Installation beim ersten Öffnen nach Wärmepumpe, PV, E-Auto, Bosch Smart Home Controller und
+Familien-Dashboard. Danach sind nur passende Tabs und Karten zu sehen. **Ein Bosch-Controller ist nicht nötig.**
+
+* Ändern: **Setup → 🏠 Dein Haus.** Dort geht auch „Wieder alles zeigen“.
+* Verbundene Geräte bleiben immer sichtbar. Bestehende Installationen zeigen weiter alles, bis du etwas auswählst.
+
+**Vor dem Umbau (Planungsmodus):** Steht die Wärmepumpe oder die PV-Anlage auf „Geplant“, zeigt die Übersicht die Schritte bis
+zum Umbautag. Im Tab *Wärme* gibt es dann:
+
+* **Gaszähler:** Ablesungen in m³. Ab etwa einer Woche rechnet die App das Jahr hoch. Grundlage sind die üblichen
+  Gradtagszahlen je Monat, dazu ein gleichmäßiger Anteil fürs Warmwasser (15 %, änderbar). Wenige Winterwochen sind nur grob.
+* **Was die Wärmepumpe brauchen würde:** Strom, Kosten und grobe Heizleistung aus dem Verbrauch laut Abrechnung oder Gaszähler.
+  Voreingestellt sind eine Jahresarbeitszahl von 3,3 und 85 % Nutzungsgrad der alten Heizung. **Ohne Gewähr**, die Heizlast
+  berechnet der Fachbetrieb.
+
+Läuft die neue Anlage, stellst du auf „Habe ich“. Die Ablesungen bleiben erhalten.
+
 ## Passwort
 
 **Setup → ⚙️ System → 🔒 Passwort & Geräte.** Ohne Passwort bleibt alles wie bisher: Jedes Gerät im WLAN sieht und schaltet

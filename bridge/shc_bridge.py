@@ -146,6 +146,7 @@ except Exception:  # pragma: no cover - keeps the bridge running without it
 
 import auth as bridge_auth      # the password: not optional – without it a protected bridge must not start
 import backup as bridge_backup
+import planning                 # gas meter → a year's use, before the heat pump is there (v292)
 
 DEFAULT_FRONTEND = os.path.normpath(os.path.join(HERE, "..", "frontend"))
 DEFAULT_DB = os.path.join(HERE, "energy.db")
@@ -1277,6 +1278,8 @@ class Store:
             )
             # since v221: the feed-in register (2.8.0) and whether the time of
             # day is known (older readings carry only a date, stored at 12:00)
+            self.conn.execute("CREATE TABLE IF NOT EXISTS gas_readings("
+                              "ts INTEGER PRIMARY KEY, m3 REAL NOT NULL, note TEXT)")
             mrcols = [r[1] for r in self.conn.execute("PRAGMA table_info(meter_readings)")]
             if "exp_kwh" not in mrcols:
                 self.conn.execute("ALTER TABLE meter_readings ADD COLUMN exp_kwh REAL")
@@ -1997,6 +2000,20 @@ class Store:
             if r and abs(r["ts"] - ts) <= 120:
                 return {"imp_wh": r["imp_wh"], "exp_wh": r["exp_wh"]}
         return None
+
+    # -- gas meter (v292): m³ as read, before the heat pump is there ------- #
+    def gas_upsert(self, ts: int, m3: float, note: str = ""):
+        with self.lock, self.conn:
+            self.conn.execute("INSERT INTO gas_readings(ts,m3,note) VALUES(?,?,?) ON CONFLICT(ts)"
+                              " DO UPDATE SET m3=excluded.m3, note=excluded.note", (int(ts), float(m3), note or ""))
+
+    def gas_list(self) -> list[dict]:
+        with self.lock:
+            return [dict(r) for r in self.conn.execute("SELECT ts,m3,note FROM gas_readings ORDER BY ts")]
+
+    def gas_delete(self, ts: int):
+        with self.lock, self.conn:
+            self.conn.execute("DELETE FROM gas_readings WHERE ts=?", (int(ts),))
 
     def meter_delete(self, ts: int):
         with self.lock, self.conn:
@@ -17977,6 +17994,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_cams(parsed.path[len("/api/cams/"):], body)
             if parsed.path == "/api/meter":
                 return self._post_meter(body)
+            if parsed.path == "/api/gas":
+                return self._post_gas(body)
+            if parsed.path == "/api/gas/delete":
+                return self._post_gas(body, delete=True)
             if parsed.path == "/api/meter/delete":
                 return self._post_meter_delete(body)
             if parsed.path == "/api/routine/toggle":
@@ -19382,6 +19403,32 @@ class Handler(BaseHTTPRequestHandler):
             out["check"] = None
         return out
 
+    def _gas_payload(self) -> dict:
+        """The gas meter readings and what they say about a whole year."""
+        rows = self.store.gas_list()
+        try:                                    # share of hot water in %, set in the app
+            dhw = float(str(self._settings_load().get("bhe_gas_dhw") or 15).replace(",", ".")) / 100
+        except ValueError:
+            dhw = 0.15
+        return {"ok": True, "readings": rows, "intervals": planning.intervals(rows),
+                "year": planning.year_estimate(rows, dhw)}
+
+    def _post_gas(self, body, delete: bool = False):
+        try:
+            ts = int(body.get("ts"))
+            m3 = None if delete else float(body.get("m3"))
+        except (TypeError, ValueError):
+            return self._send_json({"ok": False, "error": "Datum und Zählerstand (m³) sind erforderlich."}, 400)
+        if delete:
+            self.store.gas_delete(ts)
+            return self._send_json(self._gas_payload())
+        if not (0 <= m3 < 1e7):                 # also refuses nan and inf
+            return self._send_json({"ok": False, "error": "Der Zählerstand passt nicht."}, 400)
+        if not (0 < ts <= time.time() + 300):
+            return self._send_json({"ok": False, "error": "Die Ablesung liegt in der Zukunft."}, 400)
+        self.store.gas_upsert(ts, m3, str(body.get("note") or "")[:120])
+        return self._send_json(self._gas_payload())
+
     def _post_meter(self, body):
         """Add/update a utility-meter reading: time, grid import register
         (1.8.0, before a PV system the whole consumption) and optionally the
@@ -20087,6 +20134,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._appliances_payload())
             if path == "/api/meter":
                 return self._send_json(self._meter_payload())
+            if path == "/api/gas":
+                return self._send_json(self._gas_payload())
             if path == "/api/routine":
                 return self._send_json(compute_routines(self.store, self._settings_load(),
                                                         include_all=qs.get("all", ["0"])[0] == "1"))

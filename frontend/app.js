@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v291';   // short tag shown always-on in the header
-const APP_VERSION = 'v291 · 2026-12-31 · 🔒 Passwort für die Bridge (Setup → System, ohne Einstellung aus): jedes Gerät meldet sich einmal an, Apple TV und Wand-Display per Code, Geräte einzeln abmelden. 🛟 Datensicherung jede Nacht, auf Wunsch auch auf USB-Platte oder NAS, mit geprüften Kopien, Zurückspielen und Umzug auf einen anderen Rechner. Dazu Einrichtung mit einem Skript für Raspberry Pi/Linux und Autostart am Mac. ' +
+const APP_BUILD = 'v292';   // short tag shown always-on in the header
+const APP_VERSION = 'v292 · 2026-12-31 · 🏠 Dein Haus (Setup): Eine neue Installation fragt beim ersten Öffnen, was es gibt und was geplant ist, und zeigt nur passende Tabs und Karten; der Bosch-Controller ist nicht mehr nötig. 🧭 Planungsmodus vor dem Umbau: Gaszähler mit Hochrechnung aufs Jahr, voraussichtlicher Strom und Kosten der Wärmepumpe, Schritte bis zum Umbautag. ' +
+  'v291 · 2026-12-31 · 🔒 Passwort für die Bridge (Setup → System, ohne Einstellung aus): jedes Gerät meldet sich einmal an, Apple TV und Wand-Display per Code, Geräte einzeln abmelden. 🛟 Datensicherung jede Nacht, auf Wunsch auch auf USB-Platte oder NAS, mit geprüften Kopien, Zurückspielen und Umzug auf einen anderen Rechner. Dazu Einrichtung mit einem Skript für Raspberry Pi/Linux und Autostart am Mac. ' +
   'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
   'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
   'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
@@ -1748,7 +1749,9 @@ function applyCoreState(c, health, origin) {
   if (health) $('diag').textContent = JSON.stringify(health, null, 1);
   STATE.coreOrigin = origin;
   STATE.coreTs = origin === 'fresh' ? Date.now() : (c.ts || (c.generated_at ? c.generated_at * 1000 : null));
+  try { homeApply(); } catch (e) { console.error(e); }      // which tabs and cards fit this house
   renderAll();                         // ← first paint happens here (visible tab only)
+  if (origin === 'fresh') homeFirst();
   showStand(origin === 'fresh' ? null : STATE.coreTs);
   if (origin === 'fresh') {
     snapSave();
@@ -21953,7 +21956,7 @@ const SUB_RENDER = { history: { muster: ['renderLoadPeaks'], geraete: ['renderSt
 function subNav(view) { return document.querySelector(`.vsub[data-subnav="${view}"]`); }
 function subOf(view) { const n = subNav(view), b = n && n.querySelector('button.on'); return b ? b.dataset.s : null; }
 function subActive(view, sub) { const s = subOf(view); return s == null || s === sub; }
-function subHasContent(sec, sub) { return [...sec.children].some(el => el.dataset && el.dataset.sub === sub && !el.hidden); }
+function subHasContent(sec, sub) { return [...sec.children].some(el => el.dataset && el.dataset.sub === sub && !el.hidden && !el.classList.contains('mod-off')); }
 function setSubH() {
   const n = document.querySelector('.view.on > .vsub');
   if (n && n.offsetHeight) document.documentElement.style.setProperty('--sub-h', n.offsetHeight + 'px');
@@ -28146,6 +28149,293 @@ async function bootApp() {
     loadAll();
   }
 }
+/* ------------------------------------------------------------------ *
+ * 🏠 Dein Haus (v292): was es gibt, was geplant ist, was fehlt.
+ * Eine neue Bridge fragt beim ersten Öffnen danach. Danach zeigt die App nur
+ * passende Tabs und Karten; ohne diese Angabe (jede ältere Installation)
+ * bleibt alles sichtbar. Was verbunden ist, wird nie ausgeblendet.
+ * bhe_home = {v, shc, hp, pv, car: 'have'|'plan'|'no', heat, inv:[…], fam, more}  */
+const HOME_LS = 'bhe_home', PLAN_CHK_LS = 'bhe_plan_check';
+const HOME_HEAT = {
+  gas: { n: 'Gas', u: 'kWh', f: 1, eta: 85, ph: 'z. B. 18.000 / 17.500' },
+  oil: { n: 'Öl', u: 'Liter', f: 10, eta: 85, ph: 'z. B. 2.000' },
+  pellets: { n: 'Pellets', u: 'kg', f: 4.8, eta: 85, ph: 'z. B. 4.000' },
+  district: { n: 'Fernwärme', u: 'kWh', f: 1, eta: 100, ph: 'z. B. 15.000' },
+  power: { n: 'Strom', u: 'kWh', f: 1, eta: 100, ph: 'z. B. 12.000' },
+  other: { n: 'Etwas anderes', u: 'kWh', f: 1, eta: 85, ph: 'z. B. 15.000' },
+};
+const HOME_INV = { fronius: 'Fronius', growatt: 'Growatt', other: 'Andere Marke', open: 'Weiß ich noch nicht' };
+const PLAN_JAZ_DEF = 3.3;
+let _gas = null, _wizShown = false, _wizMsg = '';
+
+function homeGet() {
+  try { const h = JSON.parse(localStorage.getItem(HOME_LS) || 'null'); return h && typeof h === 'object' && !Array.isArray(h) ? h : null; } catch (e) { return null; }
+}
+function homeLinked(m) {
+  const h = STATE.health || {};
+  if (m === 'shc') return h.mode === 'live' || !!h.has_cert;
+  if (m === 'hp') return !!h.homecom_connected || ((h.hp_import || {}).days > 0);
+  if (m === 'fronius') return !!h.fronius_connected;
+  if (m === 'growatt') return !!h.growatt_connected;
+  if (m === 'pv') return !!(h.fronius_connected || h.growatt_connected);
+  if (m === 'car') return !!h.bmw_connected;
+  if (m === 'more') return !!(h.ha_connected || h.electrolux_connected);
+  return false;
+}
+const homeSkipped = () => { try { return localStorage.getItem('bhe_home_skip') === '1'; } catch (e) { return false; } };
+// 'have' | 'plan' | 'no' – connected always counts as there
+function homeMod(m, H) { H = H || homeGet(); if (homeLinked(m)) return 'have'; return (H && H[m]) || 'no'; }
+function homeFresh() {
+  const h = STATE.health; if (STATE.demo || !h || h.mode !== 'idle' || homeGet() || homeSkipped()) return false;
+  return !h.sample_count && !h.shc_ip && !h.tibber_connected && !['shc', 'hp', 'pv', 'car', 'more'].some(homeLinked);
+}
+function modOff(el, off) { if (el) el.classList.toggle('mod-off', !!off); }
+
+function homeApply() {
+  const H = STATE.demo ? null : homeGet(), all = !H, id = i => $(i);
+  const hp = all || homeMod('hp', H) === 'have', shc = all || homeMod('shc', H) === 'have', pvS = all ? 'have' : homeMod('pv', H);
+  const pv = pvS === 'have', carS = all ? 'have' : homeMod('car', H), inv = (H && H.inv) || [];
+  const more = all || !!H.more || homeLinked('more'), fam = all || !!H.fam;
+  const power = all || hp || shc || pv || more || !!(STATE.health || {}).tibber_connected;     // anything that measures electricity
+  const heatNow = H && H.heat && HOME_HEAT[H.heat] ? H.heat : '';
+  // Übersicht
+  document.querySelectorAll('#v-overview > .hero, #v-overview > .grid2').forEach(el => modOff(el, !power));
+  ['rv-teaser', 'ov-budget-card', 'ov-today-card', 'ov-savings-card'].forEach(i => modOff(id(i), !power));
+  const planning = !all && (homeMod('hp', H) === 'plan' || pvS === 'plan' || !power);
+  modOff(id('plan-card'), !planning);
+  // Wärme: before the heat pump only gas meter and plan
+  const heat = $('v-heatpump');
+  if (heat) {
+    [...heat.children].forEach(el => { if (el.id !== 'gas-card' && el.id !== 'plan-hp-card') modOff(el, !hp); });
+    ['gas-card', 'plan-hp-card'].forEach(i => { const el = id(i); if (el) { if (hp) el.dataset.hs = 'effizienz'; else el.removeAttribute('data-hs'); } });
+  }
+  modOff(id('gas-card'), all || heatNow !== 'gas');
+  modOff(id('plan-hp-card'), all || homeMod('hp', H) !== 'plan');
+  // PV + E-Auto
+  document.querySelectorAll('#v-pv > [data-sub]').forEach(el => modOff(el, el.dataset.sub === 'eauto' ? carS === 'no' : pvS === 'no'));
+  if (!all && !homeLinked('growatt')) modOff(id('pv-mpv-card'), true);
+  // Setup
+  const set = document.querySelectorAll('#v-settings > [data-sub]');
+  set.forEach(el => { if (el.dataset.sub === 'dash') modOff(el, !fam); });
+  modOff(id('status-card'), !shc && !hp);
+  modOff(id('pair-card'), !shc);
+  modOff(id('homecom-card'), !hp); modOff(id('hp-import-card'), !hp);
+  const brand = b => all || homeLinked(b) || (pv && (inv.includes(b) || !inv.some(x => x === 'fronius' || x === 'growatt')));
+  modOff(id('fr-card'), !brand('fronius')); modOff(id('gw-card'), !brand('growatt'));
+  modOff(id('bmw-card'), carS !== 'have');
+  ['ha-card', 'cam-card', 'aeg-card', 'extra-card'].forEach(i => modOff(id(i), !more));
+  modOff(id('home-card'), !!STATE.demo);
+  // Tabs
+  const show = { overview: true, history: power, heatpump: hp || heatNow === 'gas' || (H && homeMod('hp', H) === 'plan'), pv: pvS !== 'no' || carS !== 'no', borse: true, settings: true };
+  let gone = null;
+  document.querySelectorAll('#nav button').forEach(b => {
+    const on = !!show[b.dataset.v]; b.style.display = on ? '' : 'none'; if (!on && b.classList.contains('on')) gone = b.dataset.v;
+  });
+  if (gone) switchView('overview');
+  if (!all) {
+    $('title').textContent = shc ? 'Energie · Bosch Smart Home' : 'Energie · Mein Haus';
+    const sub = [shc && 'Smart Home', hp && 'Wärmepumpe', pv && 'PV', carS === 'have' && 'E-Auto'].filter(Boolean);
+    $('subtitle').textContent = sub.length ? sub.join(' + ') : 'Planung';
+    if ((STATE.health || {}).mode === 'idle' && !shc) {
+      const el = $('mode'), linked = ['hp', 'pv', 'car', 'more'].some(homeLinked);
+      el.className = 'pill ' + (linked ? 'live' : 'demo'); el.textContent = linked ? '● Live' : planning ? '📐 Planung' : '⚙︎ Setup nötig';
+    }
+  }
+  ['history', 'pv', 'settings'].forEach(subSync);
+  document.querySelectorAll('.cgroup').forEach(cgSync);
+  homeCard();
+  if (!all && (planning || heatNow === 'gas')) planLoad();
+}
+
+/* der Assistent – beim ersten Öffnen und über Setup → Dein Haus */
+function homeWiz(first) {
+  const w = $('wiz'); if (!w) return;
+  const H = Object.assign({ v: 1, shc: 'no', hp: 'no', pv: 'no', car: 'no', heat: '', inv: [], fam: 0, more: 0 }, homeGet() || {});
+  if (!homeGet()) ['shc', 'hp', 'pv', 'car'].forEach(m => { if (homeLinked(m)) H[m] = 'have'; });
+  if (!Array.isArray(H.inv)) H.inv = [];
+  const seg = (k, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button type="button" data-w="${k}" data-val="${v}" class="${String(H[k]) === v ? 'on' : ''}" aria-pressed="${String(H[k]) === v}">${l}</button>`).join('')}</div>`;
+  const three = [['have', 'Habe ich'], ['plan', 'Geplant'], ['no', 'Nein']], two = [['1', 'Ja'], ['0', 'Nein']];
+  const q = (ic, t, s, body) => `<div class="wq"><div class="wh"><i>${ic}</i><div><b>${t}</b>${s ? `<small>${s}</small>` : ''}</div></div>${body}</div>`;
+  const draw = () => {
+    w.innerHTML = `<div class="box"><div class="lock">🏠</div><h1 id="wiz-h">${first ? 'Willkommen' : 'Dein Haus'}</h1>
+      <p>Was gibt es bei dir? Die App zeigt dann nur, was dazu passt. Du kannst alles später ändern.</p>` +
+      q('🔥', 'Wärmepumpe', 'Bosch oder Buderus mit HomeCom', seg('hp', three)) +
+      (H.hp !== 'have' ? q('🌡️', 'Womit heizt du heute?', '', `<select data-w="heat" aria-label="Womit heizt du heute?"><option value="">Bitte wählen</option>${Object.entries(HOME_HEAT).map(([k, v]) => `<option value="${k}"${H.heat === k ? ' selected' : ''}>${v.n}</option>`).join('')}</select>`) : '') +
+      q('☀️', 'PV-Anlage', '', seg('pv', three)) +
+      (H.pv !== 'no' ? q('🔌', 'Welche Wechselrichter?', 'Mehrere möglich', `<div class="wchips">${Object.entries(HOME_INV).map(([k, v]) => `<button type="button" data-inv="${k}" class="${H.inv.includes(k) ? 'on' : ''}" aria-pressed="${H.inv.includes(k)}">${v}</button>`).join('')}</div>` +
+        (H.inv.includes('other') ? '<small class="wn">Auslesen kann die App bisher Fronius und Growatt. Planen und rechnen geht mit jeder Marke.</small>' : '')) : '') +
+      q('🚗', 'E-Auto', '', seg('car', three)) +
+      q('🏠', 'Bosch Smart Home Controller', 'Die Zentrale für Licht, Rollläden und Heizkörper', seg('shc', [['have', 'Habe ich'], ['no', 'Nein']])) +
+      q('📺', 'Familien-Dashboard', 'Anzeige für Tablet oder Fernseher an der Wand', seg('fam', two)) +
+      q('🧩', 'Weitere Geräte', 'Home Assistant, Kameras, AEG-Haushaltsgeräte', seg('more', two)) +
+      `<button class="btn" id="wiz-ok">Fertig</button><button class="btn sec" id="wiz-no">${first ? 'Überspringen und alles zeigen' : 'Abbrechen'}</button><div class="err" role="alert"></div></div>`;
+  };
+  w.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.inv) { const k = b.dataset.inv; H.inv = H.inv.includes(k) ? H.inv.filter(x => x !== k) : [...H.inv, k]; }
+    else if (b.dataset.w) { const k = b.dataset.w, v = b.dataset.val; H[k] = k === 'fam' || k === 'more' ? +v : v; }
+    else if (b.id === 'wiz-no') { if (first) { try { localStorage.setItem('bhe_home_skip', '1'); } catch (err) {} } w.hidden = true; w.innerHTML = ''; return; }
+    else if (b.id === 'wiz-ok') {
+      if (H.hp === 'plan' && !H.heat) { w.querySelector('.err').textContent = 'Womit heizt du heute? Das brauche ich für den Vergleich.'; w.querySelector('select').focus(); return; }
+      try { localStorage.setItem(HOME_LS, JSON.stringify(H)); } catch (err) {}
+      w.hidden = true; w.innerHTML = ''; homeApply(); switchView('overview'); return;
+    }
+    const y = w.scrollTop; draw(); w.scrollTop = y;
+  };
+  w.onchange = e => { if (e.target.dataset.w === 'heat') { H.heat = e.target.value; w.querySelector('.err').textContent = ''; } };
+  draw(); w.hidden = false; w.scrollTop = 0;
+}
+function homeFirst() { if (_wizShown || !homeFresh() || window.__authNeed) return; _wizShown = true; homeWiz(true); }
+
+function homeCard() {
+  const el = $('home-body'); if (!el) return;
+  const H = homeGet(), n = { have: 'vorhanden', plan: 'geplant', no: 'nein' };
+  const row = (t, v) => `<div class="sys-row"><div class="t"><b>${t}</b></div><span class="note" style="margin:0">${v}</span></div>`;
+  el.innerHTML = (H ? row('🔥 Wärmepumpe', n[homeMod('hp', H)]) + (homeMod('hp', H) !== 'have' && HOME_HEAT[H.heat] ? row('🌡️ Heizung heute', HOME_HEAT[H.heat].n) : '') +
+      row('☀️ PV-Anlage', n[homeMod('pv', H)] + ((H.inv || []).length && homeMod('pv', H) !== 'no' ? ' · ' + H.inv.map(k => k === 'open' ? 'Marke noch offen' : HOME_INV[k]).filter(Boolean).join(', ') : '')) +
+      row('🚗 E-Auto', n[homeMod('car', H)]) + row('🏠 Smart Home Controller', n[homeMod('shc', H)])
+    : '<div class="note">Gerade zeigt die App alles. Sag ihr, was es bei dir gibt, dann blendet sie den Rest aus. Verbundene Geräte bleiben immer sichtbar.</div>') +
+    `<button class="btn sec" id="home-edit">${H ? 'Ändern' : 'Auswählen'}</button>` + (H ? '<button class="btn sec" id="home-all">Wieder alles zeigen</button>' : '');
+}
+
+/* Planungsmodus: Gaszähler, geschätztes Jahr, was die Wärmepumpe brauchen würde */
+function planNum(key, def) { let s = ''; try { s = localStorage.getItem(key) || ''; } catch (e) {} s = s.trim(); if (s.includes(',')) s = s.replace(/\./g, ''); const v = parseFloat(s.replace(',', '.')); return isFinite(v) && v > 0 ? v : def; }
+function planLoad(force) {
+  planRender();
+  if (_gas && !force) return;
+  api('/api/gas').then(r => { if (r && r.ok) { _gas = r; planRender(); } }).catch(() => {});
+}
+function planGasFactor() { return evtCl(planNum('bhe_gas_hs', 11.2), 8, 13.5) * evtCl(planNum('bhe_gas_z', 0.95), 0.8, 1.05); }
+function planYear(H) {
+  const heat = HOME_HEAT[H.heat] || HOME_HEAT.other;
+  if (H.heat === 'gas') {
+    const ys = hppYears(); if (ys.length) return { kwh: ys.reduce((a, v) => a + v, 0) / ys.length, src: 'bill', heat };
+    const y = _gas && _gas.year; if (y && y.m3) return { kwh: y.m3 * planGasFactor(), src: 'meter', q: y.quality, heat };
+    return null;
+  }
+  const v = planNum('bhe_plan_fuel', 0); return v > 0 ? { kwh: v * heat.f, src: 'bill', heat } : null;
+}
+function planCompute(H, jaz) {
+  const Y = planYear(H); if (!Y) return null;
+  jaz = jaz || evtCl(planNum('bhe_plan_jaz', PLAN_JAZ_DEF), 1.5, 6);
+  const eta = evtCl(planNum(HPP_LS.eta, Y.heat.eta), 50, 110) / 100, Q = Y.kwh * eta, E = Q / jaz, T = tariffData();
+  const pr = T.wp ? T.wpPrice : STATE.price, wp = E * pr + (T.wp ? T.wpBase + T.meter2 : 0) + hpgGet('wps');
+  const gas = H.heat === 'gas', ct = gas ? hpgGet('ct') : planNum('bhe_plan_fct', 0);
+  const old = ct > 0 ? Y.kwh * ct / 100 + (gas ? hpgGet('base') + hpgGet('serv') : H.heat === 'oil' || H.heat === 'pellets' ? hpgGet('serv') : 0) : null;
+  return { Y, jaz, eta, Q, E, pr, wp, old, ct, kwLo: Q / 2400, kwHi: Q / 1900 };
+}
+const PLAN_Q = { gemessen: 'ein ganzes Jahr gemessen', gut: 'gute Schätzung', mittel: 'Schätzung, wird mit jeder Ablesung besser', grob: 'noch grob' };
+
+function planRender() {
+  const H = STATE.demo ? null : homeGet(); if (!H) return;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#gas-card, #plan-hp-card') && /INPUT|SELECT/.test(document.activeElement.tagName)) { planHome(H); return; }
+  planGas(H); planHp(H); planHome(H);
+}
+function planGas(H) {
+  const el = $('gas-body'); if (!el || H.heat !== 'gas') return;
+  const R = (_gas && _gas.readings) || [], y = (_gas && _gas.year) || {}, F = planGasFactor(), wasOpen = !!el.querySelector('details[open]');
+  const now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const typed = $('gas-m3') && $('gas-m3').value.trim() && !_wizMsg ? [$('gas-m3').value, $('gas-ts').value] : null;      // keep a half-entered reading
+  let top;
+  if (!_gas) top = '<div class="note">Lade die Ablesungen …</div>';
+  else if (y.m3) top = `<div class="grid2"><div class="kpi sm"><div class="v">${kwh(y.m3 * F, 0)}</div><div class="l">Gas im Jahr, hochgerechnet</div></div><div class="kpi sm"><div class="v">${fmt(y.m3, 0)} m³</div><div class="l">${esc(PLAN_Q[y.quality] || '')}</div></div></div>` +
+    `<div class="note">Aus ${fmt(y.days, 0)} Tagen mit ${fmt(y.used, 0)} m³. Die Jahreszeit ist eingerechnet: Im Januar wird viel mehr geheizt als im Oktober.</div>`;
+  else if (!R.length) top = '<div class="note">Lies heute den Gaszähler ab und trag die Zahl ein. Nach etwa einer Woche rechnet die App das Jahr hoch.</div>';
+  else top = y.need_days > 0 ? `<div class="note">Erste Ablesung ist da. Lies in <b>${y.need_days} ${y.need_days === 1 ? 'Tag' : 'Tagen'}</b> noch einmal ab, dann rechnet die App das Jahr hoch.</div>`
+    : '<div class="note">Seit der ersten Ablesung ist zu wenig Gas verbraucht worden, um ein Jahr zu schätzen. In der Heizzeit klappt es.</div>';
+  const iv = {}; ((_gas && _gas.intervals) || []).forEach(x => { iv[x.to] = x; });
+  const rows = R.slice(-8).reverse().map(r => { const x = iv[r.ts];
+    return `<div class="sys-row"><div class="t"><b>${fmt(r.m3, r.m3 % 1 ? 1 : 0)} m³</b><small>${sysWhen(r.ts)}${x ? ` · ${fmt(x.m3 / Math.max(x.days, 0.04), 1)} m³ am Tag` : ''}</small></div><button type="button" data-gasdel="${r.ts}" aria-label="Ablesung löschen">Löschen</button></div>`; }).join('');
+  el.innerHTML = top + `<div class="plan-in"><div><label for="gas-m3">Zählerstand (m³)</label><input id="gas-m3" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 4.215,3"></div>
+      <div><label for="gas-ts">Abgelesen am</label><input id="gas-ts" type="datetime-local" value="${loc}" max="${loc}"></div></div>
+    <button class="btn" id="gas-add">Ablesung speichern</button><div class="note" id="gas-note" role="status">${esc(_wizMsg)}</div>` + rows +
+    `<details class="sys-fold"${wasOpen ? ' open' : ''}><summary>Umrechnung in kWh</summary><div class="note">1 m³ = <b>${fmt(F, 2)} kWh</b>. Beide Werte stehen auf der Gasrechnung.</div>
+      <div class="grid2"><div><label for="gas-hs">Brennwert (kWh/m³)</label><input id="gas-hs" type="text" inputmode="decimal" data-plan="bhe_gas_hs" value="${fmt(planNum('bhe_gas_hs', 11.2), 3)}"></div>
+      <div><label for="gas-z">Zustandszahl</label><input id="gas-z" type="text" inputmode="decimal" data-plan="bhe_gas_z" value="${fmt(planNum('bhe_gas_z', 0.95), 4)}"></div>
+      <div><label for="gas-dhw">Anteil Warmwasser (%)</label><input id="gas-dhw" type="text" inputmode="decimal" data-plan="bhe_gas_dhw" value="${fmt(planNum('bhe_gas_dhw', 15), 0)}"></div></div></details>`;
+  if (typed) { $('gas-m3').value = typed[0]; $('gas-ts').value = typed[1]; }
+}
+function planHp(H) {
+  const el = $('plan-hp-body'); if (!el || homeMod('hp', H) !== 'plan') return;
+  const heat = HOME_HEAT[H.heat] || HOME_HEAT.other, gas = H.heat === 'gas', P = planCompute(H);
+  const inp = (key, l, v, ph) => `<div><label for="pl-${key}">${l}</label><input id="pl-${key}" type="text" inputmode="${key === HPP_LS.gas ? 'text' : 'decimal'}" data-plan="${key}" value="${esc(v)}" placeholder="${esc(ph || '')}"></div>`;
+  let raw = ''; try { raw = localStorage.getItem(gas ? HPP_LS.gas : 'bhe_plan_fuel') || ''; } catch (e) {}
+  let h = `<div>${inp(gas ? HPP_LS.gas : 'bhe_plan_fuel', `${heat.n} im Jahr laut Abrechnung (${heat.u})`, raw, heat.ph)}</div>` + (gas ? '<div class="note">Mehrere Jahre mit „/“ trennen. Ohne Abrechnung nimmt die App deinen Gaszähler.</div>' : '');
+  if (P) {
+    const kp = (v, l) => `<div class="kpi sm"><div class="v">${v}</div><div class="l">${l}</div></div>`, d = P.old != null ? P.old - P.wp : null;
+    if (d != null) h += `<div class="hpg-verdict${d >= 0 ? '' : ' bad'}" style="margin-top:10px">Heizen kostet mit der Wärmepumpe voraussichtlich <b>${money(Math.abs(d))} ${d >= 0 ? 'weniger' : 'mehr'} im Jahr</b> <small>(ohne eigenen Sonnenstrom gerechnet)</small></div>`;
+    h += '<div class="grid2">' + kp(money(P.wp), 'Wärmepumpe im Jahr') + kp(P.old != null ? money(P.old) : '–', `${heat.n} im Jahr`) + kp(kwh(P.E, 0), 'Strom für die Wärmepumpe') + kp(`${fmt(P.kwLo, 0)}–${fmt(P.kwHi, 0)} kW`, 'Heizleistung, grob') + '</div>';
+    h += `<table class="pvx-t hpg-t"><tr><th>So effizient läuft sie</th><th>Strom</th><th>Kosten</th></tr>${[[2.8, 'schwach'], [3.3, 'üblich im Altbau'], [4, 'gut']].map(([j, n]) => { const x = planCompute(H, j); return `<tr><td>${fmt(j, 1)}<small>${n}</small></td><td>${kwh(x.E, 0)}</td><td>${money(x.wp)}</td></tr>`; }).join('')}</table>`;
+    h += `<div class="note">Gerechnet: ${kwh(P.Y.kwh, 0)} ${heat.n}${P.Y.src === 'meter' ? ` aus dem Gaszähler (${esc(PLAN_Q[P.Y.q] || '')})` : ''} × ${fmt(P.eta * 100, 0)} % Nutzungsgrad = ${kwh(P.Q, 0)} Wärme. Strom ${fmt(P.pr * 100, 1)} ct${P.ct > 0 ? `, ${heat.n} ${fmt(P.ct, 1)} ct je kWh` : ''}. Mit Wartung und Grundpreis, ohne Anschaffung und Förderung. Schätzung ohne Gewähr; die Heizlast muss der Fachbetrieb berechnen.</div>`;
+  } else h += `<div class="note">Trag den Verbrauch ein${gas ? ' oder lies zweimal den Gaszähler ab' : ''}, dann rechnet die App vor.</div>`;
+  const open = !!el.querySelector('details[open]');
+  h += `<details class="sys-fold"${open ? ' open' : ''}><summary>Annahmen ändern</summary><div class="grid2" style="margin-top:8px">` + inp('bhe_plan_jaz', 'Jahresarbeitszahl', fmt(planNum('bhe_plan_jaz', PLAN_JAZ_DEF), 1)) + inp(HPP_LS.eta, 'Nutzungsgrad alte Heizung (%)', fmt(planNum(HPP_LS.eta, heat.eta), 0)) +
+    (gas ? inp(HPG_LS.ct, 'Gaspreis (ct/kWh)', fmt(hpgGet('ct'), 1)) + inp(HPG_LS.base, 'Gas-Grundpreis (€/Jahr)', fmt(hpgGet('base'), 0)) : inp('bhe_plan_fct', `${heat.n}: Preis (ct je kWh)`, planNum('bhe_plan_fct', 0) ? fmt(planNum('bhe_plan_fct', 0), 1) : '', 'z. B. 11')) +
+    '</div><div class="note">Den Strompreis änderst du unter Setup → Stromtarif.</div></details>';
+  el.innerHTML = h;
+}
+function planChecks() { try { const c = JSON.parse(localStorage.getItem(PLAN_CHK_LS) || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
+function planHome(H) {
+  const el = $('plan-body'); if (!el) return;
+  const hp = homeMod('hp', H) === 'plan', pv = homeMod('pv', H) === 'plan', gas = H.heat === 'gas', C = planChecks(), S = [];
+  const nGas = ((_gas && _gas.readings) || []).length, nEl = (STATE.meter || []).length, P = hp ? planCompute(H) : null;
+  // [key, title, text, done (null: tick by hand), jump]
+  if (hp && gas) S.push(['gas', 'Gaszähler ablesen', nGas ? (nGas === 1 ? 'Eine Ablesung ist da, in ein paar Tagen die zweite' : `${nGas} Ablesungen. Am besten jeden Monat eine`) : 'Einmal jetzt, dann jeden Monat', nGas >= 2, 'gas-card']);
+  if (hp) S.push(['bill', gas ? 'Letzte Gasabrechnungen eintragen' : 'Jahresverbrauch eintragen', 'Je mehr Jahre, desto ehrlicher der Vergleich später', gas ? hppYears().length > 0 : planNum('bhe_plan_fuel', 0) > 0, 'plan-hp-card']);
+  if (hp || pv) S.push(['el', 'Stromzähler ablesen', nEl ? `${nEl} ${nEl === 1 ? 'Ablesung' : 'Ablesungen'}` : 'Der Stand vor dem Umbau lässt sich später nicht nachholen', nEl >= 2, 'meter-card']);
+  if (hp) S.push(['v55', '55-Grad-Test machen', 'An einem kalten Tag die Vorlauftemperatur der Heizung auf 55 °C begrenzen. Werden alle Räume warm, passt das Haus gut zur Wärmepumpe', null]);
+  if (pv) S.push(['pv', 'Dachflächen und Ertrag planen', 'Ausrichtung, Neigung, Speicher und Kosten', null, 'pv']);
+  if (pv) S.push(['inv', 'Zugang zu den Wechselrichtern klären', 'Lass dir bei der Übergabe die Zugangsdaten jedes Wechselrichters geben', null]);
+  if (hp || pv) S.push(['day', 'Am Umbautag alle Zähler ablesen', 'Danach beginnt der Vorher-Nachher-Vergleich', null]);
+  const kp = (v, l) => `<div class="kpi sm"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  let h = P ? '<div class="grid2">' + kp(kwh(P.Y.kwh, 0), `${P.Y.heat.n} im Jahr`) + kp(kwh(P.E, 0), 'Strom für die Wärmepumpe') + '</div>' : '';
+  h += S.length ? S.map(([k, t, s, done, go]) => { const on = done == null ? !!C[k] : done;
+    return `<div class="sys-row plan-step${on ? ' done' : ''}">${done == null ? `<button type="button" class="tick" data-tick="${k}" role="checkbox" aria-checked="${on}" aria-label="${esc(t)}">${on ? '✓' : ''}</button>` : `<span class="tick" aria-hidden="true">${on ? '✓' : ''}</span>`}<div class="t"><b>${t}</b><small>${s}</small></div>${go ? `<button type="button" data-plango="${go}">Öffnen</button>` : ''}</div>`; }).join('')
+    : '<div class="note">Noch ist nichts verbunden, das Werte liefert. Verbinde deine Geräte im Setup.</div><button class="btn" type="button" data-plango="settings">Zum Setup</button>';
+  if (S.length) h += '<div class="note" style="margin-top:10px">Ist die Anlage da? Stell unter <b>Setup → Dein Haus</b> von „Geplant“ auf „Habe ich“. Dann erscheinen die Karten zum Verbinden, und deine Ablesungen bleiben.</div>';
+  el.innerHTML = h;
+}
+function planSave(el) {
+  const k = el.dataset.plan, v = String(el.value || '').trim().slice(0, 80);
+  try { if (v) localStorage.setItem(k, Object.values(HPP_LS).includes(k) ? v : v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(v) && k === 'bhe_plan_fuel' ? v.replace(/\./g, '') : v); else localStorage.removeItem(k); } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (b.id === 'home-edit') homeWiz(false);
+    else if (b.id === 'home-all') { try { localStorage.removeItem(HOME_LS); localStorage.setItem('bhe_home_skip', '1'); } catch (err) {} $('title').textContent = 'Energie · Bosch Smart Home'; $('subtitle').textContent = 'Smart Home + Wärmepumpe'; setMode((STATE.health || {}).mode || 'live'); homeApply(); }
+    else if (b.dataset.tick) { const c = planChecks(); if (c[b.dataset.tick]) delete c[b.dataset.tick]; else c[b.dataset.tick] = 1; try { localStorage.setItem(PLAN_CHK_LS, JSON.stringify(c)); } catch (err) {} planHome(homeGet() || {}); }
+    else if (b.dataset.plango) {
+      const go = b.dataset.plango;
+      if (go === 'pv' || go === 'settings') switchView(go);
+      else { switchView(go === 'meter-card' ? 'settings' : 'heatpump'); if (go === 'meter-card') setSub('settings', 'verb', { noScroll: true }); revealEl($(go)); }
+    } else if (b.id === 'gas-add' || b.dataset.gasdel) {
+      const say = t => { const n = $('gas-note'); if (n) n.textContent = t; };
+      let r;
+      if (b.dataset.gasdel) { if (!confirm('Diese Ablesung löschen?')) return; r = { ts: +b.dataset.gasdel }; }
+      else {
+        const s = $('gas-m3').value.trim(), m3 = parseFloat(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s), ts = Math.floor(new Date($('gas-ts').value).getTime() / 1000);
+        if (!isFinite(m3) || !isFinite(ts)) return say('Bitte Zählerstand und Datum eintragen.');
+        const last = ((_gas && _gas.readings) || []).filter(x => x.ts < ts).pop();
+        if (last && m3 < last.m3 && !confirm(`Der Stand ist niedriger als am ${new Date(last.ts * 1000).toLocaleDateString('de-DE')} (${fmt(last.m3, 1)} m³). Wurde der Zähler getauscht?`)) return;
+        r = { ts, m3 };
+      }
+      b.disabled = true;
+      try {
+        const j = await postJSON('/api/gas' + (b.dataset.gasdel ? '/delete' : ''), r);
+        if (!j.ok) { b.disabled = false; return say(j.error || 'Das hat nicht geklappt.'); }
+        _gas = j; _wizMsg = b.dataset.gasdel ? 'Gelöscht.' : 'Gespeichert.'; b.blur(); planRender(); _wizMsg = '';
+      } catch (err) { b.disabled = false; say('Die Bridge antwortet nicht.'); }
+    }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target; if (!el.dataset || !el.dataset.plan) return;
+    planSave(el); el.blur();
+    if (el.dataset.plan === 'bhe_gas_dhw') setTimeout(() => planLoad(true), 1500);       // the bridge needs the new share first
+    setTimeout(planRender, 300);          // not at once: a tap on a button right after typing must arrive
+  });
+});
+
 document.addEventListener('DOMContentLoaded', bootApp);
 // the 3D house for the Apple TV app: hand the bridge the current shape once it is up
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { h3PushScene(); } catch (e) {} }, 8000));
