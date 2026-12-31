@@ -16,6 +16,22 @@
 /* Ask the bridge for the first screen's data NOW – before the (large) app
    script below has been downloaded and parsed. app.js picks the answer up from
    window.__boot (see bootApp). Skipped in demo mode. */
+/* A bridge with a password answers 401 to a device that is not signed in:
+   app.js then shows the sign-in page (see authGate). */
+(function () {
+  try {
+    var f = window.fetch.bind(window);
+    window.fetch = function () {
+      return f.apply(null, arguments).then(function (r) {
+        if (r.status === 401 && r.headers.get('X-Bridge-Auth') && !window.__authNeed) {
+          window.__authNeed = true;
+          document.dispatchEvent(new Event('bridge-auth'));
+        }
+        return r;
+      });
+    };
+  } catch (e) {}
+})();
 (function () {
   try {
     if (localStorage.getItem('bhe_demo') === '1') return;
@@ -570,6 +586,36 @@
   a.iptog-in{margin-left:6px}
   input.ipsec.hid:not(:focus):not(:placeholder-shown){-webkit-text-security:disc; text-security:disc}
   /* Setup → Kameras */
+  /* sign-in page of a bridge with a password */
+  #gate{position:fixed; inset:0; z-index:2000; background:radial-gradient(120% 70% at 50% 0,#1a2a52 0,var(--bg) 62%); color:var(--ink);
+    display:flex; overflow-y:auto; padding:calc(24px + var(--safe-t)) 20px calc(24px + var(--safe-b))}
+  #gate[hidden]{display:none}
+  #gate .box{width:100%; max-width:360px; margin:auto}
+  #gate .lock{width:64px; height:64px; border-radius:20px; display:grid; place-items:center; font-size:30px; margin:0 auto 16px;
+    background:linear-gradient(135deg,var(--grad1),var(--grad2))}
+  #gate h1{font-size:26px; text-align:center}
+  #gate p{color:var(--muted); font-size:14px; line-height:1.5; text-align:center; margin:8px 0 18px}
+  #gate .err{color:var(--away); font-size:14px; line-height:1.45; min-height:20px; margin-top:10px; text-align:center}
+  #gate .code{font:700 44px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.08em; text-align:center; margin:6px 0 10px}
+  #gate details{margin-top:18px; color:var(--muted); font-size:13px; line-height:1.5}
+  #gate summary{cursor:pointer; text-align:center}
+  #gate code,.sys-code{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--card2); border-radius:8px; padding:8px 10px;
+    display:block; margin-top:8px; overflow-wrap:anywhere; color:var(--ink)}
+  .sys-row{display:flex; align-items:center; gap:10px; padding:11px 0; border-top:1px solid var(--line)}
+  .sys-row .t{flex:1; min-width:0}
+  .sys-row b{font-size:14px; font-weight:600; overflow-wrap:anywhere}
+  .sys-row small{display:block; color:var(--muted); font-size:12px; margin-top:2px; line-height:1.4}
+  .sys-row button,.sys-row a.mini{flex:none; border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:10px;
+    padding:9px 12px; font-size:13px; font-weight:600; text-decoration:none; margin:0; width:auto}
+  .sys-state{display:flex; gap:10px; align-items:flex-start; border-radius:14px; padding:12px; background:var(--bg2); border:1px solid var(--line);
+    font-size:14px; line-height:1.45; margin-bottom:12px}
+  .sys-state i{font-style:normal; font-size:20px; line-height:1.1}
+  .sys-state small{display:block; color:var(--muted); font-size:12px; margin-top:2px}
+  .sys-state.good{border-color:#1f6b53} .sys-state.bad{border-color:#6b551f}
+  .sys-two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .sys-two .btn{margin-top:8px}
+  .sys-fold{border-top:1px solid var(--line); margin-top:12px; padding-top:12px}
+  .sys-fold summary{cursor:pointer; font-size:14px; font-weight:600}
   .cam-row{border:1px solid var(--line); border-radius:14px; padding:10px; margin-top:10px; background:var(--bg2)}
   .cam-pic{position:relative; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:#060b16}
   .cam-pic img, .cam-pic video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block}
@@ -3932,6 +3978,16 @@
       <button class="btn sec" id="hp-import-clear" style="margin-top:12px">🗑️ Importierte Historie löschen</button>
       <div class="note" id="hp-import-clear-note" style="margin-top:8px"></div>
     </div>
+    <div class="card" id="auth-card" data-sub="sys">
+      <h2>🔒 Passwort &amp; Geräte</h2>
+      <div id="auth-body"><div class="note">Wird beim Öffnen dieses Tabs geladen …</div></div>
+      <div class="note" id="auth-note" role="status" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="bak-card" data-sub="sys">
+      <h2>🛟 Datensicherung</h2>
+      <div id="bak-body"><div class="note">Wird beim Öffnen dieses Tabs geladen …</div></div>
+      <div class="note" id="bak-note" role="status" style="margin-top:8px"></div>
+    </div>
     <div class="card" id="net-card" data-sub="sys">
       <h2><span class="info" data-info="net" role="button" aria-label="Info">i</span>📶 Erreichbarkeit &amp; Fernzugriff <span class="r" id="net-head"></span></h2>
       <div class="note" style="margin-bottom:8px;clear:both">Warum das iPhone die Bridge manchmal nicht erreicht – und wie es von unterwegs sicher klappt.</div>
@@ -3989,6 +4045,8 @@
     </div>
   </section>
 </main>
+
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h" hidden></div>
 
 <nav id="nav">
   <button data-v="overview" class="on">

@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v290';   // short tag shown always-on in the header
-const APP_VERSION = 'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
+const APP_BUILD = 'v291';   // short tag shown always-on in the header
+const APP_VERSION = 'v291 · 2026-12-31 · 🔒 Passwort für die Bridge (Setup → System, ohne Einstellung aus): jedes Gerät meldet sich einmal an, Apple TV und Wand-Display per Code, Geräte einzeln abmelden. 🛟 Datensicherung jede Nacht, auf Wunsch auch auf USB-Platte oder NAS, mit geprüften Kopien, Zurückspielen und Umzug auf einen anderen Rechner. Dazu Einrichtung mit einem Skript für Raspberry Pi/Linux und Autostart am Mac. ' +
+  'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
   'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
   'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
   'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
@@ -530,7 +531,7 @@ const INFO = {
     'Schätzungen, nicht einfach addierbar – am besten eine Änderung nach der anderen und 1–2 Wochen später hier vergleichen.',
   'net': () => 'Die Bridge führt ein kleines <b>Protokoll</b>: jeden Start (und ob der Lauf davor sauber endete), Zeiten, in denen der Mac im <b>Ruhezustand</b> war ' +
     '(die Bridge merkt, dass ihr Herzschlag ausgesetzt hat; macOS bestätigt die Aufwachzeit), und Wechsel der <b>IP-Adresse</b>. Daraus wird sichtbar, warum das iPhone sie manchmal nicht erreicht. ' +
-    'Für unterwegs ist ein <b>VPN</b> der sichere Weg (z. B. Tailscale oder das WireGuard-VPN der FRITZ!Box): Die Bridge selbst hat kein Passwort und nimmt deshalb nur Verbindungen aus dem ' +
+    'Für unterwegs ist ein <b>VPN</b> der sichere Weg (z. B. Tailscale oder das WireGuard-VPN der FRITZ!Box): Die Bridge nimmt nur Verbindungen aus dem ' +
     'Heimnetz, von diesem Rechner und aus VPN-Adressbereichen an (öffentliche Adressen werden abgewiesen; abschaltbar nur per <code>allow_public_clients</code> in der config.json).',
   'hp-check': () => 'Der <b>Anlagen-Check</b> ist das Troubleshooting zur Wärmepumpe. Oben die Einordnung, ob dein Abstand zum Datenblatt normal ist ' +
     '(Prüfstand nach EN 14511 vs. Alltag, Feldtests des Fraunhofer ISE). Dann <b>Heizlast gegen Leistung</b>: die gemessene Kennlinie (ein Punkt je Tag: mittlere Heizwärme über der Außentemperatur), ' +
@@ -22076,6 +22077,7 @@ function switchView(v) {
   if (v === 'overview') plugsStart(); else plugsStop();      // Steckdosen live: only while you look
   if (v === 'settings' && typeof renderPerf === 'function') renderPerf();
   if (v === 'settings' && typeof renderNetCard === 'function') renderNetCard();
+  if (v === 'settings') { renderAuthCard(); renderBackupCard(); }
   // lazily load ONLY the active Wärme sub-tab when the tab is opened
   if (v === 'heatpump') {
     let sub = 'heizung'; try { sub = localStorage.getItem('bhe_heat_sub') || 'heizung'; } catch (e) {}
@@ -23171,6 +23173,7 @@ function init() {
     let _swReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (_swReloaded) return;          // reload exactly once when new code activates
+      if (window.__authNeed) return;    // someone is typing the password – signing in reloads anyway
       _swReloaded = true;
       location.reload();
     });
@@ -27757,7 +27760,7 @@ const fmtWhen = ts => new Date(ts * 1000).toLocaleString('de-DE', { day: '2-digi
 function netRemoteHelp(ts, port) {
   const on = ts && (ts.ip || ts.dns);
   return `<h3 class="chk-h">🌍 Von unterwegs – sicher per VPN</h3>` +
-    `<div class="note">Die Bridge hat kein Passwort. Sie nimmt deshalb nur Verbindungen aus dem Heimnetz und über ein VPN an – ` +
+    `<div class="note">Die Bridge nimmt nur Verbindungen aus dem Heimnetz und über ein VPN an – ` +
     `Anfragen aus dem offenen Internet weist sie ab. <b>Nicht</b> per Portfreigabe im Router öffnen.</div>` +
     (on ? `<div class="dwt-box ok" style="margin-top:8px">✅ <b>Tailscale läuft auf dem Mac.</b> Von überall erreichbar unter ` +
         `<b>http://${ipTag((ts.dns || ts.ip) + ':' + port)}</b>${ts.dns && ts.ip ? ` (oder http://${ipTag(ts.ip + ':' + port)})` : ''}. ` +
@@ -27784,6 +27787,214 @@ function netEventText(e) {
     default: return esc(e.kind);
   }
 }
+/* ------------------------------------------------- password, devices, safety copies */
+const SYS_ONLY = 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.';
+function sysWhen(ts) {
+  if (!ts) return 'noch nie';
+  const d = new Date(ts * 1000), n = new Date(), hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  if (days === 0) return 'heute ' + hm;
+  if (days === 1) return 'gestern ' + hm;
+  return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }) + ' ' + hm;
+}
+async function sysPost(path, body) {
+  try { return await postJSON(path, body || {}); } catch (e) { return { ok: false, error: 'Die Bridge antwortet gerade nicht.' }; }
+}
+
+const GATE = { pair: null, timer: null, code: false };
+function authGate() {
+  const g = $('gate'); if (!g || !g.hidden) return;
+  g.hidden = false;
+  gatePassword();
+}
+function gatePassword(msg) {
+  const g = $('gate'); GATE.code = false; clearTimeout(GATE.timer);
+  g.innerHTML = `<div class="box"><div class="lock" aria-hidden="true">🔒</div><h1 id="gate-h">Anmelden</h1>
+    <p>Diese Bridge ist mit einem Passwort geschützt. Das Gerät bleibt danach angemeldet.</p>
+    <form id="gate-form"><input type="text" autocomplete="username" value="Energie-Bridge" hidden>
+      <label for="gate-pw">Passwort</label><input id="gate-pw" type="password" autocomplete="current-password" required>
+      <button class="btn" id="gate-go">Anmelden</button></form>
+    <div class="err" id="gate-err" role="alert">${esc(msg || '')}</div>
+    <button class="btn sec" id="gate-code">Ohne Tippen: mit Code freigeben</button>
+    <details><summary>Passwort vergessen?</summary>Setze am Rechner der Bridge im Terminal ein neues, im Ordner <b>bridge</b>. Das geht auch, während sie läuft:
+      <code>python3 shc_bridge.py password</code></details></div>`;
+  $('gate-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = $('gate-go'); b.disabled = true; $('gate-err').textContent = '';
+    const r = await sysPost('/api/auth/login', { password: $('gate-pw').value });
+    if (r.ok) { location.reload(); return; }
+    b.disabled = false; $('gate-err').textContent = r.error || 'Das hat nicht geklappt.'; $('gate-pw').select();
+  };
+  $('gate-code').onclick = gateCode;
+  if (!matchMedia('(pointer:coarse)').matches) $('gate-pw').focus();
+}
+async function gateCode() {
+  GATE.code = true;
+  const r = await sysPost('/api/auth/pair/start');
+  if (r.open) { location.reload(); return; }
+  if (!r.ok) { gatePassword(r.error); return; }
+  $('gate').innerHTML = `<div class="box"><div class="lock" aria-hidden="true">📱</div><h1 id="gate-h">Mit Code freigeben</h1>
+    <p>Öffne die App auf einem Gerät, das schon angemeldet ist: <b>Setup → System → Passwort &amp; Geräte</b>. Gib dort diesen Code ein:</p>
+    <div class="code" id="gate-num">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
+    <p>Gilt 5 Minuten. Danach geht es hier von selbst weiter.</p><button class="btn sec" id="gate-back">Doch mit Passwort</button></div>`;
+  $('gate-back').onclick = () => gatePassword();
+  const poll = async () => {
+    if (!GATE.code) return;
+    const p = await sysPost('/api/auth/pair/poll', { id: r.id });
+    if (!GATE.code) return;
+    if (p.state === 'ok') { location.reload(); return; }
+    if (p.state === 'gone') { gatePassword('Der Code ist abgelaufen.'); return; }
+    GATE.timer = setTimeout(poll, 2000);
+  };
+  GATE.timer = setTimeout(poll, 2000);
+}
+document.addEventListener('bridge-auth', authGate);
+document.addEventListener('DOMContentLoaded', () => { if (window.__authNeed) authGate(); });
+
+async function renderAuthCard(msg) {
+  const el = $('auth-body'); if (!el) return;
+  $('auth-note').textContent = msg || '';
+  let s = null;
+  if (!STATE.demo) { try { s = await api('/api/auth/status'); } catch (e) { /* old bridge or none */ } }
+  if (!s || !s.ok) { el.innerHTML = `<div class="note">${STATE.demo ? 'In der Demo gibt es kein Passwort.' : SYS_ONLY}</div>`; return; }
+  const pw = (id, label, ac) => `<label for="${id}" style="display:block;margin-top:10px">${label}</label><input id="${id}" type="password" autocomplete="${ac}">`;
+  const user = '<input type="text" autocomplete="username" value="Energie-Bridge" hidden>';
+  if (!s.enabled) {
+    el.innerHTML = `<div class="sys-state bad"><i>🔓</i><div>Kein Passwort gesetzt<small>Jedes Gerät in deinem WLAN kann alles sehen und schalten. Aus dem
+      Internet kommt niemand hinein.</small></div></div>
+      <form id="auth-set">${user}${pw('auth-new', `Neues Passwort (mindestens ${s.min_len} Zeichen)`, 'new-password')}${pw('auth-new2', 'Noch einmal', 'new-password')}
+      <button class="btn">Passwort einschalten</button></form>
+      <div class="note" style="margin-top:10px">Danach meldest du jedes Gerät einmal an, auch Apple TV und Wand-Display. Die zeigen einen Code, den du hier freigibst.</div>`;
+  } else {
+    el.innerHTML = `<div class="sys-state good"><i>🔒</i><div>Passwort ist an<small>Nur angemeldete Geräte kommen hinein.</small></div></div>
+      <form id="auth-pair"><label for="auth-code">Neues Gerät freigeben – Code vom Bildschirm</label>
+        <div style="display:flex;gap:8px"><input id="auth-code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="123 456" style="flex:1">
+        <button class="btn" style="width:auto;margin-top:6px;padding:0 18px">Weiter</button></div></form>
+      <div id="auth-found"></div>
+      <h3 class="subh" style="margin-top:16px">Angemeldete Geräte</h3>
+      ${(s.devices || []).map(d => `<div class="sys-row"><div class="t"><b>${esc(d.name || 'Gerät')}</b><small>${d.me ? 'dieses Gerät' : 'zuletzt da: ' + sysWhen(d.seen)}</small></div>
+        <button type="button" data-out="${esc(d.id)}"${d.me ? ' data-me="1"' : ''}>Abmelden</button></div>`).join('')}
+      <details class="sys-fold"><summary>Passwort ändern oder ausschalten</summary>
+        <form id="auth-chg">${user}${pw('auth-old', 'Bisheriges Passwort', 'current-password')}${pw('auth-new', `Neues Passwort (mindestens ${s.min_len} Zeichen)`, 'new-password')}
+        ${pw('auth-new2', 'Noch einmal', 'new-password')}
+        <div class="sys-two"><button class="btn">Ändern</button><button class="btn sec" type="button" id="auth-off">Ausschalten</button></div></form>
+        <div class="note" style="margin-top:8px">Beim Ändern werden alle anderen Geräte abgemeldet.</div></details>`;
+  }
+  const say = t => { $('auth-note').textContent = t; };
+  const set = async (e) => {
+    e.preventDefault();
+    if ($('auth-new').value !== $('auth-new2').value) return say('Die beiden neuen Passwörter sind verschieden.');
+    say('Einen Moment …');
+    const r = await sysPost('/api/auth/set', { password: $('auth-new').value, old: $('auth-old') ? $('auth-old').value : undefined });
+    if (!r.ok) return say(r.error || 'Das hat nicht geklappt.');
+    renderAuthCard(s.enabled ? 'Passwort geändert.' : 'Passwort ist an. Dieses Gerät ist schon angemeldet.'); renderBackupCard();
+  };
+  if ($('auth-set')) $('auth-set').onsubmit = set;
+  if ($('auth-chg')) $('auth-chg').onsubmit = set;
+  if ($('auth-off')) $('auth-off').onclick = async () => {
+    if (!confirm('Passwort ausschalten? Dann kommt jedes Gerät im WLAN ohne Anmeldung hinein.')) return;
+    const r = await sysPost('/api/auth/clear', { old: $('auth-old').value });
+    if (!r.ok) return say(r.error || 'Das hat nicht geklappt.');
+    renderAuthCard('Passwort ausgeschaltet.'); renderBackupCard();
+  };
+  if ($('auth-pair')) $('auth-pair').onsubmit = async (e) => {
+    e.preventDefault(); say('');
+    const code = $('auth-code').value, r = await sysPost('/api/auth/pair/find', { code });
+    if (!r.ok) { $('auth-found').innerHTML = ''; return say(r.error || 'Diesen Code gibt es nicht.'); }
+    $('auth-found').innerHTML = `<div class="sys-state" style="margin-top:12px"><i>📺</i><div style="flex:1">${esc(r.name)} möchte sich anmelden<small>Adresse ${esc(r.addr)}</small>
+      <label for="auth-name" style="display:block;margin-top:10px">Name in der Liste</label><input id="auth-name" value="${esc(r.name)}" maxlength="60" autocomplete="off">
+      <button class="btn" type="button" id="auth-ok">Freigeben</button></div></div>`;
+    $('auth-ok').onclick = async () => {
+      const a = await sysPost('/api/auth/pair/approve', { code, name: $('auth-name').value });
+      if (!a.ok) return say(a.error);
+      const n = a.name; $('auth-found').innerHTML = ''; say(`„${n}“ ist freigegeben.`);
+      setTimeout(() => renderAuthCard(`„${n}“ ist freigegeben.`), 3000);        // the device picks its sign-in up within 2 s
+    };
+  };
+  el.querySelectorAll('[data-out]').forEach(b => { b.onclick = async () => {
+    if (b.dataset.me) { if (!confirm('Dieses Gerät abmelden? Danach brauchst du das Passwort.')) return; await sysPost('/api/auth/logout'); location.reload(); return; }
+    await sysPost('/api/auth/signout', { id: b.dataset.out }); renderAuthCard('Gerät abgemeldet.');
+  }; });
+}
+
+const BAK = { timer: null };
+const bakMB = n => n >= 1e6 ? fmt(n / 1e6, n < 1e7 ? 1 : 0) + ' MB' : fmt(Math.max(1, n / 1e3), 0) + ' kB';
+async function renderBackupCard(msg) {
+  const el = $('bak-body'); if (!el) return;
+  clearTimeout(BAK.timer);
+  if (msg != null) $('bak-note').textContent = msg;
+  let b = null;
+  try { b = await api('/api/backup'); } catch (e) { /* old bridge or none */ }
+  if (!b || !b.ok) { el.innerHTML = `<div class="note">${SYS_ONLY}</div>`; return; }
+  const st = b.state || {}, late = b.on && (!st.ok_ts || Date.now() / 1000 - st.ok_ts > 50 * 3600), n = b.copies.length;
+  const bad = st.error ? `Letzter Versuch fehlgeschlagen: ${esc(st.error)}` : st.extra_error ? esc(st.extra_error) : '';
+  let h = `<div class="sys-state ${bad || late || !b.dir || b.same_disk ? 'bad' : 'good'}"><i>${b.busy ? '⏳' : bad || late ? '⚠️' : b.on && b.dir && !b.same_disk ? '✅' : '💾'}</i><div>${b.busy ? 'Sicherung läuft …'
+    : `Letzte Sicherung: ${sysWhen(st.ok_ts)}${st.size ? ' · ' + bakMB(st.size) : ''}`}<small>${bad ? bad : !b.on ? 'Die nächtliche Sicherung ist aus.'
+    : !b.dir ? 'Bisher nur auf demselben Rechner. Geht der kaputt, ist auch die Sicherung weg – wähle unten einen zweiten Ort.'
+    : b.same_disk ? 'Der zweite Ort liegt auf derselben Festplatte. Das schützt nicht, wenn sie kaputtgeht.'
+    : `Auch auf ${esc(b.dir)} – ${sysWhen(st.extra_ok_ts)}`}</small></div></div>
+    <button class="btn" id="bak-now"${b.busy ? ' disabled' : ''}>Jetzt sichern</button>
+    <label for="bak-dir" style="display:block;margin-top:14px">Zweiter Ort (USB-Platte, NAS)</label>
+    <input id="bak-dir" value="${esc(b.dir || '')}" placeholder="z. B. /Volumes/USB-Platte" autocomplete="off" autocapitalize="off" spellcheck="false" list="bak-drives">
+    <datalist id="bak-drives">${b.drives.map(d => `<option value="${esc(d)}">`).join('')}</datalist>
+    ${b.drives.length ? `<div class="note" style="margin-top:6px">Gerade angeschlossen: ${b.drives.map(d => `<a href="#" data-drive="${esc(d)}">${esc(d)}</a>`).join(', ')}</div>` : ''}
+    <div class="sys-two" style="margin-top:4px"><div><label for="bak-hour">Jede Nacht um</label><select id="bak-hour"><option value="">nie</option>
+      ${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${b.on && i === b.hour ? ' selected' : ''}>${String(i).padStart(2, '0')}:00 Uhr</option>`).join('')}</select></div>
+      <button class="btn sec" id="bak-save" style="align-self:end">Speichern</button></div>
+    <h3 class="subh" style="margin-top:16px">Vorhandene Sicherungen</h3>
+    ${n ? b.copies.slice(0, 30).map(c => `<div class="sys-row"><div class="t"><b>${sysWhen(c.ts)}</b><small>${bakMB(c.size)} · ${[c.here && 'auf der Bridge', c.extra && 'zweiter Ort'].filter(Boolean).join(' + ')}${
+      c.before ? ' · Stand vor einer Wiederherstellung' : ''}</small></div>
+      ${b.protected ? `<a class="mini" href="${esc((STATE.base || '') + '/api/backup/file?name=' + encodeURIComponent(c.name))}" download aria-label="Herunterladen">⬇️</a>
+      <button type="button" data-restore="${esc(c.name)}" data-when="${esc(sysWhen(c.ts))}">Zurückspielen</button>` : ''}</div>`).join('') : '<div class="note">Noch keine.</div>'}
+    ${b.protected ? `<details class="sys-fold"><summary>Umzug: Sicherung von einem anderen Rechner einspielen</summary>
+      <div class="note" style="margin:8px 0">Lade auf dem alten Rechner eine frische Sicherung herunter und <b>beende dort die Bridge</b>. Zwei gleichzeitig verbrauchen sich
+      gegenseitig die Anmeldung bei Bosch. Dann hier die Datei auswählen. Zugänge, Einstellungen und Messwerte ziehen um, das Passwort bleibt das von hier.</div>
+      <input type="file" id="bak-file" accept=".zip,application/zip"></details>`
+      : '<div class="note" style="margin-top:10px">Herunterladen und Zurückspielen geht, sobald die Bridge ein Passwort hat: In der Sicherung stehen deine Zugänge.</div>'}
+    <div class="note" style="margin-top:12px">Gesichert werden alle Messwerte, Einstellungen, Dokumente und Zugänge. Bewahre die Dateien wie ein Passwort auf. Auf der Bridge bleiben die
+      letzten 3 Tage und 2 Wochen, am zweiten Ort 7 Tage, 4 Wochen und 12 Monate.</div>`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  const say = t => { $('bak-note').textContent = t; };
+  const rest = r => {
+    if (!r.ok) return say('Nicht zurückgespielt: ' + (r.error || 'unbekannter Fehler'));
+    say('Sicherung geprüft. Die Bridge startet neu und spielt sie ein …');
+    const t0 = Date.now(), wait = async () => {
+      try {
+        const x = await api('/api/backup');
+        if (x.restored && x.restored.ts * 1000 > t0 - 5000) {
+          if (x.restored.ok) { alert('Die Sicherung ist zurückgespielt.' + (x.restored.before ? ' Der bisherige Stand liegt als eigene Sicherung in der Liste.' : '')); location.reload(); return; }
+          renderBackupCard('Nicht zurückgespielt, alles ist wie vorher: ' + (x.restored.error || '')); return;
+        }
+      } catch (e) { /* restarting */ }
+      if (Date.now() - t0 < 600000) setTimeout(wait, 2000); else say('Die Bridge meldet sich nicht zurück – bitte am Rechner nachsehen.');
+    };
+    setTimeout(wait, 3000);
+  };
+  $('bak-now').onclick = async () => { const r = await sysPost('/api/backup/now'); renderBackupCard(r.ok ? '' : r.error); };
+  $('bak-save').onclick = async () => {
+    const hr = $('bak-hour').value, dir = $('bak-dir').value.trim(), body = { on: hr !== '' };
+    if (hr !== '') body.hour = +hr;
+    if (dir !== (b.dir || '')) body.dir = dir;
+    const r = await sysPost('/api/backup/config', body);
+    if (!r.ok) return say(r.error || 'Das hat nicht geklappt.');
+    renderBackupCard('Gespeichert.' + (body.dir ? ' Die erste Sicherung dorthin läuft.' : ''));
+  };
+  el.querySelectorAll('[data-drive]').forEach(a => { a.onclick = e => { e.preventDefault(); $('bak-dir').value = a.dataset.drive; }; });
+  el.querySelectorAll('[data-restore]').forEach(x => { x.onclick = async () => {
+    if (!confirm(`Stand von ${x.dataset.when} zurückspielen? Was danach gemessen und eingestellt wurde, ist dann weg. Der jetzige Stand wird vorher gesichert.`)) return;
+    say('Sicherung wird geprüft …');
+    rest(await sysPost('/api/backup/restore', { name: x.dataset.restore }));
+  }; });
+  if ($('bak-file')) $('bak-file').onchange = async () => {
+    const f = $('bak-file').files[0]; if (!f) return;
+    if (!confirm(`„${f.name}“ einspielen? Der jetzige Stand dieser Bridge wird vorher gesichert und dann ersetzt.`)) { $('bak-file').value = ''; return; }
+    say('Wird hochgeladen und geprüft …');
+    let r; try { r = await (await fetch((STATE.base || '') + '/api/backup/upload', { method: 'POST', body: f })).json(); } catch (e) { r = { ok: false, error: 'Hochladen abgebrochen.' }; }
+    rest(r);
+  };
+  if (b.busy) BAK.timer = setTimeout(() => renderBackupCard(), 1500);
+}
+
 async function renderNetCard() {
   const body = $('net-body'), head = $('net-head'); if (!body) return;
   if (STATE.demo) { body.innerHTML = '<div class="note">Im Demo-Modus gibt es kein Bridge-Protokoll.</div>' + netRemoteHelp(null, 8090); return; }

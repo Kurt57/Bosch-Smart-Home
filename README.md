@@ -126,6 +126,7 @@ Nach dem Klonen (siehe unten) im Finder einfach doppelklicken:
 * **`demo-macos.command`** – startet die Demo.
 * **`start-macos.command`** – startet den Normalbetrieb (Kopplung dann am iPhone im Tab *Setup*).
 * **`install-homecom-login-macos.command`** – richtet einmalig den **Login-Helfer** für die Wärmepumpe ein: danach am Mac „Login-Link öffnen“, bei Bosch anmelden, fertig – ohne Code-Kopieren (siehe [docs/HEATPUMP.md](docs/HEATPUMP.md)).
+* **`install-autostart-macos.command`** – die Bridge startet bei jeder Anmeldung von selbst, ohne Fenster (ab v291).
 * **`auto-update-macos.command`** – startet den Normalbetrieb **und hält die Bridge automatisch aktuell**: prüft alle paar Minuten auf neue Versionen, holt sie (git pull) und startet neu. Praktisch, wenn du Aufgaben nur per iPhone schickst. *Dasselbe geht auch ohne Extra-Skript direkt in der App:* Tab *Setup* → **„Automatisch aktualisieren"**.
 
 Beim allerersten Start fragt macOS evtl. „Eingehende Verbindungen erlauben?" → **Erlauben**.
@@ -157,6 +158,9 @@ cp config.example.json config.json      # IP + Systempasswort eintragen
 python3 shc_bridge.py pair               # dann kurz Knopf am Controller II drücken
 python3 shc_bridge.py serve
 ```
+
+**Raspberry Pi / Linux:** `./install-linux.sh` richtet alles dauerhaft ein. Dazu **🔒 Passwort**, **🛟 nächtliche
+Datensicherung** und Umzug auf einen anderen Rechner: **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
 
 Ausführliche Anleitung inkl. „Zum Home-Bildschirm hinzufügen":
 siehe **[docs/SETUP.md](docs/SETUP.md)**.

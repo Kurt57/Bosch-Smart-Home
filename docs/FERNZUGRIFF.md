@@ -45,8 +45,8 @@ Damit die Bridge nach einem Neustart des Macs von selbst läuft: `auto-update-ma
 
 ## Von unterwegs – sicher per VPN
 
-Die Bridge hat **kein Passwort**. Sie gehört deshalb nicht ins offene Internet: **keine Portfreigabe** im
-Router. Ab v216 nimmt sie nur Verbindungen aus dem Heimnetz (private Adressen), von diesem Rechner und aus
+Die Bridge gehört nicht ins offene Internet: **keine Portfreigabe** im Router. Das gilt auch mit
+[Passwort](INSTALLATION.md#passwort) (ab v291, ohne Einstellung aus) – die Verbindung selbst ist nicht verschlüsselt. Ab v216 nimmt sie nur Verbindungen aus dem Heimnetz (private Adressen), von diesem Rechner und aus
 VPN-Adressbereichen (Tailscale `100.64.0.0/10`) an; Anfragen von öffentlichen Adressen beantwortet sie mit
 „403“ und einem Hinweis im Terminal. Wer die Bridge bewusst hinter einem eigenen Reverse-Proxy mit
 Anmeldung betreibt, kann das mit `"allow_public_clients": true` in `bridge/config.json` abschalten.

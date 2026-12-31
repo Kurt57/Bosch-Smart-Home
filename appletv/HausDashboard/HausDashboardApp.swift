@@ -19,6 +19,7 @@ struct HausDashboardApp: App {
 struct RootView: View {
     @StateObject private var model = DashboardModel()
     @StateObject private var radio = RadioPlayer()
+    @ObservedObject private var login = BridgeLogin.shared
     @AppStorage("bridgeURL") private var bridgeURL: String = ""
     @AppStorage("keepAwake") private var keepAwake: Bool = true
     /// the colour scheme (Einstellungen → Farbschema), kept on this Apple TV
@@ -29,13 +30,26 @@ struct RootView: View {
 
     private var theme: TVTheme { TVTheme(rawValue: themeName) ?? .aurora }
 
+    /// the dashboard – or the code to confirm, when the bridge has a password
+    @ViewBuilder private var content: some View {
+        if login.needed {
+            BridgeLoginView(login: login, openSettings: { showSettings = true })
+        } else {
+            DashboardView(model: model, radio: radio, openSettings: { showSettings = true }, confettiTick: confettiTick)
+        }
+    }
+
     var body: some View {
-        DashboardView(model: model, radio: radio, openSettings: { showSettings = true }, confettiTick: confettiTick)
+        content
             .onAppear {
                 // a wall display: no screen saver while the dashboard is open (switchable)
                 UIApplication.shared.isIdleTimerDisabled = keepAwake
                 if bridgeURL.isEmpty { showSettings = true }
+                login.restore()
                 model.start()
+            }
+            .onChange(of: login.needed) { _, needed in
+                if !needed { model.start() }    // confirmed: fetch the values right away
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
@@ -56,6 +70,8 @@ struct RootView: View {
             .fullScreenCover(isPresented: $showSettings) {
                 SettingsView(bridgeURL: $bridgeURL, keepAwake: $keepAwake, themeName: $themeName) {
                     showSettings = false
+                    login.needed = false        // maybe another bridge now: ask it afresh
+                    login.restore()
                     model.start()
                 }
                 .environment(\.tvTheme, theme)

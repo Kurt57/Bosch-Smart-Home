@@ -232,6 +232,12 @@ Du brauchst **Xcode** (kostenlos im Mac App Store) und eine **Apple-ID**.
    Tailscale-Adresse). Tippen geht auch übers iPhone: Es meldet sich mit einer Tastatur für das Apple TV.
    Fragt das Apple TV, ob die App Geräte im lokalen Netzwerk finden darf: **Erlauben**.
 
+### Bridge mit Passwort (ab v291)
+
+Hat die Bridge ein [Passwort](INSTALLATION.md#passwort), zeigt das Apple TV einen sechsstelligen Code. Am iPhone unter
+**Setup → System → Passwort & Geräte** eingeben, freigeben, fertig – es bleibt angemeldet. Dafür muss die App auf dem Apple TV
+auf dem Stand v291 sein (in Xcode neu installieren); eine ältere zeigt nur „Fehler 401“.
+
 ### Gültigkeit der Installation
 
 Selbst installierte Apps laufen nur so lange, wie Apples Signatur gilt:
