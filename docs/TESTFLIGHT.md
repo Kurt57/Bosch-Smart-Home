@@ -12,10 +12,10 @@ Apple-ID geht TestFlight nicht; dort bleibt es beim Weg über Xcode (`IPHONE.md`
 ## Einmal einrichten (etwa 20 Minuten)
 
 1. **App anlegen:** [App Store Connect](https://appstoreconnect.apple.com) → Apps → ＋ → Neue App. Plattform iOS, Sprache Deutsch, ein freier Name.
-   Als Bundle-ID brauchst du eine eigene, z. B. `de.deinname.energie`; du legst sie vorher unter
+   Als Bundle-ID brauchst du eine eigene, z. B. `de.meinhaus42.energie` (frei gewählt, sie lässt sich später nicht ändern); du legst sie vorher unter
    [Identifiers](https://developer.apple.com/account/resources/identifiers/list) an (App IDs → App → „Explicit“, keine Zusätze ankreuzen).
 2. **Schlüssel erzeugen:** App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API → ＋, Rolle **Admin**
-   (nur damit darf GitHub die App signieren). Lade die `.p8`-Datei herunter – das geht nur einmal. Notiere Schlüssel-ID und Aussteller-ID.
+   (nur damit darf GitHub die App signieren). Beim allerersten Mal steht dort erst „Zugriff anfordern“. Lade die `.p8`-Datei herunter – das geht nur einmal. Notiere Schlüssel-ID und Aussteller-ID.
 3. **Bei GitHub eintragen:** Repository → Settings → Secrets and variables → Actions.
 
    | Reiter | Name | Inhalt |
@@ -23,15 +23,15 @@ Apple-ID geht TestFlight nicht; dort bleibt es beim Weg über Xcode (`IPHONE.md`
    | Secrets | `ASC_KEY_ID` | Schlüssel-ID |
    | Secrets | `ASC_ISSUER_ID` | Aussteller-ID (Issuer ID) |
    | Secrets | `ASC_KEY` | der ganze Text der `.p8`-Datei, samt „BEGIN“- und „END“-Zeile |
-   | Variables | `APPLE_TEAM_ID` | Team-ID (10 Zeichen, developer.apple.com → Membership) |
-   | Variables | `APP_ID` | deine Bundle-ID aus Schritt 1 |
+   | Secrets | `APPLE_TEAM_ID` | Team-ID (10 Zeichen, developer.apple.com → Membership) |
+   | Secrets | `APP_ID` | deine Bundle-ID aus Schritt 1 |
    | Variables | `TESTFLIGHT` | `an` |
 
    Schreib den Schlüssel **nirgendwo sonst** hin, auch nicht in einen Chat. GitHub zeigt Secrets nie wieder an und gibt sie nicht an Kopien (Forks) weiter.
 4. **Tester:** App Store Connect → deine App → TestFlight → Interne Tests → ＋, dich selbst hinzufügen, „Automatisch verteilen“ einschalten.
 5. **iPhone:** die App „TestFlight“ laden und die Einladung annehmen.
 
-Ab jetzt läuft es von selbst. Abschalten: die Variable `TESTFLIGHT` löschen.
+Ab der nächsten Änderung an der iPhone-App läuft es von selbst. Abschalten: die Variable `TESTFLIGHT` löschen.
 
 ## Gut zu wissen
 

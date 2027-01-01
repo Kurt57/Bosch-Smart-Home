@@ -17,8 +17,9 @@ jobs:
     runs-on: macos-26                            # Apple accepts only Xcode 26 and later
     timeout-minutes: 60
     env:
-      TEAM: ${{ vars.APPLE_TEAM_ID }}
-      APP: ${{ vars.APP_ID }}
+      # secrets, so that the log of a public repository does not show them
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      APP: ${{ secrets.APP_ID }}
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ISSUER: ${{ secrets.ASC_ISSUER_ID }}
     steps:
