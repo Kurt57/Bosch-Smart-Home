@@ -1,0 +1,68 @@
+# Builds the iPhone app on a Mac and walks through every page in the simulator,
+# against a bridge in demo mode (invented values, no accounts). The pictures are
+# attached to the run as "screens".
+name: iPhone-App
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+          xcodebuild -version
+      - name: Build
+        run: |
+          set -o pipefail
+          cd ios
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone 16 Pro') or d['name'].startswith('iPhone 17 Pro')]
+          print(found[-1]['udid'])")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|warning: unre" build.log | sort -u | head -60; exit 1; }
+          grep -E "ios/Energie.*warning:" build.log | sort -u | head -30 || true
+      - name: Walk through the app
+        run: |
+          python3 bridge/shc_bridge.py --config "$RUNNER_TEMP/demo.json" serve --demo --host 127.0.0.1 --port 8090 > "$RUNNER_TEMP/bridge.log" 2>&1 &
+          for i in $(seq 60); do curl -fs http://127.0.0.1:8090/api/health > /dev/null && break; sleep 1; done
+          cd ios
+          xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1; CODE=$?
+          grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
+          exit $CODE
+      - name: Pictures
+        if: always()
+        run: |
+          cd ios && mkdir -p screens
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path screens || true
+          python3 - <<'PY'
+          import json, os
+          f = 'screens/manifest.json'
+          for t in (json.load(open(f)) if os.path.exists(f) else []):
+              for a in t.get('attachments', []):
+                  name = a.get('suggestedHumanReadableName', '').split('_')[0]
+                  if name and os.path.exists('screens/' + a['exportedFileName']):
+                      os.rename('screens/' + a['exportedFileName'], f'screens/{name}.png')
+          PY
+          ls screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ios/screens
+          if-no-files-found: ignore
