@@ -42,7 +42,6 @@ struct HouseCard: View {
                 }
             }
         }
-        .task(id: state.scene.string) { await house.need(state.scene.string) }
         .fullScreenCover(isPresented: $open) { HouseScreen { open = false } }
     }
 }
