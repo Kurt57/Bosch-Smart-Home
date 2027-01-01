@@ -725,3 +725,20 @@ hat. Alte Einstellungen (`bhe_bau_end`, `bhe_hp_damp`, `bhe_va_bau`) werden igno
 
 Die Karte **WP vs. Gas** nennt den Zeitraum jetzt auch in der Tabelle und weist darauf hin, dass die Bosch-App
 das Kalenderjahr zeigt, die Karte die letzten 12 vollen Monate – deshalb weichen die kWh ab, die Arbeitszahl kaum.
+
+## „Erwartet“: der Strom eines normalen Jahres
+
+„Erwartet“ (Wärme → Heizkurve → Monate), die Jahresprognose, der PV-Planer und der Tarifvergleich rechnen mit denselben
+Monatswerten:
+
+1. **Messung:** die letzten zwölf vollen Monate, je Monat aus der besten Quelle – HomeCom-Monatswert, sonst die
+   Zählerstände der Bridge, sonst der CSV-Import.
+2. **Heizen und Warmwasser trennen:** HomeCom liefert beides getrennt. Sonst gelten die zwei sparsamsten Sommermonate als
+   Warmwasser-Verbrauch je Tag.
+3. **Wetter:** Der Heizanteil wird mit den Heizgradtagen (20/15) des Monats auf das übliche Maß umgerechnet, höchstens
+   −30 % / +40 %. Warmwasser bleibt unverändert.
+4. **Lücken:** Nur Monate ohne Messung kommen aus dem Gebäudemodell.
+
+Die Heizgradtage stammen aus dem Archiv von Open-Meteo (Tagesmittel der letzten zehn Jahre). Die Bridge fragt es im
+Hintergrund höchstens alle 6 Stunden ab, normal alle 20 Tage, und schickt den Standort auf 0,1° gerundet (rund 10 km).
+Ohne Standort (PV-Tab) oder ohne Internet gelten die Messwerte ohne Wetterkorrektur; der Text unter dem Diagramm sagt es.

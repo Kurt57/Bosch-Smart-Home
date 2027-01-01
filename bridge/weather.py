@@ -163,6 +163,54 @@ def fetch_days(lat: float, lon: float, past_days: int = 92, forecast_days: int =
             "utc_offset": int(data.get("utc_offset_seconds", 0) or 0)}
 
 
+# --------------------------------------------------------------------------- #
+# Degree days per month: how cold was it, and how cold is it usually there?
+# --------------------------------------------------------------------------- #
+ARCHIVE_HOST = "archive-api.open-meteo.com"
+HDD_YEARS = 10                       # "usual" = the mean of the last ten full years
+
+
+def degree_days(days, this_year: int) -> dict:
+    """Heating degree days G20/15 (20 °C minus the day's mean, on days below
+    15 °C) from [("YYYY-MM-DD", mean °C or None)]: {"normal": [12 values],
+    "years": n, "months": {"YYYY-MM": {"hdd", "cov"}}}. A month with at least
+    80 % of its days counts and is scaled to the whole month."""
+    import calendar
+    acc: dict = {}
+    for day, t in days:
+        if t is None or len(str(day)) < 10:
+            continue
+        a = acc.setdefault(str(day)[:7], [0.0, 0])
+        a[0] += 20.0 - t if t < 15.0 else 0.0
+        a[1] += 1
+    months = {}
+    for k, (s, n) in acc.items():
+        dim = calendar.monthrange(int(k[:4]), int(k[5:7]))[1]
+        if n >= 0.8 * dim:
+            months[k] = {"hdd": round(s * dim / n, 1), "cov": round(n / dim, 3)}
+    normal, years = [], 99
+    for m in range(1, 13):
+        v = [months[k]["hdd"] for k in (f"{y}-{m:02d}" for y in range(this_year - HDD_YEARS, this_year)) if k in months]
+        years = min(years, len(v))
+        normal.append(round(sum(v) / len(v), 1) if v else None)
+    return {"normal": normal, "years": years, "months": {k: months[k] for k in sorted(months)[-26:]}}
+
+
+def fetch_degree_days(lat: float, lon: float, timeout: float = 40.0) -> dict:
+    """The degree days of the last ten years from Open-Meteo's archive. The
+    place goes out rounded to 0.1° (about 10 km) – plenty for a monthly climate."""
+    now = time.localtime()
+    end = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
+    q = (f"?latitude={round(float(lat), 1)}&longitude={round(float(lon), 1)}"
+         f"&start_date={now.tm_year - HDD_YEARS}-01-01&end_date={end}&daily=temperature_2m_mean&timezone=auto")
+    d = (_get_json(ARCHIVE_HOST, "/v1/archive" + q, timeout) or {}).get("daily") or {}
+    t = d.get("temperature_2m_mean") or []
+    r = degree_days([(day, _f(t, i, None)) for i, day in enumerate(d.get("time") or [])], now.tm_year)
+    if r["years"] < 3:
+        raise RuntimeError("Open-Meteo: zu wenige Tage im Archiv")
+    return r
+
+
 def geocode(name: str, timeout: float = 15.0) -> list:
     """Places matching a name (Open-Meteo geocoding): [{"name", "region",
     "country", "lat", "lon"}] – to set the location without GPS."""

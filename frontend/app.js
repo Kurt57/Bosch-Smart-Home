@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v290.2';   // short tag shown always-on in the header
-const APP_VERSION = 'v290.2 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
+const APP_BUILD = 'v290.3';   // short tag shown always-on in the header
+const APP_VERSION = 'v290.3 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
+  'v290.2 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
   'v290.1 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
   'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
   'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
@@ -1101,9 +1102,9 @@ const INFO = {
   'theory-month': () => 'Drei Balken je Monat (nebeneinander), oben per Häkchen <b>ein-/ausblendbar</b>: ' +
     '<b>Theorie</b> (Gebäudemodell, Heizsaison-verteilt + Warmwasser), <b>Gemessen</b> (deine echten Monatswerte dieses Jahres; ' +
     'aus der Bridge und dem HomeCom-Import) und ' +
-    '<b>Erwartet</b> (unser Modell: für Frühjahr–Herbst dein <b>gemessenes Niveau</b> × Saison-Form, für die kalten, ' +
-    'noch nicht seriös gemessenen Monate Nov–Feb die <b>Theorie</b>). Sobald du einen echten Winter misst, ersetzt der ' +
-    'den Theorie-Wert automatisch und kalibriert die übrigen kalten Monate. <b>Tippe/fahre über einen Monat</b> für die kWh. ' +
+    '<b>Erwartet</b> (ein normales Jahr: deine letzten zwölf gemessenen Monate, der Heizanteil über die <b>Heizgradtage</b> ' +
+    'auf das übliche Wetter an deinem Ort umgerechnet, Warmwasser unverändert). Nur Monate ohne Messung kommen aus dem Modell. ' +
+    'Prognose, PV-Planer und Tarif rechnen mit denselben Werten. <b>Tippe/fahre über einen Monat</b> für die kWh. ' +
     'Zuschaltbar (standardmäßig aus): <b>Vorjahr</b> – derselbe Monat ein Jahr früher aus HomeCom, den Zählerständen der Bridge oder dem Import, als vierter, ' +
     'graublauer Balken neben „Gemessen“, ' +
     'darunter der Vergleich „dieses Jahr gegen Vorjahr“ über dieselben Monate.',
@@ -1416,7 +1417,11 @@ function hpAnnualReal() {
   const ref = hpRefFactor();
   return (ref > 0 ? mm / ref : mm) * 365;
 }
-function hpAvgDaily() {
+// Ø per day over a usual year: from the measured months (hpBasis) as soon as most
+// of the year is there, else the level below.
+function hpAvgDaily() { return Object.keys(hpBasis()).length >= 6 ? hpYearEst() / 365 : hpLevelDaily(); }
+// … the old way, for months nobody measured: the live level, de-seasonalised
+function hpLevelDaily() {
   // Prefer the real measured level (finished house) over the imported CSV.
   const real = hpAnnualReal();
   if (real) return real / 365;
@@ -1458,7 +1463,7 @@ function hasMeasuredHeatMonth() {
 // (theory), optionally calibrated to real winter once we have it. Never below
 // the real-anchored baseline.
 function hpModelMonth(m) {
-  const seasonal = hpAvgDaily() * hpDayFactor(m) * DIM[m];
+  const seasonal = hpLevelDaily() * hpDayFactor(m) * DIM[m];
   if (isHeatMonth(m)) {
     const theory = hpTheoryMonth(m);
     const phys = hpMonthPhysics(m);                 // theory calibrated to measured months
@@ -1598,31 +1603,89 @@ function hpMeasuredByMonth() {
   }
   return Object.keys(byM).length ? byM : null;
 }
+// One COMPLETE month from the best source: HomeCom's own monthly value (what the
+// Bosch app shows), the bridge's counters, the imported file – else at least half
+// a month, projected. {kwh, year, src, heat: the part for heating if known}
+function hpBestMonth(y, m) {
+  const key = ymKey(y, m), A = STATE.hpA || {}, R = hpRealMonths()[key], H = (A.months_hc || {})[key];
+  if (H && H.e > 0) return { kwh: H.e, year: y, src: 'HomeCom', heat: H.heat };
+  const E = hcEntry(y), add = (a, b) => (a == null && b == null ? null : (a || 0) + (b || 0));
+  const of = dom => add(hcVal(y, dom, 'compressor', m), hcVal(y, dom, 'eheater', m));
+  const eh = of('ch'), h = of('total') != null ? of('total') : add(eh, of('dhw'));
+  // asked for after the month was over? (HomeCom is read every few hours)
+  const whole = E && (E.final || (E.fetched || 0) * 1000 >= new Date(y, m + 1, 1).getTime() - 12 * 36e5);
+  if (h > 0 && whole) return { kwh: h, year: y, src: 'HomeCom', heat: eh };
+  if (R && R.cov >= 0.97 && !R.running) return { kwh: R.elec_kwh / R.cov, year: y, src: 'Bridge' };
+  const im = A.imported, c = key !== hpCsvCut() && ((im && im.monthly) || []).find(r => String(r.month).slice(0, 7) === key);
+  if (c && c.elec_kwh > 0) return { kwh: c.elec_kwh, year: y, src: 'Import' };
+  if (R && R.cov >= 0.5 && !R.running) return { kwh: R.elec_kwh / R.cov, year: y, src: 'Bridge', projected: true };
+  return h > 0 ? { kwh: h, year: y, src: 'HomeCom', heat: eh } : null;
+}
 // The same calendar months one year earlier (Vorjahr) – for the optional fourth
-// bar in "Theorie vs. Praxis pro Monat". Per month the best source: HomeCom's own
-// monthly value (what the Bosch app shows), the bridge's counters, the imported
-// file. Until v290 only the file counted, so every month after its end was empty.
+// bar in "Theorie vs. Praxis pro Monat".
 function hpPrevYearByMonth() {
-  const im = STATE.hpA && STATE.hpA.imported, real = hpRealMonths(), cut = hpCsvCut();
-  const py = new Date().getFullYear() - 1, out = {}, csv = {};
-  ((im && im.monthly) || []).forEach(r => { if (r.elec_kwh > 0 && r.month !== cut) csv[String(r.month).slice(0, 7)] = r.elec_kwh; });
-  const E = hcEntry(py), add = (a, b) => (a == null && b == null ? null : (a || 0) + (b || 0));
-  for (let m = 0; m < 12; m++) {
-    const key = ymKey(py, m), R = real[key];
-    let h = add(hcVal(py, 'total', 'compressor', m), hcVal(py, 'total', 'eheater', m));
-    if (h == null) h = add(add(hcVal(py, 'ch', 'compressor', m), hcVal(py, 'ch', 'eheater', m)), add(hcVal(py, 'dhw', 'compressor', m), hcVal(py, 'dhw', 'eheater', m)));
-    // asked for after the month was over? (HomeCom is read every few hours)
-    const whole = E && (E.final || (E.fetched || 0) * 1000 >= new Date(py, m + 1, 1).getTime() - 12 * 36e5);
-    if (h > 0 && whole) out[m] = { kwh: h, year: py, src: 'HomeCom' };
-    else if (R && R.cov >= 0.97) out[m] = { kwh: R.elec_kwh / R.cov, year: py, src: 'Bridge' };
-    else if (csv[key]) out[m] = { kwh: csv[key], year: py, src: 'Import' };
-    else if (R && R.cov >= 0.5) out[m] = { kwh: R.elec_kwh / R.cov, year: py, src: 'Bridge', projected: true };
-    else if (h > 0) out[m] = { kwh: h, year: py, src: 'HomeCom' };
-  }
+  const py = new Date().getFullYear() - 1, out = {};
+  for (let m = 0; m < 12; m++) { const b = hpBestMonth(py, m); if (b) out[m] = b; }
   return Object.keys(out).length ? out : null;
+}
+// What the heat pump needs in a USUAL year, month by month – the one basis for
+// "Erwartet", the Prognose, the PV planner and the Tarif card: the last twelve
+// complete months as measured, their heating part corrected from that month's
+// degree days to the usual ones at the house (ten-year mean). Hot water stays as
+// it was. {m: {kwh: measured, exp, f: weather factor or null, heat, hdd, ...}}
+let _hpBasisMemo = null;
+function hpBasis() {
+  const A = STATE.hpA; if (!A) return {};
+  const now = new Date(), day = ymdLocal(now);
+  if (_hpBasisMemo && _hpBasisMemo.A === A && _hpBasisMemo.Y === STATE.hpYears && _hpBasisMemo.day === day) return _hpBasisMemo.v;
+  const ci = now.getFullYear() * 12 + now.getMonth(), out = {};
+  for (let i = ci - 12; i < ci; i++) { const b = hpBestMonth(Math.floor(i / 12), i % 12); if (b) out[i % 12] = b; }
+  // hot water per day where the source does not split it: the two most frugal summer months
+  const sm = [5, 6, 7].filter(m => out[m]).map(m => out[m].kwh / DIM[m]).sort((x, y) => x - y).slice(0, 2);
+  const C = A.climate && A.climate.ok ? A.climate : null;
+  let dhw = sm.length ? mean(sm) : null;
+  if (dhw == null) { try { dhw = computeHeat(buildData()).eDhw / 365; } catch (e) { dhw = 0; } }
+  Object.keys(out).forEach(k => {
+    const m = +k, b = out[m], heat = b.heat != null ? b.heat : Math.max(0, b.kwh - dhw * DIM[m]);
+    const act = C && C.months && C.months[ymKey(b.year, m)], nor = C && C.normal ? C.normal[m] : null;
+    // +30: in the months without real heating a few degree days must not double anything
+    const f = act && nor != null ? Math.min(1.4, Math.max(0.7, (nor + 30) / (act.hdd + 30))) : null;
+    out[m] = Object.assign({}, b, { heat, f, hdd: act ? act.hdd : null, hddN: nor, exp: b.kwh - heat + heat * (f == null ? 1 : f) });
+  });
+  _hpBasisMemo = { A, Y: STATE.hpYears, day, v: out };
+  return out;
+}
+// … whether the weather correction is in there (climate data loaded)
+const hpBasisWx = () => Object.values(hpBasis()).some(b => b.f != null);
+function hpExpectedMonth(m) { const b = hpBasis()[m]; return b ? b.exp : hpModelMonth(m); }
+// Heating months that used far more per degree day than the others (a heater rod,
+// drying out a new floor, a wrong setting …): they lift the expectation as well.
+function hpOddMonths() {
+  const B = hpBasis(), r = Object.keys(B).map(Number).filter(m => B[m].hdd > 150).map(m => ({ m, k: B[m].heat / B[m].hdd }));
+  if (r.length < 4) return [];
+  const s = r.map(x => x.k).sort((a, b) => a - b), med = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  return med > 0 ? r.filter(x => x.k > 1.35 * med).map(x => ({ m: x.m, pct: (x.k / med - 1) * 100 })) : [];
+}
+// How "Erwartet" came about, in words – with the weather correction per month.
+function hpExpectedNote() {
+  const B = hpBasis(), ms = Object.keys(B).map(Number).sort((a, b) => a - b); if (!ms.length) return '';
+  const C = (STATE.hpA && STATE.hpA.climate) || {}, sum = f => ms.reduce((a, m) => a + f(B[m]), 0);
+  const from = ms.reduce((a, m) => Math.min(a, B[m].year * 12 + m), 1e9), to = ms.reduce((a, m) => Math.max(a, B[m].year * 12 + m), 0);
+  const nm = i => `${MON[i % 12]} ${Math.floor(i / 12)}`, corr = ms.filter(m => B[m].f != null), miss = MON.filter((_, m) => !B[m]);
+  const big = corr.filter(m => Math.abs(B[m].exp / B[m].kwh - 1) >= 0.02);
+  const odd = hpOddMonths();
+  return ` <b>Erwartet</b> = deine gemessenen Monate (${nm(from)} – ${nm(to)}, zusammen ${kwh(sum(b => b.kwh), 0)})` +
+    (corr.length ? `, der Heizanteil umgerechnet auf ein normales Wetterjahr (Mittel aus ${C.years} Jahren an deinem Ort) = <b>${kwh(sum(b => b.exp), 0)}</b>.` +
+      (big.length ? ` Korrektur: ${big.map(m => `${MON[m]} ${B[m].exp >= B[m].kwh ? '+' : '−'}${fmt(Math.abs(B[m].exp / B[m].kwh - 1) * 100, 0)} %`).join(', ')}` +
+        ' (minus = war kälter als üblich, plus = war milder).' : ' Das Wetter war nahezu normal.')
+      : `. Noch <b>ohne Wetterkorrektur</b>: ${C.need_location ? 'Dafür fehlt der Standort (PV-Tab).' : 'Die Klimadaten für deinen Ort sind noch nicht geladen.'}`) +
+    (miss.length ? ` Ohne Messung, deshalb aus dem Modell: ${miss.join(', ')}.` : '') +
+    (odd.length ? ` ⚠︎ ${odd.map(o => `<b>${MON[o.m]} ${B[o.m].year}</b> brauchte je Grad Kälte ${fmt(o.pct, 0)} % mehr`).join(', ')} als deine übrigen Heizmonate – ` +
+      'war das einmalig, liegt „Erwartet“ dort zu hoch.' : '') + ' <span style="color:var(--muted)">Ohne Gewähr.</span>';
 }
 // Full-month heat-pump electricity estimate for calendar month m.
 function hpMonthEst(m) {
+  const B = hpBasis()[m]; if (B) return B.exp;      // measured, corrected to usual weather
   const im = STATE.hpA && STATE.hpA.imported;
   const now = new Date(), cm = now.getMonth();
   // When we have REAL live measurements of the finished house, drive the month
@@ -1657,7 +1720,7 @@ function hpMonthEst(m) {
     if (below != null && above != null) return below + (above - below) * (bD / (bD + aD));
     if (below != null) return below; if (above != null) return above;
   }
-  return hpAvgDaily() * hpDayFactor(m) * DIM[m];
+  return hpLevelDaily() * hpDayFactor(m) * DIM[m];
 }
 
 // Single source of truth for all forecasts (prefers imported real data).
@@ -1665,17 +1728,14 @@ function annualForecast() {
   const p = STATE.price, sh = shAvgDaily();
   const now = new Date(), m = now.getMonth();
   const shMonth = sh * shDayFactor(m) * DIM[m];
-  const imported = !!hpYearFromMonthly();
-  // hpBasis: which source drives the WP forecast.
-  //  'importiert' – real imported monthly meter readings
-  //  'geschätzt'  – seasonal average fallback (no imported data)
-  const hpBasis = imported ? 'importiert' : 'geschätzt';
+  const imported = !!hpYearFromMonthly(), hpMeasured = Object.keys(hpBasis()).length;
+  // hpMeasured: how many months of the heat pump's year are measured ones
   const hpMonth = hpMonthEst(m);
   const hpYear = hpYearEst();
   return {
     shYear: sh * 365, hpYear, year: sh * 365 + hpYear, yearCost: (sh * 365 + hpYear) * p,
     monthNow: shMonth + hpMonth, monthNowCost: (shMonth + hpMonth) * p,
-    shMonth, hpMonth, hpImported: imported, hpBasis,
+    shMonth, hpMonth, hpImported: imported, hpMeasured,
   };
 }
 // Complete per-day series over [from,to]; real where measured, else a
@@ -1692,7 +1752,7 @@ function filledDaily(from, to) {
   const HB = houseByDay(), todayKey = localKey(new Date()), mT = meterToday();
   const shA = shAvgDaily(), hpA = hpAvgDaily();
   const sm = smHousehold(), devA = shMeteredDaily();
-  const out = [];
+  const out = [], pastM = {};
   const t = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
   let guard = 0;
@@ -1708,7 +1768,8 @@ function filledDaily(from, to) {
     } else {
       sh = hasSh ? shReal[key] : (sm ? Math.min(devA, shA) : shA) * shDayFactor(m);
       // prefer real monthly history (spread over the month) over the model
-      hp = hasHp ? hpReal[key] : hpMonthEst(m) / DIM[m];
+      const bm = hasHp ? null : (pastM[key.slice(0, 7)] = pastM[key.slice(0, 7)] || { v: hpBestMonth(t.getFullYear(), m) }).v;
+      hp = hasHp ? hpReal[key] : bm && key < todayKey ? bm.kwh / DIM[m] : hpMonthEst(m) / DIM[m];
       // an estimated day with a smart meter: the unmeasured share as well
       if (!hasSh && !hasHp && sm) rest = Math.max(0, shA - devA) * shDayFactor(m);
     }
@@ -12595,7 +12656,7 @@ function renderHistory() {
   const rows = [
     ['Hochrechnung / Jahr', `${kwh(fc.year, 0)} · ${money(fc.yearCost)}`],
     ['davon Wärmepumpe', fc.hpYear > 0 ? `${kwh(fc.hpYear, 0)} · ${money(fc.hpYear * price)}`
-      + (fc.hpImported ? ' ✓' : '') : '–'],
+      + (fc.hpMeasured || fc.hpImported ? ' ✓' : '') : '–'],
     ['davon Smart Home', `${kwh(fc.shYear, 0)} · ${money(fc.shYear * price)}`],
     [`Prognose ${MON[m]}`, `${kwh(fc.monthNow, 0)} · ${money(fc.monthNowCost)}`],
     ['Wärmepumpe Winter vs. Sommer', fc.hpYear > 0
@@ -12709,7 +12770,9 @@ function renderForecastBasis(fc) {
   const ms = meterStats();
   const parts = [];
   // heat pump source
-  parts.push(fc.hpImported
+  parts.push(fc.hpMeasured
+    ? `<b>Wärmepumpe</b>: aus ${fc.hpMeasured} <b>gemessenen Monaten</b> der letzten 12${hpBasisWx() ? ', auf normales Wetter umgerechnet' : ''}${fc.hpMeasured < 12 ? ', fehlende aus dem Modell' : ''} ✓`
+    : fc.hpImported
     ? '<b>Wärmepumpe</b>: aus deiner <b>importierten HomeCom-Historie</b> (echte Monatswerte) ✓'
     : '<b>Wärmepumpe</b>: aus dem gemessenen Zählerwachstum <b>hochgerechnet</b> (noch keine CSV importiert).');
   // household source
@@ -13632,7 +13695,8 @@ function renderHeatDemand() {
   try { renderHpGas(); } catch (e) { console.error(e); }
   const card = $('hp-theory-card'); if (!card) return;
   const b = buildData(), r = computeHeat(b), price = STATE.price;
-  const measured = hpYearFromMonthly() || (STATE.hpA && STATE.hpA.imported && STATE.hpA.imported.year_elec_kwh) || null;
+  const HB = Object.values(hpBasis());                // twelve measured months: their plain sum
+  const measured = (HB.length === 12 ? HB.reduce((a, x) => a + x.kwh, 0) : 0) || hpYearFromMonthly() || (STATE.hpA && STATE.hpA.imported && STATE.hpA.imported.year_elec_kwh) || null;
   // headline comparison
   const bars = [{ label: 'Theorie', v: r.eTotal, color: 'url(#gHeat)' }];
   if (measured) bars.push({ label: 'Gemessen', v: measured, color: 'url(#g1)' });
@@ -13735,11 +13799,12 @@ function renderHeatDemand() {
     if ($('thm-v')) $('thm-v').disabled = !prevYear;
     const vLbl = $('thm-v-label');
     if (vLbl) vLbl.textContent = prevYear ? `Vorjahr ${cy0 - 1}` : 'Vorjahr (keine Daten)';
-    // "Erwartet" = our best per-month model (hpModelMonth) for EVERY month – real-
+    // "Erwartet" = a usual year (hpExpectedMonth): the measured months corrected to
+    // usual weather; only months nobody measured come from the model – real-
     // anchored for the shoulder, building-model (theory) for the cold months that
     // have no representative measurement yet. NOT substituting the measured value,
     // so you can compare expectation vs. reality side by side.
-    const expectedMonth = MON.map((_, m) => hpModelMonth(m));
+    const expectedMonth = MON.map((_, m) => hpExpectedMonth(m)), expNote = hpExpectedNote();
     // year handling for the "measured" series label
     const years = measured ? [...new Set(Object.values(measured).map(v => v.year))] : [];
     const curY = new Date().getFullYear();
@@ -13780,7 +13845,7 @@ function renderHeatDemand() {
       on('thm-t') ? { color: COLT, label: 'Theorie' } : null,
       pOn ? { color: COLP, label: measLabel } : null,
       vOn ? { color: COLV, label: vLabel } : null,
-      on('thm-e') ? { color: COLE, label: 'Erwartet (Erfahrung)' } : null,
+      on('thm-e') ? { color: COLE, label: expNote && hpBasisWx() ? 'Erwartet (normales Wetter)' : 'Erwartet (Erfahrung)' } : null,
     ].filter(Boolean)) + `<span style="color:var(--muted);font-size:11px;margin-left:6px">tippen für kWh je Monat</span>`;
     // Gesamtverbrauch je Kategorie (Jahressumme), respektiert die Häkchen
     const price = STATE.price;
@@ -13815,7 +13880,8 @@ function renderHeatDemand() {
       $('hp-theory-month-note').innerHTML =
         (vOn ? 'Vier' : 'Drei') + ' Reihen je Monat – oben ein-/ausblendbar: <b>Theorie</b> (Gebäudemodell), <b>' + esc(measLabel) +
         '</b> (echte Messung) und <b>Erwartet</b> ' +
-        '(Frühjahr–Herbst: dein gemessenes Niveau × Saison-Form; <b>Nov–Feb: Theorie</b>, solange kein echter Winter gemessen ist). ' +
+        (expNote ? '(ein normales Jahr).' + expNote + ' '
+          : '(Frühjahr–Herbst: dein gemessenes Niveau × Saison-Form; <b>Nov–Feb: Theorie</b>, solange kein echter Winter gemessen ist). ') +
         (sT > 0 ? `Über die ${prevYear ? 'zuletzt ' : ''}voll gemessenen Monate${prevYear && !fullThisYear ? ` (aus ${cy0 - 1})` : ''} liegt die Praxis <b>${totPct >= 0 ? '+' : ''}${fmt(totPct * 100, 0)} %</b> zur Theorie.` : '') +
         (worst ? ` Größter Unterschied im <b>${MON[worst.m]}</b> (${worst.abs >= 0 ? '+' : '−'}${kwh(Math.abs(worst.abs), 0)}` +
           `${worst.abs > 0 ? ' – mehr als gerechnet' : ' – weniger, z. B. kaum geheizt/effizient'}).` : '') +
@@ -13825,11 +13891,11 @@ function renderHeatDemand() {
           : partMonth != null ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b> läuft noch – auf den ganzen Monat <b>hochgerechnet</b> (bisher ${kwh(measured[+partMonth].actual || 0, 0)}).</span>` : '') +
         (projMonths.length ? ` <span style="color:var(--muted)">Nur teilweise gemessen und auf den vollen Monat <b>hochgerechnet</b> (die Bridge lief erst einen Teil des Monats): ${projMonths.join(', ')}.</span>` : '') +
         (prevMonths.length ? ` <span style="color:var(--muted)">Echte Messung aus dem Vorjahr: ${prevMonths.join(', ')}.</span>` : '') +
-        ` <span style="color:var(--muted)">Sobald du Nov/Dez bzw. Jan/Feb echt misst, ersetzt das die Theorie automatisch.</span>` +
+        (expNote ? '' : ` <span style="color:var(--muted)">Sobald du Nov/Dez bzw. Jan/Feb echt misst, ersetzt das die Theorie automatisch.</span>`) +
         thmPrevNote(vOn, prevYear, measured, curY);
     } else if (vOn) {
       $('hp-theory-month-note').innerHTML = 'Reihen: <b>Theorie</b> (Gebäudemodell), <b>Erwartet</b> und ' +
-        `<b>${esc(vLabel)}</b>.` + thmPrevNote(vOn, prevYear, null, curY);
+        `<b>${esc(vLabel)}</b>.` + expNote + thmPrevNote(vOn, prevYear, null, curY);
     } else {
       $('hp-theory-month-note').innerHTML = 'Zwei Reihen: <b>Theorie</b> (Gebäudemodell) und <b>Erwartet</b> ' +
         '(aus deinem gemessenen Niveau, saisonal verteilt). Für echte Monatsmesswerte importiere im Setup eine ' +
@@ -14280,7 +14346,8 @@ function renderHeatpump() {
   const yearE = hpYearEst();
   const scop = (im && im.seasonal_cop) || A.stats.seasonal_cop;
   if (yearE > 0) {
-    const basis = im && im.year_elec_kwh
+    const nB = Object.keys(hpBasis()).length;
+    const basis = nB ? `${nB} gemessene Monate${hpBasisWx() ? ', auf normales Wetter umgerechnet' : ' (noch ohne Wetterkorrektur)'}${nB < 12 ? ' – fehlende aus dem Modell' : ''}` : im && im.year_elec_kwh
       ? `Monatsmodell mit importierter Historie (${im.months} Monate)`
       : 'Monatsmodell: gemessene Monate, sonst dein Messniveau – im Winter das Gebäudemodell';
     $('hp-forecast').innerHTML = [
@@ -16070,7 +16137,7 @@ function renderPvBasis() {
   const parts = [part('🏠 Hausstrom', haus), part('🔥 Wärmepumpe', wp), part('🚗 E-Auto', ev), part('❄︎ Klima', ac)].filter(Boolean);
   el.innerHTML = `<b>Rechenbasis:</b> Gesamtverbrauch <b>${kwh(tot, 0)}/Jahr</b> = ` + parts.join(' + ') +
     `. <span style="color:var(--muted)">Grundlage für Ertrag, Autarkie, Grenznutzen und Produktvorschlag. ` +
-    `Wärmepumpe = <b>Summe der Monatswerte</b> (dieselbe Zahl wie im <b>Verlauf</b> und unter <b>Wärme „Erwartet"</b>, inkl. Winter-Theorie), ` +
+    `Wärmepumpe = <b>Summe der Monatswerte</b> (dieselbe Zahl wie im <b>Verlauf</b> und unter <b>Wärme „Erwartet"</b>${Object.keys(hpBasis()).length ? `: gemessene Monate${hpBasisWx() ? ', auf normales Wetter umgerechnet' : ''}` : ', Modell'}), ` +
     `Hausstrom aus deinen Messungen, E-Auto/Klima aus deinen Eingaben oben.</span>`;
 }
 // Cost per kWp (turnkey) to judge whether an extra kWp still pays. Prefers the
@@ -17922,7 +17989,7 @@ function hpForecastDays(w) {
   // weather-driven day-to-day shape and only rescale the absolute height to the
   // real annual (hpAnnualReal). Falls back to 1 (raw theory) without real data.
   const rHeat = computeHeat(b);
-  const realAnnual = hpAnnualReal() || hpYearFromMonthly() || null;
+  const realAnnual = (Object.keys(hpBasis()).length >= 6 ? hpYearEst() : 0) || hpAnnualReal() || hpYearFromMonthly() || null;
   const cal = (realAnnual && rHeat.eTotal > 0) ? realAnnual / rHeat.eTotal : 1;
   const dayMap = new Map();
   (w.hourly || []).forEach(h => {
