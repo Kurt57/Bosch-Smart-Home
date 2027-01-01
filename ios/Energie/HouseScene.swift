@@ -24,8 +24,11 @@ final class HouseScene {
     private static let warm = UIColor(red: 1, green: 0.84, blue: 0.55, alpha: 1)
 
     // camera
-    var yaw: Double = 0.62, pitch: Double = 0.42, distance: Double = 58
-    var center = V3(4.9, 1.4, -11)
+    private static let middle = V3(1.8, 1.8, -3.6)
+    var yaw: Double = 0.62, pitch: Double = 0.42, distance: Double = 62
+    var center = HouseScene.middle
+    /// the distance at which the whole house is in the picture
+    private var far: Double = 62
     var spin = true
     private var idle = 0.0
     private var drift = SIMD2<Double>.zero
@@ -110,10 +113,10 @@ final class HouseScene {
     }
 
     /// adds light to what is behind it
-    private func halo(_ color: UIColor, _ image: UIImage = HouseScene.glowImage) -> SCNMaterial {
+    private func halo(_ color: UIColor, _ image: UIImage? = nil) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .constant
-        m.diffuse.contents = image
+        m.diffuse.contents = image ?? HouseScene.glowImage
         m.multiply.contents = color
         m.blendMode = .add
         m.writesToDepthBuffer = false
@@ -614,7 +617,7 @@ final class HouseScene {
         let east: Double = -sin(az) * cos(high), south: Double = cos(az) * cos(high)
         let way = V3(Float(east), Float(sin(high)), Float(south))
         sun.simdPosition = V3(4, 0, -12) + way * 90
-        sun.simdLook(at: V3(4, 0, -12))
+        sun.simdLook(at: V3(4, 0, -12), up: V3(0, 1, 0), localFront: V3(0, 0, -1))
         let clear: Double = min(1, max(0.12, el / 22))
         let power: Double = night ? 0 : clear * (1 - 0.8 * cloud)
         let low: Double = min(1, max(0, (14 - el) / 14))
@@ -657,7 +660,7 @@ final class HouseScene {
         lamp("path", state.path.flag, 700)
         lamp("garden", state.garden.flag, 900)
         lamp("entry", state.entry.flag, 700)
-        lamp("street", night || cloud > 0.95, dark ? 1100 : 300)
+        lamp("street", night || cloud > 0.95, dark ? 650 : 250)
         entryLamp.diffuse.contents = state.entry.flag ? UIColor(red: 1, green: 0.9, blue: 0.66, alpha: 1) : UIColor(white: night ? 0.12 : 0.55, alpha: 1)
 
         // car
@@ -804,8 +807,8 @@ final class HouseScene {
 
     func home() {
         withTransaction(0.9) {
-            center = V3(4.9, 1.4, -11)
-            distance = 58
+            center = HouseScene.middle
+            distance = far
             pitch = 0.42
             place()
         }
@@ -831,13 +834,17 @@ final class HouseScene {
         let wx: Double = cos(p) * sin(y), wz: Double = cos(p) * cos(y)
         let way = V3(Float(wx), Float(sin(p)), Float(wz))
         eye.simdPosition = center + way * d
-        eye.simdLook(at: center)
+        // the up is given: without it every turn tips the picture a little further
+        eye.simdLook(at: center, up: V3(0, 1, 0), localFront: V3(0, 0, -1))
     }
 
     /// The view: portrait looks through a narrow window, so the angle counts sideways.
     func fit(_ size: CGSize) {
         camera.projectionDirection = size.width < size.height ? .horizontal : .vertical
         camera.fieldOfView = size.width < size.height ? 27 : 26
+        let fitting: Double = size.width < size.height ? 62 : 50
+        if distance == far { distance = fitting }
+        far = fitting
     }
 
     func tick(_ dt: Double) {

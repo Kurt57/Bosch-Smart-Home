@@ -234,7 +234,7 @@ final class Way: ObservableObject {
               let port = NWEndpoint.Port(rawValue: UInt16(number)) else { return nil }
         let key = "\(number) \(secret)"
         if let tunnel, tunnel.key == key { return tunnel.session }
-        var proxy = ProxyConfiguration(socksv5Proxy: NWEndpoint.hostPort(host: "127.0.0.1", port: port))
+        let proxy = ProxyConfiguration(socksv5Proxy: NWEndpoint.hostPort(host: "127.0.0.1", port: port))
         proxy.applyCredential(username: "tsnet", password: secret)
         let configuration = URLSessionConfiguration.default
         configuration.proxyConfigurations = [proxy]
@@ -259,7 +259,8 @@ final class Way: ObservableObject {
         searching = true
         defer { searching = false }
         note = nil
-        let port = Bridge.endpoint("/")?.port ?? 8090
+        // at home it may be reached by another port (a name, a router) than on the computer itself
+        let ports = Set([Bridge.endpoint("/")?.port ?? 8090, 8090])
         let phones = ["iOS", "android", "tvOS"]
         var count = 0
         for attempt in 0 ..< 3 {
@@ -268,10 +269,10 @@ final class Way: ObservableObject {
                 await refresh()
             }
             guard let session = self.session() else { continue }
-            let places = node.peers.array.filter { !phones.contains($0.os.string ?? "") }.compactMap { $0.ip.string }.map { "http://\($0):\(port)" }
+            let places = node.peers.array.filter { !phones.contains($0.os.string ?? "") }.compactMap { $0.ip.string }
             count = places.count
             let began = Date()
-            let hit = await Way.first(places, session)
+            let hit = await Way.first(places.flatMap { place in ports.map { "http://\(place):\($0)" } }, session)
             Launch.note("way: asked \(count), \(hit == nil ? "nobody" : "found") after \(Int(Date().timeIntervalSince(began) * 1000)) ms")
             guard let hit else { continue }
             bridge = hit

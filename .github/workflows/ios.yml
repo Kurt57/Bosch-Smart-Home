@@ -135,7 +135,7 @@ jobs:
             shot 8-haus-jetzt 20 $A -page house
             shot 8-haus-nacht 20 $A -page house -sun night
             # on the road: the home address is dead, the way leads through the test network
-            C="-bridgeURL http://127.0.0.1:9 -tailnet YES -tailControl http://127.0.0.1:8099"
+            C="-bridgeURL http://192.0.2.1:8090 -tailnet YES -tailControl http://127.0.0.1:8099"
             shot 7-unterwegs-1 4 $C
             sleep 20; picture 7-unterwegs-2
             shot 7-unterwegs-3 20 $C -page setup -shift 250

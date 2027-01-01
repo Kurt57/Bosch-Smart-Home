@@ -55,10 +55,10 @@ final class ScreensTests: XCTestCase {
         see("Unterwegs")
     }
 
-    /// Nobody answers at the home address: the app has to go through Tailscale – here a
+    /// Nobody answers at the home address (192.0.2.1 exists nowhere): the app has to go through Tailscale – here a
     /// test network on the same Mac (ios/Tailnet/node_test.go) – and find the bridge there.
     func testAway() {
-        start("http://127.0.0.1:9", ["-tailnet", "YES", "-tailControl", "http://127.0.0.1:8099"])
+        start("http://192.0.2.1:8090", ["-tailnet", "YES", "-tailControl", "http://127.0.0.1:8099"])
         let live = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Verbunden über Tailscale")).firstMatch
         XCTAssertTrue(live.waitForExistence(timeout: 90), "kein Weg durch den Tunnel")
         see("Gespart")
