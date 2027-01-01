@@ -4,3 +4,8 @@ Energie/Info.plist
 EnergieUITests/Info.plist
 build/
 DerivedData/
+# built by Tailnet/build.sh
+Tailnet.xcframework/
+# your own signing settings (projekt.sh)
+Lokal.xcconfig
+Lokal.xcconfig.alt

@@ -133,6 +133,7 @@ struct PowerDayChart: View {
         .chartXScale(domain: range)
         .chartXSelection(value: $touched)
         .calmAxes(unit: "kW", x: hours)
+        .sweep()
         .frame(height: 190)
         .accessibilityLabel("Leistung von Sonne und Haus über den Tag")
     }
@@ -153,6 +154,7 @@ struct PowerDayChart: View {
             .chartYScale(domain: 0 ... 100)
             .chartXSelection(value: $touched)
             .calmAxes(unit: "%", x: hours)
+            .sweep()
             .frame(height: 76)
             .accessibilityLabel("Ladestand des Akkus über den Tag")
         }
@@ -249,6 +251,7 @@ struct StackChart: View {
             .chartXScale(domain: -0.6 ... Double(max(1, columns.count)) - 0.4)
             .chartXSelection(value: $touched)
             .calmAxes(unit: "", x: xAxis)
+            .rise()
             .frame(height: height)
             .accessibilityLabel(parts.map { $0.name }.joined(separator: ", ") + " in " + unit)
         }
@@ -327,6 +330,7 @@ struct LineChart: View {
             .chartYScale(domain: domain)
             .chartXSelection(value: $touched)
             .calmAxes(unit: "", x: xAxis)
+            .sweep()
             .frame(height: height)
         }
         .sensoryFeedback(.selection, trigger: chosen?.id)
@@ -429,6 +433,7 @@ struct BridgeDayChart: View {
             .chartXScale(domain: 0 ... 1)
             .chartXSelection(value: $touched)
             .calmAxes(unit: "kW", x: xAxis)
+            .sweep()
             .frame(height: 190)
             if !bands.isEmpty {
                 GeometryReader { geo in

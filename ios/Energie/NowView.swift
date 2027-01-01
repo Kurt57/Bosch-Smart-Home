@@ -13,6 +13,7 @@ struct NowView: View {
             if tv.exists {
                 Hints(items: tv.alerts.array)
                 FlowView(nodes: nodes, house: tv.live.load_w.double, mix: mix, open: open)
+                HouseCard()
                 let today = tv.today.array.compactMap { Fact($0) }
                 if !today.isEmpty {
                     Card("Heute", icon: "calendar", tint: Ink.sun) { FactGrid(facts: today.map { plain($0) }, columns: 3) }
@@ -24,7 +25,7 @@ struct NowView: View {
                 EmptyCard(icon: "bolt.slash", text: "Noch keine Werte von der Bridge.", loading: !store.asked.contains("tv"))
             }
         }
-        .polling(["tv"], every: 10)
+        .polling(["tv", "tv/house3d"], every: 10)
         .polling(["fronius", "ext", "bmw"], every: 60)
     }
 
@@ -112,6 +113,7 @@ private struct Hints: View {
                     }
                     .padding(13)
                     .glass(18, tint: item.level.string == "urgent" ? Ink.bad : item.level.string == "warn" ? Ink.sun : .white)
+                    .entrance()
                     .accessibilityElement(children: .combine)
                 }
                 if items.count > 2 {
@@ -141,14 +143,13 @@ struct SavingsCard: View {
             Card("Gespart", icon: "eurosign.circle.fill", tint: Ink.battery) {
                 HStack(alignment: .lastTextBaseline) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(savings.sum.total_txt.string ?? "–").number(40, .bold)
+                        Value(savings.sum.total_txt.string ?? "–").number(40, .bold)
                             .foregroundStyle(LinearGradient(colors: [Ink.battery, Ink.car], startPoint: .leading, endPoint: .trailing))
-                            .contentTransition(.numericText())
                         Text("bis heute insgesamt").font(.caption).foregroundStyle(Ink.text2)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(savings.sum.today_txt.string ?? "–").number(22)
+                        Value(savings.sum.today_txt.string ?? "–").number(22)
                         Text("heute").font(.caption).foregroundStyle(Ink.text2)
                     }
                 }

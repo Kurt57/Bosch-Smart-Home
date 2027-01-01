@@ -20,6 +20,61 @@ Tabelle mit deinem **jetzigen Auto**:
 > Restwerte sind Schätzungen nach den Quellen unten – ohne Gewähr. Verbindlich sind dein
 > Angebot, die BAFA-Richtlinie und dein Steuerbescheid.
 
+## 🏁 Geht die Rechnung auf? (ab v290.6)
+
+**Wo:** PV → 🚗 E-Auto, ganz oben. In der iPhone-App: Auto.
+
+Nach dem Kauf stellt diese Karte die **Vorhersage** dieses Werkzeugs neben die **Wirklichkeit**: ein Diagramm
+mit dem gesamten Vorteil des E-Autos gegenüber dem bisherigen Auto, aufsummiert seit der Übernahme.
+
+### Einrichten (einmal)
+
+1. Das gekaufte Auto muss unter 📋 Kandidaten stehen, mit Preis oder Rate. Prüfe, ob die Werte noch die
+   von vor dem Kauf sind.
+2. Auto wählen, Datum der Übernahme und Kilometerstand eintragen, **🧊 Prognose einfrieren**. Spätere
+   Änderungen im Werkzeug ändern die Vorhersage nicht mehr.
+3. Unter **✏️ Eintragen** die neue **Versicherung** (Betrag, Zahlweise, ab wann).
+4. Unter **⛽ Spritpreise deiner Umgebung** den kostenlosen Schlüssel von
+   [Tankerkönig](https://creativecommons.tankerkoenig.de) einfügen. Der Standort ist der vom Wetter.
+5. Unter **⚙️ Übernahme, Kauf und altes Auto** steht, was wirklich bezahlt wurde: Anzahlung, Rate, Verkauf des
+   alten Autos, Förderung. Leer heißt „wie vorhergesagt“.
+
+### Woher die Werte kommen
+
+| Posten | Automatisch | Von Hand |
+|---|---|---|
+| Gefahrene km | BMW CarData | Kilometerstand |
+| Sprit, den das alte Auto gebraucht hätte | km × Verbrauch × Spritpreis **des Tages** in deiner Umgebung (Mittel der drei günstigsten offenen Tankstellen, stündlich 6–22 Uhr) | Verbrauch, Spritpreis ab Datum |
+| Laden zu Hause | Wallbox, Netzanteil aus dem Stromzähler; ohne Wallbox aus dem Akkustand (+10 % Verlust) | kWh und Betrag |
+| Strompreis | Preis aus den Einstellungen | Preis ab Datum – ein Tarifwechsel gilt erst ab dann |
+| Laden unterwegs | erkannt, wenn der Akku voller wird und das Auto nicht zu Hause steht | Betrag, „Kostenlos“ oder „War zu Hause“; Ladekarte |
+| Versicherung, Steuer | – | Beitrag ab Datum; altes Auto: letzter Beitrag |
+| Wartung, Reifen, Reparatur | – | Belege; solange sie unter dem Plan liegen, zählt der Plan |
+| THG-Prämie, Wert des E-Autos, Sonstiges | – | Betrag mit Datum |
+
+„Unterwegs“ erkennt die Bridge erst, wenn der Parkplatz zu Hause gelernt ist (Setup → BMW CarData).
+
+### So wird gerechnet
+
+* **Vorhersage:** Vermögen mit dem E-Auto minus Vermögen mit „behalten“, für jeden Monat bis 5 Jahre – dieselbe
+  Rechnung wie unter 💧 Liquidität & Vermögen. Ein Auto zählt dabei nie mehr, als es gekostet hat.
+* **Wirklich:** die Vorhersage, in der jeder bekannte Posten durch den echten ersetzt ist. Was niemand gemessen oder
+  eingetragen hat, bleibt auf der Vorhersage und ist mit 🔮 markiert.
+* **Warum anders?** Die Abweichung, zerlegt in gefahrene km, Spritpreis, Strom, Versicherung, Wartung, Kauf … – die
+  Summe ergibt genau den Unterschied.
+* **Nur laufende Kosten** lässt Kaufpreis, Finanzierung und Wertverlust weg.
+* **Wenn es so weitergeht** (ab 30 Tagen): die laufende Abweichung wird fortgeschrieben, Einmaliges nicht. Ohne
+  ein volles Jahr mit Winter und Sommer ist das grob.
+* Sonnenstrom kostet hier die **entgangene Einspeisevergütung**. Die Kachel „bis heute gespart“ rechnet mit dem
+  Netzpreis, weil der Sonnenvorteil dort schon bei der PV steht.
+* Im Selbständig-Modus enthält die Vorhersage Steuern; die Abweichungen sind vor Steuern.
+
+Der Tankerkönig-Schlüssel steht nur in `bridge/config.json` und wird nie an die App zurückgegeben. An Tankerkönig
+gehen Schlüssel, Standort (auf rund 100 m gerundet) und Umkreis. Preisdaten: Tankerkönig / MTS-K, CC BY 4.0. Alles ohne Gewähr.
+
+Code: `bridge/ev_balance.py` (Rechnung), `bridge/fuelprice.py` (Preise), `GET /api/ev/bilanz`, `POST /api/fuel/config`;
+Tests: `python3 -m unittest tests.test_ev_balance`.
+
 ## So gehst du vor
 
 1. **🚙 Heute:** Verbrauch, Spritpreis, Versicherung, Kfz-Steuer, Wartung, ggf. die Rate und den

@@ -5,7 +5,7 @@ import SwiftUI
 /// electricity came from.
 struct CarView: View {
     @EnvironmentObject private var store: EnergyStore
-    private let paths = ["bmw", "car/plan", "ext?days=90", "spot", "savings"]
+    private let paths = ["bmw", "car/plan", "ext?days=90", "spot", "savings", "ev/bilanz"]
 
     private var car: J { store("bmw").latest }
     private var plan: J { store("car/plan") }
@@ -24,6 +24,7 @@ struct CarView: View {
                 CarHero(soc: soc, target: plan.settings.target.double, charging: car.charging.flag || (boxPower ?? 0) > 50,
                         power: boxPower, range: plan.range_now.double ?? car.range_km.double, carRange: car.range_km.double, state: state)
                 advice
+                BalanceCard(data: store("ev/bilanz"))
                 if !facts.isEmpty { FactGrid(facts: facts, columns: 3) }
                 outlook
                 SpotCard(spot: store("spot"), cheap: plan.cheap)
@@ -38,7 +39,7 @@ struct CarView: View {
         }
         .polling(["bmw", "car/plan"], every: 60)
         .polling(["ext?days=90"], every: 30)
-        .polling(["spot", "savings"], every: 600)
+        .polling(["spot", "savings", "ev/bilanz"], every: 600)
     }
 
     private var subtitle: String? { car.ts.date.map { "Stand \(Fmt.ago($0))" } }
@@ -74,6 +75,7 @@ struct CarView: View {
             }
             .padding(18)
             .glass(tint: Ink.car)
+            .entrance()
             .accessibilityElement(children: .combine)
         }
     }
@@ -263,6 +265,8 @@ private struct CarHero: View {
     let carRange: Double?
     let state: String
     @Environment(\.accessibilityReduceMotion) private var still
+    /// the moment the page opened: the car rolls in
+    @State private var opened = Date()
 
     private var color: Color { soc < 15 ? Ink.bad : soc < 30 ? Ink.sun : Ink.battery }
 
@@ -270,9 +274,12 @@ private struct CarHero: View {
         VStack(spacing: 10) {
             ZStack {
                 Ellipse().fill(color.opacity(0.28)).frame(height: 34).blur(radius: 20).offset(y: 62)
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { time in
+                TimelineView(.animation(minimumInterval: 1 / 60, paused: still)) { time in
                     Canvas { context, size in
-                        draw(&context, size, time.date.timeIntervalSinceReferenceDate)
+                        let t = still ? 1 : min(1, max(0, time.date.timeIntervalSince(opened) / 1.5))
+                        let left = (1 - t) * (1 - t) * (1 - t) * Double(size.width) * 1.05
+                        context.translateBy(x: left, y: 0)
+                        draw(&context, size, time.date.timeIntervalSinceReferenceDate, left)
                     }
                 }
                 .aspectRatio(2.45, contentMode: .fit)
@@ -281,12 +288,12 @@ private struct CarHero: View {
             .accessibilityHidden(true)
             HStack(alignment: .lastTextBaseline) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(Fmt.num(soc, 0) + " %").number(52, .bold).foregroundStyle(color).contentTransition(.numericText())
+                    Value(Fmt.num(soc, 0) + " %").number(52, .bold).foregroundStyle(color)
                     Text(state).font(.subheadline).foregroundStyle(charging ? color : Ink.text2)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(range.map { Fmt.num($0, 0) + " km" } ?? "–").number(30, .bold)
+                    Value(range.map { Fmt.num($0, 0) + " km" } ?? "–").number(30, .bold)
                     Text(remark).font(.caption).foregroundStyle(Ink.text2)
                 }
             }
@@ -294,6 +301,8 @@ private struct CarHero: View {
         }
         .padding(18)
         .glass(28, tint: Ink.car)
+        .entrance()
+        .onAppear { opened = Date().addingTimeInterval(0.25) }
     }
 
     private var remark: String {
@@ -302,7 +311,7 @@ private struct CarHero: View {
     }
 
     /// A compact electric SUV from the side; the battery in its floor shows the charge.
-    private func draw(_ context: inout GraphicsContext, _ size: CGSize, _ time: Double) {
+    private func draw(_ context: inout GraphicsContext, _ size: CGSize, _ time: Double, _ left: Double) {
         let w = size.width, h = size.height
         func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * w, y: y * h) }
 
@@ -378,7 +387,7 @@ private struct CarHero: View {
             context.fill(Path(ellipseIn: tyre), with: .color(Color(hex: 0x161C28)))
             context.stroke(Path(ellipseIn: tyre.insetBy(dx: wheel * 0.1, dy: wheel * 0.1)), with: .color(.white.opacity(0.55)), lineWidth: 1.5)
             for spoke in 0 ..< 5 {
-                let angle: Double = Double(spoke) * 2 * Double.pi / 5 - Double.pi / 2
+                let angle: Double = Double(spoke) * 2 * Double.pi / 5 - Double.pi / 2 + left / (Double(wheel) * 0.5)
                 let reach: Double = Double(wheel) * 0.4
                 let tip = CGPoint(x: Double(middle.x) + Foundation.cos(angle) * reach, y: Double(middle.y) + Foundation.sin(angle) * reach)
                 var line = Path()

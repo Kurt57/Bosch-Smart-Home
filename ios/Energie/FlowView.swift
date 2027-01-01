@@ -36,10 +36,11 @@ struct FlowView: View {
                     }
                 }
                 .accessibilityHidden(true)
-                houseView.position(x: hub.x * size.width, y: hub.y * size.height)
+                houseView.entrance().position(x: hub.x * size.width, y: hub.y * size.height)
                 ForEach(nodes) { node in
                     Button { open(node.id) } label: { nodeView(node) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(Squish())
+                        .entrance()
                         .position(x: node.place.x * size.width, y: node.place.y * size.height)
                 }
             }
@@ -61,7 +62,7 @@ struct FlowView: View {
             }
             VStack(spacing: 1) {
                 Image(systemName: "house.fill").font(.system(size: 17)).foregroundStyle(Ink.text2)
-                Text(house.map { Fmt.watts($0) } ?? "–").number(25, .bold).contentTransition(.numericText())
+                Value(house.map { Fmt.watts($0) } ?? "–").number(25, .bold)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 Text("Haus").font(.caption2).foregroundStyle(Ink.text2)
             }
@@ -107,7 +108,7 @@ struct FlowView: View {
             .frame(width: 62, height: 62)
             .shadow(color: node.color.opacity(active ? 0.45 : 0), radius: 14)
             VStack(spacing: 0) {
-                Text(node.value).number(17, .bold).contentTransition(.numericText()).lineLimit(1)
+                Value(node.value).number(17, .bold).lineLimit(1)
                 Text(node.sub.isEmpty ? node.label : node.sub).font(.caption2).foregroundStyle(Ink.text2).lineLimit(1).minimumScaleFactor(0.8)
             }
         }

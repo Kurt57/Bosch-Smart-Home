@@ -112,6 +112,14 @@ try:
 except ImportError:                              # pragma: no cover
     savings = None
 try:
+    import ev_balance  # v290.6: the electric car against the old one, forecast and reality
+except ImportError:                              # pragma: no cover
+    ev_balance = None
+try:
+    import fuelprice   # v290.6: fuel prices around the house (Tankerkönig / MTS-K)
+except ImportError:                              # pragma: no cover
+    fuelprice = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -1325,6 +1333,13 @@ class Store:
                 "CREATE TABLE IF NOT EXISTS car_samples(ts INTEGER PRIMARY KEY, soc REAL, range_km REAL,"
                 " odo_km REAL, charging INTEGER, plugged INTEGER, climate_on INTEGER, at_home INTEGER,"
                 " status TEXT, extra TEXT, src TEXT)")
+            # v290.6: fuel prices around the house – one row per day and fuel, the
+            # running mean of the hourly readings (three cheapest open stations)
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS fuel_day(day TEXT, fuel TEXT, n INTEGER, price REAL, low REAL,"
+                " median REAL, PRIMARY KEY(day, fuel))")
+            # v290.6: one finished day at the wallbox (kWh, of it PV), see ev_box_days
+            self.conn.execute("CREATE TABLE IF NOT EXISTS ev_day(day TEXT PRIMARY KEY, ver INTEGER, data TEXT)")
             # PV system (Fronius): one row per minute – the mean of the live
             # readings in that minute, plus the counters at its end
             self.conn.execute(
@@ -1520,6 +1535,38 @@ class Store:
         with self.lock:
             cur = self.conn.execute("SELECT ts, odo_km FROM car_samples WHERE odo_km IS NOT NULL ORDER BY ts")
             return [(int(r["ts"]), float(r["odo_km"])) for r in cur.fetchall()]
+
+    def fuel_add(self, day: str, levels: dict):
+        """{fuel: fuelprice.level()} of one reading into the day's running mean."""
+        with self.lock, self.conn:
+            for f, v in levels.items():
+                r = self.conn.execute("SELECT n, price, low, median FROM fuel_day WHERE day=? AND fuel=?", (day, f)).fetchone()
+                n, p, lo, med = (int(r[0]), r[1], r[2], r[3]) if r else (0, 0.0, 99.0, 0.0)
+                self.conn.execute("INSERT OR REPLACE INTO fuel_day(day, fuel, n, price, low, median) VALUES(?,?,?,?,?,?)",
+                                  (day, f, n + 1, (p * n + v["price"]) / (n + 1), min(lo, v["low"]),
+                                   (med * n + v["median"]) / (n + 1)))
+
+    def fuel_days(self, fuel: str) -> dict:
+        """{day: €/l}"""
+        with self.lock:
+            cur = self.conn.execute("SELECT day, price FROM fuel_day WHERE fuel=? ORDER BY day", (fuel,))
+            return {r[0]: round(float(r[1]), 4) for r in cur.fetchall()}
+
+    def ev_day_all(self, ver: int) -> dict:
+        with self.lock:
+            return {r[0]: json.loads(r[1]) for r in
+                    self.conn.execute("SELECT day, data FROM ev_day WHERE ver=?", (ver,)).fetchall()}
+
+    def ev_day_put(self, rows: list, ver: int):
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO ev_day(day, ver, data) VALUES(?,?,?)",
+                                  [(d, ver, json.dumps(v)) for d, v in rows])
+
+    def ext_first(self) -> int:
+        """First row with a wallbox reading (0: none)."""
+        with self.lock:
+            r = self.conn.execute("SELECT MIN(ts) FROM ext_samples WHERE wb_w IS NOT NULL").fetchone()
+            return int(r[0] or 0)
 
     def pv_first_export(self) -> float | None:
         """The meter's export counter (Wh) at the first stored reading."""
@@ -12960,13 +13007,13 @@ def seed_demo_ext(store: "Store", days: int = 90, now=None):
     store.ext_add_bulk(rows)
 
 
-def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True) -> dict:
+def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True, since=None) -> dict:
     """Charging sessions, months and a yearly projection from ext_samples, with
     the share the house's own PV/battery covered: the wallbox draws from the grid
     only what the grid meter imports at that moment (the meter sits at the grid
     connection, so it contains the wallbox – ``wb_in_meter``)."""
     now = int(now if now is not None else time.time())
-    since = now - days * 86400
+    since = now - days * 86400 if since is None else since
     rows = store.ext_rows(since, now + 1)
     grid = {}
     if rows:
@@ -13493,6 +13540,179 @@ def compute_car_plan(ctx, st: dict, prices: list, now=None) -> dict:
         batt_kwh=num(st.get("bhe_pv_batt"), 0, 200, 10.0 if demo else 0.0) if soc is not None else 0.0, batt_soc=soc,
         car_first=ev.get("carFirst") is True, wb_kw=num(ev.get("wbKw"), 1.4, 22, 11.0),
         phase=ev.get("phaseSwitch") is not False, sun_now_w=sun_now, now=now)
+
+
+# -- the electric car against the old one (v290.6) --------------------------------- #
+EVD_VER = 1
+EV_FUEL_POLL_S = 3600          # Tankerkönig asks for few requests
+_EVD_LOCK = threading.Lock()
+
+
+def fuel_configured(cfg) -> bool:
+    return bool(fuelprice and fuelprice.valid_key(cfg.get("tanker_key")))
+
+
+def fuel_poll_once(cfg, store, settings, now=None, getter=None) -> dict:
+    """One reading of the stations around the house into the day's mean."""
+    now = int(now if now is not None else time.time())
+    if not fuel_configured(cfg):
+        return {"ok": False, "error": "Kein Tankerkönig-Schlüssel eingetragen."}
+    try:
+        lat, lon = float(settings.get("bhe_pv_lat")), float(settings.get("bhe_pv_lon"))
+    except (TypeError, ValueError):
+        return {"ok": False, "need_location": True, "error": "Der Standort fehlt noch."}
+    try:
+        rad = max(1.0, min(25.0, float(cfg.get("tanker_radius") or 5)))
+    except (TypeError, ValueError):
+        rad = 5.0
+    try:
+        rows = fuelprice.fetch(cfg["tanker_key"], lat, lon, rad, getter=getter)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+    lv = {f: v for f in fuelprice.FUELS if (v := fuelprice.level(rows, f))}
+    if not lv:
+        return {"ok": False, "error": f"Im Umkreis von {rad:g} km ist gerade keine offene Tankstelle mit Preis."}
+    store.fuel_add(_local_day(now), lv)
+    return {"ok": True, "ts": now, "levels": lv, "stations": rows[:40], "radius": rad}
+
+
+def ev_box_days(store: "Store", since: str, now: int, wb_in_meter: bool = True) -> dict:
+    """{day: {kwh, pv, n}} at the wallbox from `since` on. A finished day is
+    added up once and kept; what the meter did not see counts as grid."""
+    first = store.ext_first()
+    if not first:
+        return {}
+    with _EVD_LOCK:
+        have = store.ev_day_all(EVD_VER)
+        final = _local_day(now - 86400 - 3 * 3600)
+        new, out = [], {}
+        for day in _day_range(max(since, _local_day(first)), _local_day(now)):
+            if day not in have:
+                a, b = _day_bounds(day)
+                r = compute_ext(store, max(1, math.ceil((b - a) / 86400)), now=b - 1, wb_in_meter=wb_in_meter, since=a)
+                have[day] = {"kwh": r["total"]["kwh"], "pv": r["total"]["pv"], "n": r["rows"]}
+                if day <= final:
+                    new.append((day, have[day]))
+            out[day] = have[day]
+        if new:
+            store.ev_day_put(new, EVD_VER)
+    return out
+
+
+def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: float, now=None) -> dict:
+    """/api/ev/bilanz – gathers what ev_balance.build needs."""
+    now = int(now if now is not None else time.time())
+    store, demo = ctx.store, ctx.mode == "demo"
+    today = datetime.fromtimestamp(now).date()
+
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    raw = obj("bhe_ev_bil")
+    sample = demo and not raw.get("fc")
+    if sample:
+        raw = {**demo_ev_balance(today), **raw, "fc": demo_ev_balance(today)["fc"]}
+    bs = ev_balance.settings(raw)
+    first = store.car_odo()
+    hint = {"first_car": _local_day(first[0][0]) if first else None, "first_odo": first[0][1] if first else None,
+            "last_odo": first[-1][1] if first else None, "sample": sample}
+    fuels = store.fuel_days(bs["fuel"]) if not demo else demo_fuel_days(today)
+    kinds = ("bhe_car", "bhe_ev_cfg")
+    car, ev = (obj(k) for k in kinds)
+    if bs["odo0"] is None:                       # entered under "Laden, Kosten & Reichweite"
+        bs["odo0"] = ev_balance.num(car.get("odo0"), 0, 2e6)
+    pub = ev_balance.num(ev.get("pubPrice"), 0.01, 5, 0.59)
+    if not bs["fc"] or not bs["start"] or bs["start"] > today:
+        return {**ev_balance.build(bs, today, odo=[], home={}, steps_home=[], away=[], box_days=set(), price=price, feed=feed,
+                                   fuel={}, pub=pub, demo=demo), **hint}
+    since = int(time.mktime(bs["start"].timetuple()))
+    day_of = lambda ts: datetime.fromtimestamp(ts).date()          # noqa: E731
+    rows = store.car_rows(since - 3 * 86400, now + 60)
+    if not demo:
+        sure = (ctx.cfg.get("bmw_home_ts") or now + 61) if ctx.cfg.get("bmw_home") else now + 61
+        for r in rows:                                             # "away" only since the parking spot is known
+            if r.get("at_home") == 0 and r["ts"] < sure:
+                r["at_home"] = None
+    cap = (plan or {}).get("cap") or car_plan.CAP_DEFAULT
+    steps = [s for s in car_plan.steps(rows) if s["charge"] and s["ds"] < 0 and s["t1"] >= since]
+    box = {} if demo else ev_box_days(store, bs["start"].isoformat(), now)     # the demo wallbox belongs to another car
+
+    def at_box(s):
+        """(wallbox was reporting, kWh it gave) around one charging step."""
+        ext = store.ext_rows(int(s["t0"]) - 900, int(s["t1"]) + 900)
+        w = [(a[0], a[1] or 0.0, min(600, max(0, b[0] - a[0]))) for a, b in zip(ext, ext[1:]) if a[1] is not None]
+        return len(w) >= 2, sum(x[1] * x[2] for x in w) / 3.6e6
+    silent = {}
+    for s in steps if not demo else []:
+        on, kwh = at_box(s)
+        est = -s["ds"] * cap / 100
+        silent[s["t0"]] = not on or kwh < 0.2 * est
+        if s["home"] is None and s["home0"] is None and on and kwh < 0.2 * est:
+            s["home"] = s["home0"] = 0                             # charged, but not here
+    away, at_home = ev_balance.sessions(steps, cap, since, day_of, bs["home"])
+    ii = len(Store.PV_COLS) + Store.PV_BUCKET_EXTRA.index("imp_w")
+    sh = []
+    for d, kwh, t0, t1 in at_home:
+        if demo:
+            h = datetime.fromtimestamp(t1).hour
+            sh.append((d, kwh, kwh * (0.3 if 12 <= h < 17 else 1.0)))
+            continue
+        if not silent.get(t0, True):
+            continue                                              # the wallbox has it
+        im = [r[ii] for r in store.pv_rows_bucketed(int(t0), int(t1), 1200) if r[ii] is not None]
+        sh.append((d, kwh, sum(im) / len(im) / 1000 * max(0.1, (t1 - t0) / 3600) if im else None))
+    if demo:                                                      # one charge on a trip, not confirmed yet
+        t = int(time.mktime((today - timedelta(days=5)).timetuple())) + 14 * 3600
+        if day_of(t) >= bs["start"]:
+            away = away + [{"id": t, "start": t, "end": t + 1500, "kwh": 31.4, "day": day_of(t)}]
+    odo = {}
+    for ts, o in first:
+        d = day_of(ts)
+        a = odo.setdefault(d, [o, o])
+        a[0], a[1] = min(a[0], o), max(a[1], o)
+    pts = [(d, v) for d, lohi in odo.items() for v in lohi]
+    cover = {day_of(r["ts"]) for r in rows} | {datetime.strptime(d, "%Y-%m-%d").date() for d, v in box.items() if v["n"] >= 60}
+    out = ev_balance.build(
+        bs, today, odo=pts, home={datetime.strptime(d, "%Y-%m-%d").date(): v for d, v in box.items()}, steps_home=sh, away=away,
+        box_days=cover, price=price, feed=feed, fuel={datetime.strptime(d, "%Y-%m-%d").date(): p for d, p in fuels.items()},
+        pub=pub, cons=((plan or {}).get("consumption") or {}).get("kwh100"), demo=demo)
+    out.update(hint)
+    out["fuel_days"] = [[d, p] for d, p in sorted(fuels.items())][-400:]
+    return out
+
+
+def demo_fuel_days(today) -> dict:
+    """Invented diesel prices of the last 90 days."""
+    out = {}
+    for i in range(90, -1, -1):
+        d = today - timedelta(days=i)
+        k = d.toordinal()
+        out[d.isoformat()] = round(1.66 + 0.05 * math.sin(k / 17.0) + 0.02 * math.sin(k / 3.1) + 0.0006 * (90 - i), 3)
+    return out
+
+
+def demo_ev_balance(today) -> dict:
+    """An invented purchase 75 days ago, for the demo."""
+    km, n = 7600, 60
+    fc = {"v": 1, "name": "Kompaktes Elektro-SUV", "old": "SUV Diesel (2015)", "fin": "kredit", "km": km, "l100": 7.9, "fuelP": 1.62,
+          "fuelEsc": 3, "elecEsc": 2, "pvK": 420, "gridK": 980, "pubK": 160, "grid": 0.32, "feedin": 0.08, "pubPrice": 0.59,
+          "insOld": 820, "insNew": 980, "taxOld": 410, "taxNew": 0, "maintOld": 1700, "maintNew": 280, "thg": 110, "p14a": 110,
+          "once": 9000, "rate": 389, "nRate": 47, "sale": 14500, "sub": 0, "ts": int(time.mktime((today - timedelta(days=90)).timetuple()))}
+    f = ev_balance.forecast({**fc, "curve": [0.0] * (n + 1)})
+    t = ev_balance.plan_table(f)
+    run = [sum(t[k][m] for k in ev_balance.RUN) for m in range(n + 1)]
+    val = [round(36500 * (1 - 0.47 * (m / 36) ** 0.8) if m <= 36 else 36500 * 0.53 * 0.988 ** (m - 36)) for m in range(n + 1)]
+    fc["curve"] = [round(run[m] - 700 + 0.5 * (val[m] - 36500) + 95 * m) for m in range(n + 1)]
+    fc["val"] = val
+    d = lambda k: (today - timedelta(days=k)).isoformat()          # noqa: E731
+    return {"start": d(75), "fuel": "diesel", "odo0": None, "ins": [{"d": d(75), "eur": 228.4, "per": 4}], "sale": 14900,
+            "elP": [{"d": d(75), "p": 0.32}, {"d": d(20), "p": 0.305}],
+            "log": [{"id": "a", "d": d(48), "t": "laden", "eur": 17.9, "kwh": 32.5, "wo": "Schnelllader Autobahn"},
+                    {"id": "b", "d": d(26), "t": "laden", "eur": 0, "kwh": 11, "wo": "Supermarkt (kostenlos)"},
+                    {"id": "c", "d": d(40), "t": "reifen", "eur": 460, "wo": "Winterreifen"}], "fc": fc}
 
 
 def seed_demo_mpv(store: "Store", days: int = 90, now=None):
@@ -14161,6 +14381,16 @@ def compute_savings(store: "Store", st: dict, fr: dict | None, hp: dict | None, 
         cfg = {"l100": num("bhe_ev_l100", 1, 40, savings.DEFAULTS["l100"]),
                "fuel": num("bhe_ev_fuelp", 0.3, 9, savings.DEFAULTS["fuel"]),
                "own": st.get("bhe_ev_l100") is not None and st.get("bhe_ev_fuelp") is not None}
+        try:                                         # v290.6: the price around the house and the old car's own values
+            bil = json.loads(st.get("bhe_ev_bil") or "{}")
+            bil = bil if isinstance(bil, dict) else {}
+        except (TypeError, ValueError):
+            bil = {}
+        if odo0 is None and isinstance(bil.get("odo0"), (int, float)):
+            odo0 = float(bil["odo0"])
+        fuels = store.fuel_days(bil.get("fuel") or "diesel") if bil.get("fc") else {}
+        if fuels and max(fuels) >= _local_day(now - 7 * 86400):
+            cfg["fuel"] = fuels[max(fuels)]
         return savings.car_part(savings.car_odo(store.car_odo(), midnight), plan, price, cfg, odo0)
 
     def heatpump():
@@ -16313,6 +16543,8 @@ class Runtime:
         self.ha_last_error = None
         self.ext_last_error = None          # wallbox/car poller (v270)
         self.mpv_live = None                # Growatt plant/data (v273) – today / total kWh
+        self.fuel_last = None               # the stations around the house, last reading (v290.6)
+        self.fuel_last_error = None
         self.bmw_pending = None             # device-code sign-in in progress (v278) – private
         self.bmw_last_error = None
         self.bmw_last_ok = None
@@ -16870,6 +17102,34 @@ class Runtime:
             self.calc_clear("car")
         return res
 
+    def fuel_poll(self, cfg: dict | None = None) -> dict:
+        res = fuel_poll_once(cfg or self.cfg, self.store, _app_settings(self.store))
+        self.fuel_last_error = None if res.get("ok") else res.get("error")
+        if res.get("ok"):
+            self.fuel_last = {k: res[k] for k in ("ts", "levels", "stations")}
+            self.calc_clear("evbil")
+            self.calc_clear("savings")
+        return res
+
+    def start_fuel_poller(self):
+        """Fuel prices (v290.6): once an hour between 6 and 22 – live only, with a
+        key. Every bridge at its own minute, as Tankerkönig asks."""
+        if getattr(self, "_fuel_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(60 + random.random() * 120)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and fuel_configured(self.cfg) and 6 <= time.localtime().tm_hour < 22:
+                    try:
+                        self.fuel_poll()
+                    except Exception as exc:          # never let the poller die
+                        self.fuel_last_error = "Preise nicht gelesen."
+                        print(f"[fuel] poll: {type(exc).__name__}", file=sys.stderr)
+                self._warm_stop.wait(EV_FUEL_POLL_S)
+        self._fuel_thread = threading.Thread(target=loop, daemon=True, name="fuel-poller")
+        self._fuel_thread.start()
+
     def start_bmw_poller(self):
         """BMW CarData (v278): one telematicData request every bmw_interval_min
         (≥ 30, default 40) – live only, once signed in; never in the demo."""
@@ -17215,7 +17475,9 @@ def save_config(cfg: dict, path: str):
             "bmw_client_id", "bmw_tokens", "bmw_vin", "bmw_container", "bmw_container_keys",
             "bmw_interval_min", "bmw_extra", "bmw_home", "bmw_home_ts",
             # was missing: one saved setting in the app silently switched it off again
-            "allow_public_clients", "backup")
+            "allow_public_clients", "backup",
+            # v290.6: fuel prices around the house
+            "tanker_key", "tanker_radius")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -17303,8 +17565,67 @@ class Handler(BaseHTTPRequestHandler):
                                    self._pv_prices()[0], demo=self.ctx.mode == "demo")
         sig = hashlib.sha1(json.dumps([st.get(k) for k in (
             "bhe_price", "bhe_pv_feedin", "bhe_car", "bhe_ev_cfg", "bhe_ev_l100", "bhe_ev_fuelp", "bhe_gas_ct", "bhe_gas_base",
-            "bhe_gas_serv", "bhe_wp_serv", "bhe_tar_wp", "bhe_tar_wpct", "bhe_tar_wpbase", "bhe_tar_meter2")]).encode()).hexdigest()[:10]
+            "bhe_gas_serv", "bhe_wp_serv", "bhe_tar_wp", "bhe_tar_wpct", "bhe_tar_wpbase", "bhe_tar_meter2", "bhe_ev_bil")]).encode()).hexdigest()[:10]
         return self.ctx.calc_get(("savings", 0, sig), 60, build)
+
+    def _ev_balance(self) -> dict:
+        """The electric car against the old one (see ev_balance), cached 5 min."""
+        if ev_balance is None or car_plan is None:
+            return {"ok": False, "error": "ev_balance.py fehlt"}
+        st = self._settings_load()
+        price, feed = self._pv_prices()
+
+        def build():
+            try:
+                return compute_ev_balance(self.ctx, st, self._car_plan(st), price, feed)
+            except Exception as exc:
+                print(f"[ev] balance: {exc}", file=sys.stderr)
+                return {"ok": False, "error": str(exc)}
+        sig = hashlib.sha1(json.dumps([price, feed] + [st.get(k) for k in ("bhe_ev_bil", "bhe_car", "bhe_ev_cfg")]).encode()).hexdigest()[:10]
+        return {**self.ctx.calc_get(("evbil", sig), 300, build), "tanker": self._fuel_state(st)}
+
+    def _fuel_state(self, st: dict | None = None) -> dict:
+        """What the app may know about the fuel prices – never the key."""
+        st = self._settings_load() if st is None else st
+        L = self.ctx.fuel_last or {}
+        out = {"connected": fuel_configured(self.cfg), "radius": self.cfg.get("tanker_radius") or 5,
+               "location": bool(st.get("bhe_pv_lat") and st.get("bhe_pv_lon")), "error": self.ctx.fuel_last_error,
+               "ts": L.get("ts"), "levels": L.get("levels"), "stations": L.get("stations") or []}
+        if self.ctx.mode == "demo":
+            p = list(demo_fuel_days(datetime.now().date()).values())[-1]
+            out.update({"connected": True, "location": True, "error": None, "ts": int(time.time()) - 900,
+                        "levels": {"diesel": {"price": p, "low": p - 0.01, "median": p + 0.03, "n": 9}},
+                        "stations": [{"name": f"Tankstelle {c}", "brand": "Demo", "dist": 0.9 + 0.8 * i, "open": True,
+                                      "diesel": round(p - 0.01 + 0.01 * i, 3), "e5": None, "e10": None} for i, c in enumerate("ABCD")]})
+        return out
+
+    def _post_fuel_config(self, body):
+        """Save + verify the Tankerkönig key; `remove` forgets it (prices stay)."""
+        if fuelprice is None:
+            return self._send_json({"ok": False, "error": "fuelprice.py fehlt."}, 500)
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": False, "error": "Im Demo-Modus wird kein echter Zugang verbunden."})
+        path = self.cfg.get("_config_path", DEFAULT_CONFIG)
+        if body.get("remove"):
+            self.cfg["tanker_key"] = ""
+            save_config(self.cfg, path)
+            self.ctx.fuel_last = self.ctx.fuel_last_error = None
+            self.ctx.calc_clear("evbil")
+            return self._send_json({"ok": True, "connected": False})
+        key = str(body.get("key") or "").strip() or str(self.cfg.get("tanker_key") or "")
+        if not fuelprice.valid_key(key):
+            return self._send_json({"ok": False, "error": "Das sieht nicht nach einem Tankerkönig-Schlüssel aus (Form: 8-4-4-4-12 Zeichen)."}, 400)
+        try:
+            rad = max(1.0, min(25.0, float(body.get("radius") or self.cfg.get("tanker_radius") or 5)))
+        except (TypeError, ValueError):
+            rad = 5.0
+        res = self.ctx.fuel_poll({**self.cfg, "tanker_key": key, "tanker_radius": rad})
+        if not res.get("ok") and "Schlüssel" in str(res.get("error")):
+            return self._send_json({"ok": False, "error": res["error"]})
+        self.cfg["tanker_key"], self.cfg["tanker_radius"] = key, rad
+        save_config(self.cfg, path)
+        return self._send_json({"ok": True, "connected": True, "test_error": None if res.get("ok") else res.get("error"),
+                                "need_location": bool(res.get("need_location")), "tanker": self._fuel_state()})
 
     def _tv_payload(self, lite: bool = False) -> dict:
         """The Wohn-Dashboard for the Apple TV app (see compute_tv). Cached 20 s:
@@ -18485,6 +18806,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_tibber_connect(body)
             if parsed.path == "/api/ext/config":
                 return self._post_ext_config(body)
+            if parsed.path == "/api/fuel/config":
+                return self._post_fuel_config(body)
             if parsed.path == "/api/growatt/connect":
                 return self._post_growatt_connect(body)
             if parsed.path == "/api/growatt/disconnect":
@@ -20835,6 +21158,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(res)
             if path == "/api/savings":
                 return self._send_json(self._savings())
+            if path == "/api/ev/bilanz":
+                return self._send_json(self._ev_balance())
             if path == "/api/car/plan":
                 return self._send_json({**self._car_plan(), "demo": self.ctx.mode == "demo"})
             if path == "/api/bmw":
@@ -24883,6 +25208,7 @@ def cmd_serve(args, cfg):
     ctx.start_spot_keeper()                   # exchange prices: collected also without the app
     ctx.start_mpv_poller()                    # Growatt micro-inverter – only once a token is saved
     ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
+    ctx.start_fuel_poller()                   # fuel prices – only with a Tankerkönig key
     ctx.start_bmw_poller()                    # BMW CarData – only once signed in, never in the demo
     ctx.start_backup()                        # nightly safety copy, never in the demo
 

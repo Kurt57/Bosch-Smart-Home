@@ -4,6 +4,7 @@ import SwiftUI
 struct HeatView: View {
     @EnvironmentObject private var store: EnergyStore
     private let paths = ["tv/tech", "savings"]
+    @Namespace private var space
 
     private var hp: J { store("tv/tech").hp }
 
@@ -12,7 +13,7 @@ struct HeatView: View {
             Page("Wärme", sub: hp.model.string, tint: Ink.heat, second: Ink.water, paths: paths) {
                 if hp.exists {
                     Hero(hp: hp)
-                    NavigationLink { HeatDataView() } label: { allData }.buttonStyle(.plain)
+                    NavigationLink { HeatDataView().zoomTarget("data", space) } label: { allData.zoomSource("data", space) }.buttonStyle(Squish()).entrance()
                     if hp.cop.exists { CopCard(cop: hp.cop) }
                     if hp.chart.exists {
                         Card("Heute", icon: "chart.xyaxis.line", tint: Ink.heat, trailing: hp.stand.string.map { "Stand \($0)" }) {
@@ -112,6 +113,7 @@ private struct Hero: View {
         }
         .padding(18)
         .glass(28, tint: color)
+        .entrance()
     }
 
     private var fan: some View {
@@ -132,7 +134,7 @@ private struct Hero: View {
     private func power(_ name: String, _ tile: J, _ color: Color) -> some View {
         VStack(spacing: 3) {
             Text(name).font(.caption).foregroundStyle(Ink.text2)
-            Text(tile.value.string ?? "–").number(27, .bold).foregroundStyle(color).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
+            Value(tile.value.string ?? "–").number(27, .bold).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
             Text(tile.sub.string ?? " ").font(.caption2).foregroundStyle(Ink.text2).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -162,7 +164,7 @@ private struct CopCard: View {
                 ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(mark.label.string ?? "").font(.caption).foregroundStyle(Ink.text2)
-                        Text(mark.value.string ?? "–").number(34, .bold).foregroundStyle(Ink.tone(mark.tone.string))
+                        Value(mark.value.string ?? "–").number(34, .bold).foregroundStyle(Ink.tone(mark.tone.string))
                         Text(mark.text.string ?? "").font(.caption2).foregroundStyle(Ink.text2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

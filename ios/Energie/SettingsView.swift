@@ -24,25 +24,14 @@ struct SettingsView: View {
                     .padding(.horizontal, 14).frame(minHeight: 50)
                     .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .accessibilityIdentifier("address")
-                Button(action: connect) {
-                    HStack {
-                        if busy { ProgressView().tint(Ink.night) }
-                        Text(busy ? "Suche die Bridge …" : "Verbinden").font(.system(size: 17, weight: .semibold, design: .rounded))
-                    }
-                    .foregroundStyle(Ink.night).frame(maxWidth: .infinity, minHeight: 50)
-                    .background(LinearGradient(colors: [Ink.battery, Ink.car], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .disabled(busy || draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                BigButton(title: busy ? "Suche die Bridge …" : "Verbinden", busy: busy, action: connect)
+                    .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 if let result {
                     Label(result.text, systemImage: result.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .font(.subheadline).foregroundStyle(result.ok ? Ink.battery : Ink.sun)
                 }
             }
-            Card("Unterwegs", icon: "globe.europe.africa.fill", tint: Ink.car) {
-                Text("Außerhalb deines WLANs erreicht die App die Bridge über Tailscale. Trag dann hier die Tailscale-Adresse des Computers ein – sie funktioniert auch zu Hause.")
-                    .font(.subheadline).foregroundStyle(Ink.text2)
-            }
+            AwayCard()
             if !first {
                 if health.exists {
                     Card("Verbunden ist", icon: "checkmark.seal.fill", tint: Ink.battery) {
@@ -58,7 +47,7 @@ struct SettingsView: View {
                 Card("Anzeige", icon: "iphone", tint: Ink.sun) {
                     Toggle("Bildschirm anlassen", isOn: $keepAwake).tint(Ink.battery)
                 }
-                Text("Energie \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Die Werte kommen direkt von deiner Bridge, nichts geht an einen fremden Dienst.")
+                Text("Energie \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Die Werte kommen direkt von deiner Bridge. Unterwegs reisen sie verschlüsselt durch dein Tailscale-Netz, wenn du es eingeschaltet hast.")
                     .font(.caption).foregroundStyle(Ink.text2).multilineTextAlignment(.center).padding(.top, 4)
             }
         }

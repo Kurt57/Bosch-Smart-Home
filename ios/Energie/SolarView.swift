@@ -173,11 +173,14 @@ private struct SunGauge: View {
 
     private var share: Double { peak.map { $0 > 0 ? min(1, watts / $0) : 0 } ?? 0 }
     private let sweep = 0.72
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         ZStack {
+            if watts > 30 { rays }
             arc(1).stroke(.white.opacity(0.08), style: StrokeStyle(lineWidth: 18, lineCap: .round)).padding(12)
-            arc(max(0.001, share))
+            arc(shown || still ? max(0.001, share) : 0.001)
                 .stroke(LinearGradient(colors: [Ink.heat, Ink.sun, Color(hex: 0xFFE9A8)], startPoint: .leading, endPoint: .trailing), style: StrokeStyle(lineWidth: 18, lineCap: .round))
                 .padding(12)
                 .shadow(color: Ink.sun.opacity(0.6 * min(1, share * 3)), radius: 18)
@@ -185,7 +188,7 @@ private struct SunGauge: View {
             VStack(spacing: 2) {
                 Image(systemName: watts > 1 ? "sun.max.fill" : "moon.stars.fill").font(.system(size: 28)).foregroundStyle(watts > 1 ? Ink.sun : Ink.water)
                     .symbolEffect(.pulse, options: .repeating, isActive: watts > 100)
-                Text(Fmt.watts(watts)).number(50, .bold).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
+                Value(Fmt.watts(watts)).number(50, .bold).lineLimit(1).minimumScaleFactor(0.6)
                 if let peak, peak > 0 { Text("\(Fmt.percent(share)) von \(Fmt.num(peak / 1000, 1)) kWp").font(.subheadline).foregroundStyle(Ink.text2) }
                 if let state { Text(state).font(.caption).foregroundStyle(Ink.text2) }
             }
@@ -195,8 +198,32 @@ private struct SunGauge: View {
         .padding(.top, 6)
         .padding(.bottom, -26)
         .animation(.smooth(duration: 0.9), value: watts)
+        .onAppear { withAnimation(.smooth(duration: 1.3).delay(0.1)) { shown = true } }
+        .onDisappear { shown = false }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Die Sonne liefert \(Fmt.watts(watts))")
+    }
+
+    /// light around the dial: the more sun, the longer and brighter
+    private var rays: some View {
+        TimelineView(.animation(minimumInterval: 1 / 40, paused: still)) { time in
+            Canvas { context, size in
+                let now = time.date.timeIntervalSinceReferenceDate
+                let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+                let inner: Double = 82
+                for index in 0 ..< 48 {
+                    let angle: Double = Double(index) / 48 * 2 * Double.pi + now * 0.05
+                    let wave: Double = 0.5 + 0.5 * Foundation.sin(now * 1.6 + Double(index) * 1.9)
+                    let reach: Double = inner + 5 + (6 + 16 * share) * wave
+                    var ray = Path()
+                    ray.move(to: CGPoint(x: Double(middle.x) + Foundation.cos(angle) * inner, y: Double(middle.y) + Foundation.sin(angle) * inner))
+                    ray.addLine(to: CGPoint(x: Double(middle.x) + Foundation.cos(angle) * reach, y: Double(middle.y) + Foundation.sin(angle) * reach))
+                    context.stroke(ray, with: .color(Ink.sun.opacity((0.12 + 0.5 * share) * (0.35 + 0.65 * wave))), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                }
+            }
+        }
+        .opacity(shown || still ? 1 : 0)
+        .accessibilityHidden(true)
     }
 
     private func arc(_ part: Double) -> some Shape {
