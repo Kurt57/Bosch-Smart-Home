@@ -12,6 +12,11 @@ final class HouseScene {
     var flowsOn = true { didSet { flowRoot.isHidden = !flowsOn } }
 
     private static let windows = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
+    private static let red = UIColor(red: 1, green: 0.36, blue: 0.3, alpha: 1)
+    private static let amber = UIColor(red: 1, green: 0.76, blue: 0.27, alpha: 1)
+    private static let green = UIColor(red: 0.18, green: 0.9, blue: 0.71, alpha: 1)
+    private static let filling = UIColor(red: 0.45, green: 0.82, blue: 1, alpha: 1)
+    private static let empty = UIColor(white: 0.2, alpha: 1)
     private static let warm = UIColor(red: 1, green: 0.84, blue: 0.55, alpha: 1)
 
     // camera
@@ -224,17 +229,23 @@ final class HouseScene {
             let count = tree ? 12 : 6
             for k in 0 ..< count {
                 // spread over a ball, always the same for the same plant
-                let t = (Float(k) + 0.5) / Float(count), a = Float(k) * 2.4 + plant.p.x, ring = sqrt(max(0, 1 - (1 - 2 * t) * (1 - 2 * t)))
-                let ball = SCNSphere(radius: CGFloat(plant.r * (tree ? 0.52 : 0.6) * (0.88 + 0.2 * abs(sin(Float(k) * 7.1)))))
+                let t: Float = (Float(k) + 0.5) / Float(count), a: Float = Float(k) * 2.4 + plant.p.x
+                let rise: Float = 1 - 2 * t
+                let ring: Float = max(0, 1 - rise * rise).squareRoot()
+                let vary: Float = 0.88 + 0.2 * abs(sin(Float(k) * 7.1))
+                let size: Float = plant.r * (tree ? 0.52 : 0.6) * vary
+                let ball = SCNSphere(radius: CGFloat(size))
                 ball.isGeodesic = true
                 ball.segmentCount = 14
-                let light: CGFloat = 0.82 + 0.3 * CGFloat(1 - t) + 0.05 * CGFloat(k % 3)
+                let top = CGFloat(1 - t) * 0.3, mixed = CGFloat(k % 3) * 0.05
+                let light: CGFloat = 0.82 + top + mixed
+                let red: CGFloat = tree ? 0.23 : 0.27, green: CGFloat = tree ? 0.42 : 0.47
                 let paint = material(0.95)
-                paint.diffuse.contents = snow ? UIColor(white: 0.9 * min(1, light), alpha: 1)
-                    : UIColor(red: (tree ? 0.23 : 0.27) * light, green: (tree ? 0.42 : 0.47) * light, blue: 0.22 * light, alpha: 1)
+                paint.diffuse.contents = snow ? UIColor(white: 0.9 * min(1, light), alpha: 1) : UIColor(red: red * light, green: green * light, blue: 0.22 * light, alpha: 1)
                 ball.materials = [paint]
                 let part = SCNNode(geometry: ball)
-                part.simdPosition = V3(cos(a) * ring * plant.r * 0.55, middle + (1 - 2 * t) * plant.r * (tree ? 0.55 : 0.35), sin(a) * ring * plant.r * 0.55)
+                let wide: Float = ring * plant.r * 0.55, tall: Float = rise * plant.r * (tree ? 0.55 : 0.35)
+                part.simdPosition = V3(cos(a) * wide, middle + tall, sin(a) * wide)
                 node.addChildNode(part)
             }
             if tree {
@@ -275,7 +286,8 @@ final class HouseScene {
             let (a, b, c, d) = (face.v[0], face.v[1], face.v[2], face.v[3])
             let up = simd_length(d - a), wide = simd_length(c - d)
             let holder = SCNNode(), curtain = SCNNode(geometry: unit(UInt(max(2, (up / 0.11).rounded())), slat))
-            holder.simdTransform = simd_float4x4(SIMD4((c - d) / wide, 0), SIMD4((d - a) / up, 0), SIMD4(face.n, 0), SIMD4(d + face.n * 0.035, 1))
+            let along: V3 = (c - d) / wide, upright: V3 = (d - a) / up, corner: V3 = d + face.n * 0.035
+            holder.simdTransform = simd_float4x4(SIMD4(along, 0), SIMD4(upright, 0), SIMD4(face.n, 0), SIMD4(corner, 1))
             curtain.simdScale = V3(wide, 0.001, 1)
             curtain.setValue(up, forKey: "up")
             curtain.name = "win:" + id
@@ -286,12 +298,15 @@ final class HouseScene {
 
             // an open window gets a glowing frame
             let frame = SCNNode(), paint = shine(UIColor(red: 1, green: 0.66, blue: 0.16, alpha: 1))
-            for (p, q) in [(a, b), (b, c), (c, d), (d, a)] { frame.addChildNode(rod(p + face.n * 0.05, q + face.n * 0.05, 0.035, paint)) }
+            let ahead: V3 = face.n * 0.05
+            let ring: [V3] = [a + ahead, b + ahead, c + ahead, d + ahead]
+            for k in 0 ..< 4 { frame.addChildNode(rod(ring[k], ring[(k + 1) % 4], 0.035, paint)) }
             frame.isHidden = true
             add(frame)
             frames[id] = frame
 
-            let out = (a + b) / 2 + face.n * 1.3
+            let foot: V3 = (a + b) / 2
+            let out: V3 = foot + face.n * 1.3
             if pools[id] == nil, a.y < 2 {
                 let spot = pool(out.x, out.z, 2.6, UIColor(red: 0.5, green: 0.36, blue: 0.18, alpha: 1))
                 pools[id] = spot
@@ -301,7 +316,8 @@ final class HouseScene {
         if let face = shape.faces.first(where: { $0.gate != nil && $0.v.count == 4 }) {
             let (a, b, d) = (face.v[0], face.v[1], face.v[3])
             let holder = SCNNode(), hole = SCNNode(geometry: unit(1, shine(UIColor(white: 0.02, alpha: 1)), upwards: true))
-            holder.simdTransform = simd_float4x4(SIMD4(b - a, 0), SIMD4(d - a, 0), SIMD4(face.n, 0), SIMD4(a + face.n * 0.03, 1))
+            let along: V3 = b - a, upright: V3 = d - a, corner: V3 = a + face.n * 0.03
+            holder.simdTransform = simd_float4x4(SIMD4(along, 0), SIMD4(upright, 0), SIMD4(face.n, 0), SIMD4(corner, 1))
             hole.simdScale = V3(1, 0.001, 1)
             hole.isHidden = true
             holder.addChildNode(hole)
@@ -440,7 +456,9 @@ final class HouseScene {
         let from = V3(10.49, 1.0, 1.6), to = shape.port
         let rope: [V3] = (0 ... 16).map { k in
             let t = Float(k) / 16
-            return from + (to - from) * t - V3(0, sin(t * .pi) * 0.5, 0)
+            var p: V3 = simd_mix(from, to, V3(repeating: t))
+            p.y -= sin(t * Float.pi) * 0.5
+            return p
         }
         let rubber = material(0.5)
         rubber.diffuse.contents = UIColor(white: 0.07, alpha: 1)
@@ -517,7 +535,8 @@ final class HouseScene {
         for k in 0 ..< 3 {
             let a = Float(k) * 2.094
             var mesh = HouseMesh()
-            mesh.add([V3.zero, V3(0, sin(a - 0.34), cos(a - 0.34)) * 0.38, V3(0, sin(a + 0.34), cos(a + 0.34)) * 0.38], V3(1, 0, 0), V3(255, 255, 255), two: true)
+            let one: V3 = V3(0, sin(a - 0.34), cos(a - 0.34)) * 0.38, two: V3 = V3(0, sin(a + 0.34), cos(a + 0.34)) * 0.38
+            mesh.add([V3.zero, one, two], V3(1, 0, 0), V3(255, 255, 255), two: true)
             fan.addChildNode(SCNNode(geometry: geometry(mesh, blade)))
         }
         fan.simdPosition = V3(0.845, 0.78, 4.51)
@@ -572,7 +591,8 @@ final class HouseScene {
     func show(_ state: J) {
         guard state.exists else { return }
         self.state = state
-        let wx = state.wx, cloud = Launch.text("sun") != nil ? 0.15 : min(1, max(0, (wx.cloud.double ?? 0) / 100))
+        let wx = state.wx, percent: Double = Launch.text("sun") != nil ? 15 : wx.cloud.double ?? 0
+        let cloud: Double = min(1, max(0, percent / 100))
         // "-sun 35": the pictures of a debug build show a clear day at any hour
         let day = Launch.text("sun").flatMap { Double($0) }
         night = day == nil && state.night.flag
@@ -581,12 +601,16 @@ final class HouseScene {
         let face = state.face.double ?? 180
 
         // sun and sky
-        let el = day ?? state.sun.el.double ?? 30, az = ((day == nil ? state.sun.az.double ?? 180 : 145) - face) * .pi / 180, high = max(3, el) * .pi / 180
-        let way = V3(Float(-sin(az) * cos(high)), Float(sin(high)), Float(cos(az) * cos(high)))
+        let el: Double = day ?? state.sun.el.double ?? 30
+        let north: Double = day == nil ? state.sun.az.double ?? 180 : 145
+        let az: Double = (north - face) * Double.pi / 180, high: Double = max(3, el) * Double.pi / 180
+        let east: Double = -sin(az) * cos(high), south: Double = cos(az) * cos(high)
+        let way = V3(Float(east), Float(sin(high)), Float(south))
         sun.simdPosition = V3(4, 0, -12) + way * 90
         sun.simdLook(at: V3(4, 0, -12))
-        let power = night ? 0 : min(1, max(0.12, el / 22)) * (1 - 0.8 * cloud)
-        let low = min(1, max(0, (14 - el) / 14))
+        let clear: Double = min(1, max(0.12, el / 22))
+        let power: Double = night ? 0 : clear * (1 - 0.8 * cloud)
+        let low: Double = min(1, max(0, (14 - el) / 14))
         sun.light?.color = UIColor(red: 1, green: 0.96 - 0.22 * low, blue: 0.88 - 0.42 * low, alpha: 1)
         sun.light?.intensity = 2100 * power
         sun.light?.castsShadow = power > 0.04
@@ -605,7 +629,8 @@ final class HouseScene {
             solids(snow: cover, wet: rain)
             greens(snow: cover)
         }
-        let to = ((wx.dir.double ?? 240) - face) * .pi / 180, speed = (wx.wind.double ?? 0) / 3.6 * 0.25
+        let from: Double = wx.dir.double ?? 240, blow: Double = wx.wind.double ?? 0
+        let to: Double = (from - face) * Double.pi / 180, speed: Double = blow / 3.6 * 0.25
         wind = SIMD2(Float(sin(to) * speed), Float(-cos(to) * speed))
 
         // windows, roller shutters, garage
@@ -732,13 +757,16 @@ final class HouseScene {
                 puff.geometry?.materials = [paint]
                 puff.constraints = [SCNBillboardConstraint()]
                 puff.castsShadow = false
-                puff.simdPosition = V3((Float(j) - 2.5) * 1.5, Float(sin(Double(j) * 1.9 + Double(k))) * 0.8, Float(cos(Double(j) * 2.3)) * 0.9)
+                let f = Float(j)
+                let px: Float = (f - 2.5) * 1.5, py: Float = sin(f * 1.9 + Float(k)) * 0.8, pz: Float = cos(f * 2.3) * 0.9
+                puff.simdPosition = V3(px, py, pz)
                 node.addChildNode(puff)
             }
             node.renderingOrder = -5
             add(node)
             let a = Double(k) * 2.4
-            clouds.append((node, 5 + cos(a) * (14 + Double(k % 3) * 7), -14 + sin(a) * (20 + Double(k % 2) * 9), 0))
+            let rx: Double = 14 + Double(k % 3) * 7, rz: Double = 20 + Double(k % 2) * 9
+            clouds.append((node: node, x: 5 + cos(a) * rx, z: -14 + sin(a) * rz, fade: 0))
         }
     }
 
@@ -761,7 +789,8 @@ final class HouseScene {
 
     func move(_ dx: Double, _ dy: Double) {
         let k = distance * 0.0009
-        center += eye.simdWorldRight * Float(-dx * k) + V3(0, 1, 0) * Float(dy * k)
+        center += eye.simdWorldRight * Float(-dx * k)
+        center.y += Float(dy * k)
         center = simd_clamp(center, V3(-10, -1, -46), V3(20, 9, 14))
         idle = 7
     }
@@ -791,8 +820,9 @@ final class HouseScene {
 
     private func place() {
         let k = intro * intro * (3 - 2 * intro)
-        let y = yaw - k * 1.9, p = pitch + k * 0.75, d = Float(distance + k * 95)
-        let way = V3(Float(cos(p) * sin(y)), Float(sin(p)), Float(cos(p) * cos(y)))
+        let y: Double = yaw - k * 1.9, p: Double = pitch + k * 0.75, d = Float(distance + k * 95)
+        let wx: Double = cos(p) * sin(y), wz: Double = cos(p) * cos(y)
+        let way = V3(Float(wx), Float(sin(p)), Float(wz))
         eye.simdPosition = center + way * d
         eye.simdLook(at: center)
     }
@@ -855,16 +885,16 @@ final class HouseScene {
         boxLight.diffuse.contents = charging ? UIColor(red: 0.2, green: 0.5 + 0.35 * sin(time * 4), blue: 1, alpha: 1) : UIColor(red: 0.25, green: 0.85, blue: 0.5, alpha: 1)
 
         let run = charging && !still ? barOn + Int(time * 3) % max(1, 11 - barOn) : -1
-        let low = barOn < 2, half = barOn < 5
+        let full = barOn < 2 ? HouseScene.red : barOn < 5 ? HouseScene.amber : HouseScene.green
         for (i, paint) in barPaint.enumerated() {
-            paint.diffuse.contents = i < max(1, barOn) ? (low ? UIColor(red: 1, green: 0.36, blue: 0.3, alpha: 1) : half ? UIColor(red: 1, green: 0.76, blue: 0.27, alpha: 1) : UIColor(red: 0.18, green: 0.9, blue: 0.71, alpha: 1))
-                : i <= run ? UIColor(red: 0.45, green: 0.82, blue: 1, alpha: 1) : UIColor(white: 0.2, alpha: 1)
+            paint.diffuse.contents = i < max(1, barOn) ? full : i <= run ? HouseScene.filling : HouseScene.empty
         }
 
         if heating && !still { fan.eulerAngles.x = Float((time * 9).truncatingRemainder(dividingBy: 2 * .pi)) }
         for (name, paint) in pvPaint {
             let watts = (paint.value(forKey: "watts") as? Double) ?? 0
-            paint.emission.intensity = watts > 50 ? CGFloat(0.04 + 0.05 * (0.5 + 0.5 * sin(time * 1.7 + (name == "roof" ? 0 : 2)))) : 0
+            let beat: Double = 0.5 + 0.5 * sin(time * 1.7 + (name == "roof" ? 0.0 : 2.0))
+            paint.emission.intensity = watts > 50 ? CGFloat(0.04 + 0.05 * beat) : 0
         }
         for (name, field) in shape.fields { orient(name, field, force: false) }
         if !still {
@@ -892,16 +922,17 @@ final class HouseScene {
             if clouds[i].z > 30 { clouds[i].z = -58 }; if clouds[i].z < -58 { clouds[i].z = 30 }
             let p = V3(Float(clouds[i].x), 17 + Float(i % 3), Float(clouds[i].z))
             clouds[i].node.simdPosition = p
-            let behind = simd_dot(simd_normalize(V3(seen.x, 0, seen.z)), p - center)
-            clouds[i].node.opacity = CGFloat(min(1, max(0, (behind - 3) / 9))) * 0.62
+            let flat: V3 = simd_normalize(V3(seen.x, 0, seen.z)), way: V3 = p - center
+            let share: Float = min(1, max(0, (simd_dot(flat, way) - 3) / 9))
+            clouds[i].node.opacity = CGFloat(share * 0.62)
         }
     }
 
     /// Down the driveway, right into the street, along the front (0 at home … 1 gone).
     private func drive(_ u: Double) {
         let r = 3.2, turn = 10.5 - r, a1 = turn - 0.6, a2 = r * .pi / 2, a3 = 17.2
-        let d = u * (a1 + a2 + a3)
-        var x = 12.9, z = 0.6 + d, a = 0.0
+        let d: Double = u * (a1 + a2 + a3)
+        var x: Double = 12.9, z: Double = 0.6 + d, a: Double = 0
         if d > a1 + a2 {
             x = 12.9 - r - (d - a1 - a2); z = 10.5; a = -.pi / 2
         } else if d > a1 {
@@ -923,7 +954,8 @@ final class HouseScene {
         let y = axes[best], x = simd_cross(y, field.n)
         let wide = best % 2 == 0 ? field.w : field.h, tall = best % 2 == 0 ? field.h : field.w
         let size = min(wide * 0.82, tall * 0.8 / 0.42)
-        sign.node.simdTransform = simd_float4x4(SIMD4(x * size, 0), SIMD4(y * size, 0), SIMD4(field.n, 0), SIMD4(field.c, 1))
+        let sx: V3 = x * size, sy: V3 = y * size
+        sign.node.simdTransform = simd_float4x4(SIMD4(sx, 0), SIMD4(sy, 0), SIMD4(field.n, 0), SIMD4(field.c, 1))
     }
 
     // MARK: pictures
@@ -971,12 +1003,13 @@ final class HouseScene {
 
     private static func colors(night: Bool, cloud: Double, low: Double, bad: Bool) -> (UIColor, UIColor) {
         func mix(_ a: [Double], _ b: [Double], _ t: Double) -> UIColor {
-            UIColor(red: a[0] + (b[0] - a[0]) * t, green: a[1] + (b[1] - a[1]) * t, blue: a[2] + (b[2] - a[2]) * t, alpha: 1)
+            let c: [CGFloat] = (0 ..< 3).map { (i: Int) -> CGFloat in CGFloat(a[i] * (1 - t) + b[i] * t) }
+            return UIColor(red: c[0], green: c[1], blue: c[2], alpha: 1)
         }
         if night { return (mix([0.02, 0.04, 0.11], [0.05, 0.06, 0.1], cloud), mix([0.08, 0.13, 0.28], [0.1, 0.12, 0.19], cloud)) }
         if bad { return (mix([0.2, 0.26, 0.36], [0.16, 0.2, 0.28], cloud), mix([0.42, 0.48, 0.58], [0.34, 0.39, 0.47], cloud)) }
         let top = mix([0.1, 0.32, 0.68], [0.3, 0.38, 0.5], cloud)
-        let clear = [0.5 + 0.42 * low, 0.74 - 0.2 * low, 0.94 - 0.5 * low]
+        let clear: [Double] = [0.5 + 0.42 * low, 0.74 - 0.2 * low, 0.94 - 0.5 * low]
         return (top, mix(clear, [0.58, 0.63, 0.7], cloud * 0.85))
     }
 
@@ -987,8 +1020,10 @@ final class HouseScene {
             guard night, cloud < 0.85 else { return }
             for _ in 0 ..< 260 {
                 let size = CGFloat.random(in: 0.8 ... 2.6)
-                context.setFillColor(UIColor(white: 1, alpha: .random(in: 0.25 ... 1) * (1 - cloud)).cgColor)
-                context.fillEllipse(in: CGRect(x: .random(in: 0 ... rect.width), y: rect.height * pow(.random(in: 0 ... 1), 1.4) * 0.8, width: size, height: size))
+                let light = CGFloat.random(in: 0.25 ... 1) * CGFloat(1 - cloud)
+                let x = CGFloat.random(in: 0 ... rect.width), down = CGFloat.random(in: 0 ... 1)
+                context.setFillColor(UIColor(white: 1, alpha: light).cgColor)
+                context.fillEllipse(in: CGRect(x: x, y: rect.height * down * down * 0.8, width: size, height: size))
             }
         }
     }
@@ -1095,7 +1130,8 @@ final class Flow {
             let edge = min(d, total - d)
             for (i, length) in lengths.enumerated() {
                 if d <= length || i == lengths.count - 1 {
-                    bead.simdPosition = points[i] + (points[i + 1] - points[i]) * min(1, d / max(0.001, length))
+                    let share: Float = min(1, d / max(0.001, length))
+                    bead.simdPosition = simd_mix(points[i], points[i + 1], V3(repeating: share))
                     break
                 }
                 d -= length

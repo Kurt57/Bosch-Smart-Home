@@ -123,10 +123,15 @@ struct HouseShape {
             let axes = [0, 1, 2].filter { $0 != largest(face.n) }
             var level = 0
             for plate in planes[key] ?? [] where plate.level >= level && abs(plate.d - d) < 0.02 {
-                if axes.allSatisfy({ min(hi[$0], plate.hi[$0]) - max(lo[$0], plate.lo[$0]) > 0.01 }) { level = plate.level + 1 }
+                let over = axes.allSatisfy { (axis: Int) -> Bool in
+                    let from: Float = max(lo[axis], plate.lo[axis]), to: Float = min(hi[axis], plate.hi[axis])
+                    return to - from > 0.01
+                }
+                if over { level = plate.level + 1 }
             }
             planes[key, default: []].append(Plate(i: i, d: d, lo: lo, hi: hi, level: level))
-            if level > 0 { out[i].v = face.v.map { $0 + face.n * (0.011 * Float(level)) } }
+            let lift: V3 = face.n * (0.011 * Float(level))
+            if level > 0 { out[i].v = face.v.map { $0 + lift } }
         }
         return out
     }
@@ -152,7 +157,11 @@ struct HouseShape {
             lo = simd_min(lo, q)
             hi = simd_max(hi, q)
         }
-        return HouseField(c: o + u * ((lo.x + hi.x) / 2) + v * ((lo.y + hi.y) / 2) + n * (hi.z + 0.06), u: u, v: v, n: n, w: hi.x - lo.x, h: hi.y - lo.y)
+        let mid: V3 = (lo + hi) / 2
+        var c: V3 = o + u * mid.x
+        c += v * mid.y
+        c += n * (hi.z + 0.06)
+        return HouseField(c: c, u: u, v: v, n: n, w: hi.x - lo.x, h: hi.y - lo.y)
     }
 
     /// Height of the garden: lower than the terrace, falling towards the garage (as in the web app).
@@ -204,7 +213,11 @@ struct HouseMesh {
             for i in rest.indices {
                 let a = rest[(i + rest.count - 1) % rest.count], b = rest[i], c = rest[(i + 1) % rest.count]
                 if turn(a, b, c) <= 1e-7 { continue }
-                let free = rest.allSatisfy { p in p == a || p == b || p == c || !(turn(a, b, p) > 1e-6 && turn(b, c, p) > 1e-6 && turn(c, a, p) > 1e-6) }
+                let free = rest.allSatisfy { (p: Int) -> Bool in
+                    if p == a || p == b || p == c { return true }
+                    let inside = turn(a, b, p) > 1e-6 && turn(b, c, p) > 1e-6 && turn(c, a, p) > 1e-6
+                    return !inside
+                }
                 if free { cut = i; break }
             }
             let i = cut ?? 1                       // a corner without width
@@ -219,13 +232,15 @@ struct HouseMesh {
         let way = b - a
         guard simd_length(way) > 0.01 else { return }
         let side = simd_normalize(simd_cross(n, way)) * width / 2, up = n * 0.005
-        add([a - side + up, b - side + up, b + side + up, a + side + up], n, color)
+        let p: V3 = a - side + up, q: V3 = b - side + up, r: V3 = b + side + up, s: V3 = a + side + up
+        add([p, q, r, s], n, color)
     }
 
     mutating func add(_ face: HouseFace, color: V3) {
         add(face.v, face.n, color, two: face.two)
         let a = face.lineColor.w, ink = V3(face.lineColor.x, face.lineColor.y, face.lineColor.z)
-        for (from, to) in face.lines { line(from, to, face.n, width: 0.03 * face.lineWidth, color: color * (1 - a) + ink * a) }
+        let mixed: V3 = simd_mix(color, ink, V3(repeating: a))
+        for (from, to) in face.lines { line(from, to, face.n, width: 0.03 * face.lineWidth, color: mixed) }
     }
 
     /// Lawn: fine enough to follow the slope, and always a little below the paving.
@@ -234,7 +249,8 @@ struct HouseMesh {
         let n = 6, v = face.v
         func at(_ i: Int, _ j: Int) -> V3 {
             let s = Float(i) / Float(n), t = Float(j) / Float(n)
-            var p = (v[0] * (1 - s) + v[1] * s) * (1 - t) + (v[3] * (1 - s) + v[2] * s) * t
+            let near: V3 = simd_mix(v[0], v[1], V3(repeating: s)), far: V3 = simd_mix(v[3], v[2], V3(repeating: s))
+            var p: V3 = simd_mix(near, far, V3(repeating: t))
             p.y = min(p.y, HouseShape.ground(p.x, p.z)) - 0.03
             return p
         }

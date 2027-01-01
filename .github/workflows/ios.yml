@@ -20,7 +20,8 @@ jobs:
       TZ: Europe/Berlin
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: tailnet
         with:
           path: |
             ios/Tailnet.xcframework
@@ -33,7 +34,8 @@ jobs:
         with:
           go-version-file: ios/Tailnet/go.mod
           cache: false
-      - uses: actions/cache@v4                  # it takes brew five minutes to build it
+      - uses: actions/cache/restore@v4          # it takes brew five minutes to build it
+        id: xcodegen
         with:
           path: /usr/local/Cellar/xcodegen
           key: xcodegen-intel-1
@@ -47,6 +49,21 @@ jobs:
           # the test network for "on the road", see ios/Tailnet/node_test.go
           cd ios/Tailnet && go test -c -o "$RUNNER_TEMP/testnet" .
           "$RUNNER_TEMP/testnet" -test.run TestNode
+      # saved here, so that a later failure does not cost the next run ten minutes
+      - uses: actions/cache/save@v4
+        if: steps.tailnet.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ios/Tailnet.xcframework
+            ios/Tailnet/build/sum
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: ${{ steps.tailnet.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: steps.xcodegen.outputs.cache-hit != 'true'
+        with:
+          path: /usr/local/Cellar/xcodegen
+          key: ${{ steps.xcodegen.outputs.cache-primary-key }}
       - name: Build
         run: |
           set -o pipefail
