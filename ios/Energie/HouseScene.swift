@@ -601,14 +601,14 @@ final class HouseScene {
         let cloud: Double = min(1, max(0, percent / 100))
         // "-sun 35" or "-sun night": the pictures of a debug build show a clear day or night at any hour
         let day = Launch.text("sun").flatMap { Double($0) }
-        let dark = Launch.text("sun") == "night"
-        night = dark || (day == nil && state.night.flag)
+        let asked = Launch.text("sun") == "night"
+        night = asked || (day == nil && state.night.flag)
         let rain = wx.rain.flag, snow = wx.snow.flag, fog = wx.fog.flag, cover = wx.snow_cover.flag
         storm = wx.storm.flag
         let face = state.face.double ?? 180
 
         // sun and sky
-        let el: Double = dark ? -20 : day ?? state.sun.el.double ?? 30
+        let el: Double = asked ? -20 : day ?? state.sun.el.double ?? 30
         let north: Double = day == nil ? state.sun.az.double ?? 180 : 145
         let az: Double = (north - face) * Double.pi / 180, high: Double = max(3, el) * Double.pi / 180
         let east: Double = -sin(az) * cos(high), south: Double = cos(az) * cos(high)
