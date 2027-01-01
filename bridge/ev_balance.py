@@ -49,7 +49,7 @@ def de(v, d=0) -> str:
 
 def euro(v, sign=False) -> str:
     v = 0.0 if abs(v) < 0.5 else v
-    s = f"{de(abs(v))} €"
+    s = f"{de(abs(v))}\u00a0€"                 # never torn apart at the line end
     return ("−" if v < 0 else "+" if sign and v > 0 else "") + s
 
 
