@@ -18,6 +18,7 @@ import (
 
 	"tailscale.com/client/local"
 	"tailscale.com/envknob"
+	"tailscale.com/net/netns"
 	"tailscale.com/net/socks5"
 	"tailscale.com/tsnet"
 	"tailscale.com/types/logger"
@@ -74,6 +75,11 @@ func (n *Node) Start(dir, host, control string) error {
 		return err
 	}
 	os.Setenv("TS_LOGS_DIR", dir)
+	if control != "" {
+		// only the test network on one Mac has its own sign-in server; its traffic stays
+		// on that Mac and must not be tied to the network card
+		netns.SetEnabled(false)
+	}
 	srv := &tsnet.Server{Dir: dir, Hostname: host, ControlURL: control, Logf: logger.Discard, UserLogf: logger.Discard}
 	if err := srv.Start(); err != nil {
 		srv.Close()

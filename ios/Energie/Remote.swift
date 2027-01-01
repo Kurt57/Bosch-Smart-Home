@@ -58,6 +58,8 @@ final class Way: ObservableObject {
     /// true = the last answers came through Tailscale
     @Published private(set) var away = false
     @Published private(set) var searching = false
+    /// an answer came over the way chosen now
+    @Published private(set) var reached = false
     @Published private(set) var note: String?
     @Published private(set) var enabled = UserDefaults.standard.bool(forKey: Way.enabledKey)
     /// the bridge's address inside the tailnet
@@ -97,6 +99,7 @@ final class Way: ObservableObject {
         chosen = nil
         choosing = nil
         failure = nil
+        if reached { reached = false }
         if step != nil { step = nil }
     }
 
@@ -149,20 +152,22 @@ final class Way: ObservableObject {
         }
         if mine == round { step = .tunnel }
         await start()
-        let end = Date().addingTimeInterval(30)
+        let began = Date(), end = began.addingTimeInterval(30)
         while Date() < end {
             await refresh()
             switch state {
             case "on":
                 guard let session = self.session() else { break }
-                if bridge.isEmpty { await find() }
+                if bridge.isEmpty { await search() }
                 guard !bridge.isEmpty else { throw BridgeError.away("Keine Bridge in deinem Tailscale-Netz gefunden") }
                 if mine == round {
                     step = .values
                     away = true
                 }
                 return Target(base: bridge, session: session)
-            case "login": throw BridgeError.away("Melde dich im Setup bei Tailscale an")
+            case "login":
+                // without an address yet, a fresh start may still turn out to be signed in
+                if node.url.exists || Date().timeIntervalSince(began) > 8 { throw BridgeError.away("Melde dich im Setup bei Tailscale an") }
             case "approve": throw BridgeError.away("Gib dieses iPhone in der Tailscale-Verwaltung frei")
             default: break
             }
@@ -173,6 +178,7 @@ final class Way: ObservableObject {
 
     /// The first answer is there.
     func arrived() {
+        if !reached { reached = true }
         guard step == .values else { return }
         step = .done
         let mine = round
@@ -218,6 +224,7 @@ final class Way: ObservableObject {
         guard text != heard else { return }
         heard = text
         node = J(data: Data(text.utf8))
+        Launch.note("way: \(node.state.string ?? "?"), \(node.peers.array.count) peers \(node.problem.string ?? "")")
     }
 
     /// Requests through the node. The proxy is open on this iPhone only and asks for a
@@ -236,33 +243,62 @@ final class Way: ObservableObject {
         return session
     }
 
-    /// Asks the computers in the tailnet which of them is the bridge.
+    /// The button on the setup page.
     func find() async {
-        guard !searching, let session = self.session() else { return }
+        if await search() { forget() }
+    }
+
+    /// Asks the computers in the tailnet which of them is the bridge. Right after the start
+    /// the way to them may not be open yet, so it asks up to three times.
+    @discardableResult
+    private func search() async -> Bool {
+        if searching {
+            while searching { try? await Task.sleep(nanoseconds: 200_000_000) }
+            return !bridge.isEmpty
+        }
         searching = true
         defer { searching = false }
         note = nil
         let port = Bridge.endpoint("/")?.port ?? 8090
         let phones = ["iOS", "android", "tvOS"]
-        let places = node.peers.array.filter { !phones.contains($0.os.string ?? "") }.compactMap { $0.ip.string }.map { "http://\($0):\(port)" }
-        let hits = await withTaskGroup(of: (Int, Bool).self) { group in
-            for (index, place) in places.enumerated() {
-                group.addTask { (index, await Way.answers(place, session, 8)) }
+        var count = 0
+        for attempt in 0 ..< 3 {
+            if attempt > 0 {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                await refresh()
             }
-            var out: [Int] = []
-            for await (index, good) in group where good { out.append(index) }
-            return out
+            guard let session = self.session() else { continue }
+            let places = node.peers.array.filter { !phones.contains($0.os.string ?? "") }.compactMap { $0.ip.string }.map { "http://\($0):\(port)" }
+            count = places.count
+            let began = Date()
+            let hit = await Way.first(places, session)
+            Launch.note("way: asked \(count), \(hit == nil ? "nobody" : "found") after \(Int(Date().timeIntervalSince(began) * 1000)) ms")
+            guard let hit else { continue }
+            bridge = hit
+            UserDefaults.standard.set(hit, forKey: Way.bridgeKey)
+            if Bridge.address.isEmpty { UserDefaults.standard.set(hit, forKey: Bridge.addressKey) }
+            BridgeLogin.shared.restore()
+            return true
         }
-        guard let first = hits.min() else {
-            note = places.isEmpty ? "In deinem Tailscale-Netz ist noch kein Computer. Installiere Tailscale auf dem Computer mit der Bridge und melde dich dort mit demselben Konto an."
-                : "Keiner deiner \(places.count) Computer antwortet als Bridge. Läuft dort Tailscale, und läuft die Bridge?"
-            return
+        note = count == 0 ? "In deinem Tailscale-Netz ist noch kein Computer. Installiere Tailscale auf dem Computer mit der Bridge und melde dich dort mit demselben Konto an."
+            : (count == 1 ? "Dein Computer antwortet" : "Keiner deiner \(count) Computer antwortet") + (count == 1 ? " nicht als Bridge." : " als Bridge.") + " Läuft dort Tailscale, und läuft die Bridge?"
+        return false
+    }
+
+    /// Whoever answers first as a bridge.
+    nonisolated private static func first(_ places: [String], _ session: URLSession) async -> String? {
+        await withTaskGroup(of: String?.self) { group in
+            for place in places {
+                group.addTask { await Way.answers(place, session, 8) ? place : nil }
+            }
+            for await hit in group {
+                if let hit {
+                    group.cancelAll()
+                    return hit
+                }
+            }
+            return nil
         }
-        bridge = places[first]
-        UserDefaults.standard.set(bridge, forKey: Way.bridgeKey)
-        if Bridge.address.isEmpty { UserDefaults.standard.set(bridge, forKey: Bridge.addressKey) }
-        BridgeLogin.shared.restore()
-        forget()
     }
 
     // MARK: the setup page
@@ -476,7 +512,7 @@ struct AwayCard: View {
         if let user = way.node.user.string { out.append(Fact("Konto", user)) }
         if let ip = way.node.ip.string { out.append(Fact("Dieses iPhone", ip, way.node.name.string)) }
         if !way.bridge.isEmpty { out.append(Fact("Bridge", way.bridge.replacingOccurrences(of: "http://", with: ""), tone: Ink.battery)) }
-        out.append(Fact("Weg gerade", way.away ? "über Tailscale" : "direkt im WLAN"))
+        out.append(Fact("Weg gerade", way.reached ? (way.away ? "über Tailscale" : "direkt im WLAN") : way.step == .failed ? "keiner" : "wird gesucht …"))
         return out
     }
 }

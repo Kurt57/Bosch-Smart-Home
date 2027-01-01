@@ -255,13 +255,14 @@ struct HouseStage: UIViewRepresentable {
     }
 
     @MainActor
-    final class Driver: NSObject, UIGestureRecognizerDelegate {
+    final class Driver: NSObject, UIGestureRecognizerDelegate, SCNSceneRendererDelegate {
         private weak var view: HouseCanvas?
         private var house: HouseScene?
         private var link: CADisplayLink?
         private var last: CFTimeInterval = 0
         private var size = CGSize.zero
         private var stamp = ""
+        private var drawn = 0
         private var touch = false
         private var pick: (String) -> Void = { _ in }
 
@@ -269,8 +270,9 @@ struct HouseStage: UIViewRepresentable {
             view.laid = { [weak self] in self?.still() }
             self.view = view
             self.touch = touch
+            view.delegate = self
             view.backgroundColor = UIColor(red: 0.03, green: 0.05, blue: 0.1, alpha: 1)
-            view.antialiasingMode = .multisampling4X
+            view.antialiasingMode = quality == .plain ? .none : .multisampling4X
             view.isJitteringEnabled = false
             view.preferredFramesPerSecond = touch ? 60 : 30
             view.isUserInteractionEnabled = touch
@@ -290,10 +292,21 @@ struct HouseStage: UIViewRepresentable {
             }
         }
 
+        nonisolated func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+            #if DEBUG
+            Task { @MainActor in
+                drawn += 1
+                if [1, 2, 10, 100].contains(drawn) { Launch.note("house: picture \(drawn)") }
+            }
+            #endif
+        }
+
         func update(shape: HouseShape, state: J, running: Bool, spin: Bool, flows: Bool, still: Bool, pick: @escaping (String) -> Void) {
             self.pick = pick
             if house?.shape.hash != shape.hash {
-                let fresh = HouseScene(shape)
+                let began = Date()
+                let fresh = HouseScene(shape, quality)
+                Launch.note("house: scene (\(quality.rawValue)) in \(Int(Date().timeIntervalSince(began) * 1000)) ms")
                 fresh.still = still
                 if touch { fresh.enter() }
                 house = fresh
@@ -313,6 +326,15 @@ struct HouseStage: UIViewRepresentable {
             // with "Bewegung reduzieren" a picture is drawn only when something changes
             running && !still ? start() : stop()
             self.still()
+        }
+
+        private var quality: HouseScene.Quality {
+            if let wish = Launch.text("houseQuality").flatMap({ HouseScene.Quality(rawValue: $0) }) { return wish }
+            #if targetEnvironment(simulator)
+            return .plain
+            #else
+            return touch ? .full : .card
+            #endif
         }
 
         private func still() {

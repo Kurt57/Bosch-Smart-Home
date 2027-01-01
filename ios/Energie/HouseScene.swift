@@ -5,9 +5,13 @@ import UIKit
 /// (/api/tv/house3d), `tick` moves what moves.
 @MainActor
 final class HouseScene {
+    /// full on the whole screen, less in the small card; the simulator has to draw without a graphics chip
+    enum Quality: String { case full, card, plain }
+
     let scene = SCNScene()
     let eye = SCNNode()
     let shape: HouseShape
+    private let quality: Quality
     var still = false
     var flowsOn = true { didSet { flowRoot.isHidden = !flowsOn } }
 
@@ -69,8 +73,9 @@ final class HouseScene {
     private static let puffImage = radial([(0, 0.95), (0.45, 0.7), (0.8, 0.2), (1, 0)])
     private static let slatImage = slats()
 
-    init(_ shape: HouseShape) {
+    init(_ shape: HouseShape, _ quality: Quality = .full) {
         self.shape = shape
+        self.quality = quality
         buildLights()
         buildWindows()
         buildSolar()
@@ -166,20 +171,21 @@ final class HouseScene {
         camera.bloomIntensity = 0.7
         camera.bloomThreshold = 0.9
         camera.bloomBlurRadius = 12
-        camera.screenSpaceAmbientOcclusionIntensity = 0.9
+        camera.screenSpaceAmbientOcclusionIntensity = quality == .full ? 0.9 : 0
         camera.screenSpaceAmbientOcclusionRadius = 1.2
         camera.screenSpaceAmbientOcclusionBias = 0.05
         camera.fieldOfView = 28
         eye.camera = camera
         add(eye)
 
-        for (node, size) in [(sun, 4096.0), (moon, 2048.0)] {
+        let map: Double = quality == .full ? 4096 : quality == .card ? 2048 : 1024
+        for (node, size) in [(sun, map), (moon, map / 2)] {
             let light = SCNLight()
             light.type = .directional
             light.castsShadow = true
-            light.shadowMode = .deferred
+            light.shadowMode = quality == .plain ? .forward : .deferred
             light.shadowMapSize = CGSize(width: size, height: size)
-            light.shadowSampleCount = 12
+            light.shadowSampleCount = quality == .full ? 12 : quality == .card ? 6 : 1
             light.shadowRadius = 2.5
             light.shadowBias = 2
             light.shadowColor = UIColor(white: 0, alpha: 0.72)
@@ -593,15 +599,16 @@ final class HouseScene {
         self.state = state
         let wx = state.wx, percent: Double = Launch.text("sun") != nil ? 15 : wx.cloud.double ?? 0
         let cloud: Double = min(1, max(0, percent / 100))
-        // "-sun 35": the pictures of a debug build show a clear day at any hour
+        // "-sun 35" or "-sun night": the pictures of a debug build show a clear day or night at any hour
         let day = Launch.text("sun").flatMap { Double($0) }
-        night = day == nil && state.night.flag
+        let dark = Launch.text("sun") == "night"
+        night = dark || (day == nil && state.night.flag)
         let rain = wx.rain.flag, snow = wx.snow.flag, fog = wx.fog.flag, cover = wx.snow_cover.flag
         storm = wx.storm.flag
         let face = state.face.double ?? 180
 
         // sun and sky
-        let el: Double = day ?? state.sun.el.double ?? 30
+        let el: Double = dark ? -20 : day ?? state.sun.el.double ?? 30
         let north: Double = day == nil ? state.sun.az.double ?? 180 : 145
         let az: Double = (north - face) * Double.pi / 180, high: Double = max(3, el) * Double.pi / 180
         let east: Double = -sin(az) * cos(high), south: Double = cos(az) * cos(high)
