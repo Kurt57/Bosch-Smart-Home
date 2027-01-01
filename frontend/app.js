@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v295';   // short tag shown always-on in the header
-const APP_VERSION = 'v295 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
+const APP_BUILD = 'v296';   // short tag shown always-on in the header
+const APP_VERSION = 'v296 · 2027-01-01 · 📋 Wärme → „Alle Daten“: jede Zahl der Wärmepumpe je Tag (Stunden), Monat (Tage), Jahr (Monate) und gesamt (Jahre) – Strom, Wärme, Arbeitszahl, Kosten, Solarstrom, Heizen/Warmwasser, Heizstab, Laufzeit, Starts, Abtauungen, Leistung, alle Temperaturen; als Übersicht, Diagramm und Tabelle, Zeile antippen = eine Stufe tiefer. ' +
+  'v295 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
   'v294 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
   'v293 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
   'v292 · 2026-12-31 · 🏠 Dein Haus (Setup): Eine neue Installation fragt beim ersten Öffnen, was es gibt und was geplant ist, und zeigt nur passende Tabs und Karten; der Bosch-Controller ist nicht mehr nötig. 🧭 Planungsmodus vor dem Umbau: Gaszähler mit Hochrechnung aufs Jahr, voraussichtlicher Strom und Kosten der Wärmepumpe, Schritte bis zum Umbautag. ' +
@@ -609,6 +610,11 @@ const INFO = {
     'Warmwasser über 12 Monate, geteilt durch die Gebäudenutzfläche A<sub>N</sub> (Wohnfläche × 1,2, mit beheiztem Keller × 1,35), ' +
     'ergibt den Endenergie-Kennwert und die Effizienzklasse A+ bis H. Dasselbe mit der erzeugten Wärme zeigt, was eine Gasheizung für ' +
     'dasselbe Haus gebraucht hätte. Jede Zahl steht im Rechenweg und in der Monatstabelle; geschätzte Monate sind markiert.',
+  'hp-overview': () => 'Alles, was deine Wärmepumpe meldet, in vier Stufen: <b>Gesamt</b> (je Jahr), <b>Jahr</b> (je Monat), <b>Monat</b> ' +
+    '(je Tag) und <b>Tag</b> (je Stunde). In der Tabelle <b>tippst du eine Zeile an</b>, um eine Stufe tiefer zu gehen. ' +
+    '<b>Quellen:</b> die Zählerstände und Messwerte der Bridge; für die Zeit davor der HomeCom-Import; abgeschlossene Monate mit den ' +
+    'Energiewerten von HomeCom selbst (wie in der Bosch-App). Laufzeit, Starts und Abtauungen gibt es erst, seit die Bridge mitliest – ' +
+    'der Import enthält sie nicht. <b>Abtauungen</b> und <b>Heizstab-Zeit</b> leitet die Bridge aus Leistung und Wärme ab.',
   'hpmonth': () => 'Die Monate <b>Januar bis Dezember</b> des gewählten Jahres. Mit den Knöpfen blendest du Reihen ein und aus: ' +
     '<b>Strom</b> und <b>Wärme</b> der Wärmepumpe (gesamt und getrennt nach <b>Heizen</b> und <b>Warmwasser</b>), der <b>Heizstab</b>, ' +
     'der <b>Solarstrom</b> für die Wärmepumpe (mit Wechselrichter), die <b>Arbeitszahl</b> je Monat, <b>Außen-</b> und ' +
@@ -13354,6 +13360,168 @@ function hpmTable(rows, cols, year) {
   const foot = `<tr style="font-weight:700"><td>${year}</td>` + cols.map(s => { const v = tot(s); return `<td>${v != null ? hpmCell(s, v, {}) : '–'}</td>`; }).join('') + '<td></td></tr>';
   return `<table class="pvt">${head}${body}${foot}</table>`;
 }
+/* ---- 📋 Alle Daten (Wärme → Alle Daten): hours of a day, days of a month, months
+ * of a year, all years – every figure of GET /api/heatpump/overview. ---------- */
+const HPO_LS = { scale: 'bhe_hpo_scale', grp: 'bhe_hpo_grp', k: 'bhe_hpo_k' };
+// k: key, l: label, s: short label (table), u: unit, g: group, d: decimals, line: a mean (drawn as a line), c: colour
+const HPO_COLS = [
+  { k: 'e', l: 'Strom', u: 'kWh', g: 'energie', c: COL.hp }, { k: 'q', l: 'Wärme', u: 'kWh', g: 'energie', c: COL.heat },
+  { k: 'cop', l: 'Arbeitszahl', u: '', g: 'energie', d: 2, line: 1, c: '#4be0b0' },
+  { k: 'cost', l: 'Stromkosten', u: '€', g: 'energie', d: 2, c: '#f6b93b' }, { k: 'pv', l: 'davon Solarstrom', s: 'Solar', u: 'kWh', g: 'energie', c: '#c0ca33' },
+  { k: 'eH', l: 'Strom Heizen', u: 'kWh', g: 'zweck', c: '#ff8a65' }, { k: 'eW', l: 'Strom Warmwasser', s: 'Strom WW', u: 'kWh', g: 'zweck', c: '#ce93d8' },
+  { k: 'eO', l: 'Strom ohne Zuordnung', s: 'Strom Rest', u: 'kWh', g: 'zweck', c: '#90a4ae' }, { k: 'rod', l: 'davon Heizstab', s: 'Heizstab', u: 'kWh', g: 'zweck', c: '#e53935' },
+  { k: 'qH', l: 'Wärme Heizen', u: 'kWh', g: 'zweck', c: '#ffe082' }, { k: 'qW', l: 'Wärme Warmwasser', s: 'Wärme WW', u: 'kWh', g: 'zweck', c: '#81d4fa' },
+  { k: 'copH', l: 'Arbeitszahl Heizen', s: 'AZ Heizen', u: '', g: 'zweck', d: 2, line: 1, c: '#26a69a' },
+  { k: 'copW', l: 'Arbeitszahl Warmwasser', s: 'AZ WW', u: '', g: 'zweck', d: 2, line: 1, c: '#b39ddb' },
+  { k: 'run', l: 'Laufzeit', u: 'h', g: 'betrieb', min: 1, c: '#4be0b0' }, { k: 'tH', l: 'Laufzeit Heizen', s: 'Heizen', u: 'h', g: 'betrieb', min: 1, c: '#ff8a65' },
+  { k: 'tW', l: 'Laufzeit Warmwasser', s: 'WW', u: 'h', g: 'betrieb', min: 1, c: '#ce93d8' }, { k: 'tC', l: 'Laufzeit Kühlen', s: 'Kühlen', u: 'h', g: 'betrieb', min: 1, c: '#3ba9ff' },
+  { k: 'st', l: 'Starts (Takte)', s: 'Starts', u: '', g: 'betrieb', d: 0, c: '#ffb64d' }, { k: 'mps', l: 'Laufzeit je Start', s: 'je Start', u: 'min', g: 'betrieb', d: 0, line: 1, c: '#b794f6' },
+  { k: 'dfn', l: 'Abtauungen', s: 'Abtauen', u: '', g: 'betrieb', d: 0, c: '#7ed6df' }, { k: 'tD', l: 'Abtau-Zeit', u: 'min', g: 'betrieb', d: 0, c: '#7ed6df' },
+  { k: 'rodm', l: 'Heizstab-Zeit', s: 'Heizstab', u: 'min', g: 'betrieb', d: 0, c: '#e53935' }, { k: 'mod', l: 'Modulation im Mittel', s: 'Modulation', u: '%', g: 'betrieb', d: 0, line: 1, c: '#f78fb3' },
+  { k: 'pmax', l: 'Höchste Leistung', s: 'max. Leistung', u: 'kW', g: 'betrieb', d: 2, line: 1, c: '#ef6c4d' }, { k: 'flow', l: 'Durchfluss', u: 'l/min', g: 'betrieb', d: 1, line: 1, c: '#3ba9ff' },
+  { k: 'out', l: 'Außen im Mittel', s: 'Außen Ø', u: '°C', g: 'temp', line: 1, c: '#3ba9ff' }, { k: 'outmin', l: 'Außen am kältesten', s: 'Außen min', u: '°C', g: 'temp', line: 1, c: '#7ec8ff' },
+  { k: 'outmax', l: 'Außen am wärmsten', s: 'Außen max', u: '°C', g: 'temp', line: 1, c: '#1f7fd1' }, { k: 'hdd', l: 'Heizgradtage', u: 'Kd', g: 'temp', d: 0, c: '#90a4ae' },
+  { k: 'sup', l: 'Vorlauf beim Heizen', s: 'Vorlauf', u: '°C', g: 'temp', line: 1, c: '#ff7043' }, { k: 'ret', l: 'Rücklauf beim Heizen', s: 'Rücklauf', u: '°C', g: 'temp', line: 1, c: '#ffab91' },
+  { k: 'spr', l: 'Spreizung', u: 'K', g: 'temp', line: 1, c: '#4be0b0' }, { k: 'supW', l: 'Vorlauf bei Warmwasser', s: 'Vorlauf WW', u: '°C', g: 'temp', line: 1, c: '#ce93d8' },
+  { k: 'tank', l: 'Speicher im Mittel', s: 'Speicher Ø', u: '°C', g: 'temp', line: 1, c: '#81d4fa' }, { k: 'tankmin', l: 'Speicher am kältesten', s: 'Speicher min', u: '°C', g: 'temp', line: 1, c: '#4fc3f7' },
+  { k: 'tankmax', l: 'Speicher am wärmsten', s: 'Speicher max', u: '°C', g: 'temp', line: 1, c: '#0288d1' },
+];
+const HPO_GRPS = [['energie', 'Energie & Kosten'], ['zweck', 'Heizen & Warmwasser'], ['betrieb', 'Betrieb'], ['temp', 'Temperaturen']];
+const HPO_DOWN = { all: 'year', year: 'month', month: 'day' };
+let _hpo = { at: '', scale: '', d: null, seq: 0 };
+function hpoVal(c, v, unit) {
+  if (v == null) return '–';
+  let t, u = c.u;
+  if (unit && u === 'min' && v >= 600) return `${fmt(v / 60, v < 6000 ? 1 : 0)} h`;
+  if (c.min) { const h = v / 60; t = fmt(h, h < 100 ? 1 : 0); }
+  else if (c.u === '€') return unit ? money(v) : fmt(v, v < 100 ? 2 : 0);
+  else if (c.u === 'kWh') t = fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
+  else t = fmt(v, c.d != null ? c.d : 1);
+  return unit && u ? `${t} ${u}` : t;
+}
+function hpoName(scale, key, long) {
+  if (scale === 'all') return 'Alle Jahre';
+  if (scale === 'year') return key;
+  if (scale === 'month') return (long ? RV_MONL[+key.slice(5, 7) - 1] : MON[+key.slice(5, 7) - 1]) + (long ? ' ' + key.slice(0, 4) : '');
+  const d = new Date(key + 'T12:00:00'), wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()];
+  return long ? `${wd}, ${d.getDate()}. ${RV_MONL[d.getMonth()]} ${d.getFullYear()}` : `${wd} ${d.getDate()}.`;
+}
+const hpoRowName = (scale, key) => (scale === 'day' ? `${key} Uhr` : hpoName({ all: 'year', year: 'month', month: 'day' }[scale], key));
+// cost and the solar share come from the app's own price and the inverter's days
+function hpoEnrich(D) {
+  const P = STATE.pvYear || {}, by = {};
+  (P.daily || []).forEach(x => { by[x.day] = x.hp_sun_kwh; }); (P.monthly || []).forEach(x => { by[x.month] = x.hp_sun_kwh; });
+  const one = r => { if (!r) return; r.cost = r.e != null ? r.e * STATE.price : null; r.pv = by[r.key] != null ? Math.min(by[r.key], r.e == null ? 1e9 : r.e) : null; };
+  D.rows.forEach(one); one(D.total);
+  const s = D.rows.filter(r => r.pv != null);
+  if (D.total && D.total.pv == null && s.length && D.scale !== 'day') D.total.pv = s.reduce((a, r) => a + r.pv, 0);
+}
+async function renderHpOverview(force) {
+  if (!$('hpo-card')) return;
+  if (!_hpo.scale) { const s = hpmGet(HPO_LS.scale); _hpo.scale = ['day', 'month', 'year', 'all'].includes(s) ? s : 'month'; }
+  const seq = ++_hpo.seq, { scale, at } = _hpo;
+  document.querySelectorAll('#hpo-scale button').forEach(b => b.classList.toggle('on', b.dataset.hpo === scale));
+  $('hpo-prev').disabled = $('hpo-next').disabled = true;
+  if (STATE.fr && STATE.fr.connected && !STATE.pvYear && !_pvYearBusy) loadPvYear().then(() => { if (_hpo.d) hpoPaint(); });
+  let D = null, err = '';
+  try { D = await api(`/api/heatpump/overview?scale=${scale}&at=${at}`); } catch (e) { err = String(e && e.message || e); }
+  if (seq !== _hpo.seq) return;                                   // the user is already somewhere else
+  if (!D || !D.ok) { $('hpo-body').innerHTML = `<div class="note">⚠︎ Die Daten ließen sich nicht laden. ${esc((D && D.error) || err)}</div>`; return; }
+  _hpo.d = D; _hpo.at = D.at || '';
+  hpoPaint();
+}
+function hpoChart(D, c) {
+  const rows = D.rows, n = rows.length, h = 190, pad = 30, top = 12, base = h - 22, gw = (CW - pad * 2) / n;
+  const split = { e: [['eH', '#ff8a65', 'Heizen'], ['eW', '#ce93d8', 'Warmwasser'], ['eO', '#90a4ae', 'ohne Zuordnung']], q: [['qH', '#ffe082', 'Heizen'], ['qW', '#81d4fa', 'Warmwasser'], ['qO', '#90a4ae', 'ohne Zuordnung']] }[c.k];
+  const parts = split && rows.some(r => r[split[0][0]] != null) ? split : null, V = r => (r[c.k] == null ? null : c.min ? r[c.k] / 60 : r[c.k]);
+  const vals = rows.map(V).filter(v => v != null); if (!vals.length) return '<div class="note">Für diesen Zeitraum gibt es diesen Wert nicht.</div>';
+  const tips = rows.map(r => `<b>${esc(hpoRowName(D.scale, r.key))}</b> ${esc(c.l)} <b>${hpoVal(c, r[c.k], true)}</b>` +
+    (parts && r[parts[0][0]] != null ? ' · ' + parts.filter(p => r[p[0]] > 0).map(p => `${p[2]} ${fmt(r[p[0]], 1)}`).join(' · ') : ''));
+  const every = Math.ceil(n / (D.scale === 'month' ? 11 : 12)), X = i => pad + i * gw + gw / 2;
+  let g = '', lab = '';
+  rows.forEach((r, i) => { if (i % every === 0) lab += `<text class="axis" x="${X(i).toFixed(1)}" y="${h - 8}" text-anchor="middle">${esc(D.scale === 'month' ? String(+r.key.slice(8)) : D.scale === 'year' ? MON[+r.key.slice(5, 7) - 1].slice(0, 3) : r.key)}</text>`; });
+  let grid;
+  if (c.line) {
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 0.5) { hi += 0.5; lo -= 0.5; }
+    const step = niceScale(hi - lo, 4).step; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const Y = v => base - (base - top) * (v - lo) / (hi - lo); grid = '';
+    for (let v = lo, k = 0; v <= hi + step * 1e-6 && k < 12; v += step, k++) grid += `<line class="gl" x1="${pad}" x2="${CW - 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="axis" x="${pad - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${fmt(v, step < 1 ? (step < 0.1 ? 2 : 1) : 0)}</text>`;
+    let d = '', on = false; rows.forEach((r, i) => { const v = V(r); if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; on = true; });
+    g = `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="2.2" stroke-linejoin="round"/>` + rows.map((r, i) => (V(r) == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(V(r)).toFixed(1)}" r="2.6" fill="${r.running ? 'var(--card)' : c.c}" stroke="${c.c}" stroke-width="1.5"/>`)).join('');
+  } else {
+    const sc = niceScale(Math.max(0.01, ...vals)), H = v => v / sc.max * (base - top), w = Math.max(1.5, gw * 0.72);
+    grid = gridLines(h, top, base, pad, sc.max, { step: sc.step, unit: c.u });
+    rows.forEach((r, i) => {
+      const v = V(r); if (!(v > 0)) return;
+      const ps = parts && r[parts[0][0]] != null ? parts.map(p => [Math.max(0, r[p[0]] || 0), p[1]]) : [[v, c.c]];
+      const k = v / (ps.reduce((a, p) => a + p[0], 0) || 1); let y = base;
+      ps.forEach(([x, col]) => { const bh = H(x * k); if (bh <= 0) return; y -= bh; g += `<rect x="${(X(i) - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"${r.running ? ' opacity="0.55"' : ''}/>`; });
+    });
+  }
+  return svg(h, grid + g + lab, { kind: 'bar', pad, n, h, tips }) +
+    (parts && !c.line ? `<div class="legend">${parts.filter(p => rows.some(r => r[p[0]] > 0.005)).map(p => `<div class="it"><span class="sw" style="background:${p[1]}"></span>${p[2]}</div>`).join('')}</div>` : '');
+}
+function hpoPaint() {
+  const D = _hpo.d, box = $('hpo-body'); if (!D || !box) return;
+  hpoEnrich(D);
+  const T = D.total, scale = D.scale;
+  $('hpo-nav').hidden = false;
+  $('hpo-label').textContent = D.empty ? '–' : hpoName(scale, D.at, true);
+  const up = { day: ['month', D.at ? D.at.slice(0, 7) : ''], month: ['year', D.at ? D.at.slice(0, 4) : ''], year: ['all', ''] }[scale];
+  const now = { day: D.today, month: D.today.slice(0, 7), year: D.today.slice(0, 4) }[scale];
+  $('hpo-sub').innerHTML = D.empty ? '' : [T && T.running ? 'läuft noch' : '', up ? `<a data-hpoup="${up[0]}|${up[1]}">↑ ${esc(hpoName(up[0], up[1] + (up[0] === 'month' ? '-01' : ''), true))}</a>` : '',
+    now && now !== D.at ? `<a data-hpoup="${scale}|${now}">${{ day: 'heute', month: 'dieser Monat', year: 'dieses Jahr' }[scale]}</a>` : ''].filter(Boolean).join(' · ');
+  $('hpo-prev').disabled = !D.prev; $('hpo-next').disabled = !D.next;
+  $('hpo-prev').style.visibility = $('hpo-next').style.visibility = scale === 'all' ? 'hidden' : '';
+  if (D.empty) { box.innerHTML = '<div class="note">Noch keine Daten der Wärmepumpe. Verbinde sie im Setup oder importiere dort eine HomeCom-CSV.</div>'; return; }
+  if (!T) { box.innerHTML = '<div class="note">Für diesen Zeitraum gibt es keine Daten.</div>'; return; }
+  const has = c => T[c.k] != null || D.rows.some(r => r[c.k] != null), skip = c => (['eO', 'tC', 'rodm', 'rod'].includes(c.k) && !D.rows.some(r => r[c.k] > 0.005) && c.k !== 'rod');
+  const cols = HPO_COLS.filter(c => has(c) && !skip(c));
+  let html = '';
+  HPO_GRPS.forEach(([g, name]) => {
+    const cs = cols.filter(c => c.g === g && T[c.k] != null); if (!cs.length) return;
+    html += `<div class="hpo-g"><h3>${esc(name)}</h3><div class="hpo-kv">${cs.map(c => `<div><span>${esc(c.l)}</span><b>${hpoVal(c, T[c.k], true)}</b></div>`).join('')}</div></div>`;
+  });
+  const cur = cols.find(c => c.k === hpmGet(HPO_LS.k)) || cols[0], grp = HPO_GRPS.some(x => x[0] === hpmGet(HPO_LS.grp)) ? hpmGet(HPO_LS.grp) : 'energie';
+  const per = { day: 'je Stunde', month: 'je Tag', year: 'je Monat', all: 'je Jahr' }[scale];
+  if (D.rows.length) {
+    html += `<div class="hpo-g"><h3>Diagramm ${per}</h3><select id="hpo-k" aria-label="Wert im Diagramm" style="margin:4px 0 8px">` +
+      HPO_GRPS.map(([g, name]) => { const o = cols.filter(c => c.g === g); return o.length ? `<optgroup label="${esc(name)}">${o.map(c => `<option value="${c.k}"${c === cur ? ' selected' : ''}>${esc(c.l)}</option>`).join('')}</optgroup>` : ''; }).join('') +
+      `</select><div id="hpo-chart">${hpoChart(D, cur)}</div></div>`;
+    const down = HPO_DOWN[scale], tc = cols.filter(c => c.g === grp);
+    html += `<div class="hpo-g"><h3>Tabelle ${per}</h3><div class="mchips" id="hpo-grps">${HPO_GRPS.filter(([g]) => cols.some(c => c.g === g)).map(([g, name]) => `<button data-hpog="${g}" class="${g === grp ? 'on' : ''}">${esc(name)}</button>`).join('')}</div>` +
+      (tc.length ? `<div class="mtable" id="hpo-table"><table class="pvt"><tr><th></th>${tc.map(c => `<th>${esc(c.s || c.l)}<br><small>${esc(c.u) || '&nbsp;'}</small></th>`).join('')}</tr>` +
+        D.rows.map(r => `<tr${down ? ` data-hpogo="${down}|${r.key}"` : ''}><td>${esc(hpoRowName(scale, r.key))}${r.running ? '*' : ''}</td>${tc.map(c => `<td>${hpoVal(c, r[c.k])}</td>`).join('')}</tr>`).join('') +
+        `<tr style="font-weight:700"><td>Gesamt</td>${tc.map(c => `<td>${hpoVal(c, T[c.k])}</td>`).join('')}</tr></table></div>` : '<div class="note">Dafür gibt es in diesem Zeitraum keine Werte.</div>') +
+      (down ? '<div class="note" style="margin-top:6px">Zeile antippen = eine Stufe tiefer.</div>' : '') + '</div>';
+  }
+  const src = { Bridge: 'Messwerte der Bridge', Import: 'HomeCom-Import', HomeCom: 'HomeCom-Monatswerte (wie in der Bosch-App)' }, N = [];
+  N.push('Quelle der Energie: ' + (T.src || []).map(s => src[s]).filter(Boolean).join(', ') + '.');
+  if (T.cov < 0.97) N.push(`Nur <b>${fmt(T.cov * 100, 0)} %</b> dieses Zeitraums sind erfasst.`);
+  if (T.seen < 0.97) N.push(T.seen > 0 ? `Laufzeiten, Starts und Abtauungen gibt es nur für die ${fmt(T.seen * 100, T.seen < 0.1 ? 1 : 0)} % der Zeit, in der die Bridge mitgelesen hat.` : 'Laufzeiten, Starts und Abtauungen enthält der Import nicht.');
+  if (T.rod != null && T.rodcov < T.cov - 0.03) N.push(`Der Heizstab ist nur für ${fmt(T.rodcov * 100, T.rodcov < 0.1 ? 1 : 0)} % des Zeitraums bekannt.`);
+  if (T.own_e != null && Math.abs(T.own_e - T.e) > 0.01 * T.e) N.push(`Die Tage zusammen ergeben ${kwh(T.own_e, 0)} – die Summe oben ist der Wert von HomeCom.`);
+  if (T.eO > 0.02 * T.e && T.eO > 0.1) N.push('„Ohne Zuordnung“ = Standby und Zeiten ohne Messwerte, in denen nur der Zähler weiterlief.');
+  if (D.rows.some(r => r.running)) N.push('* läuft noch.');
+  N.push(`Kosten = Strom × ${fmt(STATE.price, 2)} €/kWh${T.pv != null ? ', ohne Abzug des Solarstroms' : ''}.`);
+  box.innerHTML = html + `<div class="note" style="margin-top:10px">${N.join(' ')}</div>`;
+}
+function hpoGo(scale, at) { _hpo.scale = scale; _hpo.at = at || ''; hpmSet(HPO_LS.scale, scale); renderHpOverview(true); }
+document.addEventListener('click', e => {
+  const t = e.target && e.target.closest ? e.target.closest('#hpo-card [data-hpo], #hpo-card [data-hpogo], #hpo-card [data-hpoup], #hpo-card [data-hpog], #hpo-prev, #hpo-next') : null;
+  if (!t || t.disabled) return;
+  const D = _hpo.d, k = t.dataset;
+  if (t.id === 'hpo-prev' || t.id === 'hpo-next') { const to = D && (t.id === 'hpo-prev' ? D.prev : D.next); if (to) hpoGo(_hpo.scale, to); return; }
+  if (k.hpog) { hpmSet(HPO_LS.grp, k.hpog); hpoPaint(); return; }
+  if (k.hpogo || k.hpoup) { const [s, at] = (k.hpogo || k.hpoup).split('|'); hpoGo(s, at); if (k.hpogo) revealEl($('hpo-card')); return; }
+  if (k.hpo && k.hpo !== _hpo.scale) {
+    // keep the place: from a day to its month, from a year to its newest month …
+    const at = _hpo.at, n = { day: 10, month: 7, year: 4, all: 0 }[k.hpo], last = D && D.rows.length ? D.rows[D.rows.length - 1].key : '';
+    const deep = { all: 0, year: 1, month: 2, day: 3 }, step = deep[k.hpo] - deep[_hpo.scale];
+    hpoGo(k.hpo, step <= 0 ? at.slice(0, n) : step === 1 ? last : '');
+  }
+});
+document.addEventListener('change', e => { if (e.target && e.target.id === 'hpo-k') { hpmSet(HPO_LS.k, e.target.value); $('hpo-chart').innerHTML = hpoChart(_hpo.d, HPO_COLS.find(c => c.k === e.target.value)); } });
 function renderHpMonthly() {
   const box = $('hp-monthly'); if (!box) return;
   const cy = new Date().getFullYear();
@@ -18297,11 +18465,12 @@ async function doPair() {
 /* Wärme-Tab in sinnvolle Cluster aufgeteilt (Unter-Tabs). Karten werden per
  * data-hs einem Cluster zugeordnet; CSS blendet die nicht-aktiven aus. Alle
  * Renders laufen beim Öffnen des Tabs weiter – die Unter-Tabs sind nur Ansicht. */
-const HEAT_SUBS = ['heizung', 'kurve', 'warmwasser', 'abgleich', 'effizienz'];
+const HEAT_SUBS = ['heizung', 'daten', 'kurve', 'warmwasser', 'abgleich', 'effizienz'];
 const HEAT_SUB_MAP = {
   'ab-card': 'abgleich', 'abr-card': 'abgleich', 'abd-card': 'abgleich', 'opt-card': 'abgleich', 'layout-card': 'abgleich',
   'hp-card': 'heizung', 'cg-hpday': 'heizung', 'hd-card': 'heizung', 'hts-card': 'heizung', 'cg-rooms': 'heizung', 'win-card': 'heizung',
   'dhwt-card': 'warmwasser', 'dhw-card': 'warmwasser',
+  'hpo-card': 'daten',
   // 📈 Heizkurve: what the house needs – the curve, heat load, building, control
   'hc-card': 'kurve', 'hcs-card': 'kurve', 'hpsig-card': 'kurve', 'cg-house': 'kurve', 'roomsync-card': 'kurve', 'hpctl-card': 'kurve',
   // everything else in the Wärme view (COP, balances, checks, forecasts) → Effizienz
@@ -18318,6 +18487,7 @@ function assignHeatSubs() {
 // calls at once → slow). Each sub-tab loads lazily the first time it's shown.
 const HEAT_SUB_RENDER = {
   heizung: ['renderHpDay', 'renderHeatingDiag', 'renderRoomTemps', 'renderHeatTimeseries', 'renderRoomTs', 'renderWindows', 'renderHpCompare'],
+  daten: ['renderHpOverview'],
   warmwasser: ['renderDhwTank', 'renderDhwImpact'],
   abgleich: ['renderAbgleich', 'renderLayout'],
   effizienz: ['renderCopTheory', 'renderHpTrend', 'renderHpCheckup'],
