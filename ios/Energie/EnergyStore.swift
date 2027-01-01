@@ -70,6 +70,7 @@ final class EnergyStore: ObservableObject {
         problem = nil
         lastAnswer = nil
         try? FileManager.default.removeItem(at: EnergyStore.folder)
+        HouseStore.shared.forget()
     }
 
     nonisolated private static var folder: URL {

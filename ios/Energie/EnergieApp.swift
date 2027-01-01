@@ -30,6 +30,8 @@ struct RootView: View {
                 LoginView(login: login)
             } else if page == "data" {
                 NavigationStack { HeatDataView() }
+            } else if page == "house" {
+                HouseScreen()
             } else {
                 pages
             }

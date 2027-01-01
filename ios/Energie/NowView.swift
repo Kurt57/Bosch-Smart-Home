@@ -13,6 +13,7 @@ struct NowView: View {
             if tv.exists {
                 Hints(items: tv.alerts.array)
                 FlowView(nodes: nodes, house: tv.live.load_w.double, mix: mix, open: open)
+                HouseCard()
                 let today = tv.today.array.compactMap { Fact($0) }
                 if !today.isEmpty {
                     Card("Heute", icon: "calendar", tint: Ink.sun) { FactGrid(facts: today.map { plain($0) }, columns: 3) }
@@ -24,7 +25,7 @@ struct NowView: View {
                 EmptyCard(icon: "bolt.slash", text: "Noch keine Werte von der Bridge.", loading: !store.asked.contains("tv"))
             }
         }
-        .polling(["tv"], every: 10)
+        .polling(["tv", "tv/house3d"], every: 10)
         .polling(["fronius", "ext", "bmw"], every: 60)
     }
 

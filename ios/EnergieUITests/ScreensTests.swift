@@ -37,6 +37,18 @@ final class ScreensTests: XCTestCase {
         see("Tabelle je Tag")
     }
 
+    func testHouse() {
+        start()
+        let card = app.buttons["Dein Haus in 3D öffnen"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 60), "die Karte mit dem Haus fehlt")
+        card.tap()
+        let close = app.buttons["Schließen"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 60))
+        app.swipeLeft()
+        close.tap()
+        see("Gespart")
+    }
+
     func testFirstStart() {
         start("")
         see("Willkommen")
