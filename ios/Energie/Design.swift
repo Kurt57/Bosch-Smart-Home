@@ -372,7 +372,7 @@ struct Page<Content: View>: View {
                 content
             }
             .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.top, 8 - Launch.shift)
             .padding(.bottom, 28)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)

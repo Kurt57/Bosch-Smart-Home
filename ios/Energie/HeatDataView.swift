@@ -107,8 +107,8 @@ struct HeatDataView: View {
     ]
 
     @EnvironmentObject private var store: EnergyStore
-    @State private var scale: Scale = .month
-    @State private var at = ""
+    @State private var scale: Scale = Launch.text("scale").flatMap { Scale(rawValue: $0) } ?? .month
+    @State private var at = Launch.text("at") ?? ""
     @State private var group: Group = .energy
     @State private var chosen = "e"
 

@@ -1,5 +1,19 @@
 import Foundation
 
+/// Start arguments for the pictures of a debug build ("-page solar -shift 650").
+enum Launch {
+    static func text(_ key: String) -> String? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: key)
+        #else
+        return nil
+        #endif
+    }
+
+    /// how far a page is pushed up
+    static let shift = text("shift").flatMap { Double($0) } ?? 0
+}
+
 /// Numbers as they are written in German.
 enum Fmt {
     static let locale = Locale(identifier: "de_DE")

@@ -19,7 +19,7 @@ struct RootView: View {
     @ObservedObject private var login = BridgeLogin.shared
     @AppStorage(Bridge.addressKey) private var address = ""
     @AppStorage("keepAwake") private var keepAwake = false
-    @State private var page = "now"
+    @State private var page = Launch.text("page") ?? "now"
 
     var body: some View {
         Group {
@@ -27,6 +27,8 @@ struct RootView: View {
                 SettingsView(first: true)
             } else if login.needed {
                 LoginView(login: login)
+            } else if page == "data" {
+                NavigationStack { HeatDataView() }
             } else {
                 pages
             }
