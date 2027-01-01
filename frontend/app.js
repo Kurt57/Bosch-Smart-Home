@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v296';   // short tag shown always-on in the header
-const APP_VERSION = 'v296 · 2027-01-01 · 📋 Wärme → „Alle Daten“: jede Zahl der Wärmepumpe je Tag (Stunden), Monat (Tage), Jahr (Monate) und gesamt (Jahre) – Strom, Wärme, Arbeitszahl, Kosten, Solarstrom, Heizen/Warmwasser, Heizstab, Laufzeit, Starts, Abtauungen, Leistung, alle Temperaturen; als Übersicht, Diagramm und Tabelle, Zeile antippen = eine Stufe tiefer. ' +
+const APP_BUILD = 'v297';   // short tag shown always-on in the header
+const APP_VERSION = 'v297 · 2027-01-01 · Stromtarif: „Stromsteuer-Senkung einrechnen“ zieht die Senkung nur noch einmal ab, auch bei mehreren Klicks und nach dem 1.1.; selbst eingetragene Preise bleiben stehen, der Preis davor bleibt zum Vergleich und lässt sich korrigieren.' +
+  'v296 · 2027-01-01 · 📋 Wärme → „Alle Daten“: jede Zahl der Wärmepumpe je Tag (Stunden), Monat (Tage), Jahr (Monate) und gesamt (Jahre) – Strom, Wärme, Arbeitszahl, Kosten, Solarstrom, Heizen/Warmwasser, Heizstab, Laufzeit, Starts, Abtauungen, Leistung, alle Temperaturen; als Übersicht, Diagramm und Tabelle, Zeile antippen = eine Stufe tiefer. ' +
   'v295 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
   'v294 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
   'v293 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
@@ -3120,7 +3121,9 @@ const STROMST_SRC = [
 function pnextGet(k) {
   let o = null; try { o = JSON.parse(localStorage.getItem(k || PNEXT_LS) || 'null'); } catch (e) { o = null; }
   if (!o || typeof o !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(o.from || '') || !(+o.price > 0 && +o.price < 3)) return null;
-  return { from: o.from, price: +o.price, wp: +o.wp > 0 && +o.wp < 3 ? +o.wp : null, st: !!o.st, old: +o.old > 0 ? +o.old : null, oldWp: +o.oldWp > 0 ? +o.oldWp : null };
+  return { from: o.from, price: +o.price, wp: +o.wp > 0 && +o.wp < 3 ? +o.wp : null, st: !!o.st, old: +o.old > 0 ? +o.old : null, oldWp: +o.oldWp > 0 ? +o.oldWp : null,
+    // only in PPREV_LS. hh/wpOk: is this tariff's price already the one from that day on? (v290.4 and older did not note it: yes)
+    hh: o.hh !== false, wpOk: o.wpOk !== false, est: !!o.est };
 }
 const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 // Arbeitspreis aus dem Speicher – ist der Stichtag erreicht, gilt ab jetzt der neue Preis (der alte bleibt als „vorher“)
@@ -3128,7 +3131,11 @@ function lsPrice() {
   const n = pnextGet();
   if (n && todayIso() >= n.from) {
     try {
-      localStorage.setItem(PPREV_LS, JSON.stringify({ from: n.from, price: n.old || parseFloat(localStorage.getItem(LS.price) || '0.35'), wp: n.oldWp || parseFloat(localStorage.getItem(TAR_LS.wpct)) || null, st: n.st }));
+      // a second change for the same day keeps the very first price as the one to compare with
+      const k = pnextGet(PPREV_LS), q = k && k.from === n.from ? k : null;
+      localStorage.setItem(PPREV_LS, JSON.stringify({ from: n.from, st: n.st,
+        price: q && q.hh ? q.price : n.old || parseFloat(localStorage.getItem(LS.price) || '0.35'), est: !!(q && q.hh && q.est),
+        wp: q && q.wpOk && q.wp ? q.wp : n.oldWp || parseFloat(localStorage.getItem(TAR_LS.wpct)) || null, wpOk: !!n.wp || !!(q && q.wpOk) }));
       localStorage.setItem(LS.price, String(n.price));
       if (n.wp) localStorage.setItem(TAR_LS.wpct, String(n.wp));
       localStorage.removeItem(PNEXT_LS);
@@ -3136,35 +3143,72 @@ function lsPrice() {
   }
   return parseFloat(localStorage.getItem(LS.price) || '0.35');
 }
+// Is the 2027 tax cut already in the price? Then it must never be taken off again.
+function stromstDone() {
+  const k = pnextGet(PPREV_LS), q = k && k.from >= STROMST.from ? k : null;
+  let own = null; try { own = localStorage.getItem(TAR_LS.wpct); } catch (e) {}
+  // without a price of its own the heat pump tariff follows the household price
+  return { hh: !!(q && q.hh), wp: !!(q && q.wpOk) || (!own && !!(q && q.hh)), q };
+}
+// A price typed in from 1 January 2027 on is the supplier's new price: remember that, and the price before it
+function priceByHand(which, before, now) {
+  if (todayIso() < STROMST.from || !(now > 0 && now < 3)) return;
+  const q = stromstDone().q, o = q ? Object.assign({}, q) : { from: STROMST.from, price: STATE.price, wp: null, hh: false, wpOk: false, est: false };
+  const real = before > 0 && Math.abs(before - now) > 1e-6;
+  if (which === 'hh') {
+    if (!o.hh || o.est) { o.est = o.est || !real; o.price = o.est ? now + stromstDelta() : before; }
+    o.hh = true;
+  } else {
+    if (!o.wpOk) o.wp = real ? before : null;
+    o.wpOk = true;
+  }
+  o.st = false;
+  try { localStorage.setItem(PPREV_LS, JSON.stringify(o)); } catch (e) {}
+  try { if (pnextFormInit.fill) pnextFormInit.fill(); } catch (e) {}
+}
 function pnextFormInit() {
   const d = $('pnext-det'); if (!d || d.dataset.init) return; d.dataset.init = '1';
-  const f = $('pnext-from'), p = $('pnext-price'), w = $('pnext-wp');
+  const f = $('pnext-from'), p = $('pnext-price'), w = $('pnext-wp'), b = $('pnext-old');
   const fill = () => {
     const n = pnextGet();
     f.value = n ? n.from : STROMST.from; p.value = n ? n.price : ''; w.value = n && n.wp ? n.wp : '';
     $('pnext-wp-row').hidden = !tariffData().wp;
     const pr = pnextGet(PPREV_LS);
     $('pnext-note').innerHTML = n ? `Ab ${evtDe(n.from) || n.from} rechnet die App mit <b>${fmt(n.price * 100, 2)} ct/kWh</b>${n.wp ? ` (Wärmepumpe ${fmt(n.wp * 100, 2)} ct)` : ''} – am Stichtag stellt sie selbst um.` :
-      pr ? `Seit ${evtDe(pr.from) || pr.from} gilt der neue Preis (vorher ${fmt(pr.price * 100, 2)} ct/kWh).` : 'Kein neuer Preis geplant.';
+      pr ? `Seit ${evtDe(pr.from) || pr.from} gilt der neue Preis (vorher ${pr.est ? '≈ ' : ''}${fmt(pr.price * 100, 2)} ct/kWh).` : 'Kein neuer Preis geplant.';
+    $('pnext-old-row').hidden = !!n || !pr; b.value = pr ? Math.round(pr.price * 10000) / 10000 : '';
     d.open = d.open || !!n;
   };
+  pnextFormInit.fill = fill;
+  const shown = () => { $('price').value = STATE.price; const t = $('tar-wpct'), v = localStorage.getItem(TAR_LS.wpct); if (t && v !== null) t.value = v; };
+  // the day may have come while the page was open
+  const due = () => { const n = pnextGet(); if (n && todayIso() >= n.from) { STATE.price = lsPrice(); shown(); } };
   const save = () => {
+    due();
     const pv = parseFloat(String(p.value).replace(',', '.')), wv = parseFloat(String(w.value).replace(',', '.'));
     if (!(pv > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(f.value)) { try { localStorage.removeItem(PNEXT_LS); } catch (e) {} }
     else {
       const o = pnextGet() || {};
-      try { localStorage.setItem(PNEXT_LS, JSON.stringify({ from: f.value, price: pv, wp: wv > 0 ? wv : null, st: !!o.st, old: STATE.price, oldWp: tariffData().wp ? tariffData().wpPrice : null })); } catch (e) {}
+      try { localStorage.setItem(PNEXT_LS, JSON.stringify({ from: f.value, price: pv, wp: wv > 0 ? wv : null, st: !!o.st && o.price === pv && (o.wp || 0) === (wv || 0), old: STATE.price, oldWp: tariffData().wp ? tariffData().wpPrice : null })); } catch (e) {}
     }
-    if (todayIso() >= f.value && pv > 0) { STATE.price = lsPrice(); $('price').value = STATE.price; }
+    if (todayIso() >= f.value && pv > 0) { STATE.price = lsPrice(); shown(); }
     fill(); try { renderP27(); } catch (e) {}
   };
   [f, p, w].forEach(el => el.addEventListener('change', save));
   $('pnext-st').addEventListener('click', () => {
-    const T = tariffData(), dl = stromstDelta();
-    f.value = STROMST.from; p.value = (Math.round((STATE.price - dl) * 10000) / 10000).toFixed(4);
-    w.value = T.wp ? (Math.round((T.wpPrice - dl) * 10000) / 10000).toFixed(4) : '';
-    save();
-    try { const o = pnextGet(); if (o) localStorage.setItem(PNEXT_LS, JSON.stringify(Object.assign({}, o, { st: true, old: STATE.price, oldWp: T.wp ? T.wpPrice : null }))); } catch (e) {}
+    const say = t => { fill(); $('pnext-note').innerHTML += ` <b>${t}</b>`; try { renderP27(); } catch (e) {} };
+    due();
+    const T = tariffData(), D = stromstDone(), n = pnextGet(), cut = v => Math.max(0.0001, Math.round((v - stromstDelta()) * 10000) / 10000);
+    if (n && !n.st) { say('Diesen Preis hast du selbst eingetragen, er bleibt. Zum Neurechnen erst „Löschen“.'); return; }
+    if (D.hh && (D.wp || !T.wp)) { say('Die Senkung steckt schon in deinem Preis – sie wird nicht noch einmal abgezogen. Weicht der Preisbrief ab, trag den Preis daraus ein.'); return; }
+    const o = { from: STROMST.from, st: true, price: D.hh ? STATE.price : cut(STATE.price), old: STATE.price,
+      wp: T.wp && !D.wp ? cut(T.wpPrice) : null, oldWp: T.wp && !D.wp ? T.wpPrice : null };
+    try { localStorage.setItem(PNEXT_LS, JSON.stringify(o)); } catch (e) {}
+    due(); fill(); try { renderP27(); } catch (e) {}
+  });
+  b.addEventListener('change', () => {             // correct the price before the change (only used for comparing)
+    const k = pnextGet(PPREV_LS), v = parseFloat(String(b.value).replace(',', '.'));
+    if (k && v > 0 && v < 3) { try { localStorage.setItem(PPREV_LS, JSON.stringify(Object.assign({}, k, { price: v, est: false }))); } catch (e) {} }
     fill(); try { renderP27(); } catch (e) {}
   });
   $('pnext-clear').addEventListener('click', () => { try { localStorage.removeItem(PNEXT_LS); } catch (e) {} fill(); try { renderP27(); } catch (e) {} });
@@ -3184,7 +3228,7 @@ function p27Year(price) {
 function renderP27() {
   const body = $('p27-body'); if (!body) return;
   const n = pnextGet(), pr = pnextGet(PPREV_LS), dl = stromstDelta();
-  const applied = !n && pr && todayIso() >= pr.from;
+  const applied = !n && pr && pr.hh && todayIso() >= pr.from;
   const p0 = applied ? pr.price : STATE.price;
   const p1 = n ? n.price : applied ? STATE.price : Math.max(0.01, STATE.price - dl);
   const assumed = !n && !applied;
@@ -3195,7 +3239,7 @@ function renderP27() {
   const d = (a, b, lessGood = true) => { const x = b - a, ok = lessGood ? x <= 0 : x >= 0; return `<b style="color:${ok ? COL.pv : COL.hp}">${x <= 0 ? '−' : '+'}${E(Math.abs(x))}</b>`; };
   const T = tariffData();
   let h = `<div class="note" style="margin-bottom:6px">${assumed ? `Annahme: dein Anbieter gibt genau die Steuersenkung weiter – <b>${ct(p0)} → ${ct(p1)}</b>/kWh (−${ct(dl)} brutto). Trag den echten Preis aus dem Preisbrief unter <b>Setup → Stromtarif → „Neuer Preis ab …“</b> ein.` :
-    `Dein Preis: <b>${ct(p0)} → ${ct(p1)}</b>/kWh ab ${evtDe((n || pr).from) || (n || pr).from}${(n || pr).st ? ' (Stromsteuer eingerechnet)' : ''}${applied ? ' – gilt schon' : ' – die App stellt am Stichtag selbst um'}.`}</div>`;
+    `Dein Preis: <b>${ct(p0)} → ${ct(p1)}</b>/kWh ab ${evtDe((n || pr).from) || (n || pr).from}${applied && pr.est ? ' (der alte Preis ist zurückgerechnet)' : ''}${(n || pr).st ? ' (Stromsteuer eingerechnet)' : ''}${applied ? ' – gilt schon' : ' – die App stellt am Stichtag selbst um'}.`}</div>`;
   h += `<div class="grid2">` + evtKpi(d(A.bill, B.bill), 'Stromrechnung pro Jahr') +
     (A.self > 0 ? evtKpi(d(A.selfVal, B.selfVal, false), 'Wert deines PV-Eigenverbrauchs') : evtKpi(fmt(A.grid, 0) + ' kWh', 'Netzbezug pro Jahr')) + `</div>`;
   const row = (l, a, b, x) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td><td>${x}</td></tr>`;
@@ -23014,6 +23058,10 @@ function init() {
     ['tar-wpbase', TAR_LS.wpbase], ['tar-meter2', TAR_LS.meter2], ['tar-spotbase', TAR_LS.spotbase]];
   tarFields.forEach(([id, key]) => {
     const el = $(id); if (!el) return;
+    if (id === 'tar-wpct') {
+      let was = null; el.addEventListener('focus', () => { was = localStorage.getItem(key); });
+      el.addEventListener('change', () => { priceByHand('wp', parseFloat(was), parseFloat(el.value)); was = el.value; try { renderP27(); } catch (e) {} });
+    }
     const s = localStorage.getItem(key); if (s !== null) el.value = s;
     el.addEventListener('input', () => { try { localStorage.setItem(key, el.value); } catch (e) {} renderKonzept(); });
   });
@@ -23427,8 +23475,10 @@ function init() {
     inp.disabled = false;
   });
   $('price').addEventListener('change', () => {
+    const was = localStorage.getItem(LS.price) === null ? NaN : STATE.price;
     STATE.price = parseFloat($('price').value) || 0.35;
     localStorage.setItem(LS.price, String(STATE.price));
+    priceByHand('hh', was, parseFloat($('price').value));
     try { renderP27(); } catch (e) {}
     loadAll();
   });

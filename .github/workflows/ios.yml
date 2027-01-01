@@ -1,0 +1,88 @@
+# Builds the iPhone app on a Mac and walks through every page in the simulator,
+# against a bridge in demo mode (invented values, no accounts). The pictures are
+# attached to the run as "screens".
+name: iPhone-App
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    # Intel: the Apple silicon machines are at times so busy that a run never starts
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+          xcodebuild -version
+      - name: Build
+        run: |
+          set -o pipefail
+          cd ios
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone 16 Pro') or d['name'].startswith('iPhone 17 Pro')]
+          print(found[-1]['udid'])")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|warning: unre" build.log | sort -u | head -60; exit 1; }
+          grep -E "ios/Energie.*warning:" build.log | sort -u | head -30 || true
+      - name: Demo bridge and simulator
+        run: |
+          # a time zone where it is about noon now: the sun shines in the pictures
+          ZONE=$(python3 -c "
+          import datetime
+          d = (12 - datetime.datetime.now(datetime.timezone.utc).hour + 12) % 24 - 12
+          print('Etc/GMT%+d' % -d if d else 'Etc/GMT')")
+          echo "ZONE=$ZONE" >> "$GITHUB_ENV"
+          TZ=$ZONE nohup python3 bridge/shc_bridge.py --config "$RUNNER_TEMP/demo.json" serve --demo --host 127.0.0.1 --port 8090 > "$RUNNER_TEMP/bridge.log" 2>&1 &
+          for i in $(seq 90); do curl -fs http://127.0.0.1:8090/api/tv > /dev/null && break; sleep 1; done
+          xcrun simctl boot "$DEVICE"; xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          xcrun simctl status_bar "$DEVICE" override --batteryState charged --batteryLevel 100 --wifiBars 3
+          xcrun simctl install "$DEVICE" ios/build/Build/Products/Debug-iphonesimulator/Energie.app
+      - name: Pictures
+        run: |
+          cd ios && mkdir -p screens
+          export SIMCTL_CHILD_TZ=$ZONE
+          LAST=$(TZ=$ZONE python3 -c "import datetime as d; print((d.date.today().replace(day=1) - d.timedelta(1)).strftime('%Y-%m'))")
+          shot() {                       # shot NAME SECONDS arguments…
+            local name=$1 wait=$2; shift 2
+            xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie "$@" > /dev/null
+            sleep "$wait"
+            xcrun simctl io "$DEVICE" screenshot --type=jpeg "screens/$name.jpg" 2> /dev/null && echo "$name"
+          }
+          A="-bridgeURL http://127.0.0.1:8090"
+          shot warm-up 40 $A
+          shot 0-start 8
+          pages() { local n=$1 page=$2 count=$3; shift 3; for i in $(seq 0 $((count - 1))); do shot "$n-$((i + 1))" 9 $A -page "$page" -shift $((i * 640)) "$@"; done; }
+          pages 1-jetzt now 3
+          pages 2-solar solar 6
+          pages 3-waerme heat 4
+          pages 4-daten data 4 -scale month -at "$LAST"
+          pages 5-auto car 7
+          pages 6-setup setup 1
+          rm -f screens/warm-up.jpg; du -sh screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ios/screens
+          if-no-files-found: ignore
+      - name: Walk through the app
+        run: |
+          cd ios; CODE=0
+          xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || CODE=$?
+          grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
+          exit $CODE
