@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v293';   // short tag shown always-on in the header
-const APP_VERSION = 'v293 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
+const APP_BUILD = 'v294';   // short tag shown always-on in the header
+const APP_VERSION = 'v294 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
+  'v293 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
   'v292 · 2026-12-31 · 🏠 Dein Haus (Setup): Eine neue Installation fragt beim ersten Öffnen, was es gibt und was geplant ist, und zeigt nur passende Tabs und Karten; der Bosch-Controller ist nicht mehr nötig. 🧭 Planungsmodus vor dem Umbau: Gaszähler mit Hochrechnung aufs Jahr, voraussichtlicher Strom und Kosten der Wärmepumpe, Schritte bis zum Umbautag. ' +
   'v291 · 2026-12-31 · 🔒 Passwort für die Bridge (Setup → System, ohne Einstellung aus): jedes Gerät meldet sich einmal an, Apple TV und Wand-Display per Code, Geräte einzeln abmelden. 🛟 Datensicherung jede Nacht, auf Wunsch auch auf USB-Platte oder NAS, mit geprüften Kopien, Zurückspielen und Umzug auf einen anderen Rechner. Dazu Einrichtung mit einem Skript für Raspberry Pi/Linux und Autostart am Mac. ' +
   'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
@@ -1100,13 +1101,13 @@ const INFO = {
     '<b>Gesamtzähler</b>. „Heute" ist der Zuwachs des Gesamtzählers seit Mitternacht. Verbinden ' +
     'im Setup mit API-Key + Refresh-Token von developer.electrolux.one.',
   'theory-month': () => 'Drei Balken je Monat (nebeneinander), oben per Häkchen <b>ein-/ausblendbar</b>: ' +
-    '<b>Theorie</b> (Gebäudemodell, Heizsaison-verteilt + Warmwasser), <b>Gemessen</b> (deine echten Monatswerte; ' +
+    '<b>Theorie</b> (Gebäudemodell, Heizsaison-verteilt + Warmwasser), <b>Gemessen</b> (deine echten Monatswerte dieses Jahres; ' +
     'aus der Bridge und dem HomeCom-Import) und ' +
     '<b>Erwartet</b> (unser Modell: für Frühjahr–Herbst dein <b>gemessenes Niveau</b> × Saison-Form, für die kalten, ' +
     'noch nicht seriös gemessenen Monate Nov–Feb die <b>Theorie</b>). Sobald du einen echten Winter misst, ersetzt der ' +
     'den Theorie-Wert automatisch und kalibriert die übrigen kalten Monate. <b>Tippe/fahre über einen Monat</b> für die kWh. ' +
     'Zuschaltbar (standardmäßig aus): <b>Vorjahr</b> – derselbe Monat ein Jahr früher aus HomeCom, den Zählerständen der Bridge oder dem Import, als vierter, ' +
-    'graublauer Balken neben „Gemessen“. Solange er an ist, zeigt „Gemessen“ nur dieses Jahr, ' +
+    'graublauer Balken neben „Gemessen“, ' +
     'darunter der Vergleich „dieses Jahr gegen Vorjahr“ über dieselben Monate.',
   'theory-class': () => 'Der <b>spezifische Heizwärmebedarf</b> (kWh je m² und Jahr, nur Heizung) ordnet dein Haus ' +
     'zwischen Passivhaus und unsaniertem Altbau ein. Er kommt aus dem U·A-Modell geteilt durch die beheizte Fläche – ' +
@@ -13720,17 +13721,21 @@ function renderHeatDemand() {
     //               annual level × the seasonal shape), so unmeasured months (Nov/Dec)
     //               show a proper forecast bar instead of borrowing last year's number.
     const measuredAll = hpMeasuredByMonth();
-    // Vorjahr (off by default): last year's same months. While it is shown,
-    // "Gemessen" keeps to this year – no month appears twice.
+    // Vorjahr: last year's same months. As soon as last year has any, "Gemessen" is
+    // this year and nothing else – whether the Vorjahr bar is shown or not. (Until
+    // v290.1 it borrowed last year's months, so in January both read "Vorjahr".)
     const prevYear = hpPrevYearByMonth();
     const vOn = !!prevYear && (() => { const el = $('thm-v'); return el ? el.checked : false; })();
     const cy0 = new Date().getFullYear();
     let measured = measuredAll;
-    if (vOn && measuredAll) {
+    if (prevYear) {
       measured = {};
-      Object.keys(measuredAll).forEach(k => { if (measuredAll[k].year >= cy0) measured[k] = measuredAll[k]; });
-      if (!Object.keys(measured).length) measured = null;
+      Object.keys(measuredAll || {}).forEach(k => { if (measuredAll[k].year >= cy0) measured[k] = measuredAll[k]; });
+      // the month's first day: nothing to project from yet, so what was used so far
+      const cm0 = new Date().getMonth(), R = hpRealMonths()[ymKey(cy0, cm0)];
+      if (!measured[cm0] && R) measured[cm0] = { kwh: R.elec_kwh, year: cy0, partial: true, soFar: true, actual: R.elec_kwh, source: 'measured' };
     }
+    const fullThisYear = !!measured && Object.values(measured).some(v => v.year >= cy0 && !v.partial);
     if ($('thm-v')) $('thm-v').disabled = !prevYear;
     const vLbl = $('thm-v-label');
     if (vLbl) vLbl.textContent = prevYear ? `Vorjahr ${cy0 - 1}` : 'Vorjahr (keine Daten)';
@@ -13744,14 +13749,14 @@ function renderHeatDemand() {
     const curY = new Date().getFullYear();
     const hasPrev = years.some(y => y < curY), hasCur = years.some(y => y >= curY);
     const measLabel = !measured ? 'Gemessen'
-      : vOn ? `Gemessen ${curY}`
+      : prevYear ? `Gemessen ${curY}`
         : hasPrev && !hasCur ? `Vorjahr ${Math.max(...years)}`
           : hasPrev ? 'Gemessen / Vorjahr' : 'Gemessen';
     const lbl = $('thm-p-label'); if (lbl) lbl.textContent = measLabel;
     // checkbox state (persisted); measured checkbox disabled when no data
     const on = id => { const el = $(id); return el ? el.checked : true; };
     const pOn = !!measured && on('thm-p');
-    if ($('thm-p')) $('thm-p').disabled = !measuredAll;
+    if ($('thm-p')) $('thm-p').disabled = !measured;
 
     // high-contrast, well-separated hues (orange / blue / violet)
     // … and a quiet grey-blue for last year, right next to this year's bar
@@ -13792,17 +13797,19 @@ function renderHeatDemand() {
       `<div class="l">${label} · ${money(v * price)}</div></div>`;
     $('hp-theory-month-tot').innerHTML = '<div class="grid3">' +
       (on('thm-t') ? totCard(COLT, 'Theorie / Jahr', theoTot) : '') +
-      (pOn ? totCard(COLP, measCnt >= 12 ? measLabel + ' / Jahr' : `${measLabel} (${measCnt} Mon.)`, measTot) : '') +
+      (pOn ? totCard(COLP, measCnt >= 12 ? measLabel + ' / Jahr' : Object.values(measured).some(v => v.soFar) && measCnt === 1
+        ? `${measLabel} (bis heute)` : `${measLabel} (${measCnt} Mon.)`, measTot) : '') +
       (vOn ? totCard(COLV, prevCnt >= 12 ? vLabel + ' / Jahr' : `${vLabel} (${prevCnt} Mon.)`, prevTot) : '') +
       (on('thm-e') ? totCard(COLE, 'Erwartet / Jahr', expTot) : '') + '</div>';
     // note: compare measured vs theory over the measured months
     if (measured) {
       let worst = null, sT = 0, sP = 0;
-      Object.keys(measured).forEach(mk => {
+      const judge = measuredAll || measured;       // each month's latest full measurement, last year's too
+      Object.keys(judge).forEach(mk => {
         const m = +mk;
-        if (measured[m].partial) return;           // don't judge the extrapolated current month
-        const abs = measured[m].kwh - theoryMonth[m];
-        sT += theoryMonth[m]; sP += measured[m].kwh;
+        if (judge[m].partial) return;              // don't judge the extrapolated current month
+        const abs = judge[m].kwh - theoryMonth[m];
+        sT += theoryMonth[m]; sP += judge[m].kwh;
         if (!worst || Math.abs(abs) > Math.abs(worst.abs)) worst = { m, abs };
       });
       const totPct = sT > 0 ? (sP - sT) / sT : 0;
@@ -13813,10 +13820,13 @@ function renderHeatDemand() {
         (vOn ? 'Vier' : 'Drei') + ' Reihen je Monat – oben ein-/ausblendbar: <b>Theorie</b> (Gebäudemodell), <b>' + esc(measLabel) +
         '</b> (echte Messung) und <b>Erwartet</b> ' +
         '(Frühjahr–Herbst: dein gemessenes Niveau × Saison-Form; <b>Nov–Feb: Theorie</b>, solange kein echter Winter gemessen ist). ' +
-        (sT > 0 ? `Über die voll gemessenen Monate liegt die Praxis <b>${totPct >= 0 ? '+' : ''}${fmt(totPct * 100, 0)} %</b> zur Theorie.` : '') +
+        (sT > 0 ? `Über die ${prevYear ? 'zuletzt ' : ''}voll gemessenen Monate${prevYear && !fullThisYear ? ` (aus ${cy0 - 1})` : ''} liegt die Praxis <b>${totPct >= 0 ? '+' : ''}${fmt(totPct * 100, 0)} %</b> zur Theorie.` : '') +
         (worst ? ` Größter Unterschied im <b>${MON[worst.m]}</b> (${worst.abs >= 0 ? '+' : '−'}${kwh(Math.abs(worst.abs), 0)}` +
           `${worst.abs > 0 ? ' – mehr als gerechnet' : ' – weniger, z. B. kaum geheizt/effizient'}).` : '') +
-        (partMonth != null ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b> läuft noch – auf den ganzen Monat <b>hochgerechnet</b> (bisher ${kwh(measured[+partMonth].actual || 0, 0)}).</span>` : '') +
+        (prevYear && !fullThisYear ? ` <span style="color:var(--muted)"><b>${cy0}</b> hat noch keinen vollen Monat` +
+          `${vOn ? '' : ` – die Werte von ${cy0 - 1} zeigt das Häkchen „Vorjahr ${cy0 - 1}“`}.</span>` : '') +
+        (partMonth != null && measured[+partMonth].soFar ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b>: nur der Verbrauch bis heute.</span>`
+          : partMonth != null ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b> läuft noch – auf den ganzen Monat <b>hochgerechnet</b> (bisher ${kwh(measured[+partMonth].actual || 0, 0)}).</span>` : '') +
         (projMonths.length ? ` <span style="color:var(--muted)">Nur teilweise gemessen und auf den vollen Monat <b>hochgerechnet</b> (die Bridge lief erst einen Teil des Monats): ${projMonths.join(', ')}.</span>` : '') +
         (prevMonths.length ? ` <span style="color:var(--muted)">Echte Messung aus dem Vorjahr: ${prevMonths.join(', ')}.</span>` : '') +
         ` <span style="color:var(--muted)">Sobald du Nov/Dez bzw. Jan/Feb echt misst, ersetzt das die Theorie automatisch.</span>` +
@@ -22457,7 +22467,7 @@ function init() {
         const parts = _thmHit.series.map(s => {
           const P = s.key === 'p' ? _thmHit.meas : s.key === 'v' ? _thmHit.prev : null, mInfo = P ? P[i] : null;
           if (P && !mInfo) return `<span style="color:${s.color}">●</span> ${esc(s.label)} <b>keine Daten</b>`;      // not "0 kWh"
-          const mark = mInfo && (mInfo.projected || mInfo.partial) ? ' <span style="color:var(--muted)">(hochger.)</span>' : '';
+          const mark = mInfo && mInfo.soFar ? ' <span style="color:var(--muted)">(bis heute)</span>' : mInfo && (mInfo.projected || mInfo.partial) ? ' <span style="color:var(--muted)">(hochger.)</span>' : '';
           return `<span style="color:${s.color}">●</span> ${esc(s.label)} <b>${kwh(r.values[s.key] || 0, 0)}</b>${mark}`;
         });
         t.innerHTML = `<b>${esc(r.label)}</b><div class="note" style="margin-top:2px">${parts.join(' · ')}</div>`;
