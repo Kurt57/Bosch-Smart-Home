@@ -1239,6 +1239,8 @@ class Store:
                 " device_id TEXT, day TEXT, ver INTEGER, n INTEGER, wh REAL,"
                 " t0 INTEGER, t1 INTEGER, data TEXT, PRIMARY KEY(device_id, day))"
             )
+            # one finished day of the heat pump, added up (see hp_days_ensure)
+            self.conn.execute("CREATE TABLE IF NOT EXISTS hp_day(day TEXT PRIMARY KEY, ver INTEGER, data TEXT)")
             # hot-water tank temperature + the setpoint it charges to, per
             # heat-pump poll – lets a DHW phase be judged on what the tank did
             self.conn.execute(
@@ -1616,6 +1618,16 @@ class Store:
                 (start_ts, end_ts))
             return [dict(r) for r in cur.fetchall()]
 
+    def hp_day_all(self, ver: int) -> dict:
+        with self.lock:
+            return {r["day"]: json.loads(r["data"]) for r in
+                    self.conn.execute("SELECT day,data FROM hp_day WHERE ver=?", (ver,)).fetchall()}
+
+    def hp_day_put(self, rows: list, ver: int):
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO hp_day(day,ver,data) VALUES(?,?,?)",
+                                  [(d, ver, json.dumps(a, separators=(",", ":"))) for d, a in rows])
+
     def hp_first_ts(self) -> int:
         with self.lock:
             r = self.conn.execute("SELECT MIN(ts) m FROM hp_samples").fetchone()
@@ -1815,6 +1827,11 @@ class Store:
                 "SELECT ts,temp,setpoint FROM dhw_log WHERE ts>=? AND temp IS NOT NULL"
                 " ORDER BY ts ASC", (since_ts,))
             return [dict(r) for r in cur.fetchall()]
+
+    def dhw_log_between(self, t0: int, t1: int) -> list[dict]:
+        with self.lock:
+            return [dict(r) for r in self.conn.execute(
+                "SELECT ts,temp FROM dhw_log WHERE ts>=? AND ts<? AND temp IS NOT NULL ORDER BY ts", (t0, t1)).fetchall()]
 
     def room_log_count(self) -> int:
         with self.lock:
@@ -6376,7 +6393,7 @@ HP_IDLE_W = 40.0                 # below this the heat pump is in standby / paus
 HP_MAX_KW = 12.0                 # plausible electrical ceiling (compressor + heater)
 
 
-def _hp_day_metrics(rows: list[dict]) -> tuple:
+def _hp_day_metrics(rows: list[dict], gap_s: float | None = None) -> tuple:
     """Operating KPIs + state segments for ONE day's heat-pump samples.
     Returns (kpis, segments, heater_segments, comp_max_w). Shared by the day
     timeline and the multi-day trend. Defrost / backup-heater are derived from
@@ -6385,7 +6402,7 @@ def _hp_day_metrics(rows: list[dict]) -> tuple:
     state is unknown: no segment and no minutes for it (the ribbon shows a
     hole), only its energy still counts (up to 2 h, as before)."""
     rows = [s for s in rows if _hp_has_data(s)] or rows      # empty samples = gap
-    gap_s = _hp_gap_s(rows)
+    gap_s = gap_s or _hp_gap_s(rows)
 
     def cop_of(s):
         p, h = s.get("power_w") or 0.0, s.get("heat_w") or 0.0
@@ -8619,10 +8636,17 @@ def _hc_years_load(store: "Store") -> dict:
 
 
 def _hc_full_months(hc: dict, now: int) -> dict:
-    """HomeCom's own electricity per COMPLETE month of this and last year from the
-    cached year values: {"YYYY-MM": {"e", "heat"}} (kWh; heat = the part for
-    heating, None if HomeCom does not split it). A month counts once it was asked
-    for after its end – before that it may still have been growing."""
+    """{"YYYY-MM": {"e", "heat"}}: electricity of HomeCom's complete months (kWh;
+    heat = the part for heating, None if HomeCom does not split it)."""
+    return {k: {"e": round(v["e"], 1), "heat": round(min(v["eH"], v["e"]), 1) if v["eH"] is not None else None}
+            for k, v in _hc_month_parts(hc, now).items()}
+
+
+def _hc_month_parts(hc: dict, now: int) -> dict:
+    """HomeCom's own energy per COMPLETE month of this and last year from the
+    cached year values: {"YYYY-MM": {e, eH, eW, rod, q, qH, qW, out, sup}} (kWh
+    electricity / heat, total and for heating / hot water; °C). A month counts
+    once it was asked for after its end – before that it may have been growing."""
     out: dict = {}
     for ys, E in ((hc or {}).get("years") or {}).items():
         if not isinstance(E, dict) or not E.get("ok") or E.get("plausible") is False:
@@ -8630,10 +8654,10 @@ def _hc_full_months(hc: dict, now: int) -> dict:
         y = int(E.get("year") or ys)
         mon = E.get("months") or {}
 
-        def val(dom, m):
+        def val(dom, m, keys=("compressor", "eheater"), mean=False):
             tot = None
-            for key in ("compressor", "eheater"):
-                a = (mon.get(dom) or {}).get(key)
+            for key in keys:
+                a = (E.get("temps") or {}).get(key) if dom is None else (mon.get(dom) or {}).get(key)
                 if not isinstance(a, list):
                     continue
                 if len(a) == 12:
@@ -8642,22 +8666,397 @@ def _hc_full_months(hc: dict, now: int) -> dict:
                     d0 = (datetime(y, m + 1, 1) - datetime(y, 1, 1)).days
                     d1 = (datetime(y + (m == 11), (m + 1) % 12 + 1, 1) - datetime(y, 1, 1)).days
                     part = [x for x in a[d0:d1] if x is not None]
-                    v = sum(part) if part else None
+                    v = (sum(part) / (len(part) if mean else 1)) if part else None
                 else:
                     v = None
                 if v is not None:
                     tot = (tot or 0.0) + v
             return tot
+
+        def add(a, b):
+            return None if a is None and b is None else (a or 0.0) + (b or 0.0)
         for m in range(12):
             end = datetime(y + (m == 11), (m + 1) % 12 + 1, 1).timestamp()
             if end > now or not (E.get("final") or (E.get("fetched") or 0) >= end - 43200):
                 continue
             h, w, t = val("ch", m), val("dhw", m), val("total", m)
-            if t is None and (h is not None or w is not None):
-                t = (h or 0.0) + (w or 0.0)
-            if t and t > 0:
-                out[f"{y}-{m + 1:02d}"] = {"e": round(t, 1), "heat": round(min(h, t), 1) if h is not None else None}
+            t = t if t is not None else add(h, w)
+            if not (t and t > 0):
+                continue
+            P, R = ("outputProduced",), ("eheater",)
+            qh, qw, qt, rod = val("ch", m, P), val("dhw", m, P), val("total", m, P), val("total", m, R)
+            out[f"{y}-{m + 1:02d}"] = {
+                "e": t, "eH": h, "eW": w, "q": qt if qt is not None else add(qh, qw), "qH": qh, "qW": qw,
+                "rod": rod if rod is not None else add(val("ch", m, R), val("dhw", m, R)),
+                "out": val(None, m, ("outdoor",), True), "sup": val(None, m, ("supply",), True)}
     return out
+
+
+# --------------------------------------------------------------------------- #
+# 📋 Alle Daten: everything the heat pump told us, per hour, day, month, year
+# --------------------------------------------------------------------------- #
+# A period is an accumulator that can be added up: plain sums, [sum, weight] for
+# means and smallest/largest values. Finished days are stored in `hp_day`.
+HPD_VER = 1
+HPD_SUM = ("e", "q", "eH", "eW", "eO", "qH", "qW", "qO", "rod", "st", "dfn", "hdd",
+           "run", "tH", "tW", "tD", "tC", "tI", "rodm",          # seconds per state
+           "ce", "cq", "crod", "cst", "seen", "len", "hddn")       # seconds covered by a reading, length; days with degree days
+HPD_MEAN = ("out", "sup", "ret", "supW", "mod", "flow", "tank")   # [sum, weight s]
+HPD_MIN, HPD_MAX = ("outmin", "tankmin"), ("outmax", "tankmax", "pmax")
+
+
+def _hpd_new(length: float = 0.0) -> dict:
+    return {**{k: 0.0 for k in HPD_SUM}, **{k: [0.0, 0.0] for k in HPD_MEAN}, "len": float(length)}
+
+
+def _hpd_add(a: dict, b: dict) -> dict:
+    for k in HPD_SUM:
+        a[k] += b.get(k) or 0.0
+    for k in HPD_MEAN:
+        s, w = b.get(k) or (0.0, 0.0)
+        a[k] = [a[k][0] + s, a[k][1] + w]
+    for keys, fn in ((HPD_MIN, min), (HPD_MAX, max)):
+        for k in keys:
+            v = [x for x in (a.get(k), b.get(k)) if x is not None]
+            if v:
+                a[k] = fn(v)
+    a["src"] = sorted(set(a.get("src") or []) | set(b.get("src") or []))
+    return a
+
+
+def _hpd_from_samples(rows: list, edges: list, tank: list | None = None) -> list:
+    """The heat pump's readings (a little wider than the window) split into the
+    windows between `edges`. Energy and starts come from the lifetime counters,
+    so nothing is lost between two polls; across a data gap the energy counts,
+    but not for a purpose and not as running time."""
+    acc = [_hpd_new(b - a) for a, b in zip(edges, edges[1:])]
+    rows = [r for r in rows if _hp_has_data(r)]
+
+    def parts(a, b):
+        """(window, share of [a, b]) for every window the interval touches"""
+        if b <= a:
+            return
+        i = max(0, bisect.bisect_right(edges, a) - 1)
+        while i < len(acc) and edges[i] < b:
+            o = min(b, edges[i + 1]) - max(a, edges[i])
+            if o > 0:
+                yield acc[i], o
+            i += 1
+    if len(rows) > 1:
+        gap = min(_hp_gap_s(rows), 7200.0)     # a day inside an outage has only two readings, days apart
+        for col, key, cov, kw in (("energy_kwh", "e", "ce", 25), ("heat_kwh", "q", "cq", 80),
+                                  ("eheater_kwh", "rod", "crod", 25)):
+            p = None
+            for r in rows:
+                v = r.get(col)
+                if v is None:
+                    continue
+                if p is not None:
+                    d, dt = v - p[col], r["ts"] - p["ts"]
+                    if d >= 0 and 0 < dt <= 31 * 86400 and d * 3600.0 / dt <= kw:
+                        m = p.get("mode") if (p.get("power_w") or 0) >= (r.get("power_w") or 0) else r.get("mode")
+                        part = "O" if dt > gap else "H" if m == "ch" else "W" if m == "dhw" else "O"
+                        for a, o in parts(p["ts"], r["ts"]):
+                            a[key] += d * o / dt
+                            a[cov] += o
+                            if key != "rod":
+                                a[key + part] += d * o / dt
+                p = r
+        _, segs, heater, _ = _hp_day_metrics(rows, gap)
+        name = {"heating": "tH", "water": "tW", "defrost": "tD", "cooling": "tC", "idle": "tI"}
+        derived = []
+        for i, (st, s, e) in enumerate(segs):
+            for a, o in parts(s, e):
+                a[name[st]] += o
+                a["seen"] += o
+                if st != "idle":
+                    a["run"] += o
+            k = bisect.bisect_right(edges, s) - 1
+            if 0 <= k < len(acc):
+                if st == "defrost":
+                    acc[k]["dfn"] += 1
+                if st != "idle" and i and segs[i - 1][0] == "idle" and s - segs[i - 1][2] <= gap:
+                    derived.append(k)
+        for s, e in heater:
+            for a, o in parts(s, e):
+                a["rodm"] += o
+        p = None                                  # compressor starts: the heat pump counts them itself
+        for r in rows:
+            v = r.get("starts")
+            if v is None:
+                continue
+            if p is not None and 0 <= v - p[0] <= 60 and r["ts"] - p[1] <= 86400:
+                k = bisect.bisect_right(edges, r["ts"] - 1) - 1
+                if 0 <= k < len(acc):
+                    acc[k]["st"] += v - p[0]
+                for a, o in parts(p[1], r["ts"]):
+                    a["cst"] += o
+            p = (v, r["ts"])
+        if not any(a["cst"] for a in acc):         # … older readings without that counter: as seen
+            for k in derived:
+                acc[k]["st"] += 1
+            for a in acc:
+                a["cst"] = a["seen"]
+        for r, n in zip(rows, rows[1:]):
+            dt = n["ts"] - r["ts"]
+            if not 0 < dt <= gap:
+                continue
+            on, m = (r.get("power_w") or 0) > HP_IDLE_W, (r.get("mode") or "").lower()
+            use = [("out", r.get("outdoor_c"))]
+            if on:
+                use += [("mod", r.get("modulation")), ("flow", r.get("flow_lmin") or None)]
+                if m == "ch" and r.get("supply_c") is not None and r.get("return_c") is not None:
+                    use += [("sup", r["supply_c"]), ("ret", r["return_c"])]
+                elif m == "dhw":
+                    use.append(("supW", r.get("supply_c")))
+            for a, o in parts(r["ts"], n["ts"]):
+                for k, v in use:
+                    if v is not None:
+                        a[k] = [a[k][0] + v * o, a[k][1] + o]
+                t, w = r.get("outdoor_c"), r.get("power_w")
+                if t is not None:
+                    a["outmin"], a["outmax"] = min(a.get("outmin", t), t), max(a.get("outmax", t), t)
+                if w is not None:
+                    a["pmax"] = max(a.get("pmax", 0.0), w / 1000.0)
+    for r, n in zip(tank or [], (tank or [])[1:]):
+        if 0 < n["ts"] - r["ts"] <= 3600:
+            for a, o in parts(r["ts"], n["ts"]):
+                a["tank"] = [a["tank"][0] + r["temp"] * o, a["tank"][1] + o]
+                a["tankmin"], a["tankmax"] = min(a.get("tankmin", r["temp"]), r["temp"]), max(a.get("tankmax", r["temp"]), r["temp"])
+    for a in acc:
+        if a["ce"] or a["seen"]:
+            a["src"] = ["Bridge"]
+    return acc
+
+
+def _hpd_import(a: dict, r: dict | None) -> dict:
+    """Energy (and missing temperatures) of an imported HomeCom row, where the
+    bridge did not see the whole window itself."""
+    if not r or r.get("elec_kwh") is None or a["ce"] >= 0.97 * a["len"] or (a["ce"] and a["e"] > r["elec_kwh"]):
+        return a
+    L = a["len"]
+    e, q, eh, ew, qh = (r.get(k) for k in ("elec_kwh", "heat_kwh", "heating_kwh", "water_kwh", "heat_heating_kwh"))
+    for k in ("eH", "eW", "eO", "qH", "qW", "qO"):
+        a[k] = 0.0
+    a.update(e=e, ce=L, eH=eh or 0.0, eW=ew or 0.0, q=q or 0.0, cq=L if q is not None else 0.0)
+    a["eO"] = max(0.0, e - a["eH"] - a["eW"])
+    if q is not None:
+        if qh is not None:
+            a["qH"], a["qW"] = min(qh, q), max(0.0, q - qh)
+        else:
+            a["qO"] = q
+    for k, c in (("out", "outdoor_c"), ("sup", "supply_c"), ("tank", "water_c")):
+        if r.get(c) is not None and a[k][1] < 0.5 * L:
+            a[k] = [r[c] * L, L]
+    a["src"] = ["Import"]
+    return a
+
+
+def _hpd_homecom(a: dict, h: dict | None) -> dict:
+    """A complete month as HomeCom itself reports it (the Bosch app's numbers)."""
+    if not h:
+        return a
+    L = a["len"]
+    for t, (x, y, z) in (("e", ("eH", "eW", "eO")), ("q", ("qH", "qW", "qO"))):
+        if h.get(t) is None:
+            continue
+        a[t], a["c" + t] = h[t], L
+        if h.get(x) is not None or h.get(y) is not None:
+            a[x], a[y] = h.get(x) or 0.0, h.get(y) or 0.0
+            a[z] = max(0.0, h[t] - a[x] - a[y])
+        elif (a[x] + a[y] + a[z]) > 0:             # keep the shares the bridge saw
+            f = h[t] / (a[x] + a[y] + a[z])
+            a[x], a[y], a[z] = a[x] * f, a[y] * f, a[z] * f
+        else:
+            a[z] = h[t]
+    if h.get("rod") is not None:
+        a["rod"], a["crod"] = h["rod"], L
+    for k in ("out", "sup"):
+        if h.get(k) is not None and a[k][1] <= 0:
+            a[k] = [h[k] * L, L]
+    a["src"] = ["HomeCom"]
+    return a
+
+
+def _hpd_row(key: str, a: dict, **more) -> dict:
+    """An accumulator as the numbers the app shows; None = not measured."""
+    L = a["len"] or 1.0
+    r1 = lambda v, n=2: round(v, n) if v is not None else None
+    e, q = (a["e"] if a["ce"] else None), (a["q"] if a["cq"] else None)
+    out = {"key": key, "e": r1(e), "q": r1(q), "cov": round(min(1.0, a["ce"] / L), 3), "src": a.get("src") or []}
+    for t, tot in (("e", e), ("q", q)):
+        known = tot is not None and (a[t + "H"] + a[t + "W"] > 0 or not tot)
+        for p in "HWO":
+            out[t + p] = r1(a[t + p]) if known else None
+    ratio = lambda x, y, m: r1(x / y) if x and y and y > m else None
+    same = a["cq"] and a["ce"] and abs(a["cq"] - a["ce"]) <= 0.02 * L
+    out["cop"] = ratio(q, e, 0.05) if same else None
+    # per purpose only if heat and electricity are split for the same time (an
+    # import may split the electricity alone)
+    split = same and e and q and abs(a["qO"] / q - a["eO"] / e) <= 0.05
+    out["copH"] = ratio(out["qH"], out["eH"], 0.05) if split else None
+    out["copW"] = ratio(out["qW"], out["eW"], 0.05) if split else None
+    out["rod"] = r1(a["rod"]) if a["crod"] else None
+    out["rodcov"] = round(min(1.0, a["crod"] / L), 3)
+    seen = a["seen"] > 0
+    out["seen"] = round(min(1.0, a["seen"] / L), 3)
+    for k in ("run", "tH", "tW", "tD", "tC", "tI", "rodm"):
+        out[k] = round(a[k] / 60.0) if seen else None          # minutes
+    out["st"] = round(a["st"]) if a["cst"] else None
+    out["dfn"] = round(a["dfn"]) if seen else None
+    out["mps"] = round(a["run"] / 60.0 / a["st"]) if seen and a["st"] >= 1 else None
+    for k in HPD_MEAN:
+        out[k] = r1(a[k][0] / a[k][1], 1) if a[k][1] > 0 else None
+    out["spr"] = r1(out["sup"] - out["ret"], 1) if a["ret"][1] > 0 and abs(a["ret"][1] - a["sup"][1]) < 1 else None
+    for k in HPD_MIN + HPD_MAX:
+        out[k] = r1(a.get(k), 2 if k == "pmax" else 1)
+    out["hdd"] = r1(a["hdd"], 1) if a["hddn"] else None
+    out.update(more)
+    return out
+
+
+_HPD_LOCK = threading.Lock()
+
+
+def _hpd_day(store: "Store", day: str, now: int, edges: list | None = None) -> list:
+    d0, d1 = _day_bounds(day)
+    m = 3 * 3600
+    rows = store.hp_samples_between(d0 - m, min(now, d1 + m) + 1)
+    # across a longer gap: the last reading before and the first one after it
+    lim = [d0, min(now, d1)]
+    if not any(r["ts"] <= d0 and r.get("energy_kwh") is not None for r in rows):
+        a, _ = store.hp_counter_around(d0, "energy_kwh")
+        if a and a["ts"] < d0 - m:
+            rows = store.hp_samples_between(a["ts"], a["ts"] + 1) + rows
+    if d1 < now and not any(r["ts"] >= d1 and r.get("energy_kwh") is not None for r in rows):
+        _, b = store.hp_counter_around(d1, "energy_kwh")
+        if b and b["ts"] > d1 + m:
+            rows = rows + store.hp_samples_between(b["ts"], b["ts"] + 1)
+    return _hpd_from_samples(rows, edges or lim, store.dhw_log_between(d0 - 3600, min(now, d1) + 3600))
+
+
+def hp_days_ensure(store: "Store", now: int) -> dict:
+    """{day: accumulator} of every day with a reading, today included. A finished
+    day is added up once and then kept in `hp_day`."""
+    first, today = store.hp_first_ts(), _local_day(now)
+    if not first:
+        return {}
+    with _HPD_LOCK:
+        have = store.hp_day_all(HPD_VER)
+        final = _local_day(now - 86400 - 3 * 3600)        # the night's last counter reading is in by then
+        new = []
+        for day in _day_range(_local_day(first), today):
+            if day in have:
+                continue
+            have[day] = _hpd_day(store, day, now)[0]
+            if day <= final and have[day].get("ce", 0) >= 0.97 * have[day]["len"]:
+                new.append((day, have[day]))
+            elif day <= _local_day(now - 10 * 86400):     # a hole that will not fill any more
+                new.append((day, have[day]))
+        if new:
+            store.hp_day_put(new, HPD_VER)
+    return have
+
+
+def compute_hp_overview(store: "Store", scale: str = "month", at: str = "", hc: dict | None = None,
+                        now: int | None = None) -> dict:
+    """Everything about the heat pump for one day (rows = hours), one month (rows
+    = days), one year (rows = months) or all years (rows = years), plus the total
+    of that period. Sources: the bridge's readings, the imported HomeCom history
+    for the time before, and HomeCom's own numbers for complete months."""
+    now = int(now or time.time())
+    today = _local_day(now)
+    if scale not in ("day", "month", "year", "all"):
+        scale = "month"
+    days = hp_days_ensure(store, now)
+    imp = {str(r.get("date"))[:10]: r for r in store.hp_history("day") if r.get("elec_kwh") is not None}
+    for d in imp:
+        if d <= today and d not in days:
+            a, b = _day_bounds(d)
+            days[d] = _hpd_new(b - a)
+    for d, a in days.items():
+        _hpd_import(a, imp.get(d))
+        if a["out"][1] >= 0.8 * a["len"] and d != today:
+            t = a["out"][0] / a["out"][1]
+            a["hdd"], a["hddn"] = (20.0 - t if t < 15.0 else 0.0), 1.0
+    hcm = _hc_month_parts(hc or {}, now)
+    imm = {str(r.get("date"))[:7]: r for r in store.hp_history("month") if r.get("elec_kwh") is not None}
+    with_data = {d for d, a in days.items() if a["ce"] or a["seen"]}
+    months = sorted({d[:7] for d in with_data} | set(hcm) | set(imm))
+    base = {"ok": True, "scale": scale, "today": today, "ts": now}
+    if not months:
+        return {**base, "empty": True, "rows": []}
+
+    def month(k):
+        """(accumulator, sum of the days if HomeCom's own number replaced it)"""
+        y, m = int(k[:4]), int(k[5:7])
+        t0 = datetime(y, m, 1).timestamp()
+        t1 = min(now, datetime(y + (m == 12), m % 12 + 1, 1).timestamp())
+        a = _hpd_new()
+        for d in _day_range(f"{k}-01", min(today, _local_day(int(t1) - 1))):
+            if d in days:
+                _hpd_add(a, days[d])
+        a["len"] = max(1.0, t1 - t0)
+        if not a["ce"]:
+            _hpd_import(a, imm.get(k))
+        own = a["e"] if a["ce"] >= 0.97 * a["len"] else None
+        return (_hpd_homecom(a, hcm[k]), own) if k in hcm else (a, None)
+    years = sorted({k[:4] for k in months})
+    lo = min(with_data) if with_data else None
+
+    def year(y):
+        a, rows = _hpd_new(), []
+        for k in (f"{y}-{i:02d}" for i in range(1, 13)):
+            if k in months:
+                ma, own = month(k)
+                _hpd_add(a, ma)
+                rows.append(_hpd_row(k, ma, running=k == today[:7], own_e=round(own, 1) if own is not None else None))
+            elif k <= today[:7]:
+                e0 = datetime(int(y), int(k[5:7]), 1)
+                a["len"] += (datetime(int(y) + (e0.month == 12), e0.month % 12 + 1, 1) - e0).total_seconds()
+        return a, rows
+    step = lambda seq, x: (max((s for s in seq if s < x), default=None), min((s for s in seq if s > x), default=None))
+    if scale == "day":
+        at = at if re.fullmatch(r"\d{4}-\d\d-\d\d", at or "") else today
+        prev, nxt = step(with_data, at)
+        a = days.get(at)
+        rows = []
+        if at in with_data:
+            d = datetime.strptime(at, "%Y-%m-%d")
+            if a["src"] == ["Import"]:
+                hrs = {}
+                for r in store.hp_history("hour"):
+                    s = str(r.get("date") or "")
+                    if s[:10] == at and s[11:13].isdigit():
+                        hrs[int(s[11:13])] = _hpd_import(_hpd_new(3600), r)
+            else:
+                edges = [int((d.replace(hour=h)).timestamp()) for h in range(24)] + [_day_bounds(at)[1]]
+                edges = [x for i, x in enumerate(edges) if not i or x >= edges[i - 1]]
+                hrs = dict(enumerate(_hpd_day(store, at, now, edges)))
+            rows = [_hpd_row(f"{h:02d}", x, running=at == today and h == datetime.fromtimestamp(now).hour)
+                    for h, x in sorted(hrs.items()) if x["ce"] or x["seen"]]
+        tot = _hpd_row(at, a, running=at == today) if at in with_data else None
+    elif scale == "month":
+        at = at[:7] if re.fullmatch(r"\d{4}-\d\d(-\d\d)?", at or "") and 1 <= int(at[5:7]) <= 12 else today[:7]
+        prev, nxt = step(months, at)
+        rows = [_hpd_row(d, days[d], running=d == today) for d in sorted(with_data) if d[:7] == at]
+        ma, own = month(at) if at in months else (None, None)
+        tot = _hpd_row(at, ma, running=at == today[:7], own_e=round(own, 1) if own is not None else None) if ma else None
+    elif scale == "year":
+        at = at[:4] if re.match(r"\d{4}", at or "") else today[:4]
+        prev, nxt = step(years, at)
+        a, rows = year(at)
+        tot = _hpd_row(at, a, running=at == today[:4]) if rows else None
+    else:
+        at, prev, nxt = "", None, None
+        a, rows = _hpd_new(), []
+        for y in years:
+            ya, _ = year(y)
+            _hpd_add(a, ya)
+            rows.append(_hpd_row(y, ya, running=y == today[:4]))
+        tot = _hpd_row("all", a)
+    return {**base, "at": at, "prev": prev, "next": nxt, "rows": rows, "total": tot,
+            "first": lo, "first_month": months[0]}
 
 
 CLIMATE_KEY = "climate_hdd"
@@ -20106,6 +20505,13 @@ class Handler(BaseHTTPRequestHandler):
                 # one point per day: outdoor temperature, electricity, heat (chart in Wärme → Effizienz)
                 return self._send_json(self.ctx.calc_get(
                     ("tempdays", days), 600, lambda: compute_hp_tempdays(self.store, days)))
+            if path == "/api/heatpump/overview":
+                # everything per hour / day / month / year (Wärme → Alle Daten)
+                sc, at = qs.get("scale", ["month"])[0][:8], qs.get("at", [""])[0].strip()[:10]
+                hc = {} if self.ctx.mode == "demo" else _hc_years_load(self.store)
+                self.ctx.calc_prune("hpover", 24)
+                return self._send_json(self.ctx.calc_get(
+                    ("hpover", sc, at), 60, lambda: compute_hp_overview(self.store, sc, at, hc)))
             if path == "/api/heatpump/years":
                 # calendar years from the heat pump's counters (Wärme → Effizienz: Abgleich mit der Bosch-App)
                 out = dict(self.ctx.calc_get(("hpyears",), 300, lambda: compute_hp_years(self.store)))

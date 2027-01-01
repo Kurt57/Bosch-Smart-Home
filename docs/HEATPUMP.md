@@ -726,6 +726,33 @@ hat. Alte Einstellungen (`bhe_bau_end`, `bhe_hp_damp`, `bhe_va_bau`) werden igno
 Die Karte **WP vs. Gas** nennt den Zeitraum jetzt auch in der Tabelle und weist darauf hin, dass die Bosch-App
 das Kalenderjahr zeigt, die Karte die letzten 12 vollen Monate – deshalb weichen die kWh ab, die Arbeitszahl kaum.
 
+## 📋 Alle Daten: jede Zahl je Tag, Monat und Jahr (ab v290.4)
+
+**Wärme → Alle Daten** zeigt alles, was die Wärmepumpe meldet, in vier Stufen: **Gesamt** (eine Zeile je Jahr), **Jahr** (je Monat),
+**Monat** (je Tag) und **Tag** (je Stunde). Oben stehen die Summen und Mittelwerte des Zeitraums, darunter ein Diagramm mit wählbarem
+Wert und die Tabelle. Mit ‹ › blätterst du, ein Tipp auf eine Tabellenzeile geht eine Stufe tiefer, „↑“ wieder hinauf.
+
+| Gruppe | Werte |
+|---|---|
+| Energie & Kosten | Strom, Wärme, Arbeitszahl, Stromkosten (dein Preis), Solarstrom-Anteil (mit Wechselrichter) |
+| Heizen & Warmwasser | Strom und Wärme je Zweck, Arbeitszahl je Zweck, Heizstab |
+| Betrieb | Laufzeit, Starts, Laufzeit je Start, Abtauungen, Heizstab-Zeit, Modulation, höchste Leistung, Durchfluss |
+| Temperaturen | außen (Mittel, min, max), Heizgradtage (20/15), Vorlauf, Rücklauf, Spreizung, Warmwasserspeicher |
+
+**Woher die Zahlen kommen**
+
+- **Energie:** aus den Zählerständen der Wärmepumpe, die die Bridge alle paar Minuten liest. Für die Zeit davor gilt der HomeCom-Import.
+  Abgeschlossene Monate von diesem und dem letzten Jahr zeigen den Wert von HomeCom selbst (wie in der Bosch-App); weicht die Summe
+  der Tage um mehr als 1 % ab, steht das darunter.
+- **Laufzeit, Starts, Abtauungen:** nur aus der Zeit, in der die Bridge mitliest – der Import enthält sie nicht. Starts zählt die
+  Wärmepumpe selbst; Abtauungen und Heizstab-Zeit leitet die Bridge aus Leistung und Wärme ab.
+- **Lücken:** Lief die Bridge eine Weile nicht, verteilt sie den Verbrauch aus dem Zähler gleichmäßig auf die Lücke („ohne Zuordnung“).
+  Für Laufzeit und Temperaturen bleibt „–“.
+- **Mittelwerte:** Vorlauf, Rücklauf und Modulation zählen nur, solange der Verdichter läuft.
+
+Fertige Tage rechnet die Bridge einmal aus und merkt sie sich (Tabelle `hp_day`); schon gespeicherte Messwerte werden beim ersten
+Öffnen nachgerechnet. Schnittstelle: `GET /api/heatpump/overview?scale=day|month|year|all&at=2026-12`.
+
 ## „Erwartet“: der Strom eines normalen Jahres
 
 „Erwartet“ (Wärme → Heizkurve → Monate), die Jahresprognose, der PV-Planer und der Tarifvergleich rechnen mit denselben
