@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v292';   // short tag shown always-on in the header
-const APP_VERSION = 'v292 · 2026-12-31 · 🏠 Dein Haus (Setup): Eine neue Installation fragt beim ersten Öffnen, was es gibt und was geplant ist, und zeigt nur passende Tabs und Karten; der Bosch-Controller ist nicht mehr nötig. 🧭 Planungsmodus vor dem Umbau: Gaszähler mit Hochrechnung aufs Jahr, voraussichtlicher Strom und Kosten der Wärmepumpe, Schritte bis zum Umbautag. ' +
+const APP_BUILD = 'v293';   // short tag shown always-on in the header
+const APP_VERSION = 'v293 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
+  'v292 · 2026-12-31 · 🏠 Dein Haus (Setup): Eine neue Installation fragt beim ersten Öffnen, was es gibt und was geplant ist, und zeigt nur passende Tabs und Karten; der Bosch-Controller ist nicht mehr nötig. 🧭 Planungsmodus vor dem Umbau: Gaszähler mit Hochrechnung aufs Jahr, voraussichtlicher Strom und Kosten der Wärmepumpe, Schritte bis zum Umbautag. ' +
   'v291 · 2026-12-31 · 🔒 Passwort für die Bridge (Setup → System, ohne Einstellung aus): jedes Gerät meldet sich einmal an, Apple TV und Wand-Display per Code, Geräte einzeln abmelden. 🛟 Datensicherung jede Nacht, auf Wunsch auch auf USB-Platte oder NAS, mit geprüften Kopien, Zurückspielen und Umzug auf einen anderen Rechner. Dazu Einrichtung mit einem Skript für Raspberry Pi/Linux und Autostart am Mac. ' +
   'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
   'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
@@ -1104,7 +1105,7 @@ const INFO = {
     '<b>Erwartet</b> (unser Modell: für Frühjahr–Herbst dein <b>gemessenes Niveau</b> × Saison-Form, für die kalten, ' +
     'noch nicht seriös gemessenen Monate Nov–Feb die <b>Theorie</b>). Sobald du einen echten Winter misst, ersetzt der ' +
     'den Theorie-Wert automatisch und kalibriert die übrigen kalten Monate. <b>Tippe/fahre über einen Monat</b> für die kWh. ' +
-    'Zuschaltbar (standardmäßig aus): <b>Vorjahr</b> – derselbe Monat ein Jahr früher aus dem HomeCom-Import, als vierter, ' +
+    'Zuschaltbar (standardmäßig aus): <b>Vorjahr</b> – derselbe Monat ein Jahr früher aus HomeCom, den Zählerständen der Bridge oder dem Import, als vierter, ' +
     'graublauer Balken neben „Gemessen“. Solange er an ist, zeigt „Gemessen“ nur dieses Jahr, ' +
     'darunter der Vergleich „dieses Jahr gegen Vorjahr“ über dieselben Monate.',
   'theory-class': () => 'Der <b>spezifische Heizwärmebedarf</b> (kWh je m² und Jahr, nur Heizung) ordnet dein Haus ' +
@@ -1513,73 +1514,112 @@ function hpRealMonthMap() {
   im.monthly.forEach(r => { if (r.month !== cur && r.elec_kwh > 0) map[+r.month.slice(5) - 1] = r.elec_kwh; });
   return Object.keys(map).length ? map : null;
 }
+// The bridge's own months (counters, exact across gaps): "2026-11" → {elec_kwh, cov}
+function hpRealMonths() {
+  const out = {};
+  ((STATE.hpA && STATE.hpA.months_real) || []).forEach(r => { if (r && r.elec_kwh > 0) out[r.month] = r; });
+  return out;
+}
+const ymKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+// The import's last month, if the file stops before that month was over.
+function hpCsvCut() {
+  const im = STATE.hpA && STATE.hpA.imported; if (!im || !(im.monthly || []).length) return null;
+  const last = String(im.latest || '').slice(0, 7), d = im.daily || [], end = d.length ? String(d[d.length - 1].date) : '';
+  const dim = new Date(+last.slice(0, 4), +last.slice(5, 7), 0).getDate();
+  return end.slice(0, 7) === last && +end.slice(8, 10) < dim ? last : null;
+}
 // Real measured value per calendar month WITH its year (most recent per month,
 // excluding the current still-running month) – lets the chart tell this-year
 // data from previous-year data.
 function hpMeasuredByMonth() {
   const im = STATE.hpA && STATE.hpA.imported;
-  const polled = (STATE.hpA && STATE.hpA.monthly) || [];   // this-year live-measured months
+  const polled = (STATE.hpA && STATE.hpA.monthly) || [];
   if ((!im || !(im.monthly || []).length) && !polled.length) return null;
-  const now = new Date(), cm = now.getMonth(), cy = now.getFullYear();
-  const curKey = `${cy}-${String(cm + 1).padStart(2, '0')}`;
+  const now = new Date(), cm = now.getMonth(), cy = now.getFullYear(), ci = cy * 12 + cm;
+  const curKey = ymKey(cy, cm), cut = hpCsvCut();
   const byM = {};
   // 1) CSV baseline: most recent year per calendar month (Vorjahr for months we
-  //    haven't measured ourselves yet). Skip the current month (partial).
+  //    haven't measured ourselves yet). Skip the current month and the one the
+  //    file stops in (both partial).
+  let csvEnd = '';
   ((im && im.monthly) || []).forEach(r => {
-    if (r.month === curKey || !(r.elec_kwh > 0)) return;
+    if (r.month === curKey || r.month === cut || !(r.elec_kwh > 0)) return;
     const m = +r.month.slice(5) - 1, y = +r.month.slice(0, 4);
+    if (r.month > csvEnd) csvEnd = r.month;
     if (!byM[m] || y > byM[m].year) byM[m] = { kwh: r.elec_kwh, year: y, source: 'csv' };
   });
-  // 2) Overlay THIS YEAR's own measurements, aggregated from the real DAILY
+  // 2) Overlay our own measurements of the LAST 12 MONTHS (not only of this
+  //    calendar year: until v290 every 1 January threw the winter just measured
+  //    away), aggregated from the real DAILY
   //    series so we know the day-coverage: a month we only polled partially
   //    (e.g. the bridge started mid-month) is projected to a full month from the
   //    recorded days' average instead of showing a too-low partial sum. Months
   //    with (almost) full coverage use the real sum; the running month projects
-  //    from elapsed days; months with too little data are left to CSV/model.
-  const dailies = (STATE.hpA && STATE.hpA.daily) || [];
-  const agg = {};                                   // m → { sum, days }
+  //    from its complete days; months with too little data are left to CSV/model.
+  const dailies = (STATE.hpA && STATE.hpA.daily) || [], today = ymdLocal(now);
+  const agg = {};                                   // year*12+month → { sum, days, today }
   dailies.forEach(d => {
     if (!d || !d.day || !(d.elec_kwh > 0)) return;
-    const p = String(d.day).split('-'); if (p.length < 3 || +p[0] !== cy) return;
-    const m = +p[1] - 1, a = agg[m] || (agg[m] = { sum: 0, days: 0 });
-    a.sum += d.elec_kwh; a.days++;
+    const p = String(d.day).split('-'); if (p.length < 3) return;
+    const i = +p[0] * 12 + +p[1] - 1; if (i > ci || i < ci - 11) return;
+    const a = agg[i] || (agg[i] = { sum: 0, days: 0, today: 0 });
+    if (String(d.day).slice(0, 10) === today) a.today = d.elec_kwh; else { a.sum += d.elec_kwh; a.days++; }
   });
   // fall back to the bridge's monthly sums when no daily series is available
   if (!Object.keys(agg).length) {
     polled.forEach(r => {
       if (!(r.elec_kwh > 0) || String(r.month).length < 7) return;
-      const y = +r.month.slice(0, 4), m = +r.month.slice(5) - 1;
-      if (y !== cy) return;
-      if (m < cm) byM[m] = { kwh: r.elec_kwh, year: y, source: 'measured' };
-      else if (m === cm) { const day = Math.max(1, now.getDate()); byM[m] = { kwh: r.elec_kwh * DIM[m] / day, year: y, partial: true, actual: r.elec_kwh, source: 'measured' }; }
+      const y = +r.month.slice(0, 4), m = +r.month.slice(5) - 1, i = y * 12 + m;
+      if (i > ci || i < ci - 11) return;
+      if (i < ci) byM[m] = { kwh: r.elec_kwh, year: y, source: 'measured' };
+      else { const day = Math.max(1, now.getDate()); byM[m] = { kwh: r.elec_kwh * DIM[m] / day, year: y, partial: true, actual: r.elec_kwh, source: 'measured' }; }
     });
   } else {
     Object.keys(agg).forEach(k => {
-      const m = +k, a = agg[m]; if (a.days < 1) return;
+      const i = +k, m = i % 12, y = Math.floor(i / 12), a = agg[k]; if (a.days < 1) return;   // only today so far: too early to project
       const covFrac = a.days / DIM[m], perDay = a.sum / a.days;
-      if (m === cm) {
-        byM[m] = { kwh: perDay * DIM[m], year: cy, partial: true, actual: a.sum, days: a.days, source: 'measured' };
-      } else if (m < cm) {
-        if (covFrac >= 0.85) byM[m] = { kwh: a.sum, year: cy, source: 'measured', cov: covFrac };
-        else if (a.days >= 4) byM[m] = { kwh: perDay * DIM[m], year: cy, source: 'measured', projected: true, cov: covFrac, days: a.days };
+      if (i === ci) {
+        byM[m] = { kwh: perDay * DIM[m], year: cy, partial: true, actual: a.sum + a.today, days: a.days, source: 'measured' };
+      } else {
+        if (covFrac >= 0.85) byM[m] = { kwh: a.sum, year: y, source: 'measured', cov: covFrac };
+        else if (a.days >= 4) byM[m] = { kwh: perDay * DIM[m], year: y, source: 'measured', projected: true, cov: covFrac, days: a.days };
         // else: too few days to trust – leave the CSV/model value in place
       }
     });
   }
+  // 3) The counters know whole months exactly – also those the daily window (90
+  //    days) has already left behind. Months the import covers stay "csv".
+  const real = hpRealMonths();
+  for (let i = ci - 11; i < ci; i++) {
+    const m = i % 12, y = Math.floor(i / 12), key = ymKey(y, m), R = real[key]; if (!R) continue;
+    const own = byM[m] && byM[m].source === 'measured' && byM[m].year === y;
+    if (!own && key <= csvEnd) continue;
+    if (R.cov >= 0.97) byM[m] = { kwh: R.elec_kwh / R.cov, year: y, source: 'measured', cov: R.cov };
+    else if (R.cov >= 0.5 && !(own && byM[m].cov >= R.cov)) byM[m] = { kwh: R.elec_kwh / R.cov, year: y, source: 'measured', projected: true, cov: R.cov };
+  }
   return Object.keys(byM).length ? byM : null;
 }
 // The same calendar months one year earlier (Vorjahr) – for the optional fourth
-// bar in "Theorie vs. Praxis pro Monat". From the imported HomeCom history (the
-// heat pump's own monthly counters, complete months).
+// bar in "Theorie vs. Praxis pro Monat". Per month the best source: HomeCom's own
+// monthly value (what the Bosch app shows), the bridge's counters, the imported
+// file. Until v290 only the file counted, so every month after its end was empty.
 function hpPrevYearByMonth() {
-  const im = STATE.hpA && STATE.hpA.imported;
-  const py = new Date().getFullYear() - 1, out = {};
-  ((im && im.monthly) || []).forEach(r => {
-    if (!(r.elec_kwh > 0) || String(r.month).length < 7) return;
-    const y = +String(r.month).slice(0, 4), m = +String(r.month).slice(5, 7) - 1;
-    if (y !== py || m < 0 || m > 11) return;
-    out[m] = { kwh: r.elec_kwh, year: y };
-  });
+  const im = STATE.hpA && STATE.hpA.imported, real = hpRealMonths(), cut = hpCsvCut();
+  const py = new Date().getFullYear() - 1, out = {}, csv = {};
+  ((im && im.monthly) || []).forEach(r => { if (r.elec_kwh > 0 && r.month !== cut) csv[String(r.month).slice(0, 7)] = r.elec_kwh; });
+  const E = hcEntry(py), add = (a, b) => (a == null && b == null ? null : (a || 0) + (b || 0));
+  for (let m = 0; m < 12; m++) {
+    const key = ymKey(py, m), R = real[key];
+    let h = add(hcVal(py, 'total', 'compressor', m), hcVal(py, 'total', 'eheater', m));
+    if (h == null) h = add(add(hcVal(py, 'ch', 'compressor', m), hcVal(py, 'ch', 'eheater', m)), add(hcVal(py, 'dhw', 'compressor', m), hcVal(py, 'dhw', 'eheater', m)));
+    // asked for after the month was over? (HomeCom is read every few hours)
+    const whole = E && (E.final || (E.fetched || 0) * 1000 >= new Date(py, m + 1, 1).getTime() - 12 * 36e5);
+    if (h > 0 && whole) out[m] = { kwh: h, year: py, src: 'HomeCom' };
+    else if (R && R.cov >= 0.97) out[m] = { kwh: R.elec_kwh / R.cov, year: py, src: 'Bridge' };
+    else if (csv[key]) out[m] = { kwh: csv[key], year: py, src: 'Import' };
+    else if (R && R.cov >= 0.5) out[m] = { kwh: R.elec_kwh / R.cov, year: py, src: 'Bridge', projected: true };
+    else if (h > 0) out[m] = { kwh: h, year: py, src: 'HomeCom' };
+  }
   return Object.keys(out).length ? out : null;
 }
 // Full-month heat-pump electricity estimate for calendar month m.
@@ -12858,8 +12898,10 @@ function thmPrevNote(vOn, prev, meas, curY) {
         `<b>${d >= 0 ? '+' : '−'}${fmt(Math.abs(d) * 100, 0)} %</b>.`;
     }
   }
-  return ` <span style="color:var(--muted)"><b>Vorjahr ${curY - 1}</b>: dieselben Monate ein Jahr früher aus dem ` +
-    `HomeCom-Import (Strom der Wärmepumpe).</span>` + cmp;
+  return ` <span style="color:var(--muted)"><b>Vorjahr ${curY - 1}</b>: dieselben Monate ein Jahr früher, Strom der Wärmepumpe aus ` +
+    `${[['HomeCom', 'HomeCom'], ['Bridge', 'den Zählerständen der Bridge'], ['Import', 'dem HomeCom-Import']].filter(([k]) => Object.values(prev).some(v => v.src === k)).map(x => x[1]).join(', ')}.` +
+    `${Object.keys(prev).some(m => prev[m].projected) ? ` Hochgerechnet, weil nur teilweise gemessen: ${Object.keys(prev).filter(m => prev[m].projected).map(m => MON[+m]).join(', ')}.` : ''}` +
+    `${Object.keys(prev).length < 12 ? ` Keine Daten: ${MON.filter((_, m) => !prev[m]).join(', ')}.` : ''}</span>` + cmp;
 }
 /* ---- "Real je m² (gemessen)" + "Abgleich mit der Bosch-App" ---------------------
  * The last 12 months day by day (/api/heatpump/tempdays) and the calendar years
@@ -22413,7 +22455,8 @@ function init() {
       const t = $('toast');
       if (t) {
         const parts = _thmHit.series.map(s => {
-          const mInfo = s.key === 'p' && _thmHit.meas ? _thmHit.meas[i] : null;
+          const P = s.key === 'p' ? _thmHit.meas : s.key === 'v' ? _thmHit.prev : null, mInfo = P ? P[i] : null;
+          if (P && !mInfo) return `<span style="color:${s.color}">●</span> ${esc(s.label)} <b>keine Daten</b>`;      // not "0 kWh"
           const mark = mInfo && (mInfo.projected || mInfo.partial) ? ' <span style="color:var(--muted)">(hochger.)</span>' : '';
           return `<span style="color:${s.color}">●</span> ${esc(s.label)} <b>${kwh(r.values[s.key] || 0, 0)}</b>${mark}`;
         });

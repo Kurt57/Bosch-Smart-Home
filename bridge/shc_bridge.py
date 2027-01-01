@@ -5387,6 +5387,22 @@ def compute_hp_analytics(store: Store, days: int, price: float,
                     "year_elec_kwh": None, "year_heat_kwh": None, "seasonal_cop": None,
                     "latest": imp_days[-1]["date"], "monthly": []}
 
+    # The import ends some day: the months after it (and the one it stops in) come
+    # from the counters. They also complete a month the window above cuts off.
+    try:
+        months_real = _hp_month_totals(store, now)
+    except Exception as exc:
+        print(f"[hp] months: {exc}", file=sys.stderr)
+        months_real = []
+    by_month = {r["month"]: r for r in monthly}
+    for r in months_real:
+        cur = by_month.get(r["month"])
+        if cur is None or r["elec_kwh"] > cur["elec_kwh"] + 0.05:
+            h = r["heat_kwh"]
+            by_month[r["month"]] = {"month": r["month"], "elec_kwh": r["elec_kwh"], "heat_kwh": h,
+                                    "cop": round(h / r["elec_kwh"], 2) if h is not None and r["elec_kwh"] > 0 else None}
+    monthly = [by_month[k] for k in sorted(by_month)]
+
     try:
         fl = compute_flow(store, days=14, rows=rows)
         flow = {"now": fl["now"], "system": fl["system"],
@@ -5444,6 +5460,7 @@ def compute_hp_analytics(store: Store, days: int, price: float,
         "imported": imported,
         "daily": daily,
         "monthly": monthly,
+        "months_real": months_real,
         "hourly_profile": hourly_profile,
         "heatmap": heatmap,
         "heatmap_monthly": heatmap_monthly,
@@ -8582,6 +8599,30 @@ def _hp_window(store: "Store", t0: int, t1: int, imp: dict | None = None) -> dic
           and abs(row["elec_cov"] - row["heat_cov"]) <= 0.005)
     row["cop"] = round(row["heat_kwh"] / row["elec_kwh"], 2) if ok else None
     return row
+
+
+def _hp_month_totals(store: "Store", now: int, n: int = 24) -> list:
+    """The last n calendar months as the counters saw them: [{month, elec_kwh,
+    heat_kwh, cov, running}], oldest first. cov is the share of the month (so far)
+    that is covered – by the bridge's readings, exact across polling gaps, and by
+    imported whole days before them."""
+    imp = _hp_imported_days(store)
+    dt = datetime.fromtimestamp(now)
+    out = []
+    for i in range(n - 1, -1, -1):
+        k = dt.year * 12 + dt.month - 1 - i
+        y, m = k // 12, k % 12
+        t0 = int(datetime(y, m + 1, 1).timestamp())
+        end = int(datetime(y + (m == 11), (m + 1) % 12 + 1, 1).timestamp())
+        t1 = min(now, end)
+        if t1 <= t0:
+            continue
+        key = f"{y}-{m + 1:02d}"
+        w = _hp_window(store, t0, t1, {d: v for d, v in imp.items() if d[:7] == key})
+        if w["elec_kwh"] is not None:
+            out.append({"month": key, "elec_kwh": w["elec_kwh"], "heat_kwh": w["heat_kwh"],
+                        "cov": w["elec_cov"], "running": end > now})
+    return out
 
 
 # HomeCom's own year values per purpose (heating / hot water) – what the Bosch
