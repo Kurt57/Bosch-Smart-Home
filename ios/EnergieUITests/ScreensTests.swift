@@ -54,8 +54,8 @@ final class ScreensTests: XCTestCase {
         let link = app.staticTexts["Alle Daten"]
         XCTAssertTrue(link.waitForExistence(timeout: 30))
         link.tap()
-        XCTAssertTrue(app.buttons["Zurück"].firstMatch.waitForExistence(timeout: 30))
-        app.buttons["Zurück"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Zeitraum davor"].firstMatch.waitForExistence(timeout: 30))
+        app.buttons["Zeitraum davor"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Tabelle je Tag"].waitForExistence(timeout: 30))
         walk("4-daten-monat", 4)
     }

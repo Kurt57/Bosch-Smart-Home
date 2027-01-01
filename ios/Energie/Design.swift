@@ -314,14 +314,14 @@ struct Pager: View {
 
     var body: some View {
         HStack {
-            arrow("chevron.left", "Zurück", back)
+            arrow("chevron.left", "Zeitraum davor", back)
             Spacer()
             VStack(spacing: 1) {
                 Text(title).font(.system(size: 16, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
                 if let sub { Text(sub).font(.caption2).foregroundStyle(Ink.text2) }
             }
             Spacer()
-            arrow("chevron.right", "Weiter", forward)
+            arrow("chevron.right", "Zeitraum danach", forward)
         }
     }
 
