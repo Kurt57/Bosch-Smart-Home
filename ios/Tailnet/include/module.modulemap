@@ -1,0 +1,7 @@
+module Tailnet {
+    header "tailnet.h"
+    link "resolv"
+    link framework "CoreFoundation"
+    link framework "Security"
+    export *
+}

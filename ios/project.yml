@@ -1,7 +1,5 @@
-# Xcode-Projekt für die iPhone-App erzeugen (einmalig und nach jedem Update mit
-# neuen Dateien, auf dem Mac):
-#   brew install xcodegen
-#   cd ios && xcodegen && open Energie.xcodeproj
+# Bauplan des Xcode-Projekts der iPhone-App. Auf dem Mac (einmalig und nach jedem Update):
+#   ios/projekt.sh
 # Danach in Xcode unter „Signing & Capabilities“ dein Team (Apple-ID) wählen und
 # den Bundle Identifier bei Bedarf eindeutig machen (z. B. de.<name>.energie).
 name: Energie
@@ -9,6 +7,9 @@ options:
   bundleIdPrefix: de.energiebridge
   deploymentTarget:
     iOS: "17.0"
+configFiles:
+  Debug: Lokal.xcconfig
+  Release: Lokal.xcconfig
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -20,6 +21,9 @@ targets:
     platform: iOS
     sources:
       - path: Energie
+    dependencies:
+      - framework: Tailnet.xcframework      # built by Tailnet/build.sh
+        embed: false
     info:
       path: Energie/Info.plist
       properties:
@@ -38,7 +42,7 @@ targets:
         NSLocalNetworkUsageDescription: Die App liest die Werte deiner Energie-Bridge im Heimnetz.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.energiebridge.energie
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID)
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -53,7 +57,7 @@ targets:
       path: EnergieUITests/Info.plist
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.energiebridge.energie.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).uitests
         CODE_SIGN_STYLE: Automatic
 schemes:
   Energie:

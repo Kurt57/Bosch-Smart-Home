@@ -119,6 +119,7 @@ struct Card<Content: View>: View {
     var tint: Color
     var trailing: String?
     private let content: Content
+    @State private var seen = 0
 
     init(_ title: String? = nil, icon: String? = nil, tint: Color = .white, trailing: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -132,7 +133,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             if let title {
                 HStack(spacing: 8) {
-                    if let icon { Image(systemName: icon).foregroundStyle(tint).font(.system(size: 15, weight: .semibold)) }
+                    if let icon { Image(systemName: icon).foregroundStyle(tint).font(.system(size: 15, weight: .semibold)).symbolEffect(.bounce, value: seen) }
                     Text(title).font(.system(size: 16, weight: .semibold, design: .rounded))
                     Spacer(minLength: 8)
                     if let trailing { Text(trailing).font(.footnote).foregroundStyle(Ink.text2).lineLimit(1) }
@@ -144,6 +145,8 @@ struct Card<Content: View>: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(tint: tint)
+        .entrance()
+        .onAppear { seen += 1 }
     }
 }
 
@@ -182,8 +185,7 @@ struct FactGrid: View {
             ForEach(facts) { fact in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(fact.label).font(.caption).foregroundStyle(Ink.text2).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(fact.value).number(columns > 2 ? 17 : 21).foregroundStyle(fact.tone).lineLimit(1).minimumScaleFactor(0.55)
-                        .contentTransition(.numericText())
+                    Value(fact.value).number(columns > 2 ? 17 : 21).foregroundStyle(fact.tone).lineLimit(1).minimumScaleFactor(0.55)
                     if let sub = fact.sub {
                         Text(sub).font(.caption2).foregroundStyle(Ink.text2).fixedSize(horizontal: false, vertical: true)
                     }
@@ -226,15 +228,19 @@ struct Ring: View {
     var width: CGFloat = 5
     var start: Double = 0
     var track = true
+    @State private var shown = false
 
     var body: some View {
         ZStack {
             if track { Circle().stroke(.white.opacity(0.08), lineWidth: width) }
             Circle()
-                .trim(from: 0, to: min(1, max(0, share)))
+                .trim(from: 0, to: shown ? min(1, max(0, share)) : 0)
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90 + 360 * start))
         }
+        .animation(.smooth(duration: 0.9), value: share)
+        .onAppear { withAnimation(.smooth(duration: 1.1).delay(0.2)) { shown = true } }
+        .onDisappear { shown = false }
     }
 }
 
@@ -242,17 +248,21 @@ struct Bar: View {
     let share: Double
     let color: Color
     var height: CGFloat = 8
+    @State private var shown = false
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.08))
                 Capsule().fill(LinearGradient(colors: [color.opacity(0.65), color], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(height, geo.size.width * min(1, max(0, share))))
+                    .frame(width: max(height, geo.size.width * (shown ? min(1, max(0, share)) : 0)))
                     .opacity(share > 0.001 ? 1 : 0)
             }
         }
         .frame(height: height)
+        .animation(.smooth(duration: 0.9), value: share)
+        .onAppear { withAnimation(.spring(duration: 0.9, bounce: 0.15).delay(0.25)) { shown = true } }
+        .onDisappear { shown = false }
         .accessibilityHidden(true)
     }
 }
@@ -330,7 +340,7 @@ struct Pager: View {
             Image(systemName: icon).font(.system(size: 15, weight: .bold)).frame(width: 44, height: 44)
                 .background(.white.opacity(0.06), in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Squish())
         .disabled(action == nil)
         .opacity(action == nil ? 0.3 : 1)
         .accessibilityLabel(name)
@@ -345,6 +355,7 @@ struct Page<Content: View>: View {
     var second: Color = Ink.grid
     let paths: [String]
     @EnvironmentObject private var store: EnergyStore
+    @ObservedObject private var way = Way.shared
     private let content: Content
 
     init(_ title: String, sub: String?, tint: Color, second: Color = Ink.grid, paths: [String], @ViewBuilder content: () -> Content) {
@@ -368,7 +379,12 @@ struct Page<Content: View>: View {
                     LiveDot()
                 }
                 .padding(.horizontal, 4)
-                if let problem = store.problem { ProblemBanner(text: problem) }
+                if let step = way.step {
+                    ConnectBar(step: step).transition(.move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.9)))
+                }
+                if let problem = store.problem, way.step == nil || way.step == .failed {
+                    ProblemBanner(text: problem).transition(.opacity)
+                }
                 content
             }
             .padding(.horizontal, 16)
@@ -376,26 +392,33 @@ struct Page<Content: View>: View {
             .padding(.bottom, 28)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
+            .animation(.spring(duration: 0.55, bounce: 0.2), value: way.step)
         }
         .scrollIndicators(.hidden)
-        .refreshable { await store.load(paths) }
+        .refreshable {
+            way.forget()
+            await store.load(paths)
+        }
         .background { Aurora(tint: tint, second: second) }
     }
 }
 
 private struct LiveDot: View {
     @EnvironmentObject private var store: EnergyStore
+    @ObservedObject private var way = Way.shared
 
     var body: some View {
         let good = store.problem == nil && store.lastAnswer != nil
         HStack(spacing: 6) {
             Circle().fill(good ? Ink.battery : Ink.sun).frame(width: 7, height: 7).shadow(color: good ? Ink.battery : Ink.sun, radius: 5)
+                .phaseAnimator([1.0, 1.8, 1.0], trigger: store.lastAnswer) { dot, size in dot.scaleEffect(size) } animation: { _ in .easeOut(duration: 0.35) }
+            if good && way.away { Image(systemName: "globe.europe.africa.fill").font(.caption) }
             Text(good ? (store("health").mode.string == "demo" || store("fronius").demo.flag ? "Demo" : "Live") : "–").font(.caption.weight(.semibold))
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(.white.opacity(0.07), in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(good ? "Verbunden" : "Nicht verbunden")
+        .accessibilityLabel(good ? (way.away ? "Verbunden über Tailscale" : "Verbunden") : "Nicht verbunden")
     }
 }
 
@@ -408,7 +431,7 @@ private struct ProblemBanner: View {
             Image(systemName: "wifi.exclamationmark").foregroundStyle(Ink.sun)
             VStack(alignment: .leading, spacing: 2) {
                 Text(text).font(.subheadline.weight(.semibold))
-                Text(store("tv").ts.date.map { "Du siehst den Stand von \(Fmt.time($0)) Uhr." } ?? "Unterwegs brauchst du Tailscale, zu Hause das WLAN.")
+                Text(store("tv").ts.date.map { "Du siehst den Stand von \(Fmt.time($0)) Uhr." } ?? (Way.shared.enabled ? "Zieh die Seite nach unten, um es noch einmal zu versuchen." : "Für unterwegs: Setup → Mit Tailscale verbinden."))
                     .font(.caption).foregroundStyle(Ink.text2)
             }
             Spacer(minLength: 0)
@@ -432,5 +455,6 @@ struct EmptyCard: View {
         }
         .padding(18)
         .glass()
+        .entrance()
     }
 }

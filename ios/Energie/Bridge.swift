@@ -39,12 +39,15 @@ enum BridgeError: LocalizedError {
     case signIn
     case http(Int)
     case notABridge
+    /// no way through Tailscale: why
+    case away(String)
 
     var errorDescription: String? {
         switch self {
         case .noAddress: return "Trag zuerst die Adresse deiner Bridge ein."
         case .signIn: return "Die Bridge verlangt eine Freigabe für dieses iPhone."
         case .http(let code): return "Die Bridge antwortet mit Fehler \(code)."
+        case .away(let why): return why
         case .notABridge: return "Unter dieser Adresse antwortet etwas anderes als die Bridge."
         }
     }
@@ -69,12 +72,22 @@ enum Bridge {
         return URL(string: text + path)
     }
 
-    static func get(_ path: String, at raw: String = Bridge.address, timeout: TimeInterval = 30) async throws -> Data {
-        guard let url = endpoint(path, at: raw) else { throw BridgeError.noAddress }
+    /// Without an address: the way the app has chosen (home network or Tailscale).
+    static func get(_ path: String, at raw: String? = nil, timeout: TimeInterval = 30) async throws -> Data {
+        let way: Way.Target
+        if let raw { way = Way.Target(base: raw, session: .shared) } else { way = try await Way.shared.target() }
+        guard let url = endpoint(path, at: way.base) else { throw BridgeError.noAddress }
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await way.session.data(for: request)
+        } catch {
+            if raw == nil, let problem = error as? URLError, problem.code != .cancelled { await Way.shared.lost() }
+            throw error
+        }
+        if raw == nil { await Way.shared.arrived() }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         if code == 401 { throw BridgeError.signIn }
         guard code == 200 else { throw BridgeError.http(code) }
@@ -82,13 +95,13 @@ enum Bridge {
     }
 
     static func post(_ path: String, _ body: [String: Any]) async -> J? {
-        guard let url = endpoint(path) else { return nil }
+        guard let way = try? await Way.shared.target(), let url = endpoint(path, at: way.base) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 10
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let answer = try? await URLSession.shared.data(for: request) else { return nil }
+        guard let answer = try? await way.session.data(for: request) else { return nil }
         return J(data: answer.0)
     }
 
@@ -129,12 +142,14 @@ final class BridgeLogin: ObservableObject {
         store(name: name, value: value, host: host)
     }
 
-    private func store(name: String, value: String, host: String) {
+    private func store(name: String, value: String, host: String, both: Bool = true) {
         let properties: [HTTPCookiePropertyKey: Any] = [
             .name: name, .value: value, .domain: host, .path: "/",
             .expires: Date().addingTimeInterval(390 * 86_400)
         ]
         if let cookie = HTTPCookie(properties: properties) { HTTPCookieStorage.shared.setCookie(cookie) }
+        // the same bridge has a second address inside the tailnet
+        if both, let other = Bridge.endpoint("/", at: Way.shared.bridge)?.host, other != host { store(name: name, value: value, host: other, both: false) }
     }
 
     /// Shows a code and waits until it is confirmed; a new one when it runs out.

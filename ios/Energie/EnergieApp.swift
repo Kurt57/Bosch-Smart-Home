@@ -1,8 +1,8 @@
 // Energie – die iPhone-App zur Energie-Bridge: Sonne, Wärmepumpe und E-Auto.
 //
 // Die App rechnet fast nichts selbst: Sie holt fertige Werte von der Bridge im
-// Heimnetz und zeigt sie. Nur Standard-Schnittstellen von iOS, keine fremden
-// Bibliotheken, keine fremden Dienste.
+// Heimnetz und zeigt sie. Nur Standard-Schnittstellen von iOS; die eine Ausnahme
+// ist Tailscales eigene Bibliothek für unterwegs (Remote.swift, ios/Tailnet).
 
 import SwiftUI
 import UIKit
@@ -20,6 +20,7 @@ struct RootView: View {
     @AppStorage(Bridge.addressKey) private var address = ""
     @AppStorage("keepAwake") private var keepAwake = false
     @State private var page = Launch.text("page") ?? "now"
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
@@ -36,6 +37,7 @@ struct RootView: View {
         .environmentObject(store)
         .preferredColorScheme(.dark)
         .environment(\.locale, Fmt.locale)
+        .onChange(of: phase) { _, now in if now == .background { Way.shared.forget() } }
         .onAppear {
             login.restore()
             UIApplication.shared.isIdleTimerDisabled = keepAwake

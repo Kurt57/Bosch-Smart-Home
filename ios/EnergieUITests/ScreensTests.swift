@@ -8,8 +8,8 @@ final class ScreensTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func start(_ address: String = "http://127.0.0.1:8090") {
-        app.launchArguments = ["-bridgeURL", address]
+    private func start(_ address: String = "http://127.0.0.1:8090", _ more: [String] = []) {
+        app.launchArguments = ["-bridgeURL", address] + more
         app.launch()
     }
 
@@ -40,5 +40,18 @@ final class ScreensTests: XCTestCase {
     func testFirstStart() {
         start("")
         see("Willkommen")
+        see("Unterwegs")
+    }
+
+    /// Nobody answers at the home address: the app has to go through Tailscale – here a
+    /// test network on the same Mac (ios/Tailnet/node_test.go) – and find the bridge there.
+    func testAway() {
+        start("http://127.0.0.1:9", ["-tailnet", "YES", "-tailControl", "http://127.0.0.1:8099"])
+        let live = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Verbunden über Tailscale")).firstMatch
+        XCTAssertTrue(live.waitForExistence(timeout: 90), "kein Weg durch den Tunnel")
+        see("Gespart")
+        app.tabBars.buttons["Setup"].tap()
+        let way = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "über Tailscale")).firstMatch
+        XCTAssertTrue(way.waitForExistence(timeout: 30))
     }
 }
