@@ -95,15 +95,22 @@ jobs:
           xcrun simctl status_bar "$DEVICE" override --batteryState charged --batteryLevel 100 --wifiBars 3
           xcrun simctl install "$DEVICE" ios/build/Build/Products/Debug-iphonesimulator/Energie.app
       - name: Pictures
+        timeout-minutes: 25
         run: |
           cd ios && mkdir -p screens
           export SIMCTL_CHILD_TZ=$ZONE
           LAST=$(TZ=$ZONE python3 -c "import datetime as d; print((d.date.today().replace(day=1) - d.timedelta(1)).strftime('%Y-%m'))")
+          limit() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }   # macOS has no timeout
+          small() {                      # a small copy in the log (demo values only)
+            [ "$1" = warm-up ] && return 0
+            sips -Z 620 -s formatOptions 45 "screens/$1.jpg" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "@@ $1.jpg"; base64 -b 180 -i "$RUNNER_TEMP/small.jpg"; echo "@@"
+          }
           shot() {                       # shot NAME SECONDS arguments…
             local name=$1 wait=$2; shift 2
-            xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie "$@" > /dev/null
+            limit 60 xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie "$@" > /dev/null || echo "$name: start"
             sleep "$wait"
-            xcrun simctl io "$DEVICE" screenshot --type=jpeg "screens/$name.jpg" 2> /dev/null && echo "$name"
+            limit 40 xcrun simctl io "$DEVICE" screenshot --type=jpeg "screens/$name.jpg" 2> /dev/null && echo "$(date +%T) $name" && small "$name"
           }
           A="-bridgeURL http://127.0.0.1:8090"
           shot warm-up 40 $A
@@ -113,7 +120,7 @@ jobs:
           pages 2-solar solar 6
           pages 3-waerme heat 4
           pages 4-daten data 4 -scale month -at "$LAST"
-          pages 5-auto car 7
+          pages 5-auto car 9
           pages 6-setup setup 1
           shot 8-haus-tag 14 $A -page house -sun 34
           shot 8-haus-jetzt 12 $A -page house
@@ -126,20 +133,14 @@ jobs:
           xcrun simctl io "$DEVICE" recordVideo --codec h264 --force screens/film.mp4 > /dev/null 2>&1 & FILM=$!
           sleep 3
           for page in now house solar heat car; do
-            xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie $A -page $page -sun 34; sleep 9
-            xcrun simctl io "$DEVICE" screenshot --type=jpeg "screens/9-bewegt-$page.jpg" 2> /dev/null
+            shot 9-bewegt-$page 9 $A -page $page -sun 34
           done
-          xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie $B; sleep 14
-          kill -INT $FILM; wait $FILM || true
+          limit 60 xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie $B; sleep 14
+          kill -INT $FILM; for i in $(seq 20); do kill -0 $FILM 2> /dev/null || break; sleep 1; done; kill -9 $FILM 2> /dev/null || true
           xcrun simctl spawn "$DEVICE" launchctl list | grep energiebridge || { echo "::error::Die App läuft nicht mehr"; exit 1; }
           xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i energie || echo "keine Abstürze"
           rm -f screens/warm-up.jpg; du -sh screens
-          # small copies in the log (demo values only)
-          for f in screens/*.jpg; do
-            sips -Z 620 -s formatOptions 45 "$f" --out "$RUNNER_TEMP/small.jpg" > /dev/null
-            echo "@@ $(basename "$f")"; base64 -b 180 -i "$RUNNER_TEMP/small.jpg"; echo "@@"
-          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

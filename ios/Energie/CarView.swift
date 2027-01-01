@@ -5,7 +5,7 @@ import SwiftUI
 /// electricity came from.
 struct CarView: View {
     @EnvironmentObject private var store: EnergyStore
-    private let paths = ["bmw", "car/plan", "ext?days=90", "spot", "savings"]
+    private let paths = ["bmw", "car/plan", "ext?days=90", "spot", "savings", "ev/bilanz"]
 
     private var car: J { store("bmw").latest }
     private var plan: J { store("car/plan") }
@@ -24,6 +24,7 @@ struct CarView: View {
                 CarHero(soc: soc, target: plan.settings.target.double, charging: car.charging.flag || (boxPower ?? 0) > 50,
                         power: boxPower, range: plan.range_now.double ?? car.range_km.double, carRange: car.range_km.double, state: state)
                 advice
+                BalanceCard(data: store("ev/bilanz"))
                 if !facts.isEmpty { FactGrid(facts: facts, columns: 3) }
                 outlook
                 SpotCard(spot: store("spot"), cheap: plan.cheap)
@@ -38,7 +39,7 @@ struct CarView: View {
         }
         .polling(["bmw", "car/plan"], every: 60)
         .polling(["ext?days=90"], every: 30)
-        .polling(["spot", "savings"], every: 600)
+        .polling(["spot", "savings", "ev/bilanz"], every: 600)
     }
 
     private var subtitle: String? { car.ts.date.map { "Stand \(Fmt.ago($0))" } }

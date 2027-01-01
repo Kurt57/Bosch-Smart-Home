@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v290.5';   // short tag shown always-on in the header
-const APP_VERSION = 'v290.5 · 2027-01-01 · Stromtarif: „Stromsteuer-Senkung einrechnen“ zieht die Senkung nur noch einmal ab, auch bei mehreren Klicks und nach dem 1.1.; selbst eingetragene Preise bleiben stehen, der Preis davor bleibt zum Vergleich und lässt sich korrigieren.' +
+const APP_BUILD = 'v290.6';   // short tag shown always-on in the header
+const APP_VERSION = 'v290.6 · 2027-01-01 · 🏁 PV → E-Auto: „Geht die Rechnung auf?“ – die Vorhersage von vor dem Kauf eingefroren und daneben, was wirklich passiert: Diagramm mit Gesamtvorteil gegenüber dem bisherigen Auto, Gründe für jede Abweichung, Spritpreise der Umgebung (Tankerkönig), Laden unterwegs, Strompreis mit Datum, Versicherung, Wartung, Wert. ' +
+  'v290.5 · 2027-01-01 · Stromtarif: „Stromsteuer-Senkung einrechnen“ zieht die Senkung nur noch einmal ab, auch bei mehreren Klicks und nach dem 1.1.; selbst eingetragene Preise bleiben stehen, der Preis davor bleibt zum Vergleich und lässt sich korrigieren.' +
   'v290.4 · 2027-01-01 · 📋 Wärme → „Alle Daten“: jede Zahl der Wärmepumpe je Tag (Stunden), Monat (Tage), Jahr (Monate) und gesamt (Jahre) – Strom, Wärme, Arbeitszahl, Kosten, Solarstrom, Heizen/Warmwasser, Heizstab, Laufzeit, Starts, Abtauungen, Leistung, alle Temperaturen; als Übersicht, Diagramm und Tabelle, Zeile antippen = eine Stufe tiefer. ' +
   'v290.3 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
   'v290.2 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
@@ -650,6 +651,10 @@ const INFO = {
     '<b>Sonne fürs Auto</b> ist, was nach Haus und Hausakku übrig bleibt – nur in Stunden, in denen das Auto meist zu Hause steht, und ab 1,4 kW (einphasig) bzw. 4,2 kW (dreiphasig). ' +
     '<b>Kosten:</b> Netzstrom zu deinem Strompreis, Sonnenstrom zur entgangenen Einspeisevergütung. <b>Reicht der Akku</b> nimmt deine üblichen km je Wochentag plus Termine mit eingetragener Strecke. ' +
     'Alles Schätzungen ohne Gewähr – die App steuert weder Auto noch Wallbox.',
+  'evt-bil': () => 'Vorher gerechnet, hinterher gemessen. Die App friert die <b>Prognose</b> aus diesem Werkzeug einmal ein: Vermögen mit dem E-Auto minus Vermögen mit dem bisherigen Auto, Monat für Monat. ' +
+    'Danach ersetzt sie jeden Posten, den sie kennt, durch die <b>Wirklichkeit</b>: gefahrene km (Auto), kWh zu Hause mit Sonnenanteil (Wallbox und Stromzähler), Ladungen unterwegs (erkannt am Akkustand, Betrag von dir), ' +
+    'Spritpreis des Tages in deiner Umgebung × Verbrauch des alten Autos, Versicherung, Steuer, Wartung, THG-Prämie, Kauf und Verkauf. Was fehlt, bleibt auf dem Wert der Prognose und ist so markiert. ' +
+    '<b>Nur laufende Kosten</b> lässt Kaufpreis, Finanzierung und Wertverlust weg. Sonnenstrom kostet hier die entgangene Einspeisevergütung. Alles ohne Gewähr.',
   'evt-car': () => 'Die Werte, die die Bridge über <b>BMW CarData</b> holt (Setup → Verbindungen): Akku, Reichweite, Kilometerstand und ob das Auto lädt. ' +
     'Aus dem Kilometerstand rechnet die Karte die <b>gefahrenen km</b> und hochgerechnet die <b>km im Jahr</b> – die echte Zahl für Fahrprofil, Steuer und Leasing. ' +
     'Die Bridge fragt nur alle 40 Minuten (BMW-Tageslimit), die Kurve zeigt also Stützpunkte, keine Sekundenwerte.',
@@ -19916,6 +19921,7 @@ function renderEvTool() {
   evtLoadDocs(); evtLoadSurplus();
   evxInit(); evxRender();
   carRender();
+  evbRender();
 }
 
 // ---- editing --------------------------------------------------------------
@@ -20655,6 +20661,8 @@ function evtSim(A, ctx) {
         debtH = Math.max(0, d);
       }
       carH = evtResaleAt(c, r, H);
+      // v290.6: fürs Nachrechnen ist ein Auto nie mehr wert, als es gekostet hat (Rabatt auf den Listenpreis)
+      if (ctx.capVal && c.resale == null && c.price > 0) carH = Math.min(carH, c.price);
       // Abschreibung: Sonder-AfA 75/10/5/5/3/2 % (Kaufjahr voll) or linear over 6 years from the month of purchase
       let afaSum = 0;
       const sonder = BC && biz.afa !== 'linear' && evtSonderOk(start);
@@ -24960,6 +24968,253 @@ function carRender() {
   if (d.last_error) li.push('⚠️ ' + esc(d.last_error));
   h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
   body.innerHTML = h;
+}
+/* ---- 🏁 Geht die Rechnung auf? (v290.6) --------------------------------------------
+ * Das E-Auto gegen das bisherige Auto: die Prognose von vor dem Kauf (einmal eingefroren, aus evtSim)
+ * neben dem, was wirklich passiert ist. Bridge: /api/ev/bilanz (bridge/ev_balance.py) rechnet,
+ * die App friert ein, nimmt Eingaben an und zeichnet. Einstellungen: bhe_ev_bil (synchronisiert). */
+const EVB = { d: null, p: null, err: null, mode: 'all', range: 'auto', t: 'laden', msg: '', init: false }, EVB_LS = 'bhe_ev_bil', EVB_H = 60;
+const EVB_COL = { real: '#338ced', plan: '#93a2c4', good: '#00a888', bad: '#e76624' };
+// [Typ, Name, Felder]: e = Betrag, k = kWh, c = ct/kWh, w = wo/was, o = km-Stand, p = Preis je Einheit, z = Zahlweise
+const EVB_T = [['laden', '🛣️ Laden unterwegs', 'kecw'], ['ins', '🛡️ Versicherung', 'ez'], ['elP', '🔌 Strompreis', 'p'], ['fuelP', '⛽ Spritpreis', 'p'],
+  ['wartung', '🔧 Wartung', 'ew'], ['reifen', '🛞 Reifen', 'ew'], ['reparatur', '🛠️ Reparatur', 'ew'], ['km', '🧭 Kilometerstand', 'o'], ['thg', '🌿 THG-Prämie', 'ew'],
+  ['wert', '📉 Wert des E-Autos', 'ew'], ['heim', '🏠 Zu Hause geladen', 'ke'], ['abo', '💳 Ladekarte', 'ew'], ['sonst', '➖ Sonstige Kosten', 'ew'], ['vorteil', '➕ Sonstiger Vorteil', 'ew']];
+const EVB_HELP = {
+  laden: 'Jede Ladung, die du woanders bezahlst – oder geschenkt bekommst (0 €). Ohne Betrag rechnet die App mit ct/kWh.',
+  ins: 'Beitrag deiner neuen Versicherung ab diesem Tag. Ändert er sich später, trag ihn mit dem neuen Datum noch einmal ein.',
+  elP: 'Dein Strompreis zu Hause in €/kWh, gültig ab diesem Tag. Ohne Eintrag gilt überall der Strompreis aus den Einstellungen.',
+  fuelP: 'Preis je Liter ab diesem Tag – nur nötig für Tage, an denen keine Preise aus deiner Umgebung da sind.',
+  km: 'Nur nötig, wenn BMW CarData den Kilometerstand nicht liefert.', heim: 'Nur nötig, wenn weder Wallbox noch Auto die Ladung melden.',
+  wert: 'Was dein E-Auto heute wert ist, z. B. laut Ankaufsrechner. Ersetzt den geschätzten Wertverlust.',
+  thg: 'Ausgezahlte Prämie. Für dieses Kalenderjahr zählt dann nur noch dein Betrag.', abo: 'Grundgebühr einer Ladekarte oder eines Ladetarifs.',
+  reifen: 'Nur was am E-Auto anfällt.', vorteil: 'Zum Beispiel gesparte Parkgebühren.', sonst: 'Zum Beispiel Zubehör, Kabel, Waschen – was das alte Auto nicht gekostet hätte.' };
+const EVB_SRC = { gemessen: '📏', eingetragen: '✏️', teils: '◐', Prognose: '🔮', Faustwert: '🔮' };
+function evbCfg() { try { const c = JSON.parse(localStorage.getItem(EVB_LS) || '{}'); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } }
+async function evbSave(c, msg) {
+  const v = JSON.stringify(c); EVB.msg = msg || '';
+  try { localStorage.setItem(EVB_LS, v); } catch (e) {}
+  if (!STATE.demo) { try { await postJSON('/api/settings', { settings: { [EVB_LS]: v } }); } catch (e) { /* the sweep sends it again */ } }
+  SAV.p = null; await evbLoad(true); evbRender(true);
+}
+function evbLoad(force) {
+  if (STATE.demo) { EVB.d = evbSample(); return Promise.resolve(EVB.d); }
+  if (EVB.p && !force) return EVB.p;
+  EVB.p = api('/api/ev/bilanz').then(r => { EVB.d = r && r.ok ? r : null; EVB.err = r && !r.ok ? r.error || 'Fehler' : null; return EVB.d; })
+    .catch(e => { EVB.d = null; EVB.p = null; EVB.err = /404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : e.message; return null; });
+  return EVB.p;
+}
+// erfundene Werte für die Demo ohne Bridge
+function evbSample() {
+  const day = k => { const d = new Date(); d.setDate(d.getDate() - k); return _hpdDateStr(d); }, n = 76, plan = { all: [], run: [] }, pts = [{ x: 0, d: day(75), all: -300, run: 0 }];
+  for (let m = 0; m <= EVB_H; m++) { plan.run.push(150 * m); plan.all.push(Math.round(-700 + 150 * m - 1900 * Math.pow(m / 12, 0.6))); }
+  const at = (a, x) => { const i = Math.floor(x); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+  for (let i = 0; i < n; i++) { const x = (i + 1) / 30.44; pts.push({ x, d: day(75 - i), run: Math.round(165 * x + 6 * Math.sin(i / 4)), all: Math.round(at(plan.all, x) + 400 + 15 * x + 6 * Math.sin(i / 4)) }); }
+  const L = pts[n], x1 = L.x, pj = k => [[x1, L[k]]].concat(plan[k].map((v, m) => [m, v + (k === 'all' ? 400 : 0) + 15 * m]).filter(p => p[0] > x1));
+  return { ok: true, demo: true, sample: true, ready: true, today: day(0), start: day(75), days: n, x: x1, months_total: EVB_H, name: 'Kompaktes Elektro-SUV', old: 'SUV Diesel (2015)', fin: 'kredit', km: 1485, km_plan: 1620, km_year: 7136,
+    pts, plan, proj: { all: pj('all'), run: pj('run') }, real: { all: L.all, run: L.run }, want: { all: Math.round(at(plan.all, x1)), run: Math.round(at(plan.run, x1)) },
+    end: { plan: { all: plan.all[60], run: plan.run[60] }, proj: { all: plan.all[60] + 1300, run: plan.run[60] + 900 } }, even: { plan: 30, now: 26 }, per100: { fuel: 13.44, el: 7.2, kwh: 22 },
+    kwh: { grid: 205, pv: 78, away: 44, est: 0 }, mood: 'good', head: 'Besser als vorhergesagt', text: 'Beispielwerte, frei erfunden.',
+    reasons: [{ id: 'deal', icon: '🤝', label: 'Kauf, Verkauf und Wert', eur: 400, note: '' }, { id: 'fuel', icon: '⛽', label: 'Spritpreis', eur: 46, note: 'im Mittel 1,70 € statt 1,62 € je Liter' }, { id: 'km', icon: '🛣️', label: 'Weniger gefahren', eur: -18, note: '1.485 km statt 1.620 km' }],
+    table: [{ id: 'fuel', icon: '⛽', label: 'Sprit, den das alte Auto gebraucht hätte (1.485 km)', plan: 207, real: 200, src: 'gemessen' }, { id: 'home', icon: '🏠', label: 'Laden zu Hause (283 kWh, 28 % Sonne)', plan: -74, real: -68, src: 'gemessen' }, { id: 'away', icon: '🛣️', label: 'Laden unterwegs (44 kWh)', plan: -27, real: -18, src: 'eingetragen' }],
+    monthly: [], hints: [], notes: ['Beispielwerte ohne Bridge.'], away: [], pub: 0.59, price_now: 0.32, tanker: { connected: false, stations: [], radius: 5 } };
+}
+// Prognose einfrieren: Vorteil = Vermögen mit dem E-Auto − Vermögen mit dem bisherigen Auto, für jeden Monat 0 … 60
+function evbSnapshot(id, startDay) {
+  if (!EVT.cfg) EVT.cfg = evtCfg();
+  const keep = EVT.cfg;
+  try {
+    EVT.cfg = Object.assign({}, keep, { switchIn: 0, cash: null });
+    const X = evtCompute(), r = X.R.find(q => q.c.id === id); if (!r || r.missing.length) return null;
+    const d = new Date(startDay + 'T12:00'); X.start = new Date(d.getFullYear(), d.getMonth(), 1);
+    const Z = evtAlts(X), K = Z.alts.find(a => a.keep), A = Z.alts.find(a => a.key === id), cur = X.cfg.cur, c = r.c, curve = [], val = [];
+    for (let H = 0; H <= EVB_H; H++) {
+      const ctx = evtSimCtx(X, H); ctx.capVal = true;
+      curve.push(Math.round((evtSim(A, ctx).VH - evtSim(K, ctx).VH) * 10) / 10);
+      if (r.fin !== 'leasing') val.push(Math.round(c.price > 0 && c.resale == null ? Math.min(c.price, evtResaleAt(c, r, H)) : evtResaleAt(c, r, H)));
+    }
+    if (curve.some(v => !isFinite(v))) return null;
+    const E = X.env, q = v => v != null && isFinite(v) ? Math.round(v * 1e4) / 1e4 : 0;
+    return { v: 1, ts: Math.floor(Date.now() / 1000), cand: id, name: c.name || 'E-Auto', old: cur.name || 'bisheriges Auto', fin: r.fin, biz: !!X.cfg.biz.on, km: q(E.km), l100: q(E.l100), fuelP: q(E.fuelP),
+      fuelEsc: q(evtC(X.cfg, 'fuelEsc')), elecEsc: q(evtC(X.cfg, 'elecEsc')), pvK: q(r.pvK), gridK: q(r.gridK), pubK: q(r.pubK), grid: q(E.grid), feedin: q(E.feedin), pubPrice: q(E.pubPrice),
+      insOld: q(cur.insur), insNew: q(r.insur), taxOld: q(E.curTax), taxNew: q(r.tax), maintOld: q((cur.maint || 0) + (X.today.risk || 0)), maintNew: q(r.maint), thg: q(E.thg), p14a: q(X.cfg.p14a),
+      once: q(r.fin === 'bar' ? (c.price || 0) + r.extras : r.down + r.extras), rate: q(r.rate), nRate: r.fin === 'leasing' ? EVB_H : q(r.nRate), sale: q(cur.sale > 0 ? cur.sale : 0), sub: q(r.subsidy), curve, val: val.length ? val : null };
+  } catch (e) { try { console.error(e); } catch (x) {} return null; } finally { EVT.cfg = keep; }
+}
+const evbE = v => (v < -0.5 ? '−' : v > 0.5 ? '+' : '') + evtE(Math.abs(v));
+function evbAt(a, x) { if (!a.length || x < a[0][0] - 1e-6 || x > a[a.length - 1][0] + 1e-6) return null; let i = 1; while (i < a.length - 1 && a[i][0] < x) i++; const p = a[i - 1], q = a[i] || p; return q[0] === p[0] ? q[1] : p[1] + (q[1] - p[1]) * Math.max(0, Math.min(1, (x - p[0]) / (q[0] - p[0]))); }
+function evbChart(d) {
+  const k = EVB.mode, N = d.months_total, R = EVB.range, xe = R === 'all' ? N : R === '12' ? Math.max(12, Math.ceil(d.x)) : Math.min(N, Math.max(1, d.x * 1.15));
+  const plan = d.plan[k].map((v, m) => [m, v]), real = d.pts.map(p => [p.x, p[k]]), proj = d.proj && R !== 'auto' ? d.proj[k] : [];
+  const cut = a => { const o = a.filter(p => p[0] <= xe); const e = evbAt(a, xe); if (e != null && (!o.length || o[o.length - 1][0] < xe)) o.push([xe, e]); return o; };
+  const P = cut(plan), Q = cut(real), J = cut(proj), h = 236, pad = 50, padR = 10, top = 14, base = h - 24;
+  let lo = 0, hi = 0; [P, Q, J].forEach(a => a.forEach(p => { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }));
+  if (lo > -0.04 * (hi - lo)) lo = 0;
+  if (hi - lo < 50) hi = lo + 50;
+  const step = evtNiceStep((hi - lo) / 4); lo = Math.floor(lo / step + 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+  const span = CW - pad - padR, X = x => pad + span * x / xe, Y = v => top + (base - top) * (hi - v) / (hi - lo), T0 = new Date(d.start + 'T12:00');
+  const when = x => new Date(T0.getTime() + x * 30.4375 * 86400000), lab = v => hi - lo >= 4000 ? evtK(v) : (v < 0 ? '−' : '') + fmt(Math.abs(v), 0) + ' €';
+  let g = '';
+  for (let v = lo; v <= hi + step / 1000; v += step) { const z = Math.abs(v) < step / 1000, y = Y(v).toFixed(1); g += `<line x1="${pad}" x2="${CW - padR}" y1="${y}" y2="${y}" stroke="${z ? 'var(--muted)' : 'var(--line)'}" stroke-width="${z ? 1.2 : 0.6}"/><text class="axis" x="${pad - 5}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${z ? '0' : lab(v)}</text>`; }
+  const nx = 5; for (let i = 0; i < nx; i++) { const x = xe * i / (nx - 1), t = when(x); g += `<text class="axis" x="${X(x).toFixed(1)}" y="${h - 7}" text-anchor="${i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle'}">${xe < 4 ? t.getDate() + '.' + (t.getMonth() + 1) + '.' : String(t.getMonth() + 1).padStart(2, '0') + '/' + String(t.getFullYear()).slice(2)}</text>`; }
+  const path = a => a.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+  const B = evbAt(plan, Math.min(N, d.x)), L = real[real.length - 1];
+  // die Fläche zwischen Prognose und Wirklichkeit: besser grün, schlechter orange
+  if (Q.length > 1) { const pl = Q.map(p => [p[0], evbAt(plan, Math.min(N, p[0]))]); g += `<path d="${path(Q)} ${path(pl.slice().reverse()).replace('M', 'L')} Z" fill="${L[1] >= B ? EVB_COL.good : EVB_COL.bad}" opacity="0.16"/>`; }
+  g += `<path d="${path(P)}" fill="none" stroke="${EVB_COL.plan}" stroke-width="2" stroke-dasharray="7 4"/>`;
+  if (J.length > 1) g += `<path d="${path(J)}" fill="none" stroke="${EVB_COL.real}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  g += `<path d="${path(Q)}" fill="none" stroke="${EVB_COL.real}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const q = Q[Q.length - 1]; if (q) g += `<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="5" fill="${EVB_COL.real}" stroke="var(--card)" stroke-width="2"/>`;
+  const n = 73, tips = []; for (let i = 0; i < n; i++) { const x = xe * i / (n - 1), a = evbAt(plan, x), b = evbAt(real, x), j = b == null ? evbAt(proj, x) : null;
+    tips.push(`<b>${when(x).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}</b><br>` + (b != null ? `<span style="color:${EVB_COL.real}">●</span> Wirklich: <b>${evbE(b)}</b><br>` : j != null ? `<span style="color:${EVB_COL.real}">◌</span> Wenn es so weitergeht: <b>${evbE(j)}</b><br>` : '') +
+      `<span style="color:${EVB_COL.plan}">●</span> Vorhergesagt: <b>${evbE(a)}</b>` + (b != null || j != null ? `<br>Unterschied: <b>${evbE((b != null ? b : j) - a)}</b>` : '')); }
+  return svg(h, g, { kind: 'area', pad, padR, n, h, tips });
+}
+function evbReasons(d) {
+  const all = d.reasons.filter(r => EVB.mode === 'all' || r.id !== 'deal'); if (!all.length) return '<div class="note">Noch keine nennenswerte Abweichung.</div>';
+  const mx = Math.max(...all.map(r => Math.abs(r.eur)));
+  return all.map(r => `<div class="evb-r"><span class="evb-l">${r.icon} ${esc(r.label)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span><span class="evb-b"><i class="${r.eur < 0 ? 'n' : 'p'}" style="width:${(Math.abs(r.eur) / mx * 50).toFixed(1)}%"></i></span><span class="evb-v">${evbE(r.eur)}</span></div>`).join('');
+}
+function evbTable(d) {
+  const all = EVB.mode === 'all', T = d.table.filter(r => all || !r.once), w = all ? d.want.all : d.want.run, v = all ? d.real.all : d.real.run;
+  return `<div class="evt-tw"><table class="evt-tab"><thead><tr><th class="lab">Vorteil des E-Autos bis heute</th><th>vorher&shy;gesagt</th><th>wirklich</th><th aria-label="Quelle" style="min-width:0"></th></tr></thead><tbody>` +
+    T.map(r => `<tr><td class="lab">${r.icon} ${esc(r.label)}</td><td>${evbE(r.plan)}</td><td><b>${evbE(r.real)}</b></td><td title="${esc(r.src)}" aria-label="${esc(r.src)}">${EVB_SRC[r.src] || ''}</td></tr>`).join('') +
+    `<tr class="key"><td class="lab">Zusammen</td><td>${evbE(w)}</td><td>${evbE(v)}</td><td></td></tr></tbody></table></div><div class="note" style="margin-top:6px">📏 gemessen · ✏️ eingetragen · ◐ teils geschätzt · 🔮 noch Wert der Prognose. Plus = das E-Auto spart, Minus = es kostet.</div>` +
+    (d.monthly.length ? `<div class="evt-sub">Monat für Monat</div><div class="evt-tw"><table class="evt-tab"><thead><tr><th class="lab">Monat</th><th>km</th><th>Sprit gespart</th><th>€/l</th><th>Strom</th><th>laufend gespart</th></tr></thead><tbody>` +
+      d.monthly.map(m => `<tr><td class="lab">${MON[+m.m.slice(5) - 1].slice(0, 3)} ${m.m.slice(2, 4)}</td><td>${fmt(m.km, 0)}</td><td>${evtE(m.fuel)}</td><td>${fmt(m.price, 2)}</td><td>${evbE(-m.el)}</td><td><b>${evbE(m.run)}</b></td></tr>`).join('') + '</tbody></table></div>' : '');
+}
+function evbAway(d) {
+  const A = (d.away || []).filter(a => !a.done); if (!A.length) return '';
+  return `<div class="evt-sub">🛣️ Unterwegs geladen – was hat es gekostet?</div>` + A.slice(-6).reverse().map(a => { const t = new Date(a.start * 1000);
+    return `<div class="evb-s" data-ses="${a.id}"><div><b>${t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b> · ≈ ${fmt(a.kwh, 0)} kWh <small>geschätzt ${evtE(a.est)}</small></div>` +
+      `<div class="evb-sb"><input type="text" inputmode="decimal" placeholder="Betrag €" aria-label="Betrag in Euro" data-evb-eur><button class="btn sec" data-evb="ses">Speichern</button><button class="btn sec" data-evb="free">Kostenlos</button><button class="btn sec" data-evb="home">War zu Hause</button></div></div>`; }).join('');
+}
+function evbOut(d) {
+  const set = evbCfg(), tag = d.sample ? '<div class="note">🧪 Beispiel mit erfundenen Werten' + (set.fc ? '' : ' – so sieht es aus, wenn du dein Auto eingetragen hast') + '.</div>' : '';
+  if (!d.ready) {
+    const ok = EVT.R.filter(r => !r.missing.length), st = set.start || d.first_car || '';
+    if (d.need === 'wait') return `<div class="note">⏳ Es geht los am ${new Date(d.start + 'T12:00').toLocaleDateString('de-DE')}. Die Prognose ist eingefroren.</div>`;
+    return `<div class="note">Schon gekauft? Dann friert die App die <b>Vorhersage von vor dem Kauf</b> ein und stellt ab der Übernahme daneben, was wirklich passiert: gefahrene km, Spritpreise deiner Umgebung, dein Strom, Laden unterwegs, Versicherung, Wartung und Wertverlust.</div>` +
+      (ok.length ? `<div class="evt-g" style="margin-top:10px"><div class="evt-f w"><label>Welches Auto hast du gekauft?</label><select id="evb-cand">${ok.map(r => `<option value="${r.c.id}"${r.c.id === EVT.altSel || r.c.id === EVT.sel ? ' selected' : ''}>${esc(r.c.name || 'Kandidat')} · ${EVT_FIN[r.fin]}</option>`).join('')}</select></div>` +
+        `<div class="evt-f"><label>Übernahme am</label><input type="date" id="evb-start" value="${esc(st)}"></div>` + evtF('Kilometerstand dabei', 'id="evb-odo"', set.odo0, 'z. B. 15', { int: 1 }) + `</div>` +
+        `<div class="note" style="margin-top:8px">Verglichen wird mit „${esc(EVT.cfg.cur.name || 'jetziges Auto')}“ und den Werten, die gerade in diesem Werkzeug stehen. Stimmen sie noch mit denen vor dem Kauf überein, sind das die Behauptungen von damals.</div><button class="btn" data-evb="freeze" style="margin-top:10px">🧊 Prognose einfrieren und starten</button>`
+        : `<div class="note evt-warn">Dafür muss das gekaufte Auto unter 📋 Kandidaten stehen – mit Preis oder Rate. Leg es dort an, dann geht es hier weiter.</div>`);
+  }
+  const k = EVB.mode, all = k === 'all', dif = d.real[k] - d.want[k], S = (!all && d.say_run) || d, ic = { good: '✅', bad: '⚠️', even: '👍', early: '🌱' }[S.mood] || '', R = [['auto', 'Bisher'], ['12', '1. Jahr'], ['all', Math.round(d.months_total / 12) + ' Jahre']];
+  const be = m => m == null ? 'nicht in ' + Math.round(d.months_total / 12) + ' Jahren' : m <= 0 ? 'von Anfang an' : 'nach ' + fmt(m, 0) + ' Monaten';
+  let h = tag + `<div class="evb-h ${S.mood}"><b>${ic} ${esc(S.head)}</b><span>${esc(S.text)}</span></div>` +
+    `<div class="grid2" style="margin-top:10px">` + evtKpi(evbE(d.real[k]), all ? 'Vorteil bisher, alles zusammen' : 'laufend gespart bisher', EVB_COL.real) + evtKpi(evbE(d.want[k]), 'war bis heute vorhergesagt') +
+    evtKpi(evbE(dif), dif >= 0 ? 'besser als vorhergesagt' : 'schlechter als vorhergesagt', dif >= 0 ? EVB_COL.good : EVB_COL.bad) +
+    evtKpi(d.per100.el != null ? `${fmt(d.per100.el, 2)} €` : '–', `Strom je 100 km · Sprit wären ${fmt(d.per100.fuel, 2)} €`) + `</div>` +
+    `<div class="mchips" style="margin-top:12px"><button class="mchip${all ? ' on' : ''}" data-evb="mode" data-v="all" aria-pressed="${all}">Alles zusammen</button><button class="mchip${all ? '' : ' on'}" data-evb="mode" data-v="run" aria-pressed="${!all}">Nur laufende Kosten</button></div>` +
+    `<div class="mchips" style="margin-top:6px">${R.map(([v, l]) => `<button class="mchip${EVB.range === v ? ' on' : ''}" data-evb="range" data-v="${v}" aria-pressed="${EVB.range === v}">${l}</button>`).join('')}</div>` +
+    `<div class="evt-sub" style="margin-top:10px">Vorteil ggü. ${esc(d.old)} in €, aufsummiert seit der Übernahme</div>` + evbChart(d) +
+    `<div class="evt-lgs"><span class="evt-lg"><i style="background:${EVB_COL.real}"></i>wirklich</span><span class="evt-lg"><i style="background:repeating-linear-gradient(90deg,${EVB_COL.plan} 0 6px,transparent 6px 9px)"></i>vorhergesagt</span>` +
+    (d.proj && EVB.range !== 'auto' ? `<span class="evt-lg"><i style="background:repeating-linear-gradient(90deg,${EVB_COL.real} 0 2px,transparent 2px 5px)"></i>wenn es so weitergeht</span>` : '') + `</div>`;
+  const yrs = Math.round(d.months_total / 12);
+  h += `<div class="note" style="margin-top:8px">Nach ${yrs} Jahren: vorhergesagt <b>${evbE(d.end.plan[k])}</b>` + (d.end.proj ? `, so wie es läuft <b>${evbE(d.end.proj[k])}</b>` : '') + '.' +
+    (all ? ` Im Plus: vorhergesagt ${be(d.even.plan)}${d.proj ? `, so wie es läuft ${be(d.even.now)}` : ''}.` : '') + (d.days < 365 && d.proj ? ' Die Hochrechnung ist grob, solange kein ganzes Jahr dabei ist.' : '') + `</div>`;
+  if (d.hints.length) h += `<ul class="evt-adv">${d.hints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  h += evbAway(d) + `<div class="evt-sub">Warum anders als vorhergesagt?</div>` + evbReasons(d);
+  h += `<details class="evt-more" data-evb-d="tab"><summary>📋 Alle Posten und Monate</summary>${evbTable(d)}</details>`;
+  h += `<div class="note" style="margin-top:8px;color:var(--muted)">${d.notes.map(esc).join(' ')}${d.co2 > 0 ? ` Nebenbei ≈ ${fmt(d.co2, 0)} kg CO₂ weniger.` : ''}</div>`;
+  return h;
+}
+function evbForm(d) {
+  const c = evbCfg(), t = EVB_T.find(x => x[0] === EVB.t) || EVB_T[0], f = t[2], today = _hpdDateStr(new Date()), log = Array.isArray(c.log) ? c.log : [], wo = [...new Set(log.filter(e => e.t === t[0] && e.wo).map(e => e.wo))].slice(-20);
+  const unit = { elP: 'Preis (€/kWh)', fuelP: 'Preis (€/Liter)' }[t[0]];
+  let h = `<div class="mchips">${EVB_T.map(([k, l]) => `<button class="mchip${k === t[0] ? ' on' : ''}" data-evb="type" data-v="${k}" aria-pressed="${k === t[0]}">${l}</button>`).join('')}</div>` + (EVB_HELP[t[0]] ? `<div class="note" style="margin:8px 0">${EVB_HELP[t[0]]}</div>` : '') +
+    `<div class="evt-g" id="evb-f"><div class="evt-f"><label>${/^(ins|elP|fuelP)$/.test(t[0]) ? 'gültig ab' : 'am'}</label><input type="date" id="evb-d" value="${/^ins$/.test(t[0]) && !(c.ins || []).length ? c.start || today : today}"></div>` +
+    (f.includes('p') ? evtF(unit, 'id="evb-p"', null, t[0] === 'elP' ? 'z. B. 0,31' : 'z. B. 1,68') : '') + (f.includes('k') ? evtF('kWh', 'id="evb-k"', null, 'z. B. 32,5') : '') + (f.includes('e') ? evtF(t[0] === 'heim' ? 'Betrag (€, optional)' : 'Betrag (€)', 'id="evb-e"', null, 'z. B. 18,40') : '') +
+    (f.includes('c') ? evtF('oder ct/kWh', 'id="evb-c"', null, 'z. B. 59') : '') + (f.includes('o') ? evtF('Kilometerstand', 'id="evb-o"', null, 'z. B. 1250', { int: 1 }) : '') +
+    (f.includes('z') ? `<div class="evt-f w"><label>Zahlweise</label><select id="evb-z"><option value="1">einmal im Jahr</option><option value="2">halbjährlich</option><option value="4">vierteljährlich</option><option value="12">monatlich</option></select></div>` : '') +
+    (f.includes('w') ? `<div class="evt-f w"><label>${t[0] === 'laden' ? 'Wo / Anbieter' : 'Notiz'} (optional)</label><input type="text" id="evb-w" maxlength="60" list="evb-wl" autocomplete="off"><datalist id="evb-wl">${wo.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist></div>` : '') +
+    `</div><button class="btn" data-evb="add" style="margin-top:10px">Eintragen</button>${EVB.msg ? `<div class="note" role="status" style="margin-top:6px">${esc(EVB.msg)}</div>` : ''}`;
+  const per = { 1: 'im Jahr', 2: 'halbjährlich', 4: 'vierteljährlich', 12: 'im Monat' }, rows = [];
+  log.forEach(e => { const T = EVB_T.find(x => x[0] === e.t); if (T) rows.push([e.d, T[1], [e.kwh != null ? fmt(e.kwh, 1) + ' kWh' : '', e.eur != null ? fmt(e.eur, 2) + ' €' : '', e.km != null ? fmt(e.km, 0) + ' km' : '', e.wo ? esc(e.wo) : ''].filter(Boolean).join(' · '), 'log', e.id]); });
+  (c.ins || []).forEach((e, i) => rows.push([e.d, '🛡️ Versicherung', `${fmt(e.eur, 2)} € ${per[e.per] || ''}`, 'ins', i]));
+  (c.elP || []).forEach((e, i) => rows.push([e.d, '🔌 Strompreis', `${fmt(e.p * 100, 1)} ct/kWh`, 'elP', i])); (c.fuelP || []).forEach((e, i) => rows.push([e.d, '⛽ Spritpreis', `${fmt(e.p, 3)} €/l`, 'fuelP', i]));
+  rows.sort((a, b) => a[0] < b[0] ? 1 : -1);
+  if (rows.length) h += `<div class="evt-sub">Eingetragen (${rows.length})</div><div class="evb-log">${rows.slice(0, EVB.more ? 999 : 12).map(r => `<div><span><b>${new Date(r[0] + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })}</b> ${r[1]}<small>${r[2]}</small></span><button class="evb-x" data-evb="del" data-k="${r[3]}" data-v="${esc(String(r[4]))}" aria-label="Eintrag löschen">✕</button></div>`).join('')}</div>` + (rows.length > 12 && !EVB.more ? `<button class="btn sec" data-evb="more">Alle zeigen</button>` : '');
+  return h;
+}
+function evbBase(d) {
+  const c = evbCfg(), f = c.fc; if (!f) return '<div class="note">Erst oben die Prognose einfrieren.</div>';
+  const F = (l, k, ph, o) => evtF(l, `data-evbk="${k}"`, c[k], ph != null && isFinite(ph) ? 'Prognose: ' + evtInVal(ph, 2) : ph || '', o);
+  return `<div class="evt-sub" style="margin-top:4px">Übernahme</div><div class="evt-g"><div class="evt-f"><label>Übernahme am</label><input type="date" data-evbk="start" value="${esc(c.start || '')}"></div>` + F('Kilometerstand dabei', 'odo0', 'z. B. 15', { int: 1 }) + `</div>` +
+    `<div class="evt-sub">So lief der Kauf wirklich</div><div class="note" style="margin-bottom:6px">Leer heißt: wie vorhergesagt.</div><div class="evt-g">` + F(f.fin === 'bar' ? 'Kaufpreis mit Nebenkosten (€)' : 'Anzahlung mit Nebenkosten (€)', 'buy', f.once) + (f.fin !== 'bar' ? F('Monatsrate (€)', 'rate', f.rate) : '') + (f.sale > 0 ? F('Altes Auto verkauft für (€)', 'sale', f.sale) : '') + F('Förderung bekommen (€)', 'sub', f.sub) + F('Kfz-Steuer E-Auto (€/Jahr)', 'taxNew', f.taxNew) + `</div>` +
+    `<div class="evt-sub">Was das alte Auto gekostet hätte</div><div class="evt-g"><div class="evt-f"><label>Kraftstoff</label><select data-evbk="fuel">${[['diesel', 'Diesel'], ['e5', 'Super E5'], ['e10', 'Super E10']].map(([v, l]) => `<option value="${v}"${(c.fuel || 'diesel') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` +
+    F('Verbrauch (l/100 km)', 'l100', f.l100) + F('Versicherung (€/Jahr)', 'insOld', f.insOld) + F('Kfz-Steuer (€/Jahr)', 'taxOld', f.taxOld) + F('Wartung + Reparatur (€/Jahr)', 'maintOld', f.maintOld) + F('AdBlue (€ je 1.000 km)', 'adb', 'Diesel: 1,5') + F('Laden unterwegs ohne Beleg (€/kWh)', 'pub', f.pubPrice) + `</div>` +
+    `<div class="note" style="margin-top:10px">🧊 Prognose eingefroren am ${new Date((f.ts || 0) * 1000).toLocaleDateString('de-DE')}: ${esc(f.name)} statt ${esc(f.old)}, ${fmt(f.km, 0)} km im Jahr. Änderungen im Werkzeug unten ändern sie nicht mehr.</div><button class="btn sec" data-evb="thaw" style="margin-top:8px">Prognose verwerfen und neu einfrieren</button>`;
+}
+function evbFuel(d) {
+  const T = (d && d.tanker) || {}, k = evbCfg().fuel || 'diesel', S = (T.stations || []).filter(s => s[k] && s.open).sort((a, b) => a[k] - b[k]).slice(0, 5), L = T.levels && T.levels[k];
+  let h = '';
+  if (T.connected) h += `<div class="note">✅ Verbunden${L ? ` – um die Ecke gerade <b>${fmt(L.price, 2)} €</b> je Liter (Mittel der drei günstigsten von ${L.n} offenen Tankstellen)` : ' – die ersten Preise kommen mit der nächsten Abfrage zwischen 6 und 22 Uhr'}.</div>` + (T.error ? `<div class="note evt-warn">⚠️ ${esc(T.error)}</div>` : '') +
+    (S.length ? `<div class="evb-log">${S.map(s => `<div><span>${esc(s.brand || s.name)}<small>${esc(s.name)}${s.dist != null ? ` · ${fmt(s.dist, 1)} km` : ''}</small></span><b>${fmt(s[k], 3)} €</b></div>`).join('')}</div>` : '');
+  else h += `<div class="note">Jeden Tag der echte Spritpreis deiner Umgebung: über <b>Tankerkönig</b>, die freie Schnittstelle zu den amtlichen Meldungen aller Tankstellen. Du brauchst einen kostenlosen Schlüssel – auf <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener" style="color:var(--accent)">creativecommons.tankerkoenig.de</a> anfordern und hier einfügen.</div>`;
+  if (T.location === false) h += `<div class="note evt-warn">📍 Dein Standort fehlt noch: PV → Übersicht → Wetter. Er wird für die Umkreissuche an Tankerkönig geschickt.</div>`;
+  return h + `<div class="evt-g" style="margin-top:8px"><div class="evt-f w"><label>${T.connected ? 'Anderer Schlüssel (leer = behalten)' : 'Tankerkönig-Schlüssel'}</label><input type="password" id="evb-key" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>` + evtF('Umkreis (km)', 'id="evb-rad"', T.radius || 5, '5', { int: 1 }) + `</div>` +
+    `<div class="evx-btns"><button class="btn sec" data-evb="key">Speichern und testen</button>${T.connected ? '<button class="btn sec" data-evb="unkey">Trennen</button>' : ''}</div><div class="note" id="evb-key-msg" role="status">${esc(EVB.keyMsg || '')}</div><div class="note" style="color:var(--muted)">Der Schlüssel bleibt auf deiner Bridge. Preise: Tankerkönig / MTS-K, CC BY 4.0. Abfrage einmal pro Stunde.</div>`;
+}
+function evbRender(force) {
+  const out = $('evt-bil'); if (!out) return;
+  evbInit();
+  if (!EVB.d && !EVB.err) { if (!out.innerHTML) out.innerHTML = '<div class="note">Lade …</div>'; evbLoad().then(() => evbRender(force)); return; }
+  const d = EVB.d, rdy = !!(d && d.ready), open = [...out.querySelectorAll('details[data-evb-d][open]')].map(x => x.dataset.evbD);
+  const foc = !force && document.activeElement && document.activeElement.closest && document.activeElement.closest('#evt-bil-card input,#evt-bil-card select');
+  if (foc) return;
+  out.innerHTML = d ? evbOut(d) : `<div class="note">⚠️ Nicht geladen: ${esc(EVB.err)}</div>`;
+  open.forEach(k => { const x = out.querySelector(`details[data-evb-d="${k}"]`); if (x) x.open = true; });
+  const show = (id, on, html) => { const det = $(id + '-det'), b = $(id); if (det) det.hidden = !on; if (b && on) b.innerHTML = html(); };
+  show('evt-bil-in', rdy, () => evbForm(d)); show('evt-bil-base', rdy && !!evbCfg().fc, () => evbBase(d)); show('evt-bil-fuel', rdy || !!(d && d.tanker && d.tanker.connected), () => evbFuel(d));
+}
+function evbInit() {
+  if (EVB.init) return; const card = $('evt-bil-card'); if (!card) return; EVB.init = true;
+  const val = id => { const e = $(id); return e ? evtNum(e.value) : NaN; }, nn = v => isFinite(v) ? v : null, nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const addLog = e => { const c = evbCfg(); c.log = (Array.isArray(c.log) ? c.log : []).concat([Object.assign({ id: nid() }, e)]); return evbSave(c, 'Eingetragen.'); };
+  const fail = m => { EVB.msg = ''; const b = card.querySelector('[data-evb="add"]'); if (b) { let n = b.nextElementSibling; if (!n || !n.classList.contains('note')) { n = document.createElement('div'); n.className = 'note'; b.after(n); } n.setAttribute('role', 'status'); n.textContent = m; } };
+  card.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-evb]'); if (!b) return; const a = b.dataset.evb, v = b.dataset.v;
+    if (a === 'mode' || a === 'range') { EVB[a] = v; evbRender(true); return; }
+    if (a === 'type') { EVB.t = v; EVB.msg = ''; $('evt-bil-in').innerHTML = evbForm(EVB.d); return; }
+    if (a === 'more') { EVB.more = true; $('evt-bil-in').innerHTML = evbForm(EVB.d); return; }
+    if (a === 'freeze') {
+      const st = $('evb-start').value, o = val('evb-odo'); if (!st) { $('evb-start').focus(); return; }
+      const fc = evbSnapshot($('evb-cand').value, st); if (!fc) { alert('Die Prognose lässt sich so nicht rechnen – fehlt beim Kandidaten noch Preis oder Rate?'); return; }
+      const c = evbCfg(); c.start = st; if (isFinite(o)) c.odo0 = o; c.fc = fc; if (!c.fuel) c.fuel = EVT.cfg.cur.fuel === 'diesel' ? 'diesel' : 'e10'; EVB.t = 'ins'; await evbSave(c); return;
+    }
+    if (a === 'thaw') { if (!confirm('Die eingefrorene Prognose verwerfen? Deine Einträge bleiben, aber die Vorhersage von damals ist danach weg.')) return; const c = evbCfg(); delete c.fc; await evbSave(c); return; }
+    if (a === 'ses' || a === 'free' || a === 'home') {
+      const row = b.closest('[data-ses]'), id = +row.dataset.ses, s = (EVB.d.away || []).find(x => x.id === id); if (!s) return;
+      if (a === 'home') { const c = evbCfg(); c.home = (Array.isArray(c.home) ? c.home : []).concat([id]).slice(-400); await evbSave(c); return; }
+      const e = a === 'free' ? 0 : evtNum(row.querySelector('[data-evb-eur]').value); if (!isFinite(e) || e < 0) { row.querySelector('[data-evb-eur]').focus(); return; }
+      await addLog({ d: _hpdDateStr(new Date(s.end * 1000)), t: 'laden', kwh: s.kwh, eur: e, ses: id, wo: a === 'free' ? 'kostenlos' : '' }); return;
+    }
+    if (a === 'del') { const c = evbCfg(), k = b.dataset.k; if (k === 'log') c.log = (c.log || []).filter(e => e.id !== v); else c[k] = (c[k] || []).filter((_, i) => i !== +v); await evbSave(c, 'Gelöscht.'); return; }
+    if (a === 'add') {
+      const t = EVB.t, d = $('evb-d').value; if (!d) return fail('Bitte ein Datum wählen.');
+      if (t === 'elP' || t === 'fuelP') { let p = val('evb-p'); if (t === 'elP' && p > 5) p /= 100; if (!(p > 0.01 && p < (t === 'elP' ? 5 : 9))) return fail('Bitte einen Preis eingeben, z. B. ' + (t === 'elP' ? '0,31.' : '1,68.')); const c = evbCfg(); c[t] = (c[t] || []).filter(e => e.d !== d).concat([{ d, p }]); await evbSave(c, 'Eingetragen.'); return; }
+      let e = nn(val('evb-e')), k = nn(val('evb-k')); const ct = val('evb-c'), o = nn(val('evb-o')), wo = $('evb-w') ? $('evb-w').value.trim() : '';
+      if (t === 'ins') { if (e == null || e < 0) return fail('Bitte den Beitrag eingeben.'); const c = evbCfg(); c.ins = (c.ins || []).filter(x => x.d !== d).concat([{ d, eur: e, per: +$('evb-z').value }]); await evbSave(c, 'Eingetragen.'); return; }
+      if (t === 'laden' && e == null && k != null && ct >= 0) e = Math.round(k * ct) / 100;
+      if (t === 'km' ? !(o >= 0) : t === 'heim' ? !(k > 0) : t === 'laden' ? e == null && !(k > 0) : e == null) return fail(t === 'km' ? 'Bitte den Kilometerstand eingeben.' : t === 'heim' || t === 'laden' ? 'Bitte kWh oder Betrag eingeben.' : 'Bitte einen Betrag eingeben.');
+      if ((e != null && e < 0) || (k != null && k < 0)) return fail('Bitte ohne Minus eingeben.');
+      const x = { d, t }; if (e != null) x.eur = e; if (k != null) x.kwh = k; if (t === 'km') x.km = o; if (wo) x.wo = wo; await addLog(x); return;
+    }
+    if (a === 'key' || a === 'unkey') {
+      const say = m => { EVB.keyMsg = m; const n = $('evb-key-msg'); if (n) n.textContent = m; };
+      if (STATE.demo) return say('Im Demo-Modus ohne Bridge wird nichts verbunden.');
+      say('Einen Moment …'); let r; try { r = await postJSON('/api/fuel/config', a === 'unkey' ? { remove: true } : { key: $('evb-key').value.trim(), radius: nn(val('evb-rad')) || 5 }); } catch (e) { r = { ok: false, error: e.message }; }
+      if (!r || !r.ok) return say('⚠️ ' + ((r && r.error) || 'Fehler'));
+      EVB.keyMsg = a === 'unkey' ? 'Getrennt. Die gesammelten Preise bleiben.' : r.test_error ? 'Gespeichert, aber noch kein Preis: ' + r.test_error : '✅ Gespeichert – Preise gelesen.'; await evbLoad(true); evbRender(true);
+    }
+  });
+  card.addEventListener('change', async ev => {
+    const k = ev.target.dataset && ev.target.dataset.evbk; if (!k) return; const c = evbCfg(), s = ev.target.value.trim();
+    if (k === 'start') { if (!s) return; c.start = s; } else if (k === 'fuel') c.fuel = s; else { const n = evtNum(s); if (isFinite(n) && n >= 0) c[k] = n; else delete c[k]; }
+    await evbSave(c);
+  });
+  card.addEventListener('input', ev => { if (ev.target.id !== 'evb-w' || EVB.t !== 'laden') return; const e = (evbCfg().log || []).filter(x => x.t === 'laden' && x.wo === ev.target.value && x.kwh > 0 && x.eur != null).pop(), f = $('evb-c'); if (e && f && !f.value) f.value = evtInVal(e.eur / e.kwh * 100, 1); });
 }
 /* ---- 🔌 Laden, Kosten & Reichweite (v288) --------------------------------------
  * Bridge: /api/car/plan (bridge/car_plan.py) rechnet und formuliert, die App zeigt.

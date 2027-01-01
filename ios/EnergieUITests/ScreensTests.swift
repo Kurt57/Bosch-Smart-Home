@@ -20,7 +20,7 @@ final class ScreensTests: XCTestCase {
     func testPages() {
         start()
         see("Gespart")
-        for (tab, text) in [("Solar", "Verlauf"), ("Wärme", "Alle Daten"), ("Auto", "Was 100 km kosten"), ("Setup", "Deine Bridge")] {
+        for (tab, text) in [("Solar", "Verlauf"), ("Wärme", "Alle Daten"), ("Auto", "Geht die Rechnung auf?"), ("Auto", "Was 100 km kosten"), ("Setup", "Deine Bridge")] {
             app.tabBars.buttons[tab].tap()
             see(text)
         }

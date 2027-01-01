@@ -9,7 +9,7 @@ Planen und Ändern geschieht dort, die iPhone-App zeigt.
 | **Jetzt** | Hinweise, bewegter Energiefluss (Sonne, Netz, Akku, Haus, Wärmepumpe, Auto; je mehr Leistung, desto mehr und schnellere Lichtpunkte), heute, gespart, Sonne der nächsten Tage, was gerade läuft |
 | **Solar** | Leistung als Tacho, Tagesverlauf zum Blättern mit Ladestand des Akkus, 7 Tage / 30 Tage / Monate, Module, Akku, Netzphasen, Wechselrichter |
 | **Wärme** | Zustand, Strom und Wärme jetzt, Vor- und Rücklauf, Arbeitszahl gegen Datenblatt und üblichen Bereich, Tagesverlauf mit Heizen/Warmwasser/Abtauen/Heizstab, seit Inbetriebnahme – und **Alle Daten**: jede Zahl je Tag, Monat, Jahr und gesamt |
-| **Auto** | Ladestand, Reichweite, Lade-Empfehlung, die nächsten Tage, Strompreis der nächsten Stunden, Kilometer, Verbrauch nach Temperatur, Kosten je 100 km, Ladevorgänge, Gesundheit des Akkus |
+| **Auto** | Ladestand, Reichweite, Lade-Empfehlung, **„Geht die Rechnung auf?“** (Vorteil ggü. dem alten Auto, vorhergesagt und wirklich), die nächsten Tage, Strompreis der nächsten Stunden, Kilometer, Verbrauch nach Temperatur, Kosten je 100 km, Ladevorgänge, Gesundheit des Akkus |
 | **Setup** | Adresse der Bridge, Tailscale für unterwegs, was verbunden ist, Bildschirm anlassen |
 
 In jedem Diagramm kannst du mit dem Finger entlangfahren, dann steht der Wert darüber. Ziehen von oben lädt neu. Die
