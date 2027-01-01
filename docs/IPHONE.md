@@ -36,8 +36,21 @@ Du brauchst **Xcode** (aus dem App Store) und deine normale Apple-ID.
 **Gut zu wissen:** Mit einer kostenlosen Apple-ID läuft die App 7 Tage, danach drückst du in Xcode noch einmal ▶︎. Mit dem
 bezahlten Entwicklerkonto hält sie ein Jahr.
 
+**Ohne Kabel und Mac:** mit einem bezahlten Entwicklerkonto kommen neue Versionen über TestFlight, siehe `TESTFLIGHT.md`.
+
 **Nach einem Update:** neue Version holen, `ios/projekt.sh`, in Xcode ▶︎. Team und Bundle Identifier merkt sich das Skript in
 `ios/Lokal.xcconfig`; die Datei bleibt auf deinem Mac.
+
+## Dein Haus in 3D
+
+Auf der Seite „Jetzt“ dreht sich das Haus in einer Karte; antippen öffnet es im ganzen Bild.
+
+- **Ein Finger** dreht, **zwei Finger** verschieben oder zoomen, **doppelt tippen** stellt die Ansicht zurück.
+- **Antippen:** Fenster (Raum, Licht, Rollladen), Auto, Wärmepumpe und Solarfelder erzählen ihren Zustand.
+- Sonne und Schatten stehen nach Uhrzeit und Ausrichtung, Wetter, Rollläden, Lampen, Garagentor und Auto nach den Werten der Bridge.
+  Lichtpunkte zeigen, wohin der Strom fließt; ⚡ schaltet sie aus.
+- Die Form des Hauses kommt von der Web-App. Steht in der Karte ein Hinweis statt des Hauses, öffne die Web-App einmal mit dieser Bridge.
+  Welcher Raum, welche Lampe und welcher Rollladen zu einem Fenster gehören, stellst du weiter in der Web-App ein.
 
 ## Unterwegs: Tailscale in der App
 
