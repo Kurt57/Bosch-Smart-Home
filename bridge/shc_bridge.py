@@ -8641,6 +8641,93 @@ def _hc_years_load(store: "Store") -> dict:
         return {}
 
 
+def _hc_full_months(hc: dict, now: int) -> dict:
+    """HomeCom's own electricity per COMPLETE month of this and last year from the
+    cached year values: {"YYYY-MM": {"e", "heat"}} (kWh; heat = the part for
+    heating, None if HomeCom does not split it). A month counts once it was asked
+    for after its end – before that it may still have been growing."""
+    out: dict = {}
+    for ys, E in ((hc or {}).get("years") or {}).items():
+        if not isinstance(E, dict) or not E.get("ok") or E.get("plausible") is False:
+            continue
+        y = int(E.get("year") or ys)
+        mon = E.get("months") or {}
+
+        def val(dom, m):
+            tot = None
+            for key in ("compressor", "eheater"):
+                a = (mon.get(dom) or {}).get(key)
+                if not isinstance(a, list):
+                    continue
+                if len(a) == 12:
+                    v = a[m]
+                elif len(a) >= 365:                     # daily slots
+                    d0 = (datetime(y, m + 1, 1) - datetime(y, 1, 1)).days
+                    d1 = (datetime(y + (m == 11), (m + 1) % 12 + 1, 1) - datetime(y, 1, 1)).days
+                    part = [x for x in a[d0:d1] if x is not None]
+                    v = sum(part) if part else None
+                else:
+                    v = None
+                if v is not None:
+                    tot = (tot or 0.0) + v
+            return tot
+        for m in range(12):
+            end = datetime(y + (m == 11), (m + 1) % 12 + 1, 1).timestamp()
+            if end > now or not (E.get("final") or (E.get("fetched") or 0) >= end - 43200):
+                continue
+            h, w, t = val("ch", m), val("dhw", m), val("total", m)
+            if t is None and (h is not None or w is not None):
+                t = (h or 0.0) + (w or 0.0)
+            if t and t > 0:
+                out[f"{y}-{m + 1:02d}"] = {"e": round(t, 1), "heat": round(min(h, t), 1) if h is not None else None}
+    return out
+
+
+CLIMATE_KEY = "climate_hdd"
+CLIMATE_RETRY = 6 * 3600            # s – after a failure, or while the last month is not complete yet
+CLIMATE_TTL = 20 * 86400
+
+
+def _climate_state(ctx, now: int | None = None) -> dict:
+    """Degree days per month at the house – of the past months and of a usual year
+    (mean of ten years) – for the weather correction of the heat pump's monthly
+    electricity. From the store; refreshed in the background when due."""
+    now = int(now or time.time())
+    if ctx.mode == "demo":
+        y, m = datetime.now().year, datetime.now().month
+        normal = [round(3.1 * g, 1) for g in (170, 150, 130, 80, 40, 13.3, 13.3, 13.3, 30, 80, 120, 160)]
+        keys = [divmod(y * 12 + m - 1 - i, 12) for i in range(1, 15)]
+        return {"ok": True, "demo": True, "normal": normal, "years": 10,
+                "months": {f"{a}-{b + 1:02d}": {"hdd": round(normal[b] * (0.94, 1.08, 1.0)[b % 3], 1), "cov": 1.0} for a, b in keys}}
+    st = _app_settings(ctx.store)
+    try:
+        lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
+        if not (math.isfinite(lat) and math.isfinite(lon)):
+            raise ValueError
+    except (TypeError, ValueError):
+        return {"ok": False, "need_location": True}
+    place = f"{lat:.1f},{lon:.1f}"
+    try:
+        ent = json.loads(ctx.store.kv_get(CLIMATE_KEY) or "{}")
+    except ValueError:
+        ent = {}
+    if ent.get("place") != place:
+        ent = {}
+    dt = datetime.fromtimestamp(now)
+    last = (dt.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    full = ent.get("ok") and ent.get("year") == dt.year and ((ent.get("months") or {}).get(last) or {}).get("cov", 0) >= 0.99
+    if weather and now - (ent.get("ts") or 0) > (CLIMATE_TTL if full else CLIMATE_RETRY):
+        def load():
+            try:
+                r = {**weather.fetch_degree_days(lat, lon), "ok": True, "year": dt.year, "error": None}
+            except Exception as exc:          # keep what was there
+                r = {**{k: v for k, v in ent.items() if k != "ts"}, "error": str(exc)[:160]}
+                r.setdefault("ok", False)
+            ctx.store.kv_set(CLIMATE_KEY, json.dumps({**r, "place": place, "ts": int(time.time())}))
+        _bg_refresh(ctx, "climate", load)
+    return {k: ent.get(k) for k in ("ok", "normal", "years", "months", "error")} if ent else {"ok": False, "busy": bool(weather)}
+
+
 def _hc_year_check(r: dict, life: dict | None) -> None:
     """Flag a year that cannot be right: more than the counter since
     commissioning (wrong unit, slots counted twice) – or heating + hot water
@@ -15917,6 +16004,12 @@ class Runtime:
                 res = compute_analytics(self.store, days, price)
             elif kind == "hpanalytics":
                 res = compute_hp_analytics(self.store, days, price, self.hp_snapshot())
+                try:          # what "a usual year" is made of: HomeCom's months and the degree days
+                    res["months_hc"] = _hc_full_months(_hc_years_demo() if self.mode == "demo"
+                                                       else _hc_years_load(self.store), int(time.time()))
+                    res["climate"] = _climate_state(self)
+                except Exception as exc:
+                    print(f"[hp] basis: {exc}", file=sys.stderr)
             else:
                 res = compute_overview(self.store, days, price, self.hp_snapshot(),
                                        sh=self.core("analytics", days, price, fresh, touch),
