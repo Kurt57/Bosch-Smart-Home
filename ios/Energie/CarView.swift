@@ -378,10 +378,12 @@ private struct CarHero: View {
             context.fill(Path(ellipseIn: tyre), with: .color(Color(hex: 0x161C28)))
             context.stroke(Path(ellipseIn: tyre.insetBy(dx: wheel * 0.1, dy: wheel * 0.1)), with: .color(.white.opacity(0.55)), lineWidth: 1.5)
             for spoke in 0 ..< 5 {
-                let angle = Double(spoke) * 2 * .pi / 5 - .pi / 2
+                let angle: Double = Double(spoke) * 2 * Double.pi / 5 - Double.pi / 2
+                let reach: Double = Double(wheel) * 0.4
+                let tip = CGPoint(x: Double(middle.x) + Foundation.cos(angle) * reach, y: Double(middle.y) + Foundation.sin(angle) * reach)
                 var line = Path()
                 line.move(to: middle)
-                line.addLine(to: CGPoint(x: middle.x + cos(angle) * wheel * 0.4, y: middle.y + sin(angle) * wheel * 0.4))
+                line.addLine(to: tip)
                 context.stroke(line, with: .color(.white.opacity(0.4)), lineWidth: 2)
             }
         }
