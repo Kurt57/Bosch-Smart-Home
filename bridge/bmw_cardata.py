@@ -410,6 +410,16 @@ def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None, 
     return out
 
 
+def charge_kind(raw: dict) -> str:
+    """Why a row of the charging history is not a charge: "zero" – plugged in, but
+    nothing flowed; "nokwh" – the battery rose, but BMW names no energy; "odd" –
+    not the fields we know."""
+    if "startTime" not in raw or "energyConsumedFromPowerGridKwh" not in raw:
+        return "odd"
+    a, b = _num(raw.get("displayedStartSoc")), _num(raw.get("displayedSoc"))
+    return "nokwh" if a is not None and b is not None and b - a >= 2 else "zero"
+
+
 def charge_session(raw: dict, home: tuple | None = None, rough_m: float = 0) -> dict | None:
     """One row of the charging history → start, end, kWh from the plug, cost, at
     home or not. Of the place only "at home" (1/0/None) is kept. None when the
