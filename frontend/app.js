@@ -96,8 +96,8 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v304';   // short tag shown always-on in the header
-const APP_VERSION = 'v304 · 2027-01-02 · 🔌 Ladehistorie von BMW: wird jetzt gleich nach dem Laden und mit „Jetzt abrufen“ gelesen, nicht nur einmal am Tag. Versuche ohne Strom fallen weg. ' +
+const APP_BUILD = 'v305';   // short tag shown always-on in the header
+const APP_VERSION = 'v305 · 2027-01-02 · 🧭 Neu im E-Auto-Tab: alle Fahrten mit Strom-Kosten und Ersparnis gegenüber dem bisherigen Auto. 🛣️ Laden unterwegs bekommt seinen Betrag jetzt automatisch: Betreiber, kWh und Dauer kommen vom Auto, der Preis aus deiner Ladekarte, deiner letzten Rechnung oder deinem eigenen Preis je Betreiber. · v304 · 2027-01-02 · 🔌 Ladehistorie von BMW: wird jetzt gleich nach dem Laden und mit „Jetzt abrufen“ gelesen, nicht nur einmal am Tag. Versuche ohne Strom fallen weg. ' +
   'v303 · 2027-01-02 · 🏗️ Haus bauen: Im 3D-Haus setzt du dein eigenes Haus zusammen – Vorlage wählen, dann Maße, Dach, Fenster, Anbau, Garage, PV-Felder, Technik und Garten. Gilt auch auf dem iPhone und dem Apple TV. ' +
   'v302 · 2027-01-02 · ⛽ Spritpreise: Diesel, Super E5 oder Super E10 direkt in der Karte wählen. ' +
   'v301 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
@@ -666,6 +666,11 @@ const INFO = {
   'evt-car': () => 'Die Werte, die die Bridge über <b>BMW CarData</b> holt (Setup → Verbindungen): Akku, Reichweite, Kilometerstand und ob das Auto lädt. ' +
     'Aus dem Kilometerstand rechnet die Karte die <b>gefahrenen km</b> und hochgerechnet die <b>km im Jahr</b> – die echte Zahl für Fahrprofil, Steuer und Leasing. ' +
     'Die Bridge fragt nur alle 40 Minuten (BMW-Tageslimit), die Kurve zeigt also Stützpunkte, keine Sekundenwerte.',
+  'evt-trips': () => '<b>Fahrten</b> liest die Bridge aus Kilometerstand und Akku, die BMW CarData alle ~40 Minuten meldet. Zwei Fahrten kurz nacheinander erscheinen deshalb als eine, und die Uhrzeiten sind Grenzen. ' +
+    'BMW meldet den Akku in ganzen Prozent: Unter 10 km ist der Verbrauch nur grob. <b>Strom</b> = Verbrauch plus 10 % Ladeverlust × dein mittlerer Preis der letzten 90 Tage (Netz, Sonne, unterwegs). ' +
+    '<b>Gespart</b> = Sprit, den das bisherige Auto für dieselbe Strecke gebraucht hätte, zum Preis des Tages, minus Strom. Ziele speichert die Bridge nicht.<br><br>' +
+    '<b>Laden unterwegs:</b> Ladekarten bieten keine Schnittstelle für ihre Rechnungen. Die Bridge bekommt vom Auto Betreiber, kWh und Dauer und nimmt der Reihe nach: deinen eingetragenen Betrag, den Betrag von BMW ' +
+    '(falls BMW einen nennt – dafür in der My-BMW-App beim Ladeort einen Preis hinterlegen), deinen eigenen Preis für den Betreiber, den Preis deiner letzten Rechnung dort, die Preisliste der gewählten Ladekarte, sonst eine Schätzung. Alles ohne Gewähr.',
   'growatt': () => 'Growatt hat für die NEO-Serie <b>keine offizielle lokale Schnittstelle</b>; das Gerät schickt seine Werte alle ~5 Minuten in die Growatt-Cloud. ' +
     'Die Bridge liest sie mit der offiziellen <b>Growatt OpenAPI</b> und deinem persönlichen API-Token (nur lesende Abfragen: Anlagenliste, Tageskurve, Summen). ' +
     '<b>Achtung:</b> Der Token erlaubt grundsätzlich vollen Zugriff auf dein Growatt-Konto – er bleibt nur in <code>bridge/config.json</code> auf deinem Mac, wird nie angezeigt ' +
@@ -24998,7 +25003,7 @@ async function bmwSetHome(btn) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bmwhome]'); if (b) bmwSetHome(b); });
 function carRender() {
   const body = $('evt-car'); if (!body) return;
-  carPlanLoad().then(carPlanRender);
+  carPlanLoad().then(carPlanRender); tripRender();
   const sel = $('evt-car-sel');
   if (sel && !sel.dataset.init) {
     sel.dataset.init = '1';
@@ -25037,6 +25042,117 @@ function carRender() {
   if (d.last_error) li.push('⚠️ ' + esc(d.last_error));
   h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
   body.innerHTML = h;
+}
+/* ---- 🧭 Fahrten & Laden unterwegs (v292) ----------------------------------------
+ * Bridge: /api/car/trips (car_plan.trips, charge_tariff.charges) rechnet, die App zeigt.
+ * Ladekarte und eigene Preise: bhe_ev_tarif, Beträge: bhe_ev_bil.log (beide synchronisiert). */
+const TRIP = { d: null, p: null, err: null, days: 30, more: false, edit: null, init: false }, TARIF_LS = 'bhe_ev_tarif';
+const TRIP_HOW = { paid: '✏️ von dir eingetragen', auto: '📏 Betrag von BMW', own: '💳 dein Preis', bill: '🧾 Preis deiner letzten Rechnung dort', list: '💳 laut Preisliste deiner Ladekarte', guess: '🔮 geschätzt' };
+function tarifCfg() { try { const c = JSON.parse(localStorage.getItem(TARIF_LS) || '{}'); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } }
+function tripSample() {
+  const now = new Date(), T = (k, h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.getTime() / 1000 - k * 86400; }, trips = [];
+  for (let k = 1; k < 30; k++) { const wd = new Date(T(k, 12, 0) * 1000).getDay(); if (wd % 6 === 0) continue; [[7, 20, 0], [16, 40, 1]].forEach(([h, m, to]) => {
+    const km = 18 + k % 4, c = 19 + (k * 7 + to * 3) % 5, kwh = km * c / 100; trips.push({ t0: T(k, h, m), t1: T(k, h + 1, m), km, kwh, kwh100: c, src: 'soc', rough: false, to, eur: kwh / 0.9 * 0.26, fuel: km * 0.079 * 1.68, save: km * 0.079 * 1.68 - kwh / 0.9 * 0.26 }); }); }
+  trips.sort((a, b) => b.t0 - a.t0); const sum = k => trips.reduce((a, t) => a + t[k], 0);
+  return { ok: true, sample: true, days: 30, trips, total: { n: trips.length, km: sum('km'), kwh: sum('kwh'), eur: sum('eur'), fuel: sum('fuel'), save: sum('save') }, ct_kwh: 26, ct_known: true, l100: 7.9, l100_own: true, fuel_p: 1.68, fuel_live: true, fuel_kind: 'diesel', interval_min: 40, pub: 0.59,
+    charges: [{ start: T(5, 14, 0), end: T(5, 14, 25), kwh: 31.4, prov: 'HPC Musterladen', kind: 'dc', eur: 18.53, how: 'guess' }, { start: T(24, 11, 0), end: T(24, 14, 10), kwh: 21.6, prov: 'Stadtwerke Beispiel', kind: 'ac', eur: 9.94, how: 'paid' }],
+    tariffs: [{ id: 'bmw-active', name: 'BMW Charging Active', fee: 4.99, note: 'Partnernetz 0,49 € (DC) und 0,39 € (AC) je kWh.' }], provs: ['HPC Musterladen', 'Stadtwerke Beispiel'] };
+}
+function tripLoad(force) {
+  if (STATE.demo) { TRIP.d = tripSample(); return Promise.resolve(TRIP.d); }
+  if (TRIP.p && !force) return TRIP.p;
+  TRIP.p = api('/api/car/trips?days=' + TRIP.days).then(r => { TRIP.d = r && r.ok ? r : null; TRIP.err = r && !r.ok ? r.error || 'Fehler' : null; return TRIP.d; })
+    .catch(e => { TRIP.d = null; TRIP.p = null; TRIP.err = /404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : e.message; return null; });
+  return TRIP.p;
+}
+async function tarifSave(c) {
+  const v = JSON.stringify(c); try { localStorage.setItem(TARIF_LS, v); } catch (e) {}
+  if (!STATE.demo) { try { await postJSON('/api/settings', { settings: { [TARIF_LS]: v } }); } catch (e) { /* the sweep sends it again */ } }
+  await tripRefresh();
+}
+async function tripRefresh() { SAV.p = null; await Promise.all([tripLoad(true), evbLoad(true), carPlanLoad(true)]); tripRender(); evbRender(true); carPlanRender(); }
+function tripDay(ts) {
+  const d = new Date(ts * 1000), a = new Date(), k = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  return k === 0 ? 'Heute' : k === 1 ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+}
+const tripHM = ts => new Date(ts * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const tripE = v => `${v < -0.005 ? '−' : ''}${fmt(Math.abs(v), 2)} €`;
+function tripList(d) {
+  const S = { diesel: 'Diesel', e5: 'Super', e10: 'Super' }[d.fuel_kind] || 'Sprit', by = [];
+  d.trips.forEach(t => { const k = tripDay(t.t1); let g = by[by.length - 1]; if (!g || g.k !== k) by.push(g = { k, t: [] }); g.t.push(t); });
+  const show = TRIP.more ? by : by.slice(0, 5);
+  return show.map(g => `<div class="tp-d"><span>${esc(g.k)}</span><span>${fmt(g.t.reduce((a, t) => a + t.km, 0), 0)} km</span></div>` + g.t.map(t =>
+    `<div class="tp"><div><b>${fmt(t.km, 0)} km</b>${t.to === 1 ? ' nach Hause' : ''} · ${tripDay(t.t0) !== g.k ? tripDay(t.t0) + ' ' : ''}${tripHM(t.t0)}–${tripHM(t.t1)}` +
+    `<small>${t.src === 'est' ? 'Verbrauch geschätzt' : `${t.rough ? '≈ ' : ''}${fmt(t.kwh100, t.rough ? 0 : 1)} kWh/100 km`} · Strom ${tripE(t.eur)} statt ${S} ${tripE(t.fuel)}${t.gap ? ' · Bridge war zwischendurch aus' : ''}</small></div>` +
+    `<div class="tp-r"><b style="color:${t.save >= 0 ? '#4be0b0' : '#ef6c4d'}">${t.save >= 0 ? '+' : ''}${tripE(t.save)}</b><small>gespart</small></div></div>`).join('')).join('') +
+    (by.length > 5 ? `<button class="btn sec" data-tp="more" style="margin-top:8px">${TRIP.more ? 'Weniger zeigen' : `Alle ${d.trips.length} Fahrten zeigen`}</button>` : '');
+}
+function tripCharges(d) {
+  const C = d.charges || [];
+  if (!C.length) return '<div class="note">In diesem Zeitraum nicht unterwegs geladen.</div>';
+  return C.map(c => `<div class="tp"><div><b>${c.prov ? esc(c.prov) : 'Ladesäule'}</b> · ${fmt(c.kwh, 1)} kWh<small>${tripDay(c.start)} ${tripHM(c.start)} · ${TRIP_HOW[c.how] || ''} · ${fmt(c.eur / c.kwh * 100, 0)} ct/kWh</small>` +
+    (TRIP.edit === c.start ? `<div class="evb-sb" style="margin-top:6px"><input type="text" inputmode="decimal" id="tp-eur" placeholder="Betrag €" value="${c.how === 'paid' ? fmt(c.eur, 2) : ''}" aria-label="Betrag in Euro"><button class="btn sec" data-tp="pay" data-v="${c.start}">Speichern</button></div>` +
+      `<small>${c.how === 'paid' ? 'Leer speichern = wieder automatisch. ' : ''}Der Preis gilt danach auch für die nächsten Ladungen bei diesem Betreiber.</small>` : '') +
+    `</div><div class="tp-r"><b>${c.how === 'guess' ? '≈ ' : ''}${tripE(c.eur)}</b><br><button class="tp-e" data-tp="edit" data-v="${c.start}" aria-label="Betrag dieser Ladung ändern">${TRIP.edit === c.start ? 'Schließen' : 'Ändern'}</button></div></div>`).join('');
+}
+function tripTarif(d) {
+  const c = tarifCfg(), T = d.tariffs || [], t = T.find(x => x.id === c.id), own = Array.isArray(c.own) ? c.own : [], iv = (v, n) => v != null && isFinite(v) ? evtInVal(v, n) : '';
+  return `<div class="evt-g"><div class="evt-f w"><label for="tp-id">Ladekarte</label><select id="tp-id" data-tpk="id"><option value="">keine davon</option>${T.map(x => `<option value="${esc(x.id)}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>` +
+    `<div class="evt-f"><label for="tp-fee">Grundgebühr (€/Monat)</label><input type="text" inputmode="decimal" id="tp-fee" data-tpk="fee" value="${iv(c.fee, 2)}" placeholder="${t ? fmt(t.fee, 2) : '0,00'}"></div>` +
+    `<div class="evt-f"><label for="tp-from">bezahlt ab</label><input type="date" id="tp-from" data-tpk="from" value="${esc(c.from || '')}"></div></div>` +
+    `<div class="note" style="margin:6px 0">${t ? esc(t.note) + ' ' : ''}Solange die Gebühr erlassen ist, trag das Datum ein, ab dem du sie bezahlst – ohne Datum zählt sie nicht. Preislisten Stand Januar 2027, ohne Gewähr.</div>` +
+    `<div class="evt-sub">Eigene Preise je Betreiber</div>` + (own.length ? `<div class="evb-log">${own.map((x, i) => `<div><span><b>${esc(x.p)}</b><small>${[x.ac != null ? `AC ${fmt(x.ac, 2)} €` : '', x.dc != null ? `DC ${fmt(x.dc, 2)} €` : ''].filter(Boolean).join(' · ')} je kWh</small></span><button class="evb-x" data-tp="del" data-v="${i}" aria-label="Preis löschen">✕</button></div>`).join('')}</div>` : '') +
+    `<div class="evt-g"><div class="evt-f w"><label for="tp-p">Betreiber</label><input type="text" id="tp-p" maxlength="40" list="tp-pl" autocomplete="off" placeholder="z. B. Stadtwerke"><datalist id="tp-pl">${(d.provs || []).map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist></div>` +
+    evtF('Normal, AC (€/kWh)', 'id="tp-ac"', null, 'z. B. 0,45') + evtF('Schnell, DC (€/kWh)', 'id="tp-dc"', null, 'z. B. 0,61') + `</div><button class="btn sec" data-tp="add" style="margin-top:8px">Preis merken</button><div class="note" id="tp-msg" role="status"></div>`;
+}
+function tripRender() {
+  const card = $('evt-trip-card'), out = $('evt-trips'); if (!card || !out) return;
+  tripInit();
+  if (!TRIP.d && !TRIP.err) { card.hidden = true; tripLoad().then(tripRender); return; }
+  const d = TRIP.d;
+  card.hidden = !!(d && d.empty); if (d && d.empty) return;
+  if (!d) { out.innerHTML = `<div class="note">⚠️ Nicht geladen: ${esc(TRIP.err)}</div>`; return; }
+  if (out.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
+  const open = !!out.querySelector('details[open]'), T = d.total, kp = (v, l, c) => `<div class="kpi sm"><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  $('evt-trip-sel').innerHTML = [7, 30, 90, 365].map(n => `<button class="mchip${TRIP.days === n ? ' on' : ''}" data-tp="days" data-v="${n}" aria-pressed="${TRIP.days === n}">${n === 365 ? '1 Jahr' : n + ' Tage'}</button>`).join('');
+  let h = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundenes Auto.</div>' : '';
+  if (d.trips.length) h += '<div class="grid2">' + kp((T.save >= 0 ? '+' : '') + tripE(T.save), 'gespart gegenüber Sprit', T.save >= 0 ? '#4be0b0' : '#ef6c4d') + kp(fmt(T.km, 0) + ' km', T.n === 1 ? 'eine Fahrt' : `${T.n} Fahrten`) +
+      kp(tripE(T.eur), `Strom statt ${tripE(T.fuel)} Sprit`) + kp(T.km > 0 ? fmt(T.kwh / T.km * 100, 1) : '–', 'kWh je 100 km aus dem Akku') + '</div>' + tripList(d) +
+    `<div class="note" style="margin-top:8px">Strom ${fmt(d.ct_kwh, 1)} ct/kWh${d.ct_known ? ' (dein Mittel der letzten 90 Tage)' : ' (dein Strompreis zu Hause, noch zu wenig geladen für ein Mittel)'}, bisheriges Auto ${fmt(d.l100, 1)} l/100 km${d.l100_own ? '' : ' <b>(Annahme – trag den Verbrauch in „Geht die Rechnung auf?“ ein)</b>'}, Sprit im Mittel ${fmt(d.fuel_p, 2)} €/l${d.fuel_live ? '' : ' (Annahme)'}. ` +
+    `Die Bridge fragt alle ${d.interval_min} Minuten: Kurz aufeinanderfolgende Fahrten zählen als eine.</div>`;
+  else h += '<div class="note">In diesem Zeitraum noch keine Fahrt gesehen. Die erste erscheint, sobald BMW einen neuen Kilometerstand meldet.</div>';
+  h += '<div class="cp-h">🛣️ Unterwegs geladen</div>' + tripCharges(d) + `<details class="evt-more"${open ? ' open' : ''}><summary>💳 Ladekarte &amp; Preise</summary>${tripTarif(d)}</details>`;
+  out.innerHTML = h;
+}
+function tripInit() {
+  if (TRIP.init) return; TRIP.init = true; const card = $('evt-trip-card');
+  card.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-tp]'); if (!b) return; const a = b.dataset.tp, v = b.dataset.v;
+    if (a === 'days') { TRIP.days = +v; TRIP.more = false; await tripLoad(true); tripRender(); return; }
+    if (a === 'more') { TRIP.more = !TRIP.more; tripRender(); return; }
+    if (a === 'edit') { TRIP.edit = TRIP.edit === +v ? null : +v; tripRender(); const i = $('tp-eur'); if (i) i.focus(); return; }
+    if (a === 'pay') {
+      const c = TRIP.d.charges.find(x => x.start === +v), s = $('tp-eur').value.trim(), e = evtNum(s); if (!c) return;
+      if (s ? !(e >= 0 && e < 1000) : c.how !== 'paid') { $('tp-eur').focus(); return; }
+      const g = evbCfg(), day = _hpdDateStr(new Date(c.end * 1000)), mine = x => x.t === 'laden' && (x.ses ? x.ses >= c.start - 10800 && x.ses <= c.end : x.d === day && c.how === 'paid');
+      g.log = (Array.isArray(g.log) ? g.log : []).filter(x => !mine(x));
+      if (s) g.log.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: day, t: 'laden', kwh: c.kwh, eur: e, ses: c.start, wo: c.prov || '' });
+      TRIP.edit = null; b.disabled = true; document.activeElement.blur(); await evbSave(g, s ? 'Eingetragen.' : 'Gelöscht.'); await tripRefresh(); return;
+    }
+    if (a === 'del') { const c = tarifCfg(); c.own = (c.own || []).filter((_, i) => i !== +v); await tarifSave(c); return; }
+    if (a === 'add') {
+      const p = $('tp-p').value.trim(), num = id => { let n = evtNum($(id).value); if (n > 3) n /= 100; return n > 0 && n <= 3 ? n : null; }, ac = num('tp-ac'), dc = num('tp-dc');
+      if (!p || (ac == null && dc == null)) { $('tp-msg').textContent = 'Bitte Betreiber und mindestens einen Preis eintragen, z. B. 0,61.'; return; }
+      const c = tarifCfg(), x = { p }; if (ac != null) x.ac = ac; if (dc != null) x.dc = dc;
+      c.own = (Array.isArray(c.own) ? c.own : []).filter(o => String(o.p).toLowerCase() !== p.toLowerCase()).concat([x]); await tarifSave(c);
+    }
+  });
+  card.addEventListener('change', async ev => {
+    const k = ev.target.dataset && ev.target.dataset.tpk; if (!k) return; const c = tarifCfg(), s = ev.target.value.trim();
+    if (k === 'fee') { const n = evtNum(s); if (isFinite(n) && n >= 0) c.fee = n; else delete c.fee; } else if (s) c[k] = s; else delete c[k];
+    if (k === 'id') delete c.fee;
+    ev.target.blur(); await tarifSave(c);
+  });
 }
 /* ---- 🏁 Geht die Rechnung auf? (v290.6) --------------------------------------------
  * Das E-Auto gegen das bisherige Auto: die Prognose von vor dem Kauf (einmal eingefroren, aus evtSim)
@@ -25152,9 +25268,9 @@ function evbTable(d) {
       d.monthly.map(m => `<tr><td class="lab">${MON[+m.m.slice(5) - 1].slice(0, 3)} ${m.m.slice(2, 4)}</td><td>${fmt(m.km, 0)}</td><td>${evtE(m.fuel)}</td><td>${fmt(m.price, 2)}</td><td>${evbE(-m.el)}</td><td><b>${evbE(m.run)}</b></td></tr>`).join('') + '</tbody></table></div>' : '');
 }
 function evbAway(d) {
-  const A = (d.away || []).filter(a => !a.done); if (!A.length) return '';
+  const A = (d.away || []).filter(a => !a.done && a.eur == null); if (!A.length) return '';
   return `<div class="evt-sub">🛣️ Unterwegs geladen – was hat es gekostet?</div>` + A.slice(-6).reverse().map(a => { const t = new Date(a.start * 1000);
-    return `<div class="evb-s" data-ses="${a.id}"><div><b>${t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b> · ${a.src === 'car' ? fmt(a.kwh, 1) + ' kWh <small>von BMW gemessen' : '≈ ' + fmt(a.kwh, 0) + ' kWh <small>am Akkustand erkannt'} · ${a.eur != null ? 'laut BMW ' + fmt(a.eur, 2) + ' €' : 'geschätzt ' + evtE(a.est)}</small></div>` +
+    return `<div class="evb-s" data-ses="${a.id}"><div><b>${t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b>${a.prov ? ' · ' + esc(a.prov) : ''} · ${a.src === 'car' ? fmt(a.kwh, 1) + ' kWh <small>von BMW gemessen' : '≈ ' + fmt(a.kwh, 0) + ' kWh <small>am Akkustand erkannt'} · ${a.eur != null ? ({ auto: 'laut BMW ', list: 'laut Ladekarte ', own: 'laut deinem Preis ', bill: 'wie deine letzte Rechnung ' }[a.how] || '') + fmt(a.eur, 2) + ' €' : 'geschätzt ' + evtE(a.est)}</small></div>` +
       `<div class="evb-sb"><input type="text" inputmode="decimal" placeholder="Betrag €" value="${a.eur != null ? fmt(a.eur, 2) : ''}" aria-label="Betrag in Euro" data-evb-eur><button class="btn sec" data-evb="ses">Speichern</button><button class="btn sec" data-evb="free">Kostenlos</button><button class="btn sec" data-evb="home">War zu Hause</button></div></div>`; }).join('');
 }
 function evbOut(d) {
@@ -25337,7 +25453,8 @@ function carPlanRender() {
   if (d.empty) { el.innerHTML = '<div class="note">Sobald dein Auto über BMW CarData verbunden ist, stehen hier Lade-Empfehlung, Kosten je 100 km und ob der Akku für die nächsten Tage reicht.</div>'; return; }
   // the car is there: both cards move to the top of the tab
   const intro = $('evt-intro'), pc = $('evt-plan-card'), cc = $('evt-car-card');
-  if (intro && pc && cc && intro.nextElementSibling !== pc) { intro.after(pc); pc.after(cc); }
+  const tc = $('evt-trip-card');
+  if (intro && pc && cc && intro.nextElementSibling !== pc) { intro.after(pc); pc.after(cc); if (tc) cc.after(tc); }
   const open = new Set(Array.from(el.querySelectorAll('details[open]')).map(x => x.dataset.k)), A = d.advice, C = d.cost || {}, N = d.consumption || {}, S = d.settings;
   let h = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundenes Auto.</div>' : '';
   h += `<div class="cp-adv cp-${esc(A.kind)}"><div class="cp-ic">${A.icon}</div><div><b>${esc(A.title)}</b><div>${esc(A.text)}</div></div></div>`;
@@ -25396,7 +25513,7 @@ function bmwHistLine(h) {                       // BMW's own list of charges: on
   if (h.odd) return `<br>🔌 Ladehistorie: BMW antwortet, aber anders als erwartet. Diese Feldnamen (ohne Werte) helfen beim Beheben: <small>${esc(h.odd.join(', '))}</small>`;
   const at = (t, o) => new Date(t * 1000).toLocaleString('de-DE', Object.assign({ day: 'numeric', month: 'numeric' }, o)), hm = { hour: '2-digit', minute: '2-digit' };
   return `<br>🔌 Ladehistorie: ${h.n ? `${h.n === 1 ? '1 Ladevorgang, am' : h.n + ' Ladevorgänge, der letzte am'} ${at(h.last, hm)} Uhr` : 'noch keine Ladevorgänge'}` +
-    (h.zero ? ` · ${h.zero === 1 ? '1 Versuch' : h.zero + ' Versuche'} ohne Strom weggelassen` : '') + (h.nokwh ? ` · bei ${h.nokwh} nennt BMW keine kWh` : '') +
+    (h.n ? ` · ${h.paid ? h.paid + ' mit Betrag von BMW' : 'BMW nennt keinen Betrag'}` : '') + (h.zero ? ` · ${h.zero === 1 ? '1 Versuch' : h.zero + ' Versuche'} ohne Strom weggelassen` : '') + (h.nokwh ? ` · bei ${h.nokwh} nennt BMW keine kWh` : '') +
     ` · gelesen ${at(h.ts, hm)} Uhr`;
 }
 function bmwSetupRender() {

@@ -347,6 +347,11 @@
   .cp-adv b{font-size:17px}
   .cp-adv.cp-need{background:rgba(239,108,77,.15)} .cp-adv.cp-sun{background:rgba(246,185,59,.14)}
   .cp-ic{font-size:30px}
+  .tp-d{display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); margin:12px 0 2px}
+  .tp{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--line); font-size:13px}
+  .tp b{font-weight:650} .tp small{display:block; color:var(--muted); font-size:12px; margin-top:2px; line-height:1.4}
+  .tp-r{text-align:right; white-space:nowrap; flex:none} .tp-r b{font-size:14px}
+  .tp-e{background:none; border:0; color:var(--muted); font-size:12px; text-decoration:underline; min-height:32px; padding:4px 0; cursor:pointer}
   .cp-h{font-weight:650; font-size:14px; margin:16px 0 6px}
   .cp-r{display:grid; grid-template-columns:62px 1fr 74px; gap:2px 8px; align-items:center; font-size:13px; margin:7px 0}
   .cp-b{height:10px; border-radius:5px; background:var(--bg2); overflow:hidden}
@@ -3052,6 +3057,11 @@
       <h2><span class="info" data-info="evt-car" role="button" aria-label="Info">i</span>🚗 Dein Auto: Akku &amp; Kilometer</h2>
       <div class="mchips" id="evt-car-sel"></div>
       <div id="evt-car"></div>
+    </div>
+    <div class="card" id="evt-trip-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-trips" role="button" aria-label="Info">i</span>🧭 Fahrten &amp; Laden unterwegs</h2>
+      <div class="mchips" id="evt-trip-sel"></div>
+      <div id="evt-trips"></div>
     </div>
     <div class="card" id="evt-setup-card" data-sub="eauto">
       <h2>⚙️ Annahmen</h2>

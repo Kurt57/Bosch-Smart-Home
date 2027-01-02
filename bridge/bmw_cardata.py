@@ -422,8 +422,8 @@ def charge_kind(raw: dict) -> str:
 
 def charge_session(raw: dict, home: tuple | None = None, rough_m: float = 0) -> dict | None:
     """One row of the charging history → start, end, kWh from the plug, cost, at
-    home or not. Of the place only "at home" (1/0/None) is kept. None when the
-    time or the energy is missing."""
+    home or not. Of the place only "at home" (1/0/None) and the operator of a
+    public charging point are kept. None when the time or the energy is missing."""
     def ts(v):
         n = _num(v)
         if n is not None:
@@ -446,6 +446,16 @@ def charge_session(raw: dict, home: tuple | None = None, rough_m: float = 0) -> 
         dist = distance_m(home[0], home[1], lat, lon)
         at_home = 1 if dist <= HOME_RADIUS_M else None if dist <= rough_m else 0
     point = raw.get("publicChargingPoint")
-    if lat is None and isinstance(point, dict) and any(point.values()):
+    near = point.get("potentialChargingPointMatches") if isinstance(point, dict) else None
+    prov = next((" ".join(str(m["providerName"]).split())[:40] for m in near if isinstance(m, dict) and m.get("providerName")), None) \
+        if isinstance(near, list) else None
+    if at_home is None and (prov or (lat is None and isinstance(point, dict) and any(point.values()))):
         at_home = 0
-    return {"start": int(start), "end": int(end), "kwh": round(kwh, 2), "eur": round(eur, 2) if eur is not None else None, "home": at_home}
+    out = {"start": int(start), "end": int(end), "kwh": round(kwh, 2), "eur": round(eur, 2) if eur is not None else None, "home": at_home}
+    if prov and at_home != 1:                    # the operator's name for the price, never the address
+        out["prov"] = prov
+    blocks = raw.get("chargingBlocks")
+    kw = [x for x in (_num(b.get("averagePowerGridKw")) for b in blocks if isinstance(b, dict)) if x and 0 < x < 500] if isinstance(blocks, list) else []
+    if kw:
+        out["kw"] = round(max(kw), 1)
+    return out
