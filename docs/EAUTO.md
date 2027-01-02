@@ -58,6 +58,31 @@ mit dem gesamten Vorteil des E-Autos gegenüber dem bisherigen Auto, aufsummiert
 Die Ladehistorie fragt die Bridge einmal am Tag ab, dazu gleich nach jedem Laden (alle drei Stunden, bis BMW es aufführt, höchstens einen Tag lang) und mit „Jetzt abrufen“ – je ein Abruf von den etwa 50. Versuche mit 0 kWh fallen weg. Gespeichert werden Zeit, kWh, Betrag und „zu Hause ja/nein“, nie eine
 Adresse. Ob sie ankommt, steht unter Setup → BMW CarData in der Zeile „🔌 Ladehistorie“. Laden unterwegs ist mit einem echten Auto geprüft; Laden zu Hause und Beträge von BMW bisher nur mit nachgestellten Antworten.
 
+### 🧭 Fahrten & Laden unterwegs (ab v292)
+
+**Fahrten.** BMW CarData hat keine Fahrtenliste. Die Bridge leitet sie aus Kilometerstand und Akku ab, die sie alle ~40 Minuten
+liest: aufeinanderfolgende Schritte mit mehr Kilometern gehören zu einer Fahrt, zu Hause endet sie. Kurze Stopps
+verschmelzen deshalb, die Uhrzeiten sind Grenzen, und unter 10 km ist der Verbrauch wegen der ganzen Akku-Prozente nur grob
+(sonst „Verbrauch geschätzt“). Strom = Verbrauch ÷ 0,9 × Mischpreis der letzten 90 Tage; gespart = Sprit des bisherigen
+Autos für dieselbe Strecke zum Preis des Tages minus Strom. Ziele oder Orte werden nicht gespeichert.
+
+**Beträge fürs Laden unterwegs.** Eine Schnittstelle, über die Kunden ihre Ladekarten-Rechnungen abrufen können, haben wir
+nicht gefunden. Die Ladehistorie nennt aber Betreiber, kWh und Dauer. Daraus entsteht der Betrag, der erste Treffer gilt:
+
+1. dein eingetragener Betrag,
+2. der Betrag aus BMWs Ladehistorie (falls BMW einen nennt),
+3. dein eigener Preis für den Betreiber,
+4. der €/kWh-Preis deiner letzten Rechnung bei diesem Betreiber (AC und DC getrennt),
+5. die Preisliste der gewählten Ladekarte (mit Gebühr für langes Stehen),
+6. geschätzt mit „Preis öffentlich“.
+
+Gespeichert wird nur der Name des Betreibers, keine Adresse. Die letzten 14 Tage liest die Bridge jedes Mal neu, falls BMW
+Beträge nachreicht. Die Grundgebühr der Karte zählt in „Geht die Rechnung auf?“ ab dem eingetragenen Datum. Ob BMW nach einem
+Preis-Eintrag in der My-BMW-App Beträge liefert, ist noch nicht mit einem echten Auto bestätigt.
+
+Code: `bridge/car_plan.py` (`trips`), `bridge/charge_tariff.py` (Preise, neue Ladekarten in `TEMPLATES`),
+`GET /api/car/trips?days=30`; Tests `tests/test_ev_balance.py`.
+
 ### So wird gerechnet
 
 * **Vorhersage:** Vermögen mit dem E-Auto minus Vermögen mit „behalten“, für jeden Monat bis 5 Jahre – dieselbe

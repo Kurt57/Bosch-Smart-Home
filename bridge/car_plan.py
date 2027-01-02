@@ -191,6 +191,68 @@ def costs(stp: list, ext_total: dict | None, imp_w, con: dict, cap: float, price
 
 
 # --------------------------------------------------------------------------- #
+# trips (v292)
+# --------------------------------------------------------------------------- #
+def mark_places(stp: list, hist: list) -> list:
+    """BMW's own list of charges knows better where the car was charged."""
+    for s in stp:
+        if s["charge"] and s["ds"] < 0:
+            for h in hist or []:
+                if h.get("home") in (0, 1) and h["start"] < s["t1"] and h["end"] > s["t0"]:
+                    s["home"] = s["home0"] = h["home"]
+    return stp
+
+
+def trips(rows: list, cap: float, expect: float, hist=()) -> list:
+    """Drives read from the odometer and the battery of the regular polls, oldest
+    first. A poll every 40 minutes cannot tell two drives in a row apart: they
+    count as one, and the times are limits ("between"). `hist`: BMW's charges –
+    with them even a drive with a charge in the middle keeps a real consumption.
+    `expect`: kWh/100 km where nothing better is known."""
+    out, run = [], []
+
+    def close():
+        if not run:
+            return
+        t0, t1, km = run[0]["t0"], run[-1]["t1"], sum(s["km"] for s in run)
+        kwh, src = sum(s["ds"] for s in run) * cap / 100, "soc"
+        if any(s["charge"] for s in run):
+            inside = [h for h in hist or [] if h["start"] >= t0 - 300 and h["end"] <= t1 + 300]
+            touched = [h for h in hist or [] if h["start"] < t1 and h["end"] > t0]
+            if inside and len(inside) == len(touched):
+                kwh, src = kwh + sum(h["kwh"] for h in inside) * (1 - LOSS), "hist"
+            else:
+                kwh = 0.0
+        c = kwh / km * 100
+        if not 6 <= c <= 90:                     # whole percents say nothing about a short hop
+            kwh, src = km * expect / 100, "est"
+        out.append({"t0": int(t0), "t1": int(t1), "km": round(km, 1), "kwh": round(kwh, 2), "kwh100": round(kwh / km * 100, 1),
+                    "src": src, "rough": src == "est" or km < 10, "to": run[-1]["home"], "gap": any(s["t1"] - s["t0"] > 3 * 3600 for s in run)})
+        run.clear()
+    for s in steps(rows):
+        if s["km"] is None or s["km"] < 0.5 or s["km"] > 1500:
+            close()
+            continue
+        if run and s["t1"] - s["t0"] > 3 * 3600:
+            close()
+        run.append(s)
+        if s["home"] == 1 or s["t1"] - s["t0"] > 3 * 3600:
+            close()
+    close()
+    return out
+
+
+def trip_money(tr: list, ct_kwh: float, l100: float, fuel_at) -> list:
+    """Adds cost (at the plug, loss included), the old car's fuel and the saving."""
+    for t in tr:
+        p = fuel_at(_day(t["t1"]))
+        t["eur"] = round(t["kwh"] / (1 - LOSS) * ct_kwh / 100, 2)
+        t["fuel"] = round(t["km"] * l100 / 100 * p, 2)
+        t["save"] = round(t["fuel"] - t["eur"], 2)
+    return tr
+
+
+# --------------------------------------------------------------------------- #
 # plug in when?
 # --------------------------------------------------------------------------- #
 def presence(rows: list, now: int):
@@ -509,7 +571,7 @@ def tv_card(cur: dict, adv: dict, con: dict, cap: float, cost: dict, temp, ready
 
 def build(rows: list, *, raw_settings=None, temps=None, hours=None, load_w=None, prices=None, events=None,
           ext=None, imp_w=None, wb_w=None, wb_plugged=None, price=0.35, feed=0.08, pub=0.59, batt_kwh=0.0,
-          batt_soc=None, car_first=False, wb_kw=11.0, phase=True, sun_now_w=None, now=None) -> dict:
+          batt_soc=None, car_first=False, wb_kw=11.0, phase=True, sun_now_w=None, now=None, hist=None) -> dict:
     """Everything the app's card, the dashboards and the TV show."""
     now = int(now if now is not None else time.time())
     st = settings(raw_settings)
@@ -518,7 +580,7 @@ def build(rows: list, *, raw_settings=None, temps=None, hours=None, load_w=None,
     temps = temps or {}
     cap, cap_src = capacity(rows, st)
     cur = rows[-1]
-    stp = steps(rows)
+    stp = mark_places(steps(rows), hist)
     days = drive_days(stp)
     con = consumption(days, temps, cap)
     cost = costs([s for s in stp if s["t1"] > now - 90 * 86400], (ext or {}).get("total"), imp_w, con, cap, price, feed, pub)

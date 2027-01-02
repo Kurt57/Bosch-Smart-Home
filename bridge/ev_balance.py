@@ -121,6 +121,19 @@ def at(series: list, d, default=None):
     return v if v is not None else default
 
 
+def fuel_on(d, fuel: dict, manual: list, default: float) -> float:
+    """€/l on a day ("2026-03-01"): measured around the house (up to a week off),
+    else entered, else the nearest measured, else the default."""
+    if d in fuel:
+        return fuel[d]
+    day0 = date.fromisoformat(d)
+    near = min(fuel, key=lambda x: abs((date.fromisoformat(x) - day0).days), default=None)
+    if near and abs((date.fromisoformat(near) - day0).days) <= 7:
+        return fuel[near]
+    m = at(manual, day0)
+    return m if m is not None else fuel[near] if near else default
+
+
 def km_days(odo: list, start: date, today: date, odo0=None) -> tuple:
     """[(day, odometer)] → ({day: km}, first day really measured). Kilometres
     between two readings are spread evenly over the days between them."""
@@ -182,11 +195,12 @@ def sessions(steps: list, cap: float, since_ts: float, day_of, home_marked=()) -
     return keep, home
 
 
-def with_history(away: list, home: list, hist: list, since_ts: float, day_of, home_marked=()) -> tuple:
+def with_history(away: list, home: list, hist: list, since_ts: float, day_of, home_marked=(), price=None) -> tuple:
     """The car maker's own list of charges (v290.7): its kWh are measured, so they
     replace the estimate from the percent; a charge on the road that nobody saw
     is added. At home the wallbox stays the truth; only what came from the
-    percent there gets the better kWh."""
+    percent there gets the better kWh. `price(h)` → (€, how) or None: the amount
+    from the price list of the charging card (charge_tariff.quote)."""
     away, home = [dict(a) for a in away], list(home)
     exact: dict = {}
     for h in sorted(hist, key=lambda x: x["start"]):
@@ -211,8 +225,11 @@ def with_history(away: list, home: list, hist: list, since_ts: float, day_of, ho
         x = exact.get(a["id"])
         if x:
             a["kwh"], a["src"] = sum(h["kwh"] for h in x), "car"
-            if all(h["eur"] is not None for h in x):
-                a["eur"] = round(sum(h["eur"] for h in x), 2)
+            a["ids"] = {a["id"], *(h["start"] for h in x)}
+            a["prov"] = next((h["prov"] for h in x if h.get("prov")), None)
+            q = [price(h) if price else (h["eur"], "auto") if h["eur"] is not None else None for h in x]
+            if all(q):
+                a["eur"], a["how"] = round(sum(v[0] for v in q), 2), q[0][1]
     return sorted(away, key=lambda a: a["start"]), home
 
 
@@ -245,8 +262,8 @@ RUN = ("fuel", "home", "away", "ins", "tax", "maint", "thg", "p14a")
 
 
 def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, away: list, box_days: set, price: float, feed: float,
-          fuel: dict, pub: float, cons=None, demo: bool = False) -> dict:
-    """The answer of /api/ev/bilanz.
+          fuel: dict, pub: float, cons=None, demo: bool = False, fee=None) -> dict:
+    """The answer of /api/ev/bilanz. fee: (€ a month for the charging card, first day) or None.
 
     odo: [(day, km)]; home: {day: {kwh, pv, unk}} measured by the wallbox;
     steps_home: [(day, kWh, grid share or None)] seen by the car's percent where
@@ -321,7 +338,7 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
     for a in away:
         if a["day"] < start:
             continue
-        a = {**a, "done": a["id"] in sid or a["day"] in sday}
+        a = {**a, "done": bool(sid & a.get("ids", {a["id"]})) or a["day"] in sday}
         found.append(a)
     seen = [d for d in set(home) | set(by_step) | {a["day"] for a in found} | box_days if d >= start]
     data_from = min(seen) if seen else None
@@ -389,7 +406,7 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
             if e["d"] != d:
                 continue
             if e["t"] == "laden":
-                seen_kwh = sum(a["kwh"] for a in found if a["id"] == e["ses"] or (not e["ses"] and a["day"] == d))
+                seen_kwh = sum(a["kwh"] for a in found if e["ses"] in a.get("ids", {a["id"]}) or (not e["ses"] and a["day"] == d))
                 k = e["kwh"] if e["kwh"] is not None else seen_kwh or (e["eur"] or 0) / (pub_price or 0.59)
                 aw += e["eur"] if e["eur"] is not None else k * pub_price
                 kw["away"] += k
@@ -403,6 +420,8 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
                 run["sonst"] -= e["eur"] or 0.0
             elif e["t"] == "vorteil":
                 run["sonst"] += e["eur"] or 0.0
+        if fee and fee[1] and d >= fee[1]:                       # the charging card's monthly fee
+            aw += fee[0] / MONTH
         run["away"] -= aw
         run["ins"] += (ins_old - (at(st["ins"], d) if insured else fc["insNew"])) / Y
         run["tax"] += (tax_old - tax_new) / Y
@@ -522,7 +541,7 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
     # --- table: planned | real | where it comes from -------------------------------
     f_src = "gemessen" if f_auto and not f_man and not f_none else "Prognose" if f_none and not f_auto and not f_man else \
         "eingetragen" if f_man and not f_auto and not f_none else "teils"
-    open_ = [a for a in found if not a["done"]]
+    open_ = [a for a in found if not a["done"] and a.get("eur") is None]
     e_src = "Prognose" if data_from is None else "teils" if est_days else "gemessen"
     rows = [("fuel", "⛽", f"Sprit, den das alte Auto gebraucht hätte ({de(km_sum)} km)", "Prognose" if km_src == "Prognose" else
              f_src if km_src == "gemessen" else "teils"),
@@ -591,6 +610,6 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
             "even": be, "per100": per, "kwh": {k: round(v, 1) for k, v in kw.items()}, "reasons": reasons, "table": table, "monthly": mm,
             "co2": round(km_sum * l100 / 100 * (2.65 if st["fuel"] == "diesel" else 2.37) - kw["grid"] * 0.35 - kw["away"] * 0.35) if km_sum > 0 else None,
             "away": [{"id": a["id"], "start": int(a["start"]), "end": int(a["end"]), "kwh": round(a["kwh"], 1), "done": a["done"],
-                      "est": round(a["kwh"] * pub_price, 2), "src": a.get("src"), "eur": a.get("eur")} for a in found][-40:],
+                      "est": round(a["kwh"] * pub_price, 2), "src": a.get("src"), "eur": a.get("eur"), "how": a.get("how"), "prov": a.get("prov")} for a in found][-40:],
             "price_now": el_at(today), "fuel_now": at([x for x in fsorted], today), "pub": pub_price, "l100": l100,
             **say("all"), "say_run": say("run"), "hints": hints, "notes": notes}

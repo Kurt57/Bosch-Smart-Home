@@ -9,6 +9,8 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge"))
 import bmw_cardata as bc     # noqa: E402
+import car_plan as cp        # noqa: E402
+import charge_tariff as ct   # noqa: E402
 import ev_balance as eb      # noqa: E402
 import fuelprice             # noqa: E402
 import shc_bridge as sb      # noqa: E402
@@ -85,6 +87,15 @@ class History(unittest.TestCase):
         again, asked, _ = self.sync([{"data": []}], s.kv)
         self.assertEqual((again, asked), (None, []))                      # once a day
 
+    def test_operator_but_no_address(self):
+        p = {"potentialChargingPointMatches": [{"streetAddress": "Geheimweg 1", "city": "Ort"}, {"providerName": " HPC  Musterladen ", "city": "Ort"}]}
+        r = bc.charge_session(self.row(5, 30, publicChargingPoint=p, chargingBlocks=[{"averagePowerGridKw": 44.04}, {}]), self.HOME)
+        self.assertEqual((r["prov"], r["kw"], r["home"]), ("HPC Musterladen", 44.0, 0))
+        self.assertNotIn("Ort", str(r))
+        self.assertNotIn("prov", bc.charge_session(self.row(5, 30, lat=10.0, publicChargingPoint=p), self.HOME))         # at home next to a public one
+        for odd in ({"potentialChargingPointMatches": None}, {"potentialChargingPointMatches": ["x"]}, [], "x"):
+            self.assertNotIn("prov", bc.charge_session(self.row(5, 30, publicChargingPoint=odd), self.HOME))
+
     def due(self, samples, tried_ago=3600, rows=(), force=False):
         class S:
             def car_rows(s, a, b): return [{"ts": self.NOW - m * 60, "soc": soc, "charging": ch} for m, soc, ch in samples]
@@ -145,6 +156,115 @@ def go(days, raw=None, **kw):
              steps_home=[], away=[], box_days=set(D), price=0.3, feed=0.08, fuel={d: 1.6 for d in D}, pub=0.6)
     a.update(kw)
     return eb.build(st, D[-1], **a)
+
+
+class Tariff(unittest.TestCase):
+    """Amounts of charges on the road: invented operators and prices."""
+    T = 1_790_000_000
+
+    def h(self, d, kwh, minutes=25, prov="HPC Musterladen", **kw):
+        t = self.T + d * 86400
+        return {"start": t, "end": t + minutes * 60, "kwh": kwh, "eur": None, "home": 0, "prov": prov, **kw}
+
+    def test_operator(self):
+        self.assertTrue(ct.same("Muster laden", "HPC muster-LADEN GmbH"))
+        self.assertFalse(ct.same("Mer", "Sommerladen"))
+        self.assertFalse(ct.same("", "x"))
+
+    def test_kind(self):
+        self.assertEqual([ct.kind(self.h(0, 20, 20, "X")), ct.kind(self.h(0, 20, 120, "X")), ct.kind(self.h(0, 2, 30)), ct.kind(self.h(0, 20, 120, "X", kw=80))],
+                         ["dc", "ac", "dc", "dc"])
+
+    def test_order(self):
+        tar = ct.settings({"id": "bmw-active"})
+        fast = self.h(0, 20, 30, "HPC Allego")
+        self.assertEqual(ct.quote(fast, tar, {}), (9.8, "list"))
+        self.assertEqual(ct.quote({**fast, "end": fast["start"] + 90 * 60}, tar, {}), (15.8, "list"))           # 30 minutes too long
+        self.assertEqual(ct.quote({**fast, "eur": 7.5}, tar, {}), (7.5, "auto"))
+        self.assertEqual(ct.quote(fast, tar, {("hpc allego", "dc"): 0.5}), (10.0, "bill"))
+        own = ct.settings({"id": "bmw-active", "own": [{"p": "Allego", "dc": 0.6}, {"p": "", "dc": 1}, {"p": "x", "dc": "y"}]})
+        self.assertEqual((len(own["own"]), ct.quote(fast, own, {("hpc allego", "dc"): 0.5})), (1, (12.0, "own")))
+        self.assertIsNone(ct.quote(self.h(0, 20), tar, {}))
+
+    def test_learns_from_a_bill(self):
+        hist = [self.h(0, 20), self.h(3, 30), self.h(4, 10, 200), self.h(5, 8, home=1)]
+        log = [{"t": "laden", "d": datetime.fromtimestamp(self.T).date(), "eur": 11.0, "ses": hist[0]["start"]}]
+        rows = ct.charges(hist, log, ct.settings(None), 0.6)
+        # "HPC" makes the slow one a fast one, too; the one at home is not listed
+        self.assertEqual([(r["eur"], r["how"]) for r in rows], [(11.0, "paid"), (16.5, "bill"), (5.5, "bill")])
+        gift = [{**log[0], "eur": 0.0}]
+        self.assertEqual([r["how"] for r in ct.charges(hist, gift, ct.settings(None), 0.6)], ["paid", "guess", "guess"])
+        self.assertAlmostEqual(ct.mean_price(rows, self.T), 0.55)
+        self.assertIsNone(ct.mean_price(rows, self.T + 9 * 86400))
+
+    def test_settings(self):
+        self.assertEqual(ct.settings({"id": "gibtsnicht", "from": "x", "fee": -1}), {"id": None, "name": None, "rules": [], "own": [], "fee": 0.0, "from": None})
+        self.assertEqual(ct.settings({"id": "bmw-active", "from": "2026-03-01"})["fee"], 4.99)
+        self.assertEqual(ct.settings({"id": ["x"], "own": "y"})["own"], [])
+
+    def test_in_the_balance(self):
+        tar = ct.settings({"id": "bmw-active"})
+        day = lambda ts: datetime.fromtimestamp(ts).date()      # noqa: E731
+        hist = [self.h(0, 20, 30, "HPC Allego"), self.h(1, 10, 30)]
+        away, _ = eb.with_history([], [], hist, self.T - 5, day, (), lambda h: ct.quote(h, tar, {}))
+        self.assertEqual([(a.get("eur"), a.get("how"), a["prov"]) for a in away], [(9.8, "list", "HPC Allego"), (None, None, "HPC Musterladen")])
+        # an amount saved for the charge counts once, even when the balance saw it start earlier
+        d = T0 + timedelta(days=3)
+        a = [{"id": 5, "ids": {5, 9}, "start": 5, "end": 9, "kwh": 20, "day": d, "src": "car", "eur": 9.8}]
+        base = go(40)
+        auto, paid = go(40, away=a), go(40, {"log": [{"id": "a", "d": d.isoformat(), "t": "laden", "eur": 7.0, "ses": 9}]}, away=a)
+        self.assertAlmostEqual(base["real"]["run"] - auto["real"]["run"], 9.8, delta=0.11)
+        self.assertAlmostEqual(base["real"]["run"] - paid["real"]["run"], 7.0, delta=0.11)
+        self.assertFalse([h for h in auto["hints"] if "ohne Betrag" in h])
+        fee = go(40, fee=(4.99, T0 + timedelta(days=20)))
+        self.assertAlmostEqual(base["real"]["run"] - fee["real"]["run"], 4.99 * 20 / eb.MONTH, delta=0.11)
+
+
+class Trips(unittest.TestCase):
+    """Drives from odometer and battery, polled every 40 minutes."""
+    T = 1_790_000_000 // 2400 * 2400
+
+    def rows(self, *v):
+        return [{"ts": self.T + i * 2400, "odo_km": 1000 + o, "soc": s, "at_home": h, "charging": c} for i, (o, s, h, c) in enumerate(v)]
+
+    def test_drives(self):
+        tr = cp.trips(self.rows((0, 80, 1, 0), (0, 80, 1, 0), (20, 73, 0, 0), (40, 66, 0, 0), (40, 66, 0, 0), (80, 54, 1, 0), (80, 54, 1, 0)), 60, 20)
+        self.assertEqual([(t["km"], t["kwh"], t["kwh100"], t["src"], t["rough"], t["to"]) for t in tr],
+                         [(40, 8.4, 21.0, "soc", False, 0), (40, 7.2, 18.0, "soc", False, 1)])
+        self.assertEqual((tr[0]["t0"], tr[0]["t1"]), (self.T + 2400, self.T + 3 * 2400))
+
+    def test_home_ends_a_drive(self):
+        tr = cp.trips(self.rows((0, 80, 1, 0), (20, 73, 1, 0), (40, 66, 1, 0)), 60, 20)
+        self.assertEqual([t["km"] for t in tr], [20, 20])
+
+    def test_short_hop_and_gap(self):
+        tr = cp.trips(self.rows((0, 80, 1, 0), (2, 80, 0, 0)), 60, 25)
+        self.assertEqual((tr[0]["kwh"], tr[0]["src"], tr[0]["rough"]), (0.5, "est", True))
+        r = self.rows((0, 80, 1, 0), (50, 60, 1, 0))
+        r[1]["ts"] += 86400
+        self.assertTrue(cp.trips(r, 60, 20)[0]["gap"])
+        self.assertEqual(cp.trips(self.rows((0, 80, 1, 0), (None or 0, 80, 1, 0)), 60, 20), [])
+        self.assertEqual(cp.trips([], 60, 20), [])
+
+    def test_charge_in_the_middle(self):
+        rows = self.rows((0, 30, 1, 0), (15, 40, 0, 1), (35, 45, 1, 0))
+        h = {"start": self.T + 1000, "end": self.T + 2600, "kwh": 20.0, "home": 0}
+        t = cp.trips(rows, 60, 20, [h])[0]
+        self.assertEqual((t["km"], t["src"], t["kwh"]), (35, "hist", round(-9 + 20 * 0.9, 2)))
+        self.assertEqual(cp.trips(rows, 60, 20)[0]["src"], "est")                    # without BMW's list only a guess
+
+    def test_money(self):
+        t = cp.trip_money([{"t1": self.T, "km": 100.0, "kwh": 18.0}], 30.0, 7.0, lambda d: 1.5)[0]
+        self.assertEqual((t["eur"], t["fuel"], t["save"]), (6.0, 10.5, 4.5))
+
+    def test_places_from_history(self):
+        s = [{"charge": True, "ds": -10, "t0": 0, "t1": 100, "home": None, "home0": None}]
+        self.assertEqual(cp.mark_places(s, [{"start": 50, "end": 120, "home": 0}])[0]["home"], 0)
+
+    def test_fuel_price(self):
+        f = {"2026-03-01": 1.5, "2026-04-01": 1.7}
+        on = lambda d, m=(): eb.fuel_on(d, f, list(m), 1.9)      # noqa: E731
+        self.assertEqual([on("2026-03-01"), on("2026-03-05"), on("2026-03-15", [(T0, 1.6)]), on("2026-05-30"), eb.fuel_on("2026-05-30", {}, [], 1.9)], [1.5, 1.5, 1.6, 1.7, 1.9])
 
 
 class Balance(unittest.TestCase):

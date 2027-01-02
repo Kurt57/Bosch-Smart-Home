@@ -115,6 +115,10 @@ try:
 except ImportError:                              # pragma: no cover
     ev_balance = None
 try:
+    import charge_tariff  # v292: what a charge on the road cost, from operator and price list
+except ImportError:                              # pragma: no cover
+    charge_tariff = None
+try:
     import fuelprice   # v290.6: fuel prices around the house (Tankerkönig / MTS-K)
 except ImportError:                              # pragma: no cover
     fuelprice = None
@@ -13372,7 +13376,7 @@ def bmw_charges_sync(cfg, store, settings=None, opener=None, now=None, force=Fal
         bmw_quota_use(store, 1, now)
     token = str((cfg.get("bmw_tokens") or {}).get("access_token") or "")
     newest = max((r["start"] for r in c["rows"]), default=0)
-    spans = [now - max(newest - 3 * 86400, now - 90 * 86400)]
+    spans = [now - max(newest - 14 * 86400, now - 59 * 86400)]   # BMW gives 60 days; two weeks again: a price may come later
     if spans[0] > 31 * 86400:
         spans.append(30 * 86400)                # in case BMW does not give that much at once
     home, src = bmw_home(cfg, settings)
@@ -13562,6 +13566,98 @@ def car_plan_weather(ctx, st: dict, now: int) -> tuple:
     return temps, hours
 
 
+def car_rows_sure(ctx, since: int, now: int) -> list:
+    """The car's readings; "away" only counts since the parking spot is known:
+    before that it was measured against the PV location (often the middle of the
+    town) and wrongly said "away" for a car at the door."""
+    rows = ctx.store.car_rows(since, now + 60)
+    if ctx.mode != "demo":
+        sure = (ctx.cfg.get("bmw_home_ts") or now + 61) if ctx.cfg.get("bmw_home") else now + 61
+        for r in rows:
+            if r.get("at_home") == 0 and r["ts"] < sure:
+                r["at_home"] = None
+    return rows
+
+
+def demo_charges(now: int) -> list:
+    """Three invented charges on the road."""
+    d0 = int(datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    return [{"start": d0 - d * 86400 + h * 3600, "end": d0 - d * 86400 + h * 3600 + m * 60, "kwh": k, "eur": e, "home": 0, "prov": p}
+            for d, h, m, k, e, p in ((24, 11, 190, 21.6, 9.94, "Stadtwerke Beispiel"), (12, 15, 26, 29.3, None, "HPC Musterladen"),
+                                     (5, 14, 25, 31.4, None, "HPC Musterladen"))]
+
+
+def road_charges(ctx, st: dict, now: int) -> dict:
+    """Charges on the road with their amounts: {"rows", "ct" (mean €/kWh of 90
+    days or None), "quote" (for ev_balance), "tariff", "pub"}."""
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    bil = ev_balance.settings(obj("bhe_ev_bil"))
+    pub = bil["pub"] if bil["pub"] is not None else ev_balance.num(obj("bhe_ev_cfg").get("pubPrice"), 0.01, 5, 0.59)
+    if charge_tariff is None:
+        return {"rows": [], "ct": None, "quote": None, "tariff": None, "pub": pub}
+    hist = demo_charges(now) if ctx.mode == "demo" else bmw_charges(ctx.store)["rows"]
+    tar = charge_tariff.settings(obj("bhe_ev_tarif"))
+    learned = charge_tariff.learn(charge_tariff.bill(bil["log"], hist), hist)
+    rows = charge_tariff.charges(hist, bil["log"], tar, pub)
+    return {"rows": rows, "ct": charge_tariff.mean_price(rows, now - 90 * 86400), "tariff": tar, "pub": pub,
+            "quote": lambda h: charge_tariff.quote(h, tar, learned)}
+
+
+def compute_car_trips(ctx, st: dict, plan: dict, price: float, feed: float, days: int = 30, now=None) -> dict:
+    """/api/car/trips – the drives of the last days with cost and saving, and the
+    charges on the road with their amounts (v292)."""
+    now = int(now if now is not None else time.time())
+    store, demo = ctx.store, ctx.mode == "demo"
+
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    num = ev_balance.num
+    bil = ev_balance.settings(obj("bhe_ev_bil"))
+    fc = bil["fc"] or {}
+    today = datetime.fromtimestamp(now).date()
+    hist = [] if demo else bmw_charges(store)["rows"]
+    con, cost = plan.get("consumption") or {}, plan.get("cost") or {}
+    first = int(datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()) - (days - 1) * 86400
+    tr = car_plan.trips(car_rows_sure(ctx, first - 4 * 86400, now), plan.get("cap") or car_plan.CAP_DEFAULT,
+                        con.get("kwh100") or con.get("now") or 18.0, hist)
+    tr = [t for t in tr if t["t1"] >= first]
+    # electricity: what the charged kWh of the last 90 days cost
+    road = road_charges(ctx, st, now)
+    el = ev_balance.at(bil["elP"], today, price)
+    g, p, a = (float(cost.get(k) or 0) for k in ("grid_kwh", "pv_kwh", "away_kwh"))
+    known = g + p + a >= 5
+    ct = (g * el + p * feed + a * (road["ct"] if road["ct"] is not None else road["pub"])) / (g + p + a) if known else el
+    # the old car
+    l100, own = next(((v, True) for v in (bil["l100"], fc.get("l100") or None, num(st.get("bhe_ev_l100"), 1, 40)) if v), (savings.DEFAULTS["l100"] if savings else 7.0, False))
+    fuels = demo_fuel_days(today) if demo else store.fuel_days(bil["fuel"])
+    last = num(st.get("bhe_ev_fuelp"), 0.3, 9) or fc.get("fuelP") or (savings.DEFAULTS["fuel"] if savings else 1.80)
+    used = []
+
+    def fuel_at(day):
+        v = ev_balance.fuel_on(day, fuels, bil["fuelP"], last)
+        used.append(v)
+        return v
+    car_plan.trip_money(tr, ct * 100, l100, fuel_at)
+    tot = {k: round(sum(t[k] for t in tr), 2) for k in ("km", "kwh", "eur", "fuel", "save")}
+    tot["n"], tot["rough_km"] = len(tr), round(sum(t["km"] for t in tr if t["src"] == "est"), 1)
+    return {"ok": True, "empty": False, "demo": demo, "days": days, "trips": tr[::-1][:400], "total": tot,
+            "ct_kwh": round(ct * 100, 1), "ct_known": known, "l100": l100, "l100_own": own,
+            "fuel_p": round(sum(used) / len(used), 3) if used else round(last, 3), "fuel_live": bool(fuels),
+            "fuel_kind": bil["fuel"], "interval_min": int(ctx.cfg.get("bmw_interval_min") or 40),
+            "charges": [c for c in road["rows"] if c["end"] >= first][::-1][:60], "pub": road["pub"],
+            "tariffs": charge_tariff.templates() if charge_tariff else [],
+            "provs": sorted({c["prov"] for c in road["rows"] if c["prov"]})}
+
+
 def compute_car_plan(ctx, st: dict, prices: list, now=None) -> dict:
     """/api/car/plan – gathers what car_plan.build needs."""
     now = int(now if now is not None else time.time())
@@ -13580,13 +13676,8 @@ def compute_car_plan(ctx, st: dict, prices: list, now=None) -> dict:
             return v if lo <= v <= hi else d
         except (TypeError, ValueError):
             return d
-    rows = store.car_rows(now - 400 * 86400, now + 60)
-    # "away" only counts since the parking spot is known: before that it was measured against the
-    # PV location (often the middle of the town) and wrongly said "away" for a car at the door
-    sure = 0 if demo else (ctx.cfg.get("bmw_home_ts") or now + 61) if ctx.cfg.get("bmw_home") else now + 61
-    for r in rows:
-        if r.get("at_home") == 0 and r["ts"] < sure:
-            r["at_home"] = None
+    rows = car_rows_sure(ctx, now - 400 * 86400, now)
+    road = road_charges(ctx, st, now) if ev_balance else {"ct": None}
     ev = obj("bhe_ev_cfg")
     if not rows:
         return car_plan.build([], raw_settings=obj("bhe_car"), now=now)
@@ -13622,10 +13713,10 @@ def compute_car_plan(ctx, st: dict, prices: list, now=None) -> dict:
         imp_w=imp_w if imp else None, wb_w=wb[0][1] if wb and not demo else None,
         wb_plugged=bool(wb and not demo and (wb[0][5] or (wb[0][1] or 0) > 300)),
         price=num(st.get("bhe_price"), 0.01, 5, num(ctx.cfg.get("price_per_kwh"), 0.01, 5, 0.35)),
-        feed=num(st.get("bhe_pv_feedin"), 0, 100, 8.0) / 100, pub=num(ev.get("pubPrice"), 0.01, 5, 0.59),
+        feed=num(st.get("bhe_pv_feedin"), 0, 100, 8.0) / 100, pub=road["ct"] or num(ev.get("pubPrice"), 0.01, 5, 0.59),
         batt_kwh=num(st.get("bhe_pv_batt"), 0, 200, 10.0 if demo else 0.0) if soc is not None else 0.0, batt_soc=soc,
         car_first=ev.get("carFirst") is True, wb_kw=num(ev.get("wbKw"), 1.4, 22, 11.0),
-        phase=ev.get("phaseSwitch") is not False, sun_now_w=sun_now, now=now)
+        phase=ev.get("phaseSwitch") is not False, sun_now_w=sun_now, now=now, hist=None if demo else bmw_charges(store)["rows"])
 
 
 # -- the electric car against the old one (v290.6) --------------------------------- #
@@ -13717,12 +13808,7 @@ def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: flo
                                    fuel={}, pub=pub, demo=demo), **hint}
     since = int(time.mktime(bs["start"].timetuple()))
     day_of = lambda ts: datetime.fromtimestamp(ts).date()          # noqa: E731
-    rows = store.car_rows(since - 3 * 86400, now + 60)
-    if not demo:
-        sure = (ctx.cfg.get("bmw_home_ts") or now + 61) if ctx.cfg.get("bmw_home") else now + 61
-        for r in rows:                                             # "away" only since the parking spot is known
-            if r.get("at_home") == 0 and r["ts"] < sure:
-                r["at_home"] = None
+    rows = car_rows_sure(ctx, since - 3 * 86400, now)
     cap = (plan or {}).get("cap") or car_plan.CAP_DEFAULT
     steps = [s for s in car_plan.steps(rows) if s["charge"] and s["ds"] < 0 and s["t1"] >= since]
     box = {} if demo else ev_box_days(store, bs["start"].isoformat(), now)     # the demo wallbox belongs to another car
@@ -13740,8 +13826,9 @@ def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: flo
         if s["home"] is None and s["home0"] is None and on and kwh < 0.2 * est:
             s["home"] = s["home0"] = 0                             # charged, but not here
     away, at_home = ev_balance.sessions(steps, cap, since, day_of, bs["home"])
+    road = road_charges(ctx, st, now)
     if not demo:
-        away, at_home = ev_balance.with_history(away, at_home, bmw_charges(store)["rows"], since, day_of, bs["home"])
+        away, at_home = ev_balance.with_history(away, at_home, bmw_charges(store)["rows"], since, day_of, bs["home"], road["quote"])
     ii = len(Store.PV_COLS) + Store.PV_BUCKET_EXTRA.index("imp_w")
     sh = []
     for d, kwh, t0, t1 in at_home:
@@ -13767,7 +13854,8 @@ def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: flo
     out = ev_balance.build(
         bs, today, odo=pts, home={datetime.strptime(d, "%Y-%m-%d").date(): v for d, v in box.items()}, steps_home=sh, away=away,
         box_days=cover, price=price, feed=feed, fuel={datetime.strptime(d, "%Y-%m-%d").date(): p for d, p in fuels.items()},
-        pub=pub, cons=((plan or {}).get("consumption") or {}).get("kwh100"), demo=demo)
+        pub=pub, cons=((plan or {}).get("consumption") or {}).get("kwh100"), demo=demo,
+        fee=(road["tariff"]["fee"], road["tariff"]["from"]) if road["tariff"] else None)
     out.update(hint)
     out["fuel_days"] = [[d, p] for d, p in sorted(fuels.items())][-400:]
     return out
@@ -17056,6 +17144,7 @@ class Runtime:
             try:
                 if bmw_charges_sync(self.cfg, self.store, _app_settings(self.store), force=history):
                     self.calc_clear("evbil")
+                    self.calc_clear("car")
             except Exception as exc:              # noqa: BLE001
                 print(f"[bmw] charging history: {type(exc).__name__}", file=sys.stderr)
         return res
@@ -17506,9 +17595,24 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 print(f"[car] plan: {exc}", file=sys.stderr)
                 return {"ok": False, "error": str(exc), "alerts": []}
-        sig = hashlib.sha1(json.dumps([st.get(k) for k in ("bhe_car", "bhe_ev_cfg", "bhe_price", "bhe_pv_feedin", "bhe_pv_batt")])
+        sig = hashlib.sha1(json.dumps([st.get(k) for k in ("bhe_car", "bhe_ev_cfg", "bhe_price", "bhe_pv_feedin", "bhe_pv_batt", "bhe_ev_bil", "bhe_ev_tarif")])
                            .encode()).hexdigest()[:10]
         return self.ctx.calc_get(("car", "plan", sig), 120, build)
+
+    def _car_trips(self, days: int) -> dict:
+        """The drives with cost and saving (see compute_car_trips), cached 2 min."""
+        if car_plan is None or ev_balance is None:
+            return {"ok": False, "error": "car_plan.py oder ev_balance.py fehlt"}
+        st = self._settings_load()
+        plan = self._car_plan(st)
+        if not plan.get("ok"):
+            return {"ok": False, "error": plan.get("error") or "Fehler"}
+        if plan.get("empty"):
+            return {"ok": True, "empty": True, "trips": []}
+        price, feed = self._pv_prices()
+        sig = hashlib.sha1(json.dumps([price, feed] + [st.get(k) for k in ("bhe_car", "bhe_ev_cfg", "bhe_ev_bil", "bhe_ev_tarif", "bhe_ev_l100", "bhe_ev_fuelp")])
+                           .encode()).hexdigest()[:10]
+        return self.ctx.calc_get(("car", "trips", days, sig), 120, lambda: compute_car_trips(self.ctx, st, plan, price, feed, days))
 
     def _savings(self, st: dict | None = None) -> dict:
         """What PV, car and heat pump saved today and so far, cached 60 s."""
@@ -17521,7 +17625,7 @@ class Handler(BaseHTTPRequestHandler):
                                    self._pv_prices()[0], demo=self.ctx.mode == "demo")
         sig = hashlib.sha1(json.dumps([st.get(k) for k in (
             "bhe_price", "bhe_pv_feedin", "bhe_car", "bhe_ev_cfg", "bhe_ev_l100", "bhe_ev_fuelp", "bhe_gas_ct", "bhe_gas_base",
-            "bhe_gas_serv", "bhe_wp_serv", "bhe_tar_wp", "bhe_tar_wpct", "bhe_tar_wpbase", "bhe_tar_meter2", "bhe_ev_bil")]).encode()).hexdigest()[:10]
+            "bhe_gas_serv", "bhe_wp_serv", "bhe_tar_wp", "bhe_tar_wpct", "bhe_tar_wpbase", "bhe_tar_meter2", "bhe_ev_bil", "bhe_ev_tarif")]).encode()).hexdigest()[:10]
         return self.ctx.calc_get(("savings", 0, sig), 60, build)
 
     def _ev_balance(self) -> dict:
@@ -17537,7 +17641,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 print(f"[ev] balance: {exc}", file=sys.stderr)
                 return {"ok": False, "error": str(exc)}
-        sig = hashlib.sha1(json.dumps([price, feed] + [st.get(k) for k in ("bhe_ev_bil", "bhe_car", "bhe_ev_cfg")]).encode()).hexdigest()[:10]
+        sig = hashlib.sha1(json.dumps([price, feed] + [st.get(k) for k in ("bhe_ev_bil", "bhe_ev_tarif", "bhe_car", "bhe_ev_cfg")]).encode()).hexdigest()[:10]
         return {**self.ctx.calc_get(("evbil", sig), 300, build), "tanker": self._fuel_state(st)}
 
     def _fuel_state(self, st: dict | None = None) -> dict:
@@ -20854,6 +20958,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._ev_balance())
             if path == "/api/car/plan":
                 return self._send_json({**self._car_plan(), "demo": self.ctx.mode == "demo"})
+            if path == "/api/car/trips":
+                try: tdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: tdays = 30
+                return self._send_json(self._car_trips(tdays))
             if path == "/api/bmw":
                 try: cdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
                 except ValueError: cdays = 30
@@ -20868,7 +20976,7 @@ class Handler(BaseHTTPRequestHandler):
                             "vin_end": vin[-4:] if vin else None,
                             "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
                             "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
-                            "history": {"n": len(hist["rows"]), "last": hist["rows"][-1]["start"] if hist["rows"] else None,
+                            "history": {"n": len(hist["rows"]), "paid": sum(1 for x in hist["rows"] if x.get("eur") is not None), "last": hist["rows"][-1]["start"] if hist["rows"] else None,
                                         **{k: hist.get(k) for k in ("ts", "err", "odd", "zero", "nokwh")}},
                             "extra": bmw_extra(self.cfg), "where": self.ctx.bmw_where,
                             "home_set": bool(self.cfg.get("bmw_home")),
