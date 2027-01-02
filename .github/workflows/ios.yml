@@ -168,18 +168,26 @@ jobs:
         if: matrix.part == 'walk'
         run: |
           cd ios; CODE=0
-          # right after the start the machine is so busy that even the bridge needs half a minute: warm up as for the pictures
-          perl -e 'alarm 60; exec @ARGV' xcrun simctl launch "$DEVICE" de.energiebridge.energie -bridgeURL http://127.0.0.1:8090 > /dev/null || true
-          for path in tv/tech savings "pv?days=1" fronius; do curl -fs -m 120 -o /dev/null -w "$path %{time_total} s\n" "http://127.0.0.1:8090/api/$path" || true; done
-          sleep 30
-          perl -e 'alarm 30; exec @ARGV' xcrun simctl terminate "$DEVICE" de.energiebridge.energie || true
-          xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
-            -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || CODE=$?
+          # right after the start the machine is so busy that even the bridge needs half a minute to answer:
+          # the lightest test goes first, and the others wait until the load has settled
+          ( while sleep 30; do date +%T; sysctl -n vm.loadavg; top -l 2 -n 5 -o cpu -stats command,cpu | tail -5; done ) > load.log 2>&1 &
+          WATCH=$!
+          walk() { local name=$1; shift; xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build -resultBundlePath "build/$name.xcresult" CODE_SIGNING_ALLOWED=NO "$@" >> test.log 2>&1 || CODE=$?; }
+          walk first -only-testing:EnergieUITests/ScreensTests/testFirstStart
+          curl -fs -m 120 -o /dev/null http://127.0.0.1:8090/api/tv/tech || true
+          for i in $(seq 15); do
+            sysctl -n vm.loadavg | awk -v n="$(sysctl -n hw.ncpu)" '{ exit !($2 < n) }' && break; sleep 20
+          done
+          echo "calm after $i looks: $(sysctl -n vm.loadavg)"
+          walk result -skip-testing:EnergieUITests/ScreensTests/testFirstStart
+          kill $WATCH || true
           grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
           if [ $CODE != 0 ]; then                    # steps, what was on the screen, and its picture (demo values only)
             grep -E "^ +t = |SICHT|error:|Test Case" test.log | grep -vE "Checking|Capturing" | cut -c1-190 | tail -260
             perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$DEVICE" log show --last 15m --style compact --predicate 'subsystem == "de.energiebridge.energie"' | cut -c1-260 | tail -80 || true
             tail -30 "$RUNNER_TEMP/bridge.log" | cut -c1-200
+            echo "load"; cat load.log
             xcrun xcresulttool export attachments --path build/result.xcresult --output-path "$RUNNER_TEMP/seen" > /dev/null 2>&1 || true
             N=0; for f in $(find "$RUNNER_TEMP/seen" -name '*.png' -o -name '*.jp*g' -o -name '*.heic' | head -4); do
               N=$((N + 1)); sips -Z 620 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/small.jpg" > /dev/null || continue
