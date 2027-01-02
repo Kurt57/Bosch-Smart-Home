@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v291';   // short tag shown always-on in the header
-const APP_VERSION = 'v291 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
+const APP_BUILD = 'v291.1';   // short tag shown always-on in the header
+const APP_VERSION = 'v291.1 · 2027-01-02 · ⛽ Spritpreise: Diesel, Super E5 oder Super E10 direkt in der Karte wählen. ' +
+  'v291 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
   'v290.8 · 2027-01-02 · ⛽ Spritpreise: Die Karte zeigt, ab welchem Standort gesucht wird; Abfragen in der Nacht zählen nicht mehr ins Tagesmittel. ' +
   'v290.7 · 2027-01-02 · 🔌 „Geht die Rechnung auf?“ liest Ladevorgänge aus BMWs eigener Ladehistorie (BMW CarData, einmal am Tag): Laden unterwegs erscheint von selbst mit gemessenen kWh, du ergänzt nur noch den Betrag – oder bestätigst den von BMW, falls er mitkommt. ' +
   'v290.6 · 2027-01-01 · 🏁 PV → E-Auto: „Geht die Rechnung auf?“ – die Vorhersage von vor dem Kauf eingefroren und daneben, was wirklich passiert: Diagramm mit Gesamtvorteil gegenüber dem bisherigen Auto, Gründe für jede Abweichung, Spritpreise der Umgebung (Tankerkönig), Laden unterwegs, Strompreis mit Datum, Versicherung, Wartung, Wert. ' +
@@ -25156,14 +25157,16 @@ function evbBase(d) {
   const F = (l, k, ph, o) => evtF(l, `data-evbk="${k}"`, c[k], ph != null && isFinite(ph) ? 'Prognose: ' + evtInVal(ph, 2) : ph || '', o);
   return `<div class="evt-sub" style="margin-top:4px">Übernahme</div><div class="evt-g"><div class="evt-f"><label>Übernahme am</label><input type="date" data-evbk="start" value="${esc(c.start || '')}"></div>` + F('Kilometerstand dabei', 'odo0', 'z. B. 15', { int: 1 }) + `</div>` +
     `<div class="evt-sub">So lief der Kauf wirklich</div><div class="note" style="margin-bottom:6px">Leer heißt: wie vorhergesagt.</div><div class="evt-g">` + F(f.fin === 'bar' ? 'Kaufpreis mit Nebenkosten (€)' : 'Anzahlung mit Nebenkosten (€)', 'buy', f.once) + (f.fin !== 'bar' ? F('Monatsrate (€)', 'rate', f.rate) : '') + (f.sale > 0 ? F('Altes Auto verkauft für (€)', 'sale', f.sale) : '') + F('Förderung bekommen (€)', 'sub', f.sub) + F('Kfz-Steuer E-Auto (€/Jahr)', 'taxNew', f.taxNew) + `</div>` +
-    `<div class="evt-sub">Was das alte Auto gekostet hätte</div><div class="evt-g"><div class="evt-f"><label>Kraftstoff</label><select data-evbk="fuel">${[['diesel', 'Diesel'], ['e5', 'Super E5'], ['e10', 'Super E10']].map(([v, l]) => `<option value="${v}"${(c.fuel || 'diesel') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` +
+    `<div class="evt-sub">Was das alte Auto gekostet hätte</div><div class="evt-g"><div class="evt-f"><label>Kraftstoff</label>${evbFuelSel(c)}</div>` +
     F('Verbrauch (l/100 km)', 'l100', f.l100) + F('Versicherung (€/Jahr)', 'insOld', f.insOld) + F('Kfz-Steuer (€/Jahr)', 'taxOld', f.taxOld) + F('Wartung + Reparatur (€/Jahr)', 'maintOld', f.maintOld) + F('AdBlue (€ je 1.000 km)', 'adb', 'Diesel: 1,5') + F('Laden unterwegs ohne Beleg (€/kWh)', 'pub', f.pubPrice) + `</div>` +
     `<div class="note" style="margin-top:10px">🧊 Prognose eingefroren am ${new Date((f.ts || 0) * 1000).toLocaleDateString('de-DE')}: ${esc(f.name)} statt ${esc(f.old)}, ${fmt(f.km, 0)} km im Jahr. Änderungen im Werkzeug unten ändern sie nicht mehr.</div><button class="btn sec" data-evb="thaw" style="margin-top:8px">Prognose verwerfen und neu einfrieren</button>`;
 }
+const EVB_FUELS = [['diesel', 'Diesel'], ['e5', 'Super E5'], ['e10', 'Super E10']];
+function evbFuelSel(c) { return `<select data-evbk="fuel" aria-label="Kraftstoff">${EVB_FUELS.map(([v, l]) => `<option value="${v}"${(c.fuel || 'diesel') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`; }
 function evbFuel(d) {
   const T = (d && d.tanker) || {}, k = evbCfg().fuel || 'diesel', S = (T.stations || []).filter(s => s[k] && s.open).sort((a, b) => a[k] - b[k]).slice(0, 5), L = T.levels && T.levels[k];
-  let h = '';
-  if (T.connected) h += `<div class="note">✅ Verbunden${L ? ` – um die Ecke gerade <b>${fmt(L.price, 2)} €</b> je Liter ${{ diesel: 'Diesel', e5: 'Super E5', e10: 'Super E10' }[k] || ''} (${L.n > 3 ? `Mittel der drei günstigsten von ${L.n} offenen Tankstellen` : L.n > 1 ? `Mittel der ${L.n} offenen Tankstellen` : 'nur eine Tankstelle offen'})` : ' – die ersten Preise kommen mit der nächsten Abfrage zwischen 6 und 22 Uhr'}.</div>` + (T.error ? `<div class="note evt-warn">⚠️ ${esc(T.error)}</div>` : '') +
+  let h = `<div class="evt-f" style="margin-bottom:8px"><label>Womit fährt das alte Auto?</label>${evbFuelSel(evbCfg())}</div>`;
+  if (T.connected) h += `<div class="note">✅ Verbunden${L ? ` – um die Ecke gerade <b>${fmt(L.price, 2)} €</b> je Liter ${Object.fromEntries(EVB_FUELS)[k] || ''} (${L.n > 3 ? `Mittel der drei günstigsten von ${L.n} offenen Tankstellen` : L.n > 1 ? `Mittel der ${L.n} offenen Tankstellen` : 'nur eine Tankstelle offen'})` : ' – die ersten Preise kommen mit der nächsten Abfrage zwischen 6 und 22 Uhr'}.</div>` + (T.error ? `<div class="note evt-warn">⚠️ ${esc(T.error)}</div>` : '') +
     (S.length ? `<div class="evb-log">${S.map(s => `<div><span>${esc(s.brand || s.name)}<small>${esc(s.name)}${s.dist != null ? ` · ${fmt(s.dist, 1)} km` : ''}</small></span><b>${fmt(s[k], 3)} €</b></div>`).join('')}</div>` : '');
   else h += `<div class="note">Jeden Tag der echte Spritpreis deiner Umgebung: über <b>Tankerkönig</b>, die freie Schnittstelle zu den amtlichen Meldungen aller Tankstellen. Du brauchst einen kostenlosen Schlüssel – auf <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener" style="color:var(--accent)">creativecommons.tankerkoenig.de</a> anfordern und hier einfügen.</div>`;
   if (T.connected && T.night) h += '<div class="note">🌙 Nachts haben nur wenige offen und sind teurer. Dieser Preis wird gezeigt, zählt aber nicht mit – gerechnet wird mit dem Mittel von 6 bis 22 Uhr.</div>';
