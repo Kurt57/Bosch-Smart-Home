@@ -13353,13 +13353,39 @@ def bmw_charges(store) -> dict:
     return c if isinstance(c, dict) and isinstance(c.get("rows"), list) else {"rows": []}
 
 
-def bmw_charges_sync(cfg, store, settings=None, opener=None, now=None) -> dict | None:
-    """Once a day BMW's own charging history (v290.7): time, kWh, cost if BMW
-    knows it, at home or not – never an address. A refusal only leaves a note;
-    the car's other values do not depend on it. None = not due."""
+def bmw_charge_seen(rows: list) -> tuple | None:
+    """(last reading before, first reading after) the newest charge in the car's
+    readings; None without one, or while the car still charges."""
+    rows = [x for x in rows if x.get("soc") is not None or x.get("charging") is not None]
+    if not rows or rows[-1].get("charging") == 1:
+        return None
+    for a, b in reversed(list(zip(rows, rows[1:]))):
+        rose = a.get("soc") is not None and b.get("soc") is not None and b["soc"] - a["soc"] >= 2
+        if rose or (a.get("charging") == 1 and b.get("charging") == 0):
+            return a["ts"], b["ts"]
+    return None
+
+
+def bmw_charges_due(c: dict, store, now: int, force: bool = False) -> bool:
+    """Once a day, at the press of the button, and after a charge: right when it is
+    over and then every three hours until BMW lists it (at most for a day)."""
+    ago = now - (c.get("try") or 0)
+    if ago >= 20 * 3600 or (force and ago >= 60):
+        return True
+    rows = store.car_rows(now - 86400, now + 1) if hasattr(store, "car_rows") else []
+    seen = bmw_charge_seen(rows)
+    if not seen or any(r["end"] >= seen[0] - 600 for r in c["rows"]):
+        return False
+    return (c.get("try") or 0) < seen[1] or ago >= 3 * 3600
+
+
+def bmw_charges_sync(cfg, store, settings=None, opener=None, now=None, force=False) -> dict | None:
+    """BMW's own charging history (v290.7): time, kWh, cost if BMW knows it, at
+    home or not – never an address. A refusal only leaves a note; the car's other
+    values do not depend on it. None = not due (see bmw_charges_due)."""
     now = int(now if now is not None else time.time())
     c = bmw_charges(store)
-    if now - (c.get("try") or 0) < 20 * 3600 or not cfg.get("bmw_vin"):
+    if not cfg.get("bmw_vin") or not bmw_charges_due(c, store, now, force):
         return None
     c["try"] = now
 
@@ -13389,7 +13415,9 @@ def bmw_charges_sync(cfg, store, settings=None, opener=None, now=None) -> dict |
             have.update({s["start"]: s for s in got})
             c["rows"] = [have[t] for t in sorted(have)][-1500:]
             c["ts"], c["err"] = now, None
-            if raw and not got:                 # names only, so that the reader can be corrected
+            kinds = [bmw_cardata.charge_kind(r) for r in raw if not bmw_cardata.charge_session(r)]
+            c["zero"], c["nokwh"] = kinds.count("zero"), kinds.count("nokwh")
+            if raw and not got and "odd" in kinds:   # names only, so that the reader can be corrected
                 c["odd"] = sorted({str(k_)[:40] for r in raw[:5] for k_ in r})[:40]
         break
     store.kv_set(BMW_KV_CHARGES, json.dumps(c))
@@ -17176,7 +17204,7 @@ class Runtime:
         self._mpv_thread = threading.Thread(target=loop, daemon=True, name="growatt-poller")
         self._mpv_thread.start()
 
-    def bmw_poll(self, set_home: bool = False) -> dict:
+    def bmw_poll(self, set_home: bool = False, history: bool = False) -> dict:
         res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store), set_home=set_home,
                             save=lambda: save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG)))
         self.bmw_last_error = None if res.get("ok") else res.get("error")
@@ -17185,7 +17213,7 @@ class Runtime:
             self.bmw_where = res.get("where")
             self.calc_clear("car")
             try:
-                if bmw_charges_sync(self.cfg, self.store, _app_settings(self.store)):
+                if bmw_charges_sync(self.cfg, self.store, _app_settings(self.store), force=history):
                     self.calc_clear("evbil")
             except Exception as exc:              # noqa: BLE001
                 print(f"[bmw] charging history: {type(exc).__name__}", file=sys.stderr)
@@ -19531,7 +19559,7 @@ class Handler(BaseHTTPRequestHandler):
         if not bmw_configured(self.cfg):
             return self._send_json({"ok": False, "error": "BMW nicht verbunden."})
         try:
-            res = self.ctx.bmw_poll()
+            res = self.ctx.bmw_poll(history=True)
         except Exception as exc:
             self.ctx.bmw_last_error = str(exc)
             return self._send_json({"ok": False, "error": str(exc)})
@@ -21309,7 +21337,7 @@ class Handler(BaseHTTPRequestHandler):
                             "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
                             "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
                             "history": {"n": len(hist["rows"]), "last": hist["rows"][-1]["start"] if hist["rows"] else None,
-                                        **{k: hist.get(k) for k in ("ts", "err", "odd")}},
+                                        **{k: hist.get(k) for k in ("ts", "err", "odd", "zero", "nokwh")}},
                             "extra": bmw_extra(self.cfg), "where": self.ctx.bmw_where,
                             "home_set": bool(self.cfg.get("bmw_home")),
                             "pending": ({"user_code": p["user_code"], "verification_uri": p["verification_uri_complete"],

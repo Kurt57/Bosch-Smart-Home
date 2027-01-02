@@ -85,6 +85,30 @@ class History(unittest.TestCase):
         again, asked, _ = self.sync([{"data": []}], s.kv)
         self.assertEqual((again, asked), (None, []))                      # once a day
 
+    def due(self, samples, tried_ago=3600, rows=(), force=False):
+        class S:
+            def car_rows(s, a, b): return [{"ts": self.NOW - m * 60, "soc": soc, "charging": ch} for m, soc, ch in samples]
+        return sb.bmw_charges_due({"rows": list(rows), "try": self.NOW - tried_ago}, S(), self.NOW, force)
+
+    def test_due(self):
+        charged = [(120, 20, 0), (80, 20, 1), (40, 45, 0), (0, 45, 0)]
+        self.assertTrue(self.due(charged))                                         # right after the charge
+        self.assertFalse(self.due(charged, tried_ago=1800))                        # asked since then: wait
+        self.assertTrue(self.due([(300, 20, 0), (260, 45, 0), (0, 45, 0)], tried_ago=3 * 3600))
+        self.assertFalse(self.due(charged, rows=[{"start": self.NOW - 4800, "end": self.NOW - 3000}]))
+        self.assertFalse(self.due([(80, 20, 0), (40, 30, 1), (0, 45, 1)]))         # still charging
+        self.assertFalse(self.due([(80, 45, 0), (40, 44, 0), (0, 40, 0)]))         # only driven
+        self.assertFalse(self.due([]))
+        self.assertTrue(self.due([], tried_ago=21 * 3600))
+        self.assertTrue(self.due([], force=True))
+        self.assertFalse(self.due([], tried_ago=20, force=True))                   # pressed twice
+
+    def test_attempts_without_energy(self):
+        c, _, _ = self.sync([{"data": [self.row(3, 15), self.row(4, 0), self.row(5, 0), self.row(6, 0)]}])
+        self.assertEqual(([r["kwh"] for r in c["rows"]], c["zero"], c["nokwh"], c["odd"]), ([15], 3, 0, None))
+        c, _, _ = self.sync([{"data": [self.row(4, 0), self.row(5, None, displayedStartSoc=20, displayedSoc=60)]}])
+        self.assertEqual((c["rows"], c["zero"], c["nokwh"], c["odd"]), ([], 1, 1, None))
+
     def test_refused(self):
         c, asked, _ = self.sync([bc.CarDataError("BMW GET /customers/vehicles/TESTWAGEN/chargingHistory: 400"), {"data": [self.row(5, 12)]}])
         self.assertEqual((len(asked), c["err"], len(c["rows"])), (2, None, 1))    # the second try asks for less

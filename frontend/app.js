@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v303';   // short tag shown always-on in the header
-const APP_VERSION = 'v303 · 2027-01-02 · 🏗️ Haus bauen: Im 3D-Haus setzt du dein eigenes Haus zusammen – Vorlage wählen, dann Maße, Dach, Fenster, Anbau, Garage, PV-Felder, Technik und Garten. Gilt auch auf dem iPhone und dem Apple TV. ' +
+const APP_BUILD = 'v304';   // short tag shown always-on in the header
+const APP_VERSION = 'v304 · 2027-01-02 · 🔌 Ladehistorie von BMW: wird jetzt gleich nach dem Laden und mit „Jetzt abrufen“ gelesen, nicht nur einmal am Tag. Versuche ohne Strom fallen weg. ' +
+  'v303 · 2027-01-02 · 🏗️ Haus bauen: Im 3D-Haus setzt du dein eigenes Haus zusammen – Vorlage wählen, dann Maße, Dach, Fenster, Anbau, Garage, PV-Felder, Technik und Garten. Gilt auch auf dem iPhone und dem Apple TV. ' +
   'v302 · 2027-01-02 · ⛽ Spritpreise: Diesel, Super E5 oder Super E10 direkt in der Karte wählen. ' +
   'v301 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
   'v300 · 2027-01-02 · ⛽ Spritpreise: Die Karte zeigt, ab welchem Standort gesucht wird; Abfragen in der Nacht zählen nicht mehr ins Tagesmittel. ' +
@@ -25389,11 +25390,14 @@ document.addEventListener('change', e => {
   else { c.km = c.km && typeof c.km === 'object' ? c.km : {}; if (v === null) delete c.km[t.dataset.cpkm]; else c.km[t.dataset.cpkm] = v; }
   carCfgSave(c);
 });
-function bmwHistLine(h) {                       // BMW's own list of charges, asked once a day
-  if (!h || (!h.ts && !h.err)) return '<br>🔌 Ladehistorie: kommt mit dem nächsten Abruf, danach einmal am Tag.';
+function bmwHistLine(h) {                       // BMW's own list of charges: once a day, after a charge and with „Jetzt abrufen“
+  if (!h || (!h.ts && !h.err)) return '<br>🔌 Ladehistorie: kommt mit dem nächsten Abruf, danach einmal am Tag und nach jedem Laden.';
   if (h.err) return `<br>🔌 Ladehistorie: nicht gelesen – ${esc(h.err)}`;
   if (h.odd) return `<br>🔌 Ladehistorie: BMW antwortet, aber anders als erwartet. Diese Feldnamen (ohne Werte) helfen beim Beheben: <small>${esc(h.odd.join(', '))}</small>`;
-  return `<br>🔌 Ladehistorie: ${h.n ? `${h.n} Ladevorgänge, der letzte am ${new Date(h.last * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}` : 'noch keine Ladevorgänge'}`;
+  const at = (t, o) => new Date(t * 1000).toLocaleString('de-DE', Object.assign({ day: 'numeric', month: 'numeric' }, o)), hm = { hour: '2-digit', minute: '2-digit' };
+  return `<br>🔌 Ladehistorie: ${h.n ? `${h.n === 1 ? '1 Ladevorgang, am' : h.n + ' Ladevorgänge, der letzte am'} ${at(h.last, hm)} Uhr` : 'noch keine Ladevorgänge'}` +
+    (h.zero ? ` · ${h.zero === 1 ? '1 Versuch' : h.zero + ' Versuche'} ohne Strom weggelassen` : '') + (h.nokwh ? ` · bei ${h.nokwh} nennt BMW keine kWh` : '') +
+    ` · gelesen ${at(h.ts, hm)} Uhr`;
 }
 function bmwSetupRender() {
   const st = $('bmw-status'); if (!st) return;
