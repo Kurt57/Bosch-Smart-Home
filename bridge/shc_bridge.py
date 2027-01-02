@@ -119,6 +119,10 @@ try:
 except ImportError:                              # pragma: no cover
     fuelprice = None
 try:
+    import address     # v291: the address of the house -> coordinates, federal state (OpenStreetMap)
+except ImportError:                              # pragma: no cover
+    address = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -2096,6 +2100,13 @@ class Store:
                 " ON CONFLICT(day) DO UPDATE SET lat=excluded.lat, lon=excluded.lon,"
                 " data=excluded.data, ts=excluded.ts",
                 [(r["day"], lat, lon, json.dumps(r, separators=(",", ":")), now) for r in rows if r.get("day")])
+
+    def wx_move(self, old: tuple, new: tuple) -> int:
+        """The place was corrected by a few km (town centre -> house): the stored
+        days stay valid and move along instead of being lost."""
+        with self.lock, self.conn:
+            return self.conn.execute("UPDATE weather_day SET lat=?, lon=? WHERE ABS(lat-?)<0.05 AND ABS(lon-?)<0.05",
+                                     (new[0], new[1], old[0], old[1])).rowcount
 
     def wx_days(self, first_day: str, last_day: str, lat: float, lon: float) -> list[dict]:
         """Stored days in [first, last] for (about) this location – another
@@ -13187,8 +13198,8 @@ BMW_ROUGH_M = 15000             # the PV location may be the middle of the town,
 
 def bmw_home(cfg, settings) -> tuple:
     """Where the car is at home → ((lat, lon) or None, source). "car": the spot saved
-    with "the car is at home now"; "pv": the location of the PV tab, often only
-    the centre of the town."""
+    with "the car is at home now"; "addr": the house from the address in the setup
+    (v291); "pv": the location of the PV tab, often only the centre of the town."""
     h = cfg.get("bmw_home")
     if isinstance(h, (list, tuple)) and len(h) == 2:
         try:
@@ -13196,9 +13207,24 @@ def bmw_home(cfg, settings) -> tuple:
         except (TypeError, ValueError):
             pass
     try:
-        return (float((settings or {}).get("bhe_pv_lat")), float((settings or {}).get("bhe_pv_lon"))), "pv"
+        pos = (float((settings or {}).get("bhe_pv_lat")), float((settings or {}).get("bhe_pv_lon")))
     except (TypeError, ValueError):
         return None, None
+    return pos, "addr" if address_exact(settings, pos) else "pv"
+
+
+def address_exact(settings, pos) -> bool:
+    """Is the location in use the house of the saved address (not just its town)?"""
+    try:
+        a = json.loads((settings or {}).get("bhe_addr") or "{}")
+        return bool(a.get("exact")) and abs(float(a["lat"]) - pos[0]) < 6e-4 and abs(float(a["lon"]) - pos[1]) < 6e-4
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+def address_km(a: tuple, b: tuple) -> float:
+    k = math.cos(math.radians((a[0] + b[0]) / 2))
+    return 111.2 * math.hypot(a[0] - b[0], (a[1] - b[1]) * k)
 
 
 def bmw_pos_stale(store, pos_ts, odo, now) -> bool:
@@ -18472,6 +18498,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_calendar_config(body)
             if parsed.path == "/api/awb/config":
                 return self._post_awb_config(body)
+            if parsed.path == "/api/address/search":
+                return self._post_address_search(body)
+            if parsed.path == "/api/address/apply":
+                return self._post_address_apply(body)
             if parsed.path == "/api/led/config":
                 return self._post_led_config(body)
             if parsed.path == "/api/led/govee":
@@ -19689,6 +19719,39 @@ class Handler(BaseHTTPRequestHandler):
         r.state["test_until"] = 0 if body.get("stop") else time.time() + secs
         r.poke()
         return self._send_json({"ok": True, "until": r.state["test_until"], "seconds": 0 if body.get("stop") else secs})
+
+    def _post_address_search(self, body):
+        """Address -> houses found. A POST, so that it stands in no URL or log."""
+        if address is None:
+            return self._send_json({"ok": False, "error": "address.py fehlt."}, 500)
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": True, "demo": True, "results": address.demo()})
+        try:
+            res = address.search(*(body.get(k) for k in ("street", "nr", "plz", "city")))
+        except address.AddressError as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+        return self._send_json({"ok": True, "results": res})
+
+    def _post_address_apply(self, body):
+        """The location changed: keep the weather already stored if it was only a
+        correction, and let everything that depends on the place start afresh."""
+        def pos(v):
+            try:
+                p = (float(v[0]), float(v[1]))
+                return p if abs(p[0]) <= 90 and abs(p[1]) <= 180 else None
+            except (TypeError, ValueError, IndexError, KeyError):
+                return None
+        old, new = pos(body.get("old")), pos(body.get("new"))
+        if not new:
+            return self._send_json({"ok": False, "error": "Koordinaten fehlen."}, 400)
+        km = address_km(old, new) if old else None
+        if km is not None and km <= 30:
+            self.store.wx_move(old, new)
+        self.ctx.calc_clear("evbil")
+        fuel = None
+        if self.ctx.mode != "demo" and fuel_configured(self.cfg):
+            fuel = bool(self.ctx.fuel_poll().get("ok"))
+        return self._send_json({"ok": True, "km": None if km is None else round(km, 1), "fuel": fuel})
 
     def _post_awb_config(self, body):
         """Save the address for the AWB Köln collection dates (local config only);

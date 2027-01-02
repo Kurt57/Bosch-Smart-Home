@@ -192,3 +192,5 @@ Alle Daten bleiben lokal (SQLite in `bridge/energy.db`). Zertifikat, Passwort
 und Datenbank sind per `.gitignore` von Commits ausgeschlossen. Auto-Angebote, die du im
 E-Auto-Tab hochlädst, liegen nur in dieser Datenbank – die Texterkennung läuft auf dem Mac
 selbst, nichts geht an einen Cloud-Dienst (siehe [docs/EAUTO.md](docs/EAUTO.md#angebot-als-pdf-oder-screenshot)).
+Die Adresse aus Setup → 🏠 Mein Zuhause liegt ebenfalls nur dort; zum Suchen geht sie an OpenStreetMap. Was sich nach ihr
+richtet und wer davon was bekommt, steht in [docs/ADRESSE.md](docs/ADRESSE.md).

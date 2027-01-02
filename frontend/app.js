@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v290.8';   // short tag shown always-on in the header
-const APP_VERSION = 'v290.8 · 2027-01-02 · ⛽ Spritpreise: Die Karte zeigt, ab welchem Standort gesucht wird; Abfragen in der Nacht zählen nicht mehr ins Tagesmittel. ' +
+const APP_BUILD = 'v291';   // short tag shown always-on in the header
+const APP_VERSION = 'v291 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
+  'v290.8 · 2027-01-02 · ⛽ Spritpreise: Die Karte zeigt, ab welchem Standort gesucht wird; Abfragen in der Nacht zählen nicht mehr ins Tagesmittel. ' +
   'v290.7 · 2027-01-02 · 🔌 „Geht die Rechnung auf?“ liest Ladevorgänge aus BMWs eigener Ladehistorie (BMW CarData, einmal am Tag): Laden unterwegs erscheint von selbst mit gemessenen kWh, du ergänzt nur noch den Betrag – oder bestätigst den von BMW, falls er mitkommt. ' +
   'v290.6 · 2027-01-01 · 🏁 PV → E-Auto: „Geht die Rechnung auf?“ – die Vorhersage von vor dem Kauf eingefroren und daneben, was wirklich passiert: Diagramm mit Gesamtvorteil gegenüber dem bisherigen Auto, Gründe für jede Abweichung, Spritpreise der Umgebung (Tankerkönig), Laden unterwegs, Strompreis mit Datum, Versicherung, Wartung, Wert. ' +
   'v290.5 · 2027-01-01 · Stromtarif: „Stromsteuer-Senkung einrechnen“ zieht die Senkung nur noch einmal ab, auch bei mehreren Klicks und nach dem 1.1.; selbst eingetragene Preise bleiben stehen, der Preis davor bleibt zum Vergleich und lässt sich korrigieren.' +
@@ -648,7 +649,7 @@ const INFO = {
     '<b>Gerätecode</b> an (du bestätigst bei BMW, dein Passwort sieht sie nie) und fragt dann alle 40 Minuten Ladezustand, Reichweite, Kilometerstand, ' +
     'Ladestatus und Vorklimatisierung ab. BMW erlaubt <b>etwa 50 Abrufe am Tag</b> – die Bridge hört bei 46 auf. Die Anmeldung hält zwei Wochen und ' +
     'verlängert sich bei jedem Abruf; ist die Bridge länger aus, einmal neu anmelden. Welche Werte dein Auto liefert, zeigt die Datenliste im CarData-Portal. ' +
-    'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um deinen Standort (PV-Tab) steht.',
+    'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um dein Zuhause (Setup → Mein Zuhause) steht.',
   'evt-carplan': () => 'Die Bridge rechnet mit den Werten von <b>BMW CarData</b> (alle ~40 Minuten), der Wetter-Prognose, deinem üblichen Hausverbrauch und deiner PV-Anlage. ' +
     '<b>Sonne fürs Auto</b> ist, was nach Haus und Hausakku übrig bleibt – nur in Stunden, in denen das Auto meist zu Hause steht, und ab 1,4 kW (einphasig) bzw. 4,2 kW (dreiphasig). ' +
     '<b>Kosten:</b> Netzstrom zu deinem Strompreis, Sonnenstrom zur entgangenen Einspeisevergütung. <b>Reicht der Akku</b> nimmt deine üblichen km je Wochentag plus Termine mit eingetragener Strecke. ' +
@@ -1011,7 +1012,7 @@ const INFO = {
   'hp-forecast': () => 'Rechnet aus der <b>Außentemperatur-Vorhersage</b> (Open-Meteo) und deinen Gebäudedaten den ' +
     'voraussichtlichen <b>Wärmepumpen-Strombedarf</b> der nächsten Tage – gleiche Grundlage wie „Theorie vs. Praxis" ' +
     '(U·A + Heizgradtage), nur mit der echten Wettervorhersage statt Jahresmittel. So siehst du, ob eine <b>Kältewelle</b> ' +
-    'kommt und was sie kostet. Braucht deinen Standort aus dem PV-Tab. Grobe Schätzung.',
+    'kommt und was sie kostet. Braucht deinen Standort (Setup → Mein Zuhause). Grobe Schätzung.',
   cap60: () => '<b>60 %-Einspeisegrenze (Solarspitzengesetz, seit 2025):</b> Neue PV-Anlagen <b>ohne intelligentes ' +
     'Messsystem (Smart Meter)</b> dürfen am Netzanschluss höchstens <b>60 % der installierten kWp</b> ins Netz ' +
     'einspeisen. Das ist eine <b>Momentanleistungs-Grenze, keine Jahresgrenze</b>: bei 10 kWp nie mehr als 6 kW ' +
@@ -1692,7 +1693,7 @@ function hpExpectedNote() {
     (corr.length ? `, der Heizanteil umgerechnet auf ein normales Wetterjahr (Mittel aus ${C.years} Jahren an deinem Ort) = <b>${kwh(sum(b => b.exp), 0)}</b>.` +
       (big.length ? ` Korrektur: ${big.map(m => `${MON[m]} ${B[m].exp >= B[m].kwh ? '+' : '−'}${fmt(Math.abs(B[m].exp / B[m].kwh - 1) * 100, 0)} %`).join(', ')}` +
         ' (minus = war kälter als üblich, plus = war milder).' : ' Das Wetter war nahezu normal.')
-      : `. Noch <b>ohne Wetterkorrektur</b>: ${C.need_location ? 'Dafür fehlt der Standort (PV-Tab).' : 'Die Klimadaten für deinen Ort sind noch nicht geladen.'}`) +
+      : `. Noch <b>ohne Wetterkorrektur</b>: ${C.need_location ? 'Dafür fehlt der Standort (Setup → Mein Zuhause).' : 'Die Klimadaten für deinen Ort sind noch nicht geladen.'}`) +
     (miss.length ? ` Ohne Messung, deshalb aus dem Modell: ${miss.join(', ')}.` : '') +
     (odd.length ? ` ⚠︎ ${odd.map(o => `<b>${MON[o.m]} ${B[o.m].year}</b> brauchte je Grad Kälte ${fmt(o.pct, 0)} % mehr`).join(', ')} als deine übrigen Heizmonate – ` +
       'war das einmalig, liegt „Erwartet“ dort zu hoch.' : '') + ' <span style="color:var(--muted)">Ohne Gewähr.</span>';
@@ -3903,7 +3904,7 @@ const VIEW_RENDERS = {
   heatpump: ['renderHeatpump', 'renderHeatExtras'],
   pv: ['renderPvReal', 'renderPv', 'renderCarbon', 'renderSmart'],          // renderPv also runs renderKonzept (financing)
   borse: ['renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept'],
-  settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
+  settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderAddrSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
     'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup',
     'renderCamSetup'],
 };
@@ -3911,7 +3912,7 @@ const VIEW_RENDERS = {
 const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHistory', 'renderHeatpump', 'renderProfile', 'renderPv',
   'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
-  'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
+  'renderAddrSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
   'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup', 'renderCamSetup', 'renderReviewEntry'];
 const _viewStale = {};                 // view -> Set of render names waiting for that view
 function activeView() { const el = document.querySelector('.view.on'); return el ? el.id.replace(/^v-/, '') : 'overview'; }
@@ -4618,13 +4619,24 @@ function easterSunday(y) {
     mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(y, mo - 1, da, 12);
 }
-// public holidays in North Rhine-Westphalia (school-free) → {'YYYY-MM-DD': name}
-function holidaysNRW(y) {
-  const E = easterSunday(y), off = n => ymdLocal(new Date(E.getTime() + n * 86400000));
+// public holidays of a federal state (v291, from the address; school-free) → {'YYYY-MM-DD': name}. Without the
+// ones that hold only in some communities (Augsburg, parts of Bavaria, Saxony and Thuringia).
+function holidaysDE(y, st) {
+  const E = easterSunday(y), off = n => ymdLocal(new Date(E.getTime() + n * 86400000)), is = l => l.split(' ').indexOf(st) >= 0;
   const H = { [`${y}-01-01`]: 'Neujahr', [off(-2)]: 'Karfreitag', [off(1)]: 'Ostermontag', [`${y}-05-01`]: 'Tag der Arbeit',
-    [off(39)]: 'Christi Himmelfahrt', [off(50)]: 'Pfingstmontag', [off(60)]: 'Fronleichnam',
-    [`${y}-10-03`]: 'Tag der Deutschen Einheit', [`${y}-11-01`]: 'Allerheiligen', [`${y}-12-25`]: '1. Weihnachtstag',
-    [`${y}-12-26`]: '2. Weihnachtstag' };
+    [off(39)]: 'Christi Himmelfahrt', [off(50)]: 'Pfingstmontag', [`${y}-10-03`]: 'Tag der Deutschen Einheit',
+    [`${y}-12-25`]: '1. Weihnachtstag', [`${y}-12-26`]: '2. Weihnachtstag' };
+  if (is('BW BY ST')) H[`${y}-01-06`] = 'Heilige Drei Könige';
+  if (is('BE MV')) H[`${y}-03-08`] = 'Frauentag';
+  if (is('BW BY HE NW RP SL')) H[off(60)] = 'Fronleichnam';
+  if (is('SL')) H[`${y}-08-15`] = 'Mariä Himmelfahrt';
+  if (is('TH')) H[`${y}-09-20`] = 'Weltkindertag';
+  if (is('BB HB HH MV NI SN ST SH TH')) H[`${y}-10-31`] = 'Reformationstag';
+  if (is('BW BY NW RP SL')) H[`${y}-11-01`] = 'Allerheiligen';
+  if (is('SN BY')) {                     // the Wednesday before 23 November; in Bavaria only the schools are closed
+    const d = new Date(y, 10, 22, 12); while (d.getDay() !== 3) d.setDate(d.getDate() - 1);
+    H[ymdLocal(d)] = 'Buß- und Bettag';
+  }
   return H;
 }
 const SCHOOL_FREE_RX = /ferien|schulfrei|unterrichtsfrei|beweglicher ferientag|brückentag/i;
@@ -4632,7 +4644,7 @@ const SCHOOL_FREE_RX = /ferien|schulfrei|unterrichtsfrei|beweglicher ferientag|b
 function schoolFreeReason(d) {
   const wd = d.getDay();
   if (wd === 0 || wd === 6) return 'Wochenende';
-  const ymd = ymdLocal(d), hol = holidaysNRW(d.getFullYear())[ymd];
+  const ymd = ymdLocal(d), hol = holidaysDE(d.getFullYear(), addrState())[ymd];
   if (hol) return hol;
   const ev = ((_kioskCal && _kioskCal.events) || []).find(e => e.all_day && SCHOOL_FREE_RX.test(e.title) &&
     e.start_day <= ymd && e.end_day >= ymd);
@@ -7645,7 +7657,7 @@ function h3Panel() {
     <label class="h3-row"><span>Langsam drehen (Wand-Display)</span><input type="checkbox" data-h3k="auto"${cfg.auto ? ' checked' : ''}></label>
     <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen, Gespart)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
     <label class="h3-row"><span>Stattdessen Schilder am Haus (wie früher)</span><input type="checkbox" data-h3k="tags"${cfg.tags ? ' checked' : ''}></label>
-    <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus dem PV-Tab. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
+    <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus Setup → Mein Zuhause. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
   el.hidden = false;
 }
 function h3Resize() {
@@ -11274,7 +11286,7 @@ function paintHpCheckup(D) {
       (sn.mean < -2 ? 'Der Fühler misst kälter als die Umgebung – die Heizkurve fährt dann wärmer als nötig. ' : sn.mean > 2 ? 'Der Fühler misst wärmer – an sonnigen Tagen heizt die WP dann eher zu wenig. ' : 'Passt (Wetterdaten gelten für dein Gebiet, ±2 K sind normal). ') +
       (sn.max >= 4 ? 'Tagsüber deutlich wärmer: Sonne auf dem Fühler? ' : '') + (sn.min <= -3.5 ? 'Nachts deutlich kälter: Kaltluft der Außeneinheit am Fühler?' : ''),
       '', 'Fühler im Luftstrom der Außeneinheit, an einer sonnigen Wand, über Fenster/Abluft, schlecht befestigt');
-  } else rows.push({ key: 'sensor', st: 'na', title: 'Außenfühler vs. Wetterdienst', val: getLatLon() ? 'Noch zu wenige vollständige Tage mit Wetterdaten.' : 'Standort im PV-Tab eintragen – dann vergleicht die App mit dem Wetterdienst.', what: '' });
+  } else rows.push({ key: 'sensor', st: 'na', title: 'Außenfühler vs. Wetterdienst', val: getLatLon() ? 'Noch zu wenige vollständige Tage mit Wetterdaten.' : 'Adresse unter Setup → Mein Zuhause eintragen – dann vergleicht die App mit dem Wetterdienst.', what: '' });
   const df = ck.defrost;
   if (df) {
     const odd = df.mild_per_day != null && df.mild_per_day >= 6 && (df.cold_per_day == null || df.mild_per_day >= 0.75 * df.cold_per_day);
@@ -16341,7 +16353,7 @@ function renderPvNight() {
     `<span style="color:var(--muted)">Sommer-Nacht ~${kwh(summer, 1)}, Winter-Nacht ~${kwh(winter, 1)} – ` +
     `aber im <b>Winter füllt die PV den Speicher kaum</b>, darum lohnt es nicht, ihn auf die lange Winternacht auszulegen. ` +
     `Nachts laufende Dauerverbraucher (WP-Warmwasser, Standby) treiben den Wert – die lassen sich teils in den Tag schieben.` +
-    (loc ? '' : ' <b>Hinweis:</b> ohne deinen Standort (PV-Tab) rechne ich mit der Mitte Deutschlands.') + `</span>`;
+    (loc ? '' : ' <b>Hinweis:</b> ohne deinen Standort (Setup → Mein Zuhause) rechne ich mit der Mitte Deutschlands.') + `</span>`;
 }
 // Show the consumption basis the PV planner uses for ALL its numbers, so it's
 // transparent where the kWh come from.
@@ -24910,10 +24922,10 @@ function carWhere(d) {
   let t = '';
   if (w && !w.has_pos) t = 'BMW liefert keine Position – ob das Auto zu Hause steht, ist unbekannt.';
   else if (w && w.stale) t = `BMW kennt nur die Position von vor der letzten Fahrt${age} – zu Hause oder unterwegs ist gerade unbekannt.`;
-  else if (w && w.src === 'pv' && w.at_home !== 1 && km) t = `BMW meldet das Auto <b>${km}</b> vom Standort im PV-Tab entfernt${age}. Der ist oft nur die Ortsmitte – steht das Auto zu Hause, tippe hier:`;
-  else if (w && km && w.at_home === 0) t = `${km} vom Stellplatz zu Hause entfernt${age}.`;
+  else if (w && w.src === 'pv' && w.at_home !== 1 && km) t = `BMW meldet das Auto <b>${km}</b> vom Standort im PV-Tab entfernt${age}. Der ist oft nur die Ortsmitte. Trag unter Setup → Mein Zuhause deine Adresse ein – oder, falls das Auto gerade zu Hause steht, tippe hier:`;
+  else if (w && km && w.at_home === 0) t = `${km} ${w.src === 'addr' ? 'von deiner Adresse' : 'vom Stellplatz zu Hause'} entfernt${age}.`;
   else if (w && !w.src) t = 'Noch kein Zuhause bekannt – steht das Auto gerade zu Hause, tippe hier:';
-  if (d.home_set && !t) return '';
+  if ((d.home_set || (w && w.src === 'addr')) && !t) return '';
   return `<div class="note" style="margin:6px 0">${t}</div><button class="btn sec" data-bmwhome="1" style="margin:0 0 10px">🏠 Auto steht jetzt zu Hause${d.home_set ? ' (neu merken)' : ''}</button><div class="note" data-bmwhome-note></div>`;
 }
 async function bmwSetHome(btn) {
@@ -25151,13 +25163,13 @@ function evbBase(d) {
 function evbFuel(d) {
   const T = (d && d.tanker) || {}, k = evbCfg().fuel || 'diesel', S = (T.stations || []).filter(s => s[k] && s.open).sort((a, b) => a[k] - b[k]).slice(0, 5), L = T.levels && T.levels[k];
   let h = '';
-  if (T.connected) h += `<div class="note">✅ Verbunden${L ? ` – um die Ecke gerade <b>${fmt(L.price, 2)} €</b> je Liter (${L.n > 3 ? `Mittel der drei günstigsten von ${L.n} offenen Tankstellen` : L.n > 1 ? `Mittel der ${L.n} offenen Tankstellen` : 'nur eine Tankstelle offen'})` : ' – die ersten Preise kommen mit der nächsten Abfrage zwischen 6 und 22 Uhr'}.</div>` + (T.error ? `<div class="note evt-warn">⚠️ ${esc(T.error)}</div>` : '') +
+  if (T.connected) h += `<div class="note">✅ Verbunden${L ? ` – um die Ecke gerade <b>${fmt(L.price, 2)} €</b> je Liter ${{ diesel: 'Diesel', e5: 'Super E5', e10: 'Super E10' }[k] || ''} (${L.n > 3 ? `Mittel der drei günstigsten von ${L.n} offenen Tankstellen` : L.n > 1 ? `Mittel der ${L.n} offenen Tankstellen` : 'nur eine Tankstelle offen'})` : ' – die ersten Preise kommen mit der nächsten Abfrage zwischen 6 und 22 Uhr'}.</div>` + (T.error ? `<div class="note evt-warn">⚠️ ${esc(T.error)}</div>` : '') +
     (S.length ? `<div class="evb-log">${S.map(s => `<div><span>${esc(s.brand || s.name)}<small>${esc(s.name)}${s.dist != null ? ` · ${fmt(s.dist, 1)} km` : ''}</small></span><b>${fmt(s[k], 3)} €</b></div>`).join('')}</div>` : '');
   else h += `<div class="note">Jeden Tag der echte Spritpreis deiner Umgebung: über <b>Tankerkönig</b>, die freie Schnittstelle zu den amtlichen Meldungen aller Tankstellen. Du brauchst einen kostenlosen Schlüssel – auf <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener" style="color:var(--accent)">creativecommons.tankerkoenig.de</a> anfordern und hier einfügen.</div>`;
   if (T.connected && T.night) h += '<div class="note">🌙 Nachts haben nur wenige offen und sind teurer. Dieser Preis wird gezeigt, zählt aber nicht mit – gerechnet wird mit dem Mittel von 6 bis 22 Uhr.</div>';
   const la = parseFloat(localStorage.getItem(PV_LS.lat)), lo = parseFloat(localStorage.getItem(PV_LS.lon));
-  if (T.connected && T.location && isFinite(la) && isFinite(lo)) h += `<div class="note">📍 Gesucht ab deinem Standort im PV-Tab: <a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=15/${la}/${lo}" target="_blank" rel="noopener" style="color:var(--accent)">${fmt(la, 3)} / ${fmt(lo, 3)} auf der Karte</a>. Über die Ortssuche ist das oft nur die Ortsmitte. Ort ändern: PV → Meine Anlage → „Standort ändern“. Hausgenau: PV → Planen → PVGIS, Koordinaten eintragen.</div>`;
-  if (T.location === false) h += `<div class="note evt-warn">📍 Dein Standort fehlt noch: PV → Übersicht → Wetter. Er wird für die Umkreissuche an Tankerkönig geschickt.</div>`;
+  if (T.connected && T.location && isFinite(la) && isFinite(lo)) h += `<div class="note">📍 Gesucht ab ${addrInUse(addrGet()) ? (addrGet().exact ? 'deinem Haus' : 'der Mitte deines Orts') : 'deinem Standort im PV-Tab, oft nur die Ortsmitte'} (<a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=15/${la}/${lo}" target="_blank" rel="noopener" style="color:var(--accent)">Karte</a>). <a href="#" data-addr-open="1" style="color:var(--accent)">${addrGet() ? 'Adresse ändern' : 'Adresse eintragen'}</a></div>`;
+  if (T.location === false) h += `<div class="note evt-warn">📍 Dein Standort fehlt noch: <a href="#" data-addr-open="1" style="color:var(--accent)">Adresse eintragen</a>. Er wird für die Umkreissuche an Tankerkönig geschickt.</div>`;
   return h + `<div class="evt-g" style="margin-top:8px"><div class="evt-f w"><label>${T.connected ? 'Anderer Schlüssel (leer = behalten)' : 'Tankerkönig-Schlüssel'}</label><input type="password" id="evb-key" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>` + evtF('Umkreis (km)', 'id="evb-rad"', T.radius || 5, '5', { int: 1 }) + `</div>` +
     `<div class="evx-btns"><button class="btn sec" data-evb="key">Speichern und testen</button>${T.connected ? '<button class="btn sec" data-evb="unkey">Trennen</button>' : ''}</div><div class="note" id="evb-key-msg" role="status">${esc(EVB.keyMsg || '')}</div><div class="note" style="color:var(--muted)">Der Schlüssel bleibt auf deiner Bridge. Preise: Tankerkönig / MTS-K, CC BY 4.0. Abfrage einmal pro Stunde.</div>`;
 }
@@ -25277,7 +25289,7 @@ function carPlanRender() {
     const mx = Math.max(6, ...sun.map(x => x.kwh));
     h += '<div class="cp-h">☀️ Sonne fürs Auto</div>' + sun.map(x => carBar(x.label, x.kwh / mx, x.kwh >= 0.5 ? `≈ ${fmt(x.kwh, 0)} kWh` : '–', '#f6b93b',
       x.from && x.kwh >= 0.5 ? `${carHH(x.from)}–${carHH(x.to) === '0' ? '24' : carHH(x.to)} Uhr · ≈ ${fmt(x.kwh * 0.9 / c100 * 100, 0)} km` : x.away_kwh >= 2 ? `≈ ${fmt(x.away_kwh, 0)} kWh, aber Auto meist weg` : 'nichts übrig')).join('');
-  } else h += '<div class="note">Für die Sonnen-Prognose fehlt der Standort im PV-Tab oder ein paar Tage PV-Daten.</div>';
+  } else h += '<div class="note">Für die Sonnen-Prognose fehlt der Standort (Setup → Mein Zuhause) oder ein paar Tage PV-Daten.</div>';
   if (d.cheap) h += `<div class="note" style="margin-top:6px">💶 Mit deinem Tibber-Tarif am günstigsten: <b>${carHH(d.cheap.from)}–${carHH(d.cheap.to)} Uhr</b>, ${fmt(d.cheap.ct, 1)} ct/kWh${d.cheap.save_eur >= 0.1 ? ` – spart ≈ ${fmt(d.cheap.save_eur, 2)} € gegenüber sofort` : ''}.</div>`;
   const kp = (v, l, col) => `<div class="kpi sm"><div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
   const env = evtEnv(evtCfg()), fuel = env.l100 * env.fuelP, own = localStorage.getItem(EV_LS.l100) != null;
@@ -25790,7 +25802,7 @@ function paintPvWeather() {
     (W.demo ? '' : ' · <a href="#" data-wx-change="1" style="color:var(--accent)">Standort ändern</a>') + '</div>';
 }
 function wxLocForm(msg) {
-  return '<div class="note">🌤️ Für Wetter, Sonnenstunden und Ertragsschätzung fehlt dein <b>Standort</b>. Ort eingeben:</div>' +
+  return '<div class="note">🌤️ Für Wetter, Sonnenstunden und Ertragsschätzung fehlt dein <b>Standort</b>. Am besten die <a href="#" data-addr-open="1" style="color:var(--accent)">Adresse eintragen</a>, oder hier nur den Ort:</div>' +
     '<div style="display:flex;gap:8px;margin-top:6px"><input id="wx-q" placeholder="z. B. Köln" autocomplete="off" style="flex:1;margin:0">' +
     '<button class="btn sec" id="wx-find" style="width:auto;margin:0;padding:8px 14px">Suchen</button></div>' +
     `<div id="wx-res" style="margin-top:6px">${msg || ''}</div>` +
@@ -26854,7 +26866,7 @@ function initPvReal() {
       if (e.target.closest('#wx-find')) { e.preventDefault(); wxFind(); return; }
       const b = e.target.closest('[data-wx-lat]');
       if (b) { e.preventDefault(); wxSetLocation(+b.dataset.wxLat, +b.dataset.wxLon); return; }
-      if (e.target.closest('[data-wx-change]')) { e.preventDefault(); const el = $('pvr-wx'); if (el) el.innerHTML = wxLocForm(); }
+      if (e.target.closest('[data-wx-change]')) { e.preventDefault(); if (addrGet()) { addrOpen(); return; } const el = $('pvr-wx'); if (el) el.innerHTML = wxLocForm(); }
     });
     pc.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wx-q') { e.preventDefault(); wxFind(); } });
   }
@@ -27239,6 +27251,7 @@ function initCalSetup() {
   initFootballSetup();
   initNewsSetup();
   initSchoolSetup();
+  initAddr();
   initMusicSetup();
   initLedSetup();
   initCamSetup();
@@ -27249,6 +27262,135 @@ function initCalSetup() {
   ['awb-street', 'awb-nr'].forEach(id => { const e = $(id); if (e) e.addEventListener('keydown', ev => { if (ev.key === 'Enter') awbSearch(); }); });
   const f = $('awb-found');
   if (f) f.addEventListener('click', ev => { const t = ev.target.closest('[data-awb]'); if (t) awbPick(JSON.parse(t.dataset.awb)); });
+}
+
+/* ---- Mein Zuhause (v291): one address, and everything that depends on the place -- */
+const ADDR_LS = 'bhe_addr';
+const DE_STATES = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen',
+  MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen',
+  ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
+const ADDR = { found: [], edit: false, busy: false, awb: null };
+function addrGet() { try { const a = JSON.parse(localStorage.getItem(ADDR_LS) || 'null'); return a && isFinite(a.lat) && isFinite(a.lon) ? a : null; } catch (e) { return null; } }
+function addrState() { const a = addrGet(); return a && DE_STATES[a.state] ? a.state : 'NW'; }
+function addrLabel(a) { const s = [a.street, a.nr].filter(Boolean).join(' '), t = [a.plz, a.city].filter(Boolean).join(' '); return [s, t].filter(Boolean).join(', ') || 'Koordinaten'; }
+// is the saved address still the location the app works with (the PV tab can change it)?
+function addrInUse(a) { const l = getLatLon(); return !!(a && l && Math.abs(a.lat - l.lat) < 6e-4 && Math.abs(a.lon - l.lon) < 6e-4); }
+function addrOpen() { switchView('settings'); setSub('settings', 'verb'); const c = $('addr-card'); if (c) c.scrollIntoView({ block: 'start' }); }
+const addrMap = (lat, lon) => `<a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}" target="_blank" rel="noopener" style="color:var(--accent)">auf der Karte prüfen</a>`;
+
+function addrUses(a) {
+  const use = addrInUse(a), awb = ADDR.awb, w = CAR.d && CAR.d.where, fuel = EVB.d && EVB.d.tanker, rows = [], R = (ic, t, x) => rows.push(`<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span aria-hidden="true">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="note" style="margin-top:2px">${x}</div></div></div>`);
+  const here = a.exact ? 'ab deinem Haus' : 'ab der Ortsmitte';
+  R('🌤️', 'Wetter, Heiztage, PV-Prognose', 'Für deinen Ort. An Open-Meteo geht er nur auf rund 1 km gerundet.');
+  R('☀️', 'Sonnenstand und Verschattung', 'Im 3D-Haus, bei den Strings und im PV-Planer.');
+  R('📐', 'PV-Ertrag nach PVGIS', `Der Standort steht schon im Formular. Neu geholt wird er unter <a href="#" data-addr-go="pv" style="color:var(--accent)">PV → Planen</a>, wenn du es dort antippst.`);
+  R('⛽', 'Spritpreise', (fuel && fuel.connected ? `Gesucht wird ${here}, Umkreis ${fmt(fuel.radius || 5, 0)} km.` : `Gesucht wird ${here}, sobald Tankerkönig verbunden ist.`));
+  R('🚗', 'Auto zu Hause', w && w.src === 'car' ? 'Es gilt der gemerkte Stellplatz. Der ist noch genauer als die Adresse.' : a.exact ? 'Zu Hause heißt: höchstens 150 m von deinem Haus. Parkst du weiter weg, tippe beim Auto auf „Auto steht jetzt zu Hause“.' : 'Mit der Ortsmitte nur grob. Trag Straße und Hausnummer ein.');
+  R('🗑️', 'Müllabfuhr', awb && awb.configured ? `${esc(awb.label || 'Adresse eingetragen')}${addrAwbCity(a) && !addrAwbSame(a, awb) ? ' – das ist eine andere Adresse. <a href="#" data-addr-awb="1" style="color:var(--accent)">Übernehmen</a>' : ''}` :
+    addrAwbCity(a) ? 'Noch nicht eingetragen. <a href="#" data-addr-awb="1" style="color:var(--accent)">Jetzt übernehmen</a>' : 'Automatisch geht es bisher nur bei den AWB Köln. Sonst den Kalender-Link deiner Stadt unter Wohn-Dashboard → Kalender eintragen.');
+  R('🎒', 'Feiertage im Stundenplan', DE_STATES[a.state] ? esc(DE_STATES[a.state]) + '. Ferien kommen weiter aus dem Kalender.' : 'Bundesland unbekannt, es gilt Nordrhein-Westfalen.');
+  const dc = (layoutModel() || {}).design;
+  R('🌡️', 'Normaußentemperatur', `Kommt nicht automatisch${dc != null ? `, eingestellt sind ${fmt(dc, 1)} °C` : ''}. Der Wert${a.plz ? ` für ${esc(a.plz)}` : ''} steht in der Klimakarte des Bundesverbands Wärmepumpe und gehört in Wärme → Anlagen-Check.`);
+  return (use ? '' : `<div class="note evt-warn" style="margin-top:10px">⚠️ Im PV-Tab steht gerade ein anderer Standort. <a href="#" data-addr-use="1" style="color:var(--accent)">Meine Adresse wieder überall verwenden</a></div>`) +
+    `<div style="margin-top:12px"><div class="evt-sub">Das richtet sich danach</div>${rows.join('')}</div>` +
+    '<div class="note" style="margin-top:8px;color:var(--muted)">Die Adresse liegt nur auf deiner Bridge. Zum Suchen geht sie einmal an OpenStreetMap, für die Abfuhrtermine an die AWB. Tankerkönig und PVGIS bekommen nur Koordinaten, auf rund 100 m gerundet. Adressdaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:var(--accent)">OpenStreetMap-Mitwirkende</a>.</div>';
+}
+function renderAddrSetup() {
+  const now = $('addr-now'), form = $('addr-form'), uses = $('addr-uses'); if (!now || !form || !uses) return;
+  const a = addrGet(), sel = $('addr-state');
+  if (sel && !sel.options.length) sel.innerHTML = '<option value="">Bitte wählen</option>' + Object.entries(DE_STATES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  form.hidden = !!a && !ADDR.edit;
+  now.innerHTML = a ? `<div style="font-size:17px;font-weight:600">${esc(addrLabel(a))}</div><div class="note">${a.exact ? '✅ Hausgenau' : '⚠️ Nur die Ortsmitte – mit Straße und Hausnummer wird es hausgenau'} · ${addrMap(a.lat, a.lon)}</div>` +
+    (ADDR.edit ? '' : '<div class="evx-btns" style="margin-top:8px"><button class="btn sec" data-addr-edit="1">Ändern</button><button class="btn sec" data-addr-del="1">Entfernen</button></div>') : '';
+  uses.innerHTML = a && !ADDR.edit ? addrUses(a) : '';
+  if (a && !ADDR.awb && !ADDR.awbAsk) { ADDR.awbAsk = true; Promise.allSettled([api('/api/awb/config').then(r => { ADDR.awb = r; }), evbLoad(), carLoad()]).then(renderAddrSetup); }
+}
+function addrSay(h) { const n = $('addr-note'); if (n) n.innerHTML = h; }
+const addrIn = k => (($('addr-' + k) || {}).value || '').trim();
+function addrEdit() {
+  const a = addrGet() || {}; ADDR.edit = true; ADDR.found = [];
+  ['street', 'nr', 'plz', 'city', 'state'].forEach(k => { const e = $('addr-' + k); if (e) e.value = a[k] || ''; });
+  $('addr-found').innerHTML = ''; addrSay(''); renderAddrSetup();
+}
+async function addrSearch() {
+  const q = { street: addrIn('street'), nr: addrIn('nr'), plz: addrIn('plz'), city: addrIn('city') }, out = $('addr-found'), b = $('addr-search');
+  if (!q.plz && !q.city) { addrSay('Bitte mindestens Postleitzahl oder Ort eingeben.'); return; }
+  b.disabled = true; out.innerHTML = ''; addrSay('Suche …');
+  try {
+    const r = await postJSON('/api/address/search', q);
+    if (!r || !r.ok) { addrSay('⚠️ ' + esc((r && r.error) || 'Suche nicht möglich.')); return; }
+    ADDR.found = r.results || [];
+    addrSay(!ADDR.found.length ? 'Nichts gefunden. Schreibweise prüfen oder unten die Koordinaten eintragen.' : (r.demo ? 'Demo – eine erfundene Adresse. ' : '') + (ADDR.found.length === 1 ? 'Gefunden. Antippen zum Übernehmen:' : 'Deine Adresse antippen:') +
+      (q.nr && ADDR.found.length && !ADDR.found.some(x => x.exact) ? '<br>⚠️ Die Hausnummer ist dort nicht verzeichnet. Genauer geht es unten mit den Koordinaten.' : ''));
+    out.innerHTML = ADDR.found.map((x, i) => `<button class="btn sec" data-addr-i="${i}" style="text-align:left;margin-top:6px">${x.exact ? '🏠' : '📍'} <b>${esc(addrLabel(x))}</b>` +
+      `<small style="display:block;color:var(--muted)">${esc([x.district, DE_STATES[x.state]].filter(Boolean).join(' · '))}${x.exact ? '' : x.street ? ' · nur die Straße' : ' · nur der Ort'}</small></button>`).join('');
+  } catch (e) { addrSay(/HTTP 404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.'); } finally { b.disabled = false; }
+}
+function addrManual() {
+  const m = addrIn('pos').match(/^\s*\(?\s*(-?\d{1,2}[.,]\d+)\s*(?:[,;]\s*|\s+)(-?\d{1,3}[.,]\d+)\s*\)?\s*$/), st = addrIn('state');
+  const lat = m ? parseFloat(m[1].replace(',', '.')) : NaN, lon = m ? parseFloat(m[2].replace(',', '.')) : NaN;
+  if (!(lat > 47 && lat < 55.2 && lon > 5.8 && lon < 15.1)) { addrSay('Bitte zwei Zahlen wie „51.0000, 10.5000“ eintragen, zuerst die nördliche Breite. Der Punkt muss in Deutschland liegen.'); return; }
+  if (!DE_STATES[st]) { addrSay('Bitte noch das Bundesland wählen.'); return; }
+  addrPick({ street: addrIn('street'), nr: addrIn('nr'), plz: addrIn('plz'), city: addrIn('city'), district: '', state: st, lat: +lat.toFixed(4), lon: +lon.toFixed(4), exact: true });
+}
+async function addrPick(x) {
+  if (ADDR.busy || !x) return;
+  ADDR.busy = true;
+  const old = getLatLon(), la = String(x.lat), lo = String(x.lon), raw = JSON.stringify(x);
+  try { localStorage.setItem(ADDR_LS, raw); localStorage.setItem(PV_LS.lat, la); localStorage.setItem(PV_LS.lon, lo); } catch (e) {}
+  const a = $('pv-lat'), b = $('pv-lon'); if (a) a.value = la; if (b) b.value = lo;
+  ADDR.edit = false; ADDR.found = []; $('addr-found').innerHTML = ''; addrSay('Stelle alles um …'); renderAddrSetup();
+  const msg = ['✅ Gespeichert.'];
+  try {                                  // first the setting itself, the bridge works with it right away
+    await postJSON('/api/settings', { settings: { [ADDR_LS]: raw, [PV_LS.lat]: la, [PV_LS.lon]: lo } });
+    const r = await postJSON('/api/address/apply', { old: old ? [old.lat, old.lon] : null, new: [x.lat, x.lon] });
+    if (r && r.km >= 0.2) msg.push(`Der bisherige Standort lag ${fmt(r.km, 1)} km daneben.`);
+  } catch (e) { msg.push('Die Bridge war nicht erreichbar; sie bekommt die Adresse, sobald sie wieder da ist.'); }
+  try { ADDR.awb = await api('/api/awb/config'); } catch (e) {}
+  if (addrAwbCity(x) && !addrAwbSame(x, ADDR.awb)) { const t = await addrAwb(x); if (t) msg.push(t); }
+  STATE.pvwx = STATE.pvwxYear = null; EVB.d = null; CAR.d = null; CAR.p = null; EVB.p = null;
+  loadPvWeather('fetch'); evbLoad(true).then(renderAddrSetup).catch(() => {}); carLoad(true).then(renderAddrSetup).catch(() => {}); renderAwbSetup();
+  ADDR.busy = false; addrSay(msg.join(' ')); renderAddrSetup();
+}
+// the waste collection dates: so far only one city has a module
+function addrAwbCity(a) { return !!(a && a.street && a.nr && /^Köln$/i.test(a.city || '') && !(ADDR.awb && ADDR.awb.available === false)); }
+const addrNorm = s => String(s || '').toLowerCase().replace(/stra(ß|ss)e\b/g, 'str').replace(/str\./g, 'str').replace(/[^a-z0-9äöüß]/g, '');
+function addrAwbSame(a, r) { return !!(r && r.configured && addrNorm(String(r.label || '').split(',')[0]) === addrNorm(a.street + ' ' + a.nr)); }
+async function addrAwb(a) {
+  const hand = 'Die Müllabfuhr bitte von Hand wählen: Wohn-Dashboard → Müllabfuhr.';
+  try {
+    const r = await api('/api/awb/streets?street=' + encodeURIComponent(a.street) + '&nr=' + encodeURIComponent(a.nr));
+    const hit = ((r && r.ok && r.results) || []).filter(x => addrNorm(x.label.split(',')[0]) === addrNorm(a.street + ' ' + a.nr) && (!a.plz || !/\b\d{5}\b/.test(x.label) || x.label.includes(a.plz)));
+    if (hit.length !== 1) return hand;
+    const s = await postJSON('/api/awb/config', hit[0]); if (!s || !s.ok) return hand;
+    ADDR.awb = await api('/api/awb/config'); _kioskCal = null;
+    return `Müllabfuhr übernommen (${s.count} Termine).`;
+  } catch (e) { return hand; }
+}
+async function addrRemove() {
+  const a = addrGet(); if (!a || !confirm('Adresse löschen? Damit Wetter und Sonnenstand weiter stimmen, bleibt nur der ungefähre Ort, auf rund 1 km gerundet. Die Müllabfuhr entfernst du bei ihrer eigenen Karte.')) return;
+  try { localStorage.removeItem(ADDR_LS); } catch (e) {}
+  if (addrInUse(a)) { const la = a.lat.toFixed(2), lo = a.lon.toFixed(2), x = $('pv-lat'), y = $('pv-lon'); try { localStorage.setItem(PV_LS.lat, la); localStorage.setItem(PV_LS.lon, lo); } catch (e) {} if (x) x.value = la; if (y) y.value = lo; }
+  _flushSettingsNow(); ['street', 'nr', 'plz', 'city', 'pos', 'state'].forEach(k => { const e = $('addr-' + k); if (e) e.value = ''; });
+  ADDR.edit = false; addrSay('Entfernt.'); renderAddrSetup();
+}
+function initAddr() {
+  const c = $('addr-card'); if (!c) return;
+  c.addEventListener('click', e => {
+    const t = e.target.closest('button,a[data-addr-go],a[data-addr-use],a[data-addr-awb]'); if (!t) return;
+    const d = t.dataset;
+    if (t.tagName === 'A') e.preventDefault();
+    if (t.id === 'addr-search') addrSearch();
+    else if (t.id === 'addr-manual') addrManual();
+    else if (d.addrI != null) addrPick(ADDR.found[+d.addrI]);
+    else if (d.addrEdit) addrEdit();
+    else if (d.addrDel) addrRemove();
+    else if (d.addrUse) addrPick(addrGet());
+    else if (d.addrGo) { switchView('pv'); setSub('pv', 'planen'); }
+    else if (d.addrAwb) { addrSay('Frage die AWB …'); addrAwb(addrGet()).then(m => { addrSay(m); renderAddrSetup(); renderAwbSetup(); }); }
+  });
+  c.addEventListener('keydown', e => { if (e.key === 'Enter' && /^addr-(street|nr|plz|city)$/.test(e.target.id)) { e.preventDefault(); addrSearch(); } });
+  document.addEventListener('click', e => { if (e.target.closest('[data-addr-open]')) { e.preventDefault(); addrOpen(); } });
 }
 
 /* ---- Setup → Müllabfuhr (AWB Köln) ------------------------------------------- */

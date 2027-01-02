@@ -27,7 +27,7 @@ def fetch(lat: float, lon: float, tilt: float = 35.0, azimuth: float = 0.0,
 
     Raises on network/parse errors; the caller decides how to surface that."""
     params = {
-        "lat": round(float(lat), 5), "lon": round(float(lon), 5),
+        "lat": round(float(lat), 3), "lon": round(float(lon), 3),   # about 100 m, as fine as PVGIS' horizon
         "peakpower": 1, "loss": float(loss), "angle": float(tilt),
         "aspect": float(azimuth), "mountingplace": mounting,
         "pvtechchoice": "crystSi", "outputformat": "json",
