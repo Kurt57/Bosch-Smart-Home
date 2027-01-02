@@ -129,6 +129,9 @@ Nach dem Klonen (siehe unten) im Finder einfach doppelklicken:
 * **`start-macos.command`** – startet den Normalbetrieb (Kopplung dann am iPhone im Tab *Setup*).
 * **`install-homecom-login-macos.command`** – richtet einmalig den **Login-Helfer** für die Wärmepumpe ein: danach am Mac „Login-Link öffnen“, bei Bosch anmelden, fertig – ohne Code-Kopieren (siehe [docs/HEATPUMP.md](docs/HEATPUMP.md)).
 * **`auto-update-macos.command`** – startet den Normalbetrieb **und hält die Bridge automatisch aktuell**: prüft alle paar Minuten auf neue Versionen, holt sie (git pull) und startet neu. Praktisch, wenn du Aufgaben nur per iPhone schickst. *Dasselbe geht auch ohne Extra-Skript direkt in der App:* Tab *Setup* → **„Automatisch aktualisieren"**.
+* **`produkt-starten.command`** – startet die **Produkt-Version neben deiner eigenen Bridge**: eigener Ordner
+  (`~/Energie-Produkt`), eigene Daten, eigener Port. Beim Start wählst du Demo (Port 8092), leer wie bei einem neuen Nutzer
+  (8091) oder eine Kopie deiner bisherigen Werte (8093). Anmeldungen werden nie mitkopiert, deine Bridge läuft weiter.
 
 Beim allerersten Start fragt macOS evtl. „Eingehende Verbindungen erlauben?" → **Erlauben**.
 Falls Gatekeeper meckert: Rechtsklick auf die Datei → **Öffnen**.
