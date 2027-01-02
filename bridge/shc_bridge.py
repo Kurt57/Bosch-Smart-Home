@@ -13292,6 +13292,61 @@ def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None, s
             "home_error": home_error}
 
 
+BMW_KV_CHARGES = "bmw_charges"
+
+
+def bmw_charges(store) -> dict:
+    """{"rows": [...], "ts": last success, "try": last attempt, "err", "odd"}"""
+    try:
+        c = json.loads(store.kv_get(BMW_KV_CHARGES) or "{}")
+    except (TypeError, ValueError):
+        c = {}
+    return c if isinstance(c, dict) and isinstance(c.get("rows"), list) else {"rows": []}
+
+
+def bmw_charges_sync(cfg, store, settings=None, opener=None, now=None) -> dict | None:
+    """Once a day BMW's own charging history (v290.7): time, kWh, cost if BMW
+    knows it, at home or not – never an address. A refusal only leaves a note;
+    the car's other values do not depend on it. None = not due."""
+    now = int(now if now is not None else time.time())
+    c = bmw_charges(store)
+    if now - (c.get("try") or 0) < 20 * 3600 or not cfg.get("bmw_vin"):
+        return None
+    c["try"] = now
+
+    def room():
+        if bmw_quota(store, now)["n"] + 1 > BMW_SOFT_LIMIT:
+            raise bmw_cardata.CarDataRateLimit("Tageslimit von BMW erreicht.")
+        bmw_quota_use(store, 1, now)
+    token = str((cfg.get("bmw_tokens") or {}).get("access_token") or "")
+    newest = max((r["start"] for r in c["rows"]), default=0)
+    spans = [now - max(newest - 3 * 86400, now - 90 * 86400)]
+    if spans[0] > 31 * 86400:
+        spans.append(30 * 86400)                # in case BMW does not give that much at once
+    home, src = bmw_home(cfg, settings)
+    c["err"] = c["odd"] = None
+    for k, span in enumerate(spans):
+        try:
+            raw, _ = bmw_cardata.charging_history(token, cfg["bmw_vin"], now - span, now, opener=opener, room=room)
+        except (bmw_cardata.CarDataAuthError, bmw_cardata.CarDataRateLimit) as exc:
+            c["err"] = str(exc).replace(cfg["bmw_vin"], "…")[:200]
+        except Exception as exc:                # noqa: BLE001 – an extra, never in the way of the rest
+            c["err"] = str(exc).replace(cfg["bmw_vin"], "…")[:200]
+            if k + 1 < len(spans):
+                continue
+        else:
+            got = [s for s in (bmw_cardata.charge_session(r, home, BMW_ROUGH_M if src == "pv" else 0) for r in raw) if s]
+            have = {r["start"]: r for r in c["rows"]}
+            have.update({s["start"]: s for s in got})
+            c["rows"] = [have[t] for t in sorted(have)][-1500:]
+            c["ts"], c["err"] = now, None
+            if raw and not got:                 # names only, so that the reader can be corrected
+                c["odd"] = sorted({str(k_)[:40] for r in raw[:5] for k_ in r})[:40]
+        break
+    store.kv_set(BMW_KV_CHARGES, json.dumps(c))
+    return c
+
+
 # --------------------------------------------------------------------------- #
 # 3D house (v279): one request with what the scene shows – lamps, window
 # contacts, the weather now and the car. PV, heat pump and wallbox come from
@@ -13630,6 +13685,8 @@ def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: flo
         if s["home"] is None and s["home0"] is None and on and kwh < 0.2 * est:
             s["home"] = s["home0"] = 0                             # charged, but not here
     away, at_home = ev_balance.sessions(steps, cap, since, day_of, bs["home"])
+    if not demo:
+        away, at_home = ev_balance.with_history(away, at_home, bmw_charges(store)["rows"], since, day_of, bs["home"])
     ii = len(Store.PV_COLS) + Store.PV_BUCKET_EXTRA.index("imp_w")
     sh = []
     for d, kwh, t0, t1 in at_home:
@@ -13644,7 +13701,7 @@ def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: flo
     if demo:                                                      # one charge on a trip, not confirmed yet
         t = int(time.mktime((today - timedelta(days=5)).timetuple())) + 14 * 3600
         if day_of(t) >= bs["start"]:
-            away = away + [{"id": t, "start": t, "end": t + 1500, "kwh": 31.4, "day": day_of(t)}]
+            away = away + [{"id": t, "start": t, "end": t + 1500, "kwh": 31.4, "day": day_of(t), "src": "car"}]
     odo = {}
     for ts, o in first:
         d = day_of(ts)
@@ -16941,6 +16998,11 @@ class Runtime:
             self.bmw_last_ok = int(time.time())
             self.bmw_where = res.get("where")
             self.calc_clear("car")
+            try:
+                if bmw_charges_sync(self.cfg, self.store, _app_settings(self.store)):
+                    self.calc_clear("evbil")
+            except Exception as exc:              # noqa: BLE001
+                print(f"[bmw] charging history: {type(exc).__name__}", file=sys.stderr)
         return res
 
     def fuel_poll(self, cfg: dict | None = None) -> dict:
@@ -20706,12 +20768,15 @@ class Handler(BaseHTTPRequestHandler):
                 res = dict(self.ctx.calc_get(("car", cdays), 60, lambda: compute_car(self.store, cdays)))
                 vin = str(self.cfg.get("bmw_vin") or "")
                 p = self.ctx.bmw_pending
+                hist = {"rows": []} if demo else bmw_charges(self.store)
                 res.update({"demo": demo, "available": bmw_cardata is not None,
                             "connected": demo or bmw_configured(self.cfg),
                             "client_id_set": bool(self.cfg.get("bmw_client_id")),
                             "vin_end": vin[-4:] if vin else None,
                             "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
                             "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
+                            "history": {"n": len(hist["rows"]), "last": hist["rows"][-1]["start"] if hist["rows"] else None,
+                                        **{k: hist.get(k) for k in ("ts", "err", "odd")}},
                             "extra": bmw_extra(self.cfg), "where": self.ctx.bmw_where,
                             "home_set": bool(self.cfg.get("bmw_home")),
                             "pending": ({"user_code": p["user_code"], "verification_uri": p["verification_uri_complete"],
