@@ -183,7 +183,7 @@ enum HouseText {
             out.append(Item(id: "batt", icon: "battery.75", label: "Akku", value: Fmt.num(soc, 0) + " %", sub: w > 25 ? "liefert \(Fmt.watts(w))" : w < -25 ? "lädt \(Fmt.watts(-w))" : "ruht", color: Ink.battery))
         }
         if let grid = live.grid_w.double { out.append(Item(id: "grid", icon: "bolt.fill", label: "Netz", value: Fmt.watts(abs(grid)), sub: grid > 20 ? "Bezug" : grid < -20 ? "Einspeisung" : "ruht", color: Ink.grid)) }
-        out.append(Item(id: "hp", icon: "flame.fill", label: "Wärmepumpe", value: s.hp.on.flag ? s.hp.w.double.map { Fmt.watts($0) } ?? "an" : "aus", sub: s.hp.on.flag ? "läuft" : "Pause", color: Ink.heat))
+        if !s.hp.there.exists || s.hp.there.flag { out.append(Item(id: "hp", icon: "flame.fill", label: "Wärmepumpe", value: s.hp.on.flag ? s.hp.w.double.map { Fmt.watts($0) } ?? "an" : "aus", sub: s.hp.on.flag ? "läuft" : "Pause", color: Ink.heat)) }
         if s.car.known.flag {
             out.append(Item(id: "car", icon: "car.fill", label: "Auto", value: s.car.soc.double.map { Fmt.num($0, 0) + " %" } ?? "–",
                             sub: s.car.charging.flag ? "lädt" : s.car.home.exists && !s.car.home.flag ? "unterwegs" : "zu Hause", color: Ink.car))
@@ -199,6 +199,10 @@ enum HouseText {
             if let shut = s.shut[key].double { out.append(shut > 0.95 ? "Rollladen zu" : shut < 0.05 ? "Rollladen offen" : "Rollladen zu \(Fmt.num(shut * 100, 0)) % zu") }
             if s.open[key].flag { out.append("Fenster offen") }
             return (lit ? "lightbulb.fill" : "lightbulb", lit ? Ink.sun : Ink.text2, s.rooms[key].string ?? "Fenster ohne Raum", out.joined(separator: " · "))
+        }
+        if id.hasPrefix("pv:"), let part = s.pv.fields.array.first(where: { $0.id.string == String(id.dropFirst(3)) }) {
+            let source = part.src.string ?? "geschätzt"
+            return ("sun.max.fill", Ink.sun, part.name.string ?? "Solar", Fmt.watts(part.w.double ?? 0) + (source == "geschätzt" ? " · nach Modulzahl geschätzt" : source == "gemessen" ? " · gemessen" : " · gemessen, \(source)"))
         }
         switch id {
         case "pv:roof", "pv:flat":

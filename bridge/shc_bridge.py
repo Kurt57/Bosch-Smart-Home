@@ -17809,6 +17809,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(raw) > H3_SCENE_MAX:
             return self._send_json({"ok": False, "error": "Hausform zu groß"}, 400)
         self.store.kv_set(H3_SCENE_KEY, raw)
+        self.store.kv_set(H3_META_KEY, json.dumps(h3_meta(body), ensure_ascii=False))
         return self._send_json({"ok": True, "hash": body["hash"]})
 
     def _tv_house3d(self) -> dict:
@@ -17840,7 +17841,11 @@ class Handler(BaseHTTPRequestHandler):
                 lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
             except (TypeError, ValueError):
                 lat, lon = 51.0, 10.0
-            out = compute_house3d(house, cfg, live, one.get("strings"), hp_on, hp_w, wb, h3_sun(now, lat, lon), now)
+            try:
+                meta = json.loads(self.store.kv_get(H3_META_KEY) or "null")
+            except (TypeError, ValueError):
+                meta = None
+            out = compute_house3d(house, cfg, live, one.get("strings"), hp_on, hp_w, wb, h3_sun(now, lat, lon), now, meta)
             raw = self.store.kv_get(H3_SCENE_KEY)
             try:
                 out["scene"] = json.loads(raw).get("hash") if raw else None
@@ -21588,9 +21593,9 @@ class Handler(BaseHTTPRequestHandler):
         return f"{st.st_mtime_ns:x}-{st.st_size:x}"
 
     def _asset_version(self) -> str:
-        """Short tag that changes whenever app.js changes – used in its URL."""
+        """Short tag that changes whenever app.js or haus.js changes – used in their URLs."""
         try:
-            return hashlib.md5(self._file_sig(os.path.join(self.frontend_dir, "app.js")).encode()).hexdigest()[:10]
+            return hashlib.md5("|".join(self._file_sig(os.path.join(self.frontend_dir, n)) for n in ("app.js", "haus.js")).encode()).hexdigest()[:10]
         except OSError:
             return "0"
 
@@ -21626,7 +21631,8 @@ class Handler(BaseHTTPRequestHandler):
                 with open(full, "rb") as fh:
                     data = fh.read()
                 if is_html:          # point the page at the versioned script URL
-                    data = data.replace(b'src="app.js"', b'src="app.js?v=' + self._asset_version().encode() + b'"')
+                    for n in (b"app.js", b"haus.js"):
+                        data = data.replace(b'src="' + n + b'"', b'src="' + n + b'?v=' + self._asset_version().encode() + b'"')
                 text = ext in (".html", ".js", ".css", ".json", ".svg", ".webmanifest")
                 gz = gzip.compress(data, 6) if (text and len(data) >= 1024) else None
                 etag = '"' + hashlib.md5(sig.encode()).hexdigest()[:16] + '"'
@@ -24270,6 +24276,25 @@ H3_WIN_GUESS = {"w1": "Küche", "w2": "Wohnzimmer", "w3": "Kinderzimmer 1", "w4"
                 "w6": "Flur", "w9": "Eingang", "w13": "Büro", "w8": "Wohnzimmer", "w10": "Esszimmer"}
 H3_SCENE_KEY = "house3d_scene"
 H3_SCENE_MAX = 4_000_000
+# what belongs to the shape and is needed here (v303: houses from a building plan have their own windows and PV fields)
+H3_META_KEY = "house3d_meta"
+H3_OLD = {"wins": [[w, H3_WIN_SIDE.get(w, ""), H3_WIN_GUESS.get(w, ""), H3_WIN_SAME.get(w, "")] for w in H3_WIN_IDS],
+          "pv": [{"id": "roof", "name": "Satteldach", "mods": 12, "str": 0}, {"id": "flat", "name": "Flachdach", "mods": 22, "str": 1}],
+          "gate": True, "car": True, "hp": True}
+
+
+def h3_meta(scene: dict) -> dict:
+    """Windows, PV fields and what the house has – taken from the shape the app sends.
+    An app from before v303 sends none of it: then it is the fixed model."""
+    wins, pv, at = scene.get("wins"), scene.get("pv"), scene.get("at")
+    if not isinstance(wins, list) or not isinstance(pv, list) or not isinstance(at, dict):
+        return H3_OLD
+    txt = lambda v, n=80: str(v if v is not None else "")[:n]
+    num = lambda v, d=0: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else d
+    return {"wins": [[txt(w[0], 20), txt(w[1]), txt(w[2], 40), txt(w[3], 20)] for w in wins[:120] if isinstance(w, list) and len(w) == 4],
+            "pv": [{"id": txt(p.get("id"), 20), "name": txt(p.get("name"), 40), "mods": max(1, num(p.get("mods"), 1)), "str": max(0, num(p.get("str")))}
+                   for p in pv[:12] if isinstance(p, dict) and p.get("id")],
+            "gate": bool(at.get("gate")), "car": bool(at.get("car")), "hp": bool(at.get("hp"))}
 
 
 def h3_sun(ts: float, lat: float, lon: float) -> tuple:
@@ -24328,29 +24353,33 @@ def h3_cfg(settings: dict | None) -> dict:
     return base
 
 
-def h3_assign(cfg: dict, lights: list, shutters: list) -> dict:
+def h3_assign(cfg: dict, lights: list, shutters: list, wins: list | None = None) -> dict:
     """Room, lamps and roller shutter of each window – the same rules as h3Assign
     in the app: own choice first, otherwise all lamps of the room and ONE shutter
     of the room (never an average; with several in the room it is a guess)."""
+    rows = wins if wins is not None else H3_OLD["wins"]
+    ids, same, wish = [w[0] for w in rows], {w[0]: w[3] for w in rows if w[3]}, {w[0]: w[2] for w in rows}
+    # left / middle / right in the window's name, as in the app
+    side_of = {w[0]: m_.group(0).lower() for w in rows for m_ in [re.search(r"links|mitte|rechts", w[1], re.I)] if m_}
     rooms = {x.get("room") for x in list(lights) + list(shutters) if x.get("room")}
     m = dict(cfg.get("win") or {})
     lc, sp = cfg.get("lamp") or {}, cfg.get("shut") or {}
     lamps, shd, guess, label = {}, {}, {}, {}
-    for w in H3_WIN_IDS:
+    for w in ids:
         if m.get(w) is None:
-            if w in H3_WIN_SAME:
-                m[w] = m.get(H3_WIN_SAME[w])
-            elif H3_WIN_GUESS[w] in rooms:
-                m[w] = H3_WIN_GUESS[w]
-    for w in H3_WIN_IDS:
-        v = lc.get(H3_WIN_SAME[w]) if lc.get(w) is None and w in H3_WIN_SAME else lc.get(w)
+            if w in same:
+                m[w] = m.get(same[w])
+            elif wish[w] in rooms:
+                m[w] = wish[w]
+    for w in ids:
+        v = lc.get(same[w]) if lc.get(w) is None and w in same else lc.get(w)
         own = isinstance(v, list) and bool(v)
         lamps[w] = ([] if v == "-" else [x for x in lights if x.get("id") in v] if own else
                     [x for x in lights if x.get("room") == m[w] and x.get("light")] if m.get(w) else [])
         label[w] = m.get(w) or ((lamps[w][0].get("room") or lamps[w][0].get("name") or "") if own and lamps[w] else "")
     auto, used = [], set()
-    for w in H3_WIN_IDS:
-        v = sp.get(w) or ("-" if sp.get(H3_WIN_SAME.get(w)) == "-" else "")
+    for w in ids:
+        v = sp.get(w) or ("-" if sp.get(same.get(w)) == "-" else "")
         shd[w] = None
         if not v:
             auto.append(w)
@@ -24363,13 +24392,13 @@ def h3_assign(cfg: dict, lights: list, shutters: list) -> dict:
                 and not H3_GATE.search(f"{x.get('name') or ''} {x.get('room') or ''}")] if r else []
         if not cand:
             for w in ws:
-                if w in H3_WIN_SAME:
-                    shd[w] = shd[H3_WIN_SAME[w]]
+                if w in same:
+                    shd[w] = shd[same[w]]
             continue
         free = [x for x in cand if x.get("id") not in used] or cand
         left = list(free)
         for w in ws:
-            side = H3_WIN_SIDE.get(w)
+            side = side_of.get(w)
             hit = next((x for x in left if side in (x.get("name") or "").lower()), None) if side else None
             if hit is not None:
                 shd[w] = hit
@@ -24391,16 +24420,18 @@ def h3_shut_text(shut: dict, shd: dict) -> str | None:
 
 
 def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | None, hp_on: bool, hp_w,
-                    wb_w, sun: tuple, now: float) -> dict:
+                    wb_w, sun: tuple, now: float, meta: dict | None = None) -> dict:
     """What the TV's 3D house shows right now – the same rules as h3State in the app."""
     lights = house.get("lights") or []
     wins = house.get("windows") or []
     shutters = house.get("shutters") or []
     txt = lambda x: f"{x.get('name') or ''} {x.get('room') or ''}"
-    asg = h3_assign(cfg, lights, shutters)
+    meta = meta or H3_OLD
+    ids = [w[0] for w in meta["wins"]]
+    asg = h3_assign(cfg, lights, shutters, meta["wins"])
     m, shd = asg["map"], asg["shd"]
-    lit = {w: any(x.get("on") is True for x in asg["lamps"][w]) for w in H3_WIN_IDS}
-    opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in H3_WIN_IDS}
+    lit = {w: any(x.get("on") is True for x in asg["lamps"][w]) for w in ids}
+    opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in ids}
 
     def find(dev_id, rx, nrx=None):
         if dev_id:
@@ -24427,24 +24458,29 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
         x = next((y for y in shutters if y.get("id") == rid), None)
         return float(x["level"]) if x and x.get("level") is not None else None
     g1 = cfg.get("gar1") or (gc[0] if gc else None)
-    gar = [gval(g1)]                     # one wide garage door
-    # PV: 12 modules on the pitched roof, 22 on the flat roof, each field on one MPP tracker
+    gar = [gval(g1) if meta.get("gate") else None]      # one wide garage door
+    # PV: the fields of the model, each on one MPP tracker; several fields on one string share its power by modules
     pv_w = max(0.0, float(live["pv_w"])) if live and live.get("pv_w") is not None else house.get("pv_demo")
     ps = cfg.get("pvStr") or {}
-    rs = int(ps.get("roof")) if str(ps.get("roof", "")).strip() in ("0", "1") else 0
-    fs = int(ps.get("flat")) if str(ps.get("flat", "")).strip() in ("0", "1") else 1
 
     def sp_w(i):
         x = next((y for y in strings or [] if y.get("n") == i + 1), None)
         return max(0.0, float(x["p_w"])) if x and x.get("p_w") is not None else None
-    roof = pv_w * 12 / 34 if pv_w is not None else None
-    flat = pv_w * 22 / 34 if pv_w is not None else None
-    str_live = False
-    if rs != fs and sp_w(rs) is not None and sp_w(fs) is not None:
-        roof, flat, str_live = sp_w(rs), sp_w(fs), True
+    fields = [{**p, "str": int(ps[p["id"]]) if str(ps.get(p["id"], "")).strip() in ("0", "1", "2", "3") else p["str"]} for p in meta["pv"]]
+    strs, mods = {p["str"] for p in fields}, sum(p["mods"] for p in fields)
+    str_live = len(strs) > 1 and all(sp_w(i) is not None for i in strs)
+    for p in fields:
+        on = sum(q["mods"] for q in fields if q["str"] == p["str"])
+        w = sp_w(p["str"]) * p["mods"] / on if str_live else pv_w * p["mods"] / mods if pv_w is not None else None
+        p["w"] = None if w is None else round(w)
+        p["src"] = (f"String {p['str'] + 1}" if str_live and on == p["mods"] else
+                    "gemessen" if len(fields) == 1 and pv_w is not None else "geschätzt")
+    by = {p["id"]: p for p in fields}
+    roof, flat = (by.get(k, {}).get("w") for k in ("roof", "flat"))
+    rs, fs = by.get("roof", {}).get("str", 0), by.get("flat", {}).get("str", 1)
     car = house.get("car") or None
     ex = (car or {}).get("extra") or {}
-    car_home = not car or car.get("at_home") != 0
+    car_home = bool(meta.get("car")) and (not car or car.get("at_home") != 0)
     charging = bool(car and car.get("charging")) or bool(wb_w is not None and wb_w > 300)
     wx = h3_weather(house.get("weather"))
     el, az = sun
@@ -24458,8 +24494,8 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
         "car": {"home": car_home, "known": car is not None, "soc": (car or {}).get("soc"), "charging": charging,
                 "wb_w": rnd(wb_w), "head": bool(ex.get("lights") or ex.get("moving")),
                 "tail": bool(ex.get("lights") or ex.get("moving")), "cabin": bool(car and car.get("climate_on"))},
-        "pv": {"w": rnd(pv_w), "roof": rnd(roof), "flat": rnd(flat), "live": str_live, "rs": rs, "fs": fs},
-        "hp": {"on": bool(hp_on), "w": rnd(hp_w)},
+        "pv": {"w": rnd(pv_w), "roof": rnd(roof), "flat": rnd(flat), "live": str_live, "rs": rs, "fs": fs, "fields": fields},
+        "hp": {"on": bool(hp_on) and bool(meta.get("hp")), "w": rnd(hp_w) if meta.get("hp") else None, "there": bool(meta.get("hp"))},
         "live": {k: (live or {}).get(k) for k in ("load_w", "grid_w", "batt_w", "soc")},
         "demo": bool(house.get("demo")),
     }

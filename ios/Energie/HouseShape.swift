@@ -36,8 +36,34 @@ private struct RawCar: Decodable {
     let port: [Float]?
 }
 
+private struct RawFan: Decodable {
+    let c: [Float]
+    let n: [Float]
+}
+
+private struct RawField: Decodable {
+    let id: String
+    let name: String?
+}
+
+/// Where things stand (bridge from v303 on); an older scene has none of it.
+private struct RawSpots: Decodable {
+    let old: Int?
+    let mid: [Float]?
+    let k: Double?
+    let car: [Double]?
+    let zs: Double?
+    let a3: Double?
+    let wb: [Float]?
+    let hp: RawFan?
+    let flows: [String: [[Float]]]?
+}
+
 private struct RawShape: Decodable {
     let hash: String
+    let at: RawSpots?
+    let wins: [[String]]?
+    let pv: [RawField]?
     let P: [RawPoly]
     let S: [RawSprite]
     let car: RawCar?
@@ -72,8 +98,47 @@ struct HouseField {
     let w: Float, h: Float
 }
 
+/// The fixed points of the house: a built one brings its own, the first model has them here.
+struct HouseSpots {
+    var middle = V3(1.8, 1.8, -3.6)
+    var scale = 1.0
+    var car: SIMD2<Double>? = SIMD2(12.9, 0.6)
+    var street = 10.5, away = 17.2
+    var box: V3? = V3(10.49, 1.0, 1.6)
+    var fan: (at: V3, to: V3)? = (at: V3(0.812, 0.78, 4.51), to: V3(1, 0, 0))
+    /// the garden of the first model lies lower than the terrace
+    var slope = true
+    var flows: [String: [V3]] = [
+        "roof": [V3(6.5, 6.0, 1.8), V3(7.6, 3.0, 3.85), V3(7.9, 2.7, 3.64), V3(7.9, 0.35, 3.64)],
+        "flat": [V3(5.0, 3.6, -6.4), V3(8.45, 3.35, -3.45), V3(8.45, 3.0, 3.64), V3(7.9, 2.7, 3.64)],
+        "house": [V3(7.9, 0.35, 3.64), V3(7.9, 0.1, 3.9), V3(3.9, 0.1, 3.9), V3(3.9, 0.7, 3.64)],
+        "grid": [V3(7.9, 0.1, 3.9), V3(7.9, 0.1, 4.7), V3(16.9, 0.1, 4.7), V3(16.9, 0.1, 7.9), V3(16.9, 0.9, 8.3)],
+        "car": [V3(7.9, 0.1, 3.9), V3(10.25, 0.1, 3.0), V3(10.25, 0.1, 1.6), V3(10.3, 1.2, 1.6)],
+        "hp": [V3(7.9, 0.1, 3.9), V3(7.9, 0.1, 5.5), V3(0.45, 0.1, 5.5), V3(0.45, 0.7, 5.2)]
+    ]
+
+    fileprivate init(_ raw: RawSpots?) {
+        guard let raw, raw.old != 1 else { return }
+        func point(_ list: [Float]?) -> V3? { list.flatMap { $0.count == 3 ? V3($0) : nil } }
+        middle = point(raw.mid) ?? V3(0, 1.8, -3)
+        scale = raw.k ?? 1
+        car = raw.car.flatMap { $0.count == 2 ? SIMD2($0[0], $0[1]) : nil }
+        street = raw.zs ?? 10.4
+        away = raw.a3 ?? 10
+        box = point(raw.wb)
+        fan = nil
+        if let unit = raw.hp, let at = point(unit.c), let to = point(unit.n) { fan = (at: at, to: to) }
+        slope = false
+        flows = (raw.flows ?? [:]).mapValues { path in
+            path.compactMap { point($0) }.map { V3($0.x, max(0.1, $0.y), $0.z) }
+        }.filter { $0.value.count > 1 }
+    }
+}
+
 struct HouseShape {
     let hash: String
+    let spots: HouseSpots
+    let windows: [String]
     let faces: [HouseFace]
     let sprites: [HouseSprite]
     let car: [HouseFace]
@@ -83,12 +148,14 @@ struct HouseShape {
     init(data: Data) throws {
         let raw = try JSONDecoder().decode(RawShape.self, from: data)
         hash = raw.hash
+        spots = HouseSpots(raw.at)
+        windows = raw.wins?.compactMap { $0.first } ?? ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
         faces = HouseShape.layered(HouseShape.flat(raw.P))
         car = HouseShape.layered(HouseShape.flat(raw.car?.P ?? []))
         sprites = raw.S.map { HouseSprite(kind: $0.k, p: V3($0.p), r: $0.r, win: $0.w, n: $0.n.map { V3($0) } ?? V3(0, 0, 1)) }
         port = raw.car?.port.map { V3($0) } ?? V3(11.97, 0.92, -1.02)
         var out: [String: HouseField] = [:]
-        for name in ["roof", "flat"] {
+        for name in raw.pv?.map({ $0.id }) ?? ["roof", "flat"] {
             out[name] = HouseShape.field(faces.filter { $0.kind == "pv" && $0.field == name })
         }
         fields = out
@@ -165,7 +232,9 @@ struct HouseShape {
     }
 
     /// Height of the garden: lower than the terrace, falling towards the garage (as in the web app).
-    static func ground(_ x: Float, _ z: Float) -> Float {
+    func ground(_ x: Float, _ z: Float) -> Float { spots.slope ? HouseShape.slope(x, z) : 0 }
+
+    static func slope(_ x: Float, _ z: Float) -> Float {
         if z <= -13.6 { return -0.5 - 0.6 * min(1, (-13.6 - z) / 31.9) }
         if x < 0.9 && z < -9.5 { return -0.5 * (-9.5 - z) / 4.1 }
         if x >= 10.75 && z < -2 { return -0.5 * min(1, (-2 - z) / 11.6) }
@@ -244,14 +313,14 @@ struct HouseMesh {
     }
 
     /// Lawn: fine enough to follow the slope, and always a little below the paving.
-    mutating func lawn(_ face: HouseFace, color: V3) {
+    mutating func lawn(_ face: HouseFace, color: V3, slope: Bool) {
         guard face.v.count == 4 else { return add(face, color: color) }
         let n = 6, v = face.v
         func at(_ i: Int, _ j: Int) -> V3 {
             let s = Float(i) / Float(n), t = Float(j) / Float(n)
             let near: V3 = simd_mix(v[0], v[1], V3(repeating: s)), far: V3 = simd_mix(v[3], v[2], V3(repeating: s))
             var p: V3 = simd_mix(near, far, V3(repeating: t))
-            p.y = min(p.y, HouseShape.ground(p.x, p.z)) - 0.03
+            p.y = min(p.y, slope ? HouseShape.slope(p.x, p.z) : 0) - 0.03
             return p
         }
         for i in 0 ..< n {

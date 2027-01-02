@@ -49,7 +49,7 @@ Auf der Seite „Jetzt“ dreht sich das Haus in einer Karte; antippen öffnet e
 - **Antippen:** Fenster (Raum, Licht, Rollladen), Auto, Wärmepumpe und Solarfelder erzählen ihren Zustand.
 - Sonne und Schatten stehen nach Uhrzeit und Ausrichtung, Wetter, Rollläden, Lampen, Garagentor und Auto nach den Werten der Bridge.
   Lichtpunkte zeigen, wohin der Strom fließt; ⚡ schaltet sie aus.
-- Die Form des Hauses kommt von der Web-App. Steht in der Karte ein Hinweis statt des Hauses, öffne die Web-App einmal mit dieser Bridge.
+- Die Form des Hauses kommt von der Web-App: Was du dort mit **🏗️ Haus bauen** zusammensetzt, steht auch hier. Steht in der Karte ein Hinweis statt des Hauses, öffne die Web-App einmal mit dieser Bridge.
   Welcher Raum, welche Lampe und welcher Rollladen zu einem Fenster gehören, stellst du weiter in der Web-App ein.
 
 ## Unterwegs: Tailscale in der App

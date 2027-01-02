@@ -293,19 +293,32 @@ Setup eine Fehlermeldung. Die Adresse bleibt lokal und geht nur an awbkoeln.de
 
 ## 🧊 3D-Haus (`…/#dash3`, ab v279)
 
-Dein Haus zum **Drehen** (⏸/▶ oben hält das langsame Drehen an, die Wahl bleibt gespeichert), nach Katasterplan,
-Luftbild, Straßenansicht und deiner Beschreibung gebaut (Straße im Süden):
+Dein Haus zum **Drehen** (⏸/▶ oben hält das langsame Drehen an, die Wahl bleibt gespeichert). Beim ersten Öffnen steht
+dort ein **Beispielhaus**; dein eigenes setzt du mit **🏗️ Haus bauen** zusammen (Knopf oben, im Hinweis am Haus oder in ⚙️).
 
-- **Satteldach-Haus** (etwa 8,3 × 7 m): vorne zwei Fenster, eine verschieferte Gaube vorne links (Südwest) und eine
-  hinten rechts (Nordost), der Schornstein genau auf der Grenze zur anderen Haushälfte, **12 PV-Module** auf der
-  Straßenseite, im verschieferten Ostgiebel ein Fenster, unten in der Ostwand ein Fenster neben dem Eingang.
-- **Anbau** dahinter mit Flachdach und **22 PV-Modulen (15° nach Osten)**: Haustür nach Süden unter dem
-  Schiefer-Vordach, nach Osten drei Fenster am Stück (ab v289 einzeln, jedes mit eigenem Rollladen), nach Norden **zwei Hebe-Schiebe-Türen** in der Hauswand. Davor
-  eine offene **Terrassen-Überdachung** auf Stützen mit Oberlichtern.
-- **Garten** mit rundem Sonnenschirm, **Doppelgarage ganz hinten** mit einem breiten Tor nach Osten zur Einfahrt. Links der
-  Einfahrt auf dem Rasen zwei 30 cm hohe Poller-Leuchten und kurz vor der Garage eine Laterne mit drei Birnen.
-- **Wärmepumpe** vorne links an der Grenzmauer, sie pustet nach Osten. **Wallbox** auf einem Metall-Ständer im Beet am
-  Eingang. Wechselrichter und Akku stehen im Keller; der Akku-Wert hängt deshalb am Haus.
+### 🏗️ Haus bauen (ab v303)
+
+Ein Blatt mit acht Reitern, das Haus darüber ändert sich bei jeder Eingabe sofort mit:
+
+| Reiter | Was du einstellst |
+|---|---|
+| Vorlage | Einfamilienhaus, Stadtvilla, Bungalow, Doppelhaushälfte, Reihenhaus, Giebel zur Straße oder Flachdach – als Startpunkt |
+| Haus | freistehend, Doppelhaushälfte oder Reihenhaus, Breite, Tiefe, volle Geschosse, Fassade, Himmelsrichtung der Straßenseite |
+| Dach | Sattel-, Walm-, Pult- oder Flachdach, Firstrichtung, Neigung, Dachfarbe, Kniestock, Gauben, Schornstein |
+| Fenster | Zahl je Hausseite und Geschoss, Giebelfenster, Terrassentür, Platz der Haustür |
+| Anbau | Anbau hinten oder seitlich mit Maßen, Garage oder Carport mit Seite |
+| Solar | Module je Dachfläche; mehr, als darauf passen, lässt die App nicht zu. Die Himmelsrichtung kommt von der Straßenseite. |
+| Technik | wo die Wärmepumpe steht, Wallbox, Auto |
+| Garten | Terrasse, Hecke, Bäume |
+
+- **Fertig** speichert, **Abbrechen** stellt alles wieder her. Die Zuordnung der Fenster zu Räumen, Lampen und Rollläden
+  bleibt erhalten, solange es das Fenster noch gibt.
+- Gespeichert wird der Bauplan in `bhe_h3d.plan` auf dem Gerät und deiner Bridge, sonst nirgends. Maße und Farben sind
+  angenähert, es ist eine Zeichnung und kein Bauplan.
+- **iPhone-App und Apple TV** zeigen dasselbe Haus: Die App gibt der Bridge Flächen, Fensterliste, PV-Felder und die Orte
+  von Auto, Wärmepumpe und Wallbox (`wins`, `pv`, `at` in `/api/house3d/scene`).
+- Wer schon vor v303 ein 3D-Haus eingerichtet hatte, behält das **bisherige Modell**, bis er selbst ein Haus baut, und
+  kann im Reiter „Vorlage“ dorthin zurück. Abschnitte mit „(bisheriges Modell)“ gelten nur dafür.
 
 **Rollläden:** Die Bridge liest alle Rollladen-Steuerungen (ShutterControl) mit. Ab v289 zeigt
 jedes Fenster **einen** Rollladen, nie mehr den Mittelwert des Raums: den selbst gewählten oder den des Raums. Gibt es im
@@ -320,11 +333,10 @@ Stand; solange die Auswahl offen ist, fragt die App alle 4 Sekunden ab. Weißt d
 kurz fahren oder Licht drücken, die Zeile wird mit „gerade geändert“ markiert. Die Auswahl **schaltet nichts**. Gespeichert
 wird sie in `bhe_h3d` (`win`, `lamp`, `shut`) und gilt auch auf dem Apple TV. Die Fensterkontakte gelten weiter je Raum.
 
-**PV-Strings:** In ⚙️ → „PV-Strings“ legst du fest, an welchem MPP-Tracker (String 1 oder 2) das Satteldach und
-das Flachdach hängen. Auf den beiden Modulfeldern steht dann die Leistung je String live vom Wechselrichter; meldet er
-gerade keine String-Werte, wird die Gesamtleistung nach Modulzahl (12 : 22) geteilt und als „geschätzt“
-gekennzeichnet. Modulzahl und Ausrichtung kommen dabei auch in die String-Einstellungen im PV-Tab, aber nur in
-Felder, die dort noch leer sind.
+**PV-Strings:** In ⚙️ → „PV-Strings“ legst du fest, an welchem MPP-Tracker (String 1 bis 4) jedes Modulfeld hängt. Auf den
+Feldern steht dann die Leistung live vom Wechselrichter. Hängen mehrere Felder an einem String oder meldet der
+Wechselrichter keine String-Werte, wird nach Modulzahl geteilt und als „geschätzt“ gekennzeichnet. Modulzahl und
+Ausrichtung kommen auch in die String-Einstellungen im PV-Tab, aber nur in Felder, die dort noch leer sind.
 
 **Weglicht:** Poller und Laterne leuchten mit dem in ⚙️ gewählten Gerät (automatisch alles mit „Weg“, „Poller“,
 „Laterne“ oder „Einfahrt“ im Namen); ohne eigenes Gerät folgen sie dem Gartenlicht.
@@ -369,7 +381,7 @@ Flächen mit Lichtberechnung, nach Abstand sortiert; Fenster, Türen und Module 
 Büsche, Bäume, Wolken und Leuchten sind „Sprites“, Regen und Schnee Partikel. Schatten werden in Sonnenrichtung auf
 den Boden projiziert. Der Zeichen-Takt läuft nur, solange das 3D-Haus offen ist.
 
-**Garten und Terrasse (ab v283):** Die Terrasse unter der Überdachung liegt rund 50 cm über dem Garten, mit Geländer,
+**Garten und Terrasse (ab v283, bisheriges Modell):** Die Terrasse unter der Überdachung liegt rund 50 cm über dem Garten, mit Geländer,
 Kugelleuchte (sie ist das „Gartenlicht“) und freien Stufen. Der Garten und der Schotterweg fallen sanft zur Garage ab,
 die Einfahrt fängt hinter dem Auto an zu fallen. Am Anfang der hohen Hecke ist ein Tor, dahinter läuft der Schotterweg
 zum Platz vor der Garage. Außerdem: Pflaster-Sitzplatz mit Mühlstein, gemauerter Grill, Trittsteine, Metall-Pergola

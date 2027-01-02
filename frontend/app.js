@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v302';   // short tag shown always-on in the header
-const APP_VERSION = 'v302 · 2027-01-02 · ⛽ Spritpreise: Diesel, Super E5 oder Super E10 direkt in der Karte wählen. ' +
+const APP_BUILD = 'v303';   // short tag shown always-on in the header
+const APP_VERSION = 'v303 · 2027-01-02 · 🏗️ Haus bauen: Im 3D-Haus setzt du dein eigenes Haus zusammen – Vorlage wählen, dann Maße, Dach, Fenster, Anbau, Garage, PV-Felder, Technik und Garten. Gilt auch auf dem iPhone und dem Apple TV. ' +
+  'v302 · 2027-01-02 · ⛽ Spritpreise: Diesel, Super E5 oder Super E10 direkt in der Karte wählen. ' +
   'v301 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
   'v300 · 2027-01-02 · ⛽ Spritpreise: Die Karte zeigt, ab welchem Standort gesucht wird; Abfragen in der Nacht zählen nicht mehr ins Tagesmittel. ' +
   'v299 · 2027-01-02 · 🔌 „Geht die Rechnung auf?“ liest Ladevorgänge aus BMWs eigener Ladehistorie (BMW CarData, einmal am Tag): Laden unterwegs erscheint von selbst mit gemessenen kWh, du ergänzt nur noch den Betrag – oder bestätigst den von BMW, falls er mitkommt. ' +
@@ -6390,19 +6391,19 @@ const H3_SAME = { w14: 'w13', w15: 'w13' };
  * room – never an average. With several shutters in a room that is a guess (left/middle/right in the
  * name, then in order) and marked as such, so the picker can ask for it. */
 function h3Assign(cfg, d) {
-  const lights = d.lights || [], shutters = d.shutters || [], ids = H3_WINDOWS.map(w => w[0]), nameOf = Object.fromEntries(H3_WINDOWS);
+  const lights = d.lights || [], shutters = d.shutters || [], W0 = h3Model(cfg).wins, ids = W0.map(w => w[0]), nameOf = Object.fromEntries(W0), GUESS = Object.fromEntries(W0.map(w => [w[0], w[2]])), SAME = Object.fromEntries(W0.filter(w => w[3]).map(w => [w[0], w[3]]));
   const rooms = new Set(lights.concat(shutters).map(l => l.room).filter(Boolean)), map = Object.assign({}, cfg.win), lamps = {}, shd = {}, guess = {}, label = {};
-  ids.forEach(id => { if (map[id] == null) { if (H3_SAME[id]) map[id] = map[H3_SAME[id]]; else if (rooms.has(H3_WIN_GUESS[id])) map[id] = H3_WIN_GUESS[id]; } });
+  ids.forEach(id => { if (map[id] == null) { if (SAME[id]) map[id] = map[SAME[id]]; else if (rooms.has(GUESS[id])) map[id] = GUESS[id]; } });
   ids.forEach(id => {
-    const lc = cfg.lamp || {}, v = lc[id] == null && H3_SAME[id] ? lc[H3_SAME[id]] : lc[id], own = Array.isArray(v) && v.length;
+    const lc = cfg.lamp || {}, v = lc[id] == null && SAME[id] ? lc[SAME[id]] : lc[id], own = Array.isArray(v) && v.length;
     lamps[id] = v === '-' ? [] : own ? lights.filter(l => v.includes(l.id)) : map[id] ? lights.filter(l => l.room === map[id] && l.light) : [];
     label[id] = map[id] || (own && lamps[id].length ? lamps[id][0].room || lamps[id][0].name : '') || '';
   });
-  const sp = cfg.shut || {}, val = id => sp[id] || (H3_SAME[id] && sp[H3_SAME[id]] === '-' ? '-' : ''), auto = [], used = new Set();
+  const sp = cfg.shut || {}, val = id => sp[id] || (SAME[id] && sp[SAME[id]] === '-' ? '-' : ''), auto = [], used = new Set();
   ids.forEach(id => { const v = val(id); shd[id] = null; if (!v) auto.push(id); else if (v !== '-') { shd[id] = shutters.find(x => x.id === v) || null; used.add(v); } });
   Array.from(new Set(auto.map(id => map[id] || ''))).forEach(r => {
     const W = auto.filter(id => (map[id] || '') === r), cand = r ? shutters.filter(x => x.room === r && !H3_GATE.test((x.name || '') + ' ' + (x.room || ''))) : [];
-    if (!cand.length) { W.forEach(id => { if (H3_SAME[id]) shd[id] = shd[H3_SAME[id]]; }); return; }
+    if (!cand.length) { W.forEach(id => { if (SAME[id]) shd[id] = shd[SAME[id]]; }); return; }
     let free = cand.filter(x => !used.has(x.id)); if (!free.length) free = cand;
     const left = free.slice();
     W.forEach(id => { const m = /links|mitte|rechts/i.exec(nameOf[id]), i = m ? left.findIndex(x => (x.name || '').toLowerCase().includes(m[0].toLowerCase())) : -1; if (i >= 0) shd[id] = left.splice(i, 1)[0]; });
@@ -6412,8 +6413,11 @@ function h3Assign(cfg, d) {
 }
 const H3_GATE = /garag|\btor\b/i;
 function h3Cfg() {
-  let c = {};
-  try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(H3_LS) || 'null'); } catch (e) {}
+  if (!c || typeof c !== 'object' || Array.isArray(c)) c = {};
+  // no plan stored: whoever has set up the 3D house before keeps it, a new installation starts with the example house
+  if (c.plan == null) c.plan = Object.keys(c).length ? 'alt' : h3pFresh();
   return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, lamp: {}, gar1: '', gar2: '' }, c);
 }
 function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; if (h3Open()) savPaint(); clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
@@ -6451,8 +6455,9 @@ function h3TY(x, z) {
   if (x >= 10.75 && z < -2) return -0.5 * Math.min(1, (-2 - z) / 11.6);
   return 0;
 }
-function h3Scene(cfg) {
-  const P = [], S = [], illu = cfg.style !== 'real';
+/* drawing helpers, shared by the fixed model below and the building plan (haus.js) */
+function h3Kit(whole) {
+  const P = [], S = []; let grp = 0;
   const add = (v, c, o) => {
     o = o || {};
     let n = h3Newell(v);
@@ -6495,18 +6500,52 @@ function h3Scene(cfg) {
   const win = (id, o, u, vv, n, w, h, opt) => {
     opt = opt || {};
     const at = (a, b, off) => vadd(vadd(vadd(o, vmul(u, a)), vmul(vv, b)), vmul(n, off));
-    const fr = 0.08;
-    add([at(-fr, -fr, 0.02), at(w + fr, -fr, 0.02), at(w + fr, h + fr, 0.02), at(-fr, h + fr, 0.02)], opt.frame || H3C.frame, { out: n, decal: 1 });
+    const fr = 0.08, G = whole ? { grp: ++grp } : {};
+    add([at(-fr, -fr, 0.02), at(w + fr, -fr, 0.02), at(w + fr, h + fr, 0.02), at(-fr, h + fr, 0.02)], opt.frame || H3C.frame, Object.assign({ out: n, decal: 1 }, G));
     const lines = [];
     const bars = opt.bars || [0, 0];
     for (let i = 1; i <= bars[0]; i++) lines.push([at(w * i / (bars[0] + 1), 0, 0.045), at(w * i / (bars[0] + 1), h, 0.045)]);
     for (let i = 1; i <= bars[1]; i++) lines.push([at(0, h * i / (bars[1] + 1), 0.045), at(w, h * i / (bars[1] + 1), 0.045)]);
     add([at(0, 0, 0.04), at(w, 0, 0.04), at(w, h, 0.04), at(0, h, 0.04)], H3C.glass,
-      { out: n, win: id, lines: lines.length ? lines : undefined, lc: 'rgba(52,56,62,.95)', lw: 1.6, shutter: !!opt.shutter, decal: 2 });
-    if (opt.box !== false) add([at(-fr, h + fr, 0.05), at(w + fr, h + fr, 0.05), at(w + fr, h + fr + 0.2, 0.05), at(-fr, h + fr + 0.2, 0.05)], H3C.dark, { out: n, decal: 3 });
+      Object.assign({ out: n, win: id, lines: lines.length ? lines : undefined, lc: 'rgba(52,56,62,.95)', lw: 1.6, shutter: !!opt.shutter, decal: 2 }, G));
+    if (opt.box !== false) add([at(-fr, h + fr, 0.05), at(w + fr, h + fr, 0.05), at(w + fr, h + fr + 0.2, 0.05), at(-fr, h + fr + 0.2, 0.05)], H3C.dark, Object.assign({ out: n, decal: 3 }, G));
     if (id) S.push({ kind: 'winglow', win: id, p: at(w / 2, h / 2, 0.35), r: Math.max(w, h) * 0.95, n });
   };
   const band = (a, b, y0, y1, n, col, dec) => add([vadd(a, [0, y0, 0]), vadd(b, [0, y0, 0]), vadd(b, [0, y1, 0]), vadd(a, [0, y1, 0])], col, { out: n, decal: dec || 0.5 });
+  return { P, S, add, grid, box, prism, win, band };
+}
+function h3Decals(K) {
+  const P = K.P;
+  // decals (windows, doors, fan grille …) are drawn right after the face they sit on
+  const faces = P.filter(p => !p.decal && p.layer === 1), out = [];
+  const inPoly = (pt, poly, n) => {                         // point in convex polygon (either winding), on plane with normal n
+    let pos = false, neg = false;
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], d = vdot(vcross(vsub(b, a), vsub(pt, a)), n); if (d > 1e-6) pos = true; else if (d < -1e-6) neg = true; }
+    return !(pos && neg);
+  };
+  const shared = {};
+  P.forEach(p => {
+    if (!p.decal) { out.push(p); return; }
+    // every coplanar face it overlaps carries it (drawn again after each – the last one wins)
+    const c = vmul(p.v.reduce((a, v) => vadd(a, v), [0, 0, 0]), 1 / p.v.length);
+    const probes = [c].concat(p.v.map(v => vadd(vmul(v, 0.9), vmul(c, 0.1))));
+    const hosts = p.grp && shared[p.grp] || faces.filter(f => vdot(f.n, p.n) > 0.98 && Math.abs(vdot(f.n, vsub(c, f.v[0]))) < 0.12 && probes.some(q => inPoly(q, f.v, f.n)));
+    if (p.grp) shared[p.grp] = hosts;
+    if (hosts.length) hosts.forEach(hst => (hst.dec = hst.dec || []).push(p)); else out.push(p);
+  });
+  out.forEach(p => { if (p.dec) p.dec.sort((a, b) => a.decal - b.decal); });
+  K.out = out;
+}
+// the scene for the present settings, built once until they change
+function h3Model(cfg) {
+  cfg = cfg || h3Cfg();
+  const key = JSON.stringify([cfg.neighbor, cfg.style, cfg.plan === 'alt' ? 0 : [cfg.plan, cfg.face]]);
+  if (!H3.polys || H3.cfgKey !== key) { H3.polys = h3Scene(cfg); H3.cfgKey = key; }
+  return H3.polys;
+}
+function h3Scene(cfg) {
+  if (cfg.plan && cfg.plan !== 'alt') return h3PlanScene(cfg);          // the household's own building plan (haus.js)
+  const KIT = h3Kit(), { P, S, add, grid, box, prism, win, band } = KIT, illu = cfg.style !== 'real';
   const plinth = (a, b, n) => band(a, b, 0, 0.45, n, H3C.plinth);
   const W = 8.3, D = 3.5, EH = 3.3, RH = 7.5, OV = 0.45, K = (RH - EH) / D, KL = Math.hypot(1, K);
   const sv = [0, K / KL, -1 / KL], nF = [0, 1 / KL, K / KL], eave = [0, EH - OV * K, D + OV];
@@ -6732,32 +6771,29 @@ function h3Scene(cfg) {
   const ty = v => { v[1] += h3TY(v[0], v[2]); };
   for (let i = P0; i < P.length; i++) { const p = P[i]; if (p.fix) continue; p.v.forEach(ty); if (p.lines) p.lines.forEach(l => l.forEach(ty)); }
   for (let i = S0; i < S.length; i++) if (!S[i].fix) ty(S[i].p);
-  // decals (windows, doors, fan grille …) are drawn right after the face they sit on
-  const faces = P.filter(p => !p.decal && p.layer === 1), out = [];
-  const inPoly = (pt, poly, n) => {                         // point in convex polygon (either winding), on plane with normal n
-    let pos = false, neg = false;
-    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], d = vdot(vcross(vsub(b, a), vsub(pt, a)), n); if (d > 1e-6) pos = true; else if (d < -1e-6) neg = true; }
-    return !(pos && neg);
-  };
-  P.forEach(p => {
-    if (!p.decal) { out.push(p); return; }
-    // every coplanar face it overlaps carries it (drawn again after each – the last one wins)
-    const c = vmul(p.v.reduce((a, v) => vadd(a, v), [0, 0, 0]), 1 / p.v.length);
-    const probes = [c].concat(p.v.map(v => vadd(vmul(v, 0.9), vmul(c, 0.1))));
-    const hosts = faces.filter(f => vdot(f.n, p.n) > 0.98 && Math.abs(vdot(f.n, vsub(c, f.v[0]))) < 0.12 && probes.some(q => inPoly(q, f.v, f.n)));
-    if (hosts.length) hosts.forEach(hst => (hst.dec = hst.dec || []).push(p)); else out.push(p);
-  });
-  out.forEach(p => { if (p.dec) p.dec.sort((a, b) => a.decal - b.decal); });
-  return { P: out, S };
+  h3Decals(KIT);
+  const nb = !!cfg.neighbor, blk = (x0, x1, y1, z0, z1) => [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], sh = (p, b) => ({ p, b: b || 0 });
+  const at = { old: 1, target: [6.5, 2, -10], k: 1, car: [12.9, 0.6], zs: 10.5, a3: 17.2, wb: [10.49, 1.0, 1.6], hp: { c: [0.812, 0.78, 4.51], u: [0, 0, 1], n: [1, 0, 0], m: [0.45, 0.85, 4.5] },
+    flows: { roof: [[6.5, 6.0, 1.8], [7.6, 3.0, 3.85], [7.9, 2.7, 3.58], [7.9, 0.35, 3.58]], flat: [[5.0, 3.6, -6.4], [8.4, 3.3, -3.45], [8.4, 3.0, 3.58], [7.9, 2.7, 3.58]],
+      house: [[7.9, 0.35, 3.58], [7.9, 0.08, 3.9], [3.9, 0.08, 3.9], [3.9, 0.6, 3.58]], grid: [[7.9, 0.08, 3.9], [7.9, 0.05, 4.7], [16.9, 0.05, 4.7], [16.9, 0.05, 7.9], [16.9, 0.9, 8.3]],
+      car: [[7.9, 0.08, 3.9], [10.25, 0.05, 3.0], [10.25, 0.05, 1.6], [10.3, 1.2, 1.6]], hp: [[7.9, 0.1, 3.9], [7.9, 0.1, 5.5], [0.45, 0.1, 5.5], [0.45, 0.7, 5.2]] },
+    cards: { roof: [6.5, 6.4, 1.8], flat: [5.0, 3.9, -6.4], house: [3.9, 2.9, 3.6], batt: [7.9, 0.4, 3.6], grid: [16.9, 1.1, 8.3], hp: [0.55, 1.6, 4.5], temp: [-4, 0.3, 7.5] },
+    shadows: [sh(blk(nb ? -8.3 : 0, 8.6, 3.3, -3.5, 3.95).concat([[nb ? -8.3 : 0, 7.5, 0], [8.6, 7.5, 0]])), sh(blk(0.9, 10.8, 3.2, -9.5, -3.5)), sh(blk(8.3, 10.85, 3.2, -9.5, 0.45)), sh(blk(0.9, 11, 3.05, -13.5, -9.5))]
+      .concat(nb ? [sh(blk(-8.5, 0.9, 3.0, -17.4, -3.5))] : [], [sh(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42))]),
+    street: [17.9, 0, 9.4], path: [[[11.5, 0, -27.6], 1.6, 0.4], [[10.1, 0, -31.9], 1.6, 0.4], [[8.0, 0, -36.5], 5, 0.45]], garden: [[[4.9, 0, -12.2], 3.2, 0.4], [[4.9, 0, -15.2], 3.5, 0.35]],
+    entry: [9.4, 0, 0.6], hi: ['w3', 'w4', 'w5'], dorm: ['w3', 'w4'], lo: ['w13', 'w14', 'w15'], batt: '🔋 Akku (Keller)', ty: 1, train: 1, gate: 1, cloud: [-12, 22, -36, 16] };
+  const face = Number(cfg.face) || 0;
+  return { P: KIT.out, S, at, wins: H3_WINDOWS.map(([id, n]) => [id, n, H3_WIN_GUESS[id] || '', H3_SAME[id] || '']),
+    pv: [{ id: 'roof', name: 'Satteldach', mods: 12, str: 0, az: face, tilt: 50 }, { id: 'flat', name: 'Flachdach', mods: 22, str: 1, az: (face + 270) % 360, tilt: 15, note: '15° Ost' }] };
 }
 
 /* --- car: generic electric SUV with M-style trim (local: +z forward) --- */
-function h3Car(cfg, lights, home) {
+function h3Car(cfg, lights, home, pos) {
   const P = [], S = [];
   if (!home) return { P, S };
   // compact electric SUV with M-style trim: about 4.50 × 1.84 × 1.62 m, wheelbase 2.69 m (local: +z = front, +x = left)
   const body = (H3_CARS[cfg.car] || H3_CARS.grau)[1], glass = [30, 38, 50], black = [22, 23, 26];
-  const T = p => [12.9 + p[0], p[1], 0.6 + p[2]], C = T([0, 0.8, -0.1]);
+  const at = pos || [12.9, 0.6], T = p => [at[0] + p[0], p[1], at[1] + p[2]], C = T([0, 0.8, -0.1]);
   const face = (v, c, o) => {                  // normal points away from the middle of the car
     const w = v.map(T); let n = h3Newell(w);
     const m = vmul(w.reduce((a, p) => vadd(a, p), [0, 0, 0]), 1 / w.length);
@@ -6875,24 +6911,24 @@ function h3Car(cfg, lights, home) {
 }
 
 // the way out: straight down the driveway, right into the street, along the front (u: 0 at home … 1 gone)
-function h3CarPath(u) {
-  const R = 3.2, zt = 10.5 - R, a1 = zt - 0.6, a2 = R * Math.PI / 2, a3 = 17.2, s = u * (a1 + a2 + a3);
-  if (s <= a1) return [12.9, 0.6 + s, 0];
-  if (s <= a1 + a2) { const w = (s - a1) / R; return [12.9 - R + R * Math.cos(w), zt + R * Math.sin(w), -w]; }
-  return [12.9 - R - (s - a1 - a2), 10.5, -Math.PI / 2];
+function h3CarPath(u, A) {
+  const R = 3.2, [x0, z0] = A.car, zt = A.zs - R, a1 = zt - z0, a2 = R * Math.PI / 2, a3 = A.a3, s = u * (a1 + a2 + a3);
+  if (s <= a1) return [x0, z0 + s, 0];
+  if (s <= a1 + a2) { const w = (s - a1) / R; return [x0 - R + R * Math.cos(w), zt + R * Math.sin(w), -w]; }
+  return [x0 - R - (s - a1 - a2), A.zs, -Math.PI / 2];
 }
-function h3CarAt(car, u) {
+function h3CarAt(car, u, A) {
   if (u <= 0) return car;
-  const [x, z, a] = h3CarPath(u), c = Math.cos(a), s = Math.sin(a);
-  const rot = p => [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c], mv = p => { const q = rot([p[0] - 12.9, p[1], p[2] - 0.6]); return [q[0] + x, q[1], q[2] + z]; };
+  const [x, z, a] = h3CarPath(u, A), c = Math.cos(a), s = Math.sin(a), [x0, z0] = A.car;
+  const rot = p => [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c], mv = p => { const q = rot([p[0] - x0, p[1], p[2] - z0]); return [q[0] + x, q[1], q[2] + z]; };
   const F = f => Object.assign({}, f, { v: f.v.map(mv), n: rot(f.n) }, f.lines ? { lines: f.lines.map(l => l.map(mv)) } : {}, f.dec ? { dec: f.dec.map(F) } : {});
   return { P: car.P.map(F), S: car.S.map(q => Object.assign({}, q, { p: mv(q.p) }, q.dir ? { dir: rot(q.dir) } : {})), port: null, mv };
 }
 // battery level: ten light fields on the ground on both sides of the car
-function h3SocBar(soc, charging, t) {
+function h3SocBar(soc, charging, t, pos) {
   const out = [], on = Math.round(soc / 10), col = soc < 20 ? [239, 108, 77] : soc < 50 ? [246, 185, 59] : [75, 224, 176], run = charging ? on + Math.floor(t * 3) % Math.max(1, 11 - on) : -1;
-  for (let i = 0; i < 10; i++) [[11.5, 11.78], [14.02, 14.3]].forEach(([x0, x1]) => {
-    const z0 = -1.6 + i * 0.44, z1 = z0 + 0.36;
+  for (let i = 0; i < 10; i++) [[-1.4, -1.12], [1.12, 1.4]].map(q => q.map(v => v + pos[0])).forEach(([x0, x1]) => {
+    const z0 = pos[1] - 2.2 + i * 0.44, z1 = z0 + 0.36;
     out.push({ v: [[x0, 0.03, z1], [x1, 0.03, z1], [x1, 0.03, z0], [x0, 0.03, z0]], c: i < Math.max(on, 1) ? col : i <= run ? [120, 210, 255] : [58, 64, 76], n: [0, 1, 0], layer: 0, kind: 'socbar' });
   });
   return out;
@@ -6940,11 +6976,11 @@ function h3WxText(x) {
     : x.snow ? '❄️ Schnee' : (c >= 51 && c <= 57) ? '🌦️ Nieselregen' : x.rain ? '🌧️ Regen' : '☁️ wolkig';
 }
 function h3State() {
-  const cfg = h3Cfg(), d = H3.data || {};
+  const cfg = h3Cfg(), d = H3.data || {}, M = h3Model(cfg), AT = M.at;
   const lights = d.lights || [], wins = d.windows || [];
   const { map, label, lamps, shd, guess } = h3Assign(cfg, d);
   const lit = {}, open = {};
-  H3_WINDOWS.forEach(([id]) => { lit[id] = lamps[id].some(l => l.on === true); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
+  M.wins.forEach(([id]) => { lit[id] = lamps[id].some(l => l.on === true); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
   const find = (id, re, not) => {
     if (id) { const l = lights.find(x => x.id === id); return l ? l.on === true : false; }
     const l = lights.find(x => re.test((x.name || '') + ' ' + (x.room || '')) && !(not && not.test((x.name || '') + ' ' + (x.room || ''))));
@@ -6956,14 +6992,14 @@ function h3State() {
   const entry = find(cfg.entry, /eingang|haustür|haustuer/i);
   const car = d.car || null;
   const ex = (car && car.extra) || {};
-  const carHome = !car || car.at_home !== 0;
+  const carHome = !!AT.car && (!car || car.at_home !== 0);
   const L = frLiveNow(), wb = typeof h2Wallbox === 'function' ? h2Wallbox() : null;
   const charging = !!(car && car.charging) || !!(wb && wb.w > 300);
   const hpW = typeof hpLiveW === 'function' ? hpLiveW() : null, hk = (_hdData && _hdData.kpis) || {};
   const hpOn = (hpW != null ? hpW > 120 : !!hk.heating_now) || (d.hp_demo === true);
   // roller shutters: closed fraction per window (1 = down), each window its own device
   const shutters = d.shutters || [], shut = {};
-  H3_WINDOWS.forEach(([id]) => { if (shd[id] && shd[id].level != null) shut[id] = 1 - shd[id].level; });
+  M.wins.forEach(([id]) => { if (shd[id] && shd[id].level != null) shut[id] = 1 - shd[id].level; });
   // garage doors: open fraction from a door contact ("c:") or a shutter/door control ("s:")
   const isG = x => H3_GATE.test((x.name || '') + ' ' + (x.room || ''));
   const gc = wins.filter(isG).map(w => 'c:' + w.id).concat(shutters.filter(isG).map(x => 's:' + x.id));
@@ -6973,15 +7009,20 @@ function h3State() {
     if (ref[0] === 'c') { const w = wins.find(x => x.id === id); return w ? (w.open ? 1 : 0) : null; }
     const x = shutters.find(y => y.id === id); return x && x.level != null ? x.level : null;
   };
-  const gar = [gval(cfg.gar1 || gc[0])];            // one wide door
-  // PV: 12 modules on the pitched roof, 22 on the flat roof; which MPP tracker (string) each field is on
-  const pvW = L ? Math.max(0, L.pv_w || 0) : (d.pv_demo != null ? d.pv_demo : null);
-  const ps = cfg.pvStr || {}, rs = ps.roof != null ? +ps.roof : 0, fs = ps.flat != null ? +ps.flat : 1;
+  const gar = [AT.gate ? gval(cfg.gar1 || gc[0]) : null];            // one wide door
+  // PV: the fields of the model, each on one MPP tracker (string); several fields on one string share its power by modules
+  const pvW = L ? Math.max(0, L.pv_w || 0) : (d.pv_demo != null ? d.pv_demo : null), ps = cfg.pvStr || {};
   const inv = L && typeof pvInv1 === 'function' ? (pvInv1(STATE.fr).strings || []) : [];
   const sP = i => { const x = inv.find(y => y.n === i + 1); return x && x.p_w != null ? Math.max(0, x.p_w) : null; };
-  let pvRoof = pvW != null ? pvW * 12 / 34 : null, pvFlat = pvW != null ? pvW * 22 / 34 : null, strLive = false;
-  if (rs !== fs && sP(rs) != null && sP(fs) != null) { pvRoof = sP(rs); pvFlat = sP(fs); strLive = true; }
-  return { cfg, map, label, lamps, shd, guess, lit, open, shut, gar, garden, path, entry, car, pvRoof, pvFlat, strLive, rs, fs, carHome, charging, wbW: wb ? wb.w : null,
+  const pv = M.pv.map(f => Object.assign({}, f, { str: ps[f.id] != null && ps[f.id] !== '' ? +ps[f.id] || 0 : f.str })), strs = Array.from(new Set(pv.map(f => f.str)));
+  const mods = pv.reduce((a, f) => a + f.mods, 0), strLive = strs.length > 1 && strs.every(i => sP(i) != null), pvF = {};
+  pv.forEach(f => {
+    const onStr = pv.filter(g => g.str === f.str).reduce((a, g) => a + g.mods, 0);
+    f.w = strLive ? sP(f.str) * f.mods / onStr : pvW != null ? pvW * f.mods / mods : null;
+    f.src = strLive && onStr === f.mods ? 'String ' + (f.str + 1) : pv.length === 1 && pvW != null ? 'gemessen' : 'geschätzt';
+    pvF[f.id] = f;
+  });
+  return { cfg, M, map, label, lamps, shd, guess, lit, open, shut, gar, garden, path, entry, car, pv, pvF, strLive, carHome, charging, wbW: wb ? wb.w : null,
     carLights: { head: !!(ex.lights || ex.moving), tail: !!(ex.lights || ex.moving), cabin: !!(car && car.climate_on) },
     pvW, hpOn, hpW, lights, shutters };
 }
@@ -7006,14 +7047,13 @@ function h3Frame(ts) {
   const openK = id => 1 - (H3.shCur[id] || 0);
   if (H3.auto && !H3.drag && !H3.sel && performance.now() - H3.idleAt > 4000) H3.yaw += dt * 0.08;
   // scene (rebuilt when settings change)
-  const key = JSON.stringify([cfg.neighbor, cfg.style]);
-  if (!H3.polys || H3.cfgKey !== key) { H3.polys = h3Scene(cfg); H3.cfgKey = key; }
+  const AT = st.M.at, car0 = AT.car || [0, 0], gy = (x, z) => AT.ty ? h3TY(x, z) : 0;
   // the car drives off and comes back when "zu Hause" changes while the house is on screen (or with the 🚗 button)
-  const play = H3.carPlay ? H3.t - H3.carPlay : null, carT = play != null ? (play < 7.5 ? 1 : 0) : st.carHome ? 0 : 1;
-  H3.carU = H3.carU == null || (!H3.data && play == null) ? carT : stepTo(H3.carU, carT, 1 / 6.5);
+  const play = H3.carPlay ? H3.t - H3.carPlay : null, carT = !AT.car ? 1 : play != null ? (play < 7.5 ? 1 : 0) : st.carHome ? 0 : 1;
+  H3.carU = H3.carU == null || !AT.car || (!H3.data && play == null) ? carT : stepTo(H3.carU, carT, 1 / 6.5);
   if (play != null && play > 9 && H3.carU <= 0) H3.carPlay = 0;
   const drive = H3.carU > 0 && H3.carU < 1, carE = H3.carU * H3.carU * (3 - 2 * H3.carU);
-  const car = H3.carU >= 1 ? { P: [], S: [] } : h3CarAt(h3Car(cfg, drive ? { head: true, tail: true, cabin: false } : st.carLights, true), carE);
+  const car = H3.carU >= 1 ? { P: [], S: [] } : h3CarAt(h3Car(cfg, drive ? { head: true, tail: true, cabin: false } : st.carLights, true, AT.car), carE, AT);
   st.carHome = H3.carU <= 0;
   // sun & light
   const loc = getLatLon() || { lat: 51, lon: 10 };
@@ -7029,12 +7069,13 @@ function h3Frame(ts) {
   const tint = night ? [0.5, 0.58, 0.85] : dusk ? [1.08, 0.88, 0.74] : wx.rain || wx.snow ? [0.9, 0.94, 1.0] : [1, 1, 1];
   const snowK = wx.snowCover ? 0.85 : 0, wet = wx.rain ? 0.86 : 1;
   // camera
-  const Tg = H3.target || [6.5, 2, -10];
+  const Tg = H3.target || AT.target;
+  if (H3.yawTo != null) { const d = Math.atan2(Math.sin(H3.yawTo - H3.yaw), Math.cos(H3.yawTo - H3.yaw)); H3.yaw += d * Math.min(1, dt * 5); if (Math.abs(d) < 0.01) H3.yawTo = null; }
   H3.pitch = Math.max(0.08, Math.min(1.25, H3.pitch)); H3.dist = Math.max(16, Math.min(90, H3.dist));
-  const cp = Math.cos(H3.pitch), cam = [Tg[0] + H3.dist * cp * Math.sin(H3.yaw), Tg[1] + H3.dist * Math.sin(H3.pitch), Tg[2] + H3.dist * cp * Math.cos(H3.yaw)];
+  const bld = h3BuildView(W, Hh), Ds = H3.dist * AT.k * bld.zoom, cp = Math.cos(H3.pitch), cam = [Tg[0] + Ds * cp * Math.sin(H3.yaw), Tg[1] + Ds * Math.sin(H3.pitch), Tg[2] + Ds * cp * Math.cos(H3.yaw)];
   const f = vnorm(vsub(Tg, cam)), r = vnorm(vcross(f, [0, 1, 0])), u = vcross(r, f);
-  const F = Math.min(W * 1.45, Hh * 1.35) * 1.05, cx = W / 2, cy = Hh * (W < Hh ? 0.5 : 0.54);
-  const illu = cfg.style !== 'real', S0 = F / H3.dist;          // illustration: isometric (parallel) view
+  const F = Math.min(W * 1.45, Hh * 1.35) * 1.05, cx = bld.cx != null ? bld.cx : W / 2, cy = bld.cy != null ? bld.cy : Hh * (W < Hh ? 0.5 : 0.54);
+  const illu = cfg.style !== 'real', S0 = F / Ds;          // illustration: isometric (parallel) view
   const proj = p => { const q = vsub(p, cam), z = vdot(q, f); return z < 0.4 ? null : illu ? [cx + vdot(q, r) * S0, cy - vdot(q, u) * S0, z] : [cx + vdot(q, r) * F / z, cy - vdot(q, u) * F / z, z]; };
   const sc = q => illu ? S0 : F / q[2];
   // sky
@@ -7070,7 +7111,7 @@ function h3Frame(ts) {
   if (H3.clouds.length > nCl) H3.clouds.length = nCl;
   const wd = (wx.dir - cfg.face) * Math.PI / 180, wv = [Math.sin(wd), 0, -Math.cos(wd)];   // wind blows FROM dir
   const wsp = (wx.wind || 0) / 3.6 * 0.25;
-  const CB = illu ? [-12, 22, -36, 16] : [-70, 70, -80, 50];
+  const CB = illu ? AT.cloud : [-70, 70, -80, 50];
   H3.clouds.forEach(c => { c.x += wv[0] * wsp * dt; c.z += wv[2] * wsp * dt; if (c.x > CB[1]) c.x = CB[0]; if (c.x < CB[0]) c.x = CB[1]; if (c.z > CB[3]) c.z = CB[2]; if (c.z < CB[2]) c.z = CB[3]; });
   // collect drawables
   const items = [], ground = [], hits = [];
@@ -7091,7 +7132,7 @@ function h3Frame(ts) {
       if (on) { const fl = 0.92 + 0.08 * Math.sin(H3.t * 3 + p.win.length); fill = `rgb(${255 * fl | 0},${208 * fl | 0},${128 * fl | 0})`; }
       else fill = night ? 'rgb(28,34,48)' : h3Shade(p.c, 0.75 + 0.35 * sunI, [0.9, 1, 1.15]);
     } else if (p.kind === 'pv') {
-      const fw = p.field === 'flat' ? st.pvFlat : st.pvRoof, g = fw != null && fw > 50 ? 0.12 * Math.max(0, Math.sin(H3.t * 1.5 + p.v[0][0] * 0.8 + p.v[0][1])) : 0;
+      const fw = (st.pvF[p.field] || {}).w, g = fw != null && fw > 50 ? 0.12 * Math.max(0, Math.sin(H3.t * 1.5 + p.v[0][0] * 0.8 + p.v[0][1])) : 0;
       fill = h3Shade(base, k + g + 0.25 * sunI * Math.pow(Math.max(0, vdot(p.n, vnorm(vadd(Ls, vnorm(vsub(cam, p.v[0])))))), 18), tint);
     } else if (p.kind === 'wbled') fill = st.charging ? `rgb(60,${150 + 80 * Math.sin(H3.t * 4) | 0},255)` : 'rgb(80,220,140)';
     else if (p.kind === 'entrylamp' && st.entry) fill = 'rgb(255,226,160)';
@@ -7103,21 +7144,20 @@ function h3Frame(ts) {
   };
   H3.polys.P.forEach(p => sh(p));
   car.P.forEach(p => sh(p));
-  if (st.carHome && st.car && st.car.soc != null) h3SocBar(st.car.soc, st.charging, H3.t).forEach(p => sh(p));
+  if (st.carHome && st.car && st.car.soc != null) h3SocBar(st.car.soc, st.charging, H3.t, car0).forEach(p => sh(p));
   // dynamic: heat-pump fan blades, charging cable, train
   const hpSpin = st.hpOn ? H3.t * 9 : H3.t * 0;
-  for (let b = 0; b < 3; b++) {
-    const a = hpSpin + b * 2.094, c0 = [0.812, 0.78, 4.51];
-    const pA = vadd(c0, [0, Math.sin(a - 0.32) * 0.38, Math.cos(a - 0.32) * 0.38]), pB = vadd(c0, [0, Math.sin(a + 0.32) * 0.38, Math.cos(a + 0.32) * 0.38]);
-    sh({ v: [c0, pA, pB], c: [70, 74, 80], n: [1, 0, 0], layer: 1 });
+  if (AT.hp) for (let b = 0; b < 3; b++) {
+    const a = hpSpin + b * 2.094, c0 = AT.hp.c, tip = w => vadd(c0, vadd([0, Math.sin(w) * 0.38, 0], vmul(AT.hp.u, Math.cos(w) * 0.38)));
+    sh({ v: [c0, tip(a - 0.32), tip(a + 0.32)], c: [70, 74, 80], n: AT.hp.n, layer: 1 });
   }
-  if (st.carHome && car.port) {
-    const wbP = [10.49, 1.0, 1.6], pP = car.port, pts = [];
+  if (st.carHome && car.port && AT.wb) {
+    const wbP = AT.wb, pP = car.port, pts = [];
     for (let k = 0; k <= 14; k++) { const t = k / 14, sag = Math.sin(t * Math.PI) * 0.45; pts.push([wbP[0] + (pP[0] - wbP[0]) * t, wbP[1] + (pP[1] - wbP[1]) * t - sag, wbP[2] + (pP[2] - wbP[2]) * t]); }
     if (st.charging) items.push({ kind: 'cable', pts3: pts, z: (proj(pts[7]) || [0, 0, 999])[2] - 0.3 });
   }
   // a regional train passes now and then
-  if (!illu && H3.trainT < 0 && Math.random() < dt / 70) H3.trainT = 0;
+  if (!illu && AT.train && H3.trainT < 0 && Math.random() < dt / 70) H3.trainT = 0;
   if (H3.trainT >= 0) {
     H3.trainT += dt; const x0 = -40 + H3.trainT * 9;
     for (let k = 0; k < 3; k++) {
@@ -7145,8 +7185,12 @@ function h3Frame(ts) {
   const drawPoly = it => {
     const pts = it.pts; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.closePath(); ctx.fillStyle = it.fill; ctx.fill(); ctx.strokeStyle = illu ? 'rgba(16,24,42,.55)' : it.fill; ctx.lineWidth = illu ? 0.9 : 0.6; ctx.stroke();
+    ctx.closePath(); ctx.fillStyle = it.fill; ctx.fill(); ctx.strokeStyle = illu && !it.p.el ? 'rgba(16,24,42,.55)' : it.fill; ctx.lineWidth = illu ? 0.9 : 0.6; ctx.stroke();
     const p = it.p;
+    if (p.el && illu && p.el.length) {
+      ctx.beginPath(); for (const [a, b] of p.el) { const A = proj(a), B = proj(b); if (A && B) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } }
+      ctx.strokeStyle = 'rgba(16,24,42,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
+    }
     if (p.lines) {
       ctx.beginPath();
       for (const [a, b] of p.lines) { const A = proj(a), B = proj(b); if (A && B) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } }
@@ -7190,25 +7234,21 @@ function h3Frame(ts) {
       if (pr.length < 3) return;
       const hull = h3Hull(pr); ctx.beginPath(); hull.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
     };
-    const blk = (x0, x1, y1, z0, z1) => [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
-    shadow(blk(cfg.neighbor ? -8.3 : 0, 8.6, 3.3, -3.5, 3.95).concat([[cfg.neighbor ? -8.3 : 0, 7.5, 0], [8.6, 7.5, 0]]));
-    shadow(blk(0.9, 10.8, 3.2, -9.5, -3.5)); shadow(blk(8.3, 10.85, 3.2, -9.5, 0.45)); shadow(blk(0.9, 11, 3.05, -13.5, -9.5));
-    if (cfg.neighbor) shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5));
-    shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42));
-    if (st.carHome) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9));
-    else if (car.mv) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9).map(car.mv));
+    AT.shadows.forEach(x => shadow(x.p, x.b));
+    const cb = [[-0.9, -2.3], [0.9, -2.3], [0.9, 2.3], [-0.9, 2.3]].flatMap(([x, z]) => [[car0[0] + x, 0, car0[1] + z], [car0[0] + x, 1.6, car0[1] + z]]);
+    if (st.carHome) shadow(cb); else if (car.mv) shadow(cb.map(car.mv));
   }
   // light pools on the ground at night
-  const pool = (p, R, rgb, a) => { const q = proj([p[0], p[1] + h3TY(p[0], p[2]), p[2]]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
+  const pool = (p, R, rgb, a) => { const q = proj([p[0], p[1] + gy(p[0], p[2]), p[2]]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
   if (night || cl > 0.85) {
-    pool([17.9, 0, 9.4], 6, '255,214,150', 0.32);
-    if (st.path) { pool([11.5, 0, -27.6], 1.6, '255,226,160', 0.4); pool([10.1, 0, -31.9], 1.6, '255,226,160', 0.4); pool([8.0, 0, -36.5], 5, '255,226,160', 0.45); }
-    if (st.garden) { pool([4.9, 0, -12.2], 3.2, '255,226,160', 0.4); pool([4.9, 0, -15.2], 3.5, '255,226,160', 0.35); }
-    if (st.entry) pool([9.4, 0, 0.6], 3.5, '255,226,160', 0.4);
-    H3_WINDOWS.forEach(([id]) => { if (st.lit[id] && id !== 'w5' && id !== 'w3' && id !== 'w4') {
-      const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', (/^w1[345]$/.test(id) ? 0.12 : 0.28) * openK(id)); } });
+    pool(AT.street, 6, '255,214,150', 0.32);
+    if (st.path) AT.path.forEach(([p, r, a]) => pool(p, r, '255,226,160', a));
+    if (st.garden) AT.garden.forEach(([p, r, a]) => pool(p, r, '255,226,160', a));
+    if (st.entry && AT.entry) pool(AT.entry, 3.5, '255,226,160', 0.4);
+    st.M.wins.forEach(([id]) => { if (st.lit[id] && !AT.hi.includes(id)) {
+      const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', (AT.lo.includes(id) ? 0.12 : 0.28) * openK(id)); } });
   }
-  if (st.carLights.head && st.carHome) { const q = proj([12.9, 0, 5.4]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.4); glow(0, 0, 5.5 * sc(q), '255,250,225', night ? 0.5 : 0.2); ctx.restore(); } }
+  if (st.carLights.head && st.carHome) { const q = proj([car0[0], 0, car0[1] + 4.8]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.4); glow(0, 0, 5.5 * sc(q), '255,250,225', night ? 0.5 : 0.2); ctx.restore(); } }
   // objects back to front
   const pvLast = {};
   if (cfg.labels && !cfg.tags) items.forEach((it, i) => { if (it.p && it.p.kind === 'pv' && it.p.field) pvLast[it.p.field] = i; });
@@ -7225,7 +7265,7 @@ function h3Frame(ts) {
       }
       return;
     }
-    if (it.kind !== 'spr') { drawPoly(it); if (i === pvLast.roof) h3FieldText(ctx, proj, cam, 'roof', st, night); if (i === pvLast.flat) h3FieldText(ctx, proj, cam, 'flat', st, night); return; }
+    if (it.kind !== 'spr') { drawPoly(it); const ff = it.p.kind === 'pv' && it.p.field; if (ff && pvLast[ff] === i) h3FieldText(ctx, proj, cam, ff, st, night); return; }
     const { s, q, R } = it;
     const sw = sway * Math.sin(H3.t * 2.2 + (s.ph || 0)) * R * 0.12;
     if (s.kind === 'bush' || s.kind === 'tree') {
@@ -7240,7 +7280,7 @@ function h3Frame(ts) {
       if (snowK && !s.far) { ctx.fillStyle = 'rgba(250,250,255,.85)'; ctx.beginPath(); ctx.ellipse(q[0] + sw, q[1] - R * 0.55, R * 0.7, R * 0.3, 0, 0, 7); ctx.fill(); }
       return;
     }
-    if (s.kind === 'winglow') { const ok = openK(s.win); if (ok > 0.03 && (st.lit[s.win] && (night || cl > 0.7) && !(s.win === 'w3' || s.win === 'w4') || (st.lit[s.win] && night))) glow(q[0], q[1], R * 1.6, '255,196,110', (night ? 0.42 : 0.18) * ok); return; }
+    if (s.kind === 'winglow') { const ok = openK(s.win); if (ok > 0.03 && (st.lit[s.win] && (night || cl > 0.7) && !(AT.dorm || AT.hi).includes(s.win) || (st.lit[s.win] && night))) glow(q[0], q[1], R * 1.6, '255,196,110', (night ? 0.42 : 0.18) * ok); return; }
     if (s.kind === 'entryglow') { if (st.entry) glow(q[0], q[1], R, '255,226,160', night ? 0.75 : 0.3); return; }
     if (s.kind === 'gardenbulb') {
       ctx.fillStyle = st.garden ? '#fff3c4' : '#8a8f96'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(2, R), 0, 7); ctx.fill();
@@ -7265,9 +7305,9 @@ function h3Frame(ts) {
     }
   });
   // heat pump: vapour on cold days while it runs
-  if (st.hpOn && (wx.temp == null || wx.temp < 6) && cam[2] > 0) {        // (hidden behind the house when seen from the garden)
+  if (AT.hp && st.hpOn && (wx.temp == null || wx.temp < 6) && (AT.old ? cam[2] > 0 : vdot(AT.hp.n, vsub(cam, AT.hp.c)) > 0)) {        // (hidden behind the house when seen from the garden)
     for (let k = 0; k < 5; k++) {
-      const t = (H3.t * 0.35 + k / 5) % 1, q = proj([0.95 + t * 1.4, 0.9 + t * 1.3, 4.51 + Math.sin(k * 2 + H3.t) * 0.2]);
+      const t = (H3.t * 0.35 + k / 5) % 1, q = proj(vadd(vadd(AT.hp.c, vmul(AT.hp.n, 0.138 + t * 1.4)), vadd([0, 0.12 + t * 1.3, 0], vmul(AT.hp.u, Math.sin(k * 2 + H3.t) * 0.2))));
       if (q) glow(q[0], q[1], (6 + t * 22) * sc(q) * 0.032, '255,255,255', 0.35 * (1 - t));
     }
   }
@@ -7313,12 +7353,11 @@ function h3Frame(ts) {
       ctx.strokeStyle = 'rgba(16,22,34,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q[0], y + 24); ctx.lineTo(q[0], q[1] - 3); ctx.stroke();
     };
     const kw = v => v >= 1000 ? fmt(v / 1000, 1) + ' kW' : fmt(v, 0) + ' W';
-    if (st.pvRoof != null && st.pvRoof >= 20 && !night) lab([6.5, 7.2, 1.8], `☀️ Satteldach ${kw(st.pvRoof)}`, '#ffd76a');
-    if (st.pvFlat != null && st.pvFlat >= 20 && !night) lab([5.0, 4.4, -6.4], `☀️ Flachdach ${kw(st.pvFlat)}`, '#ffd76a');
-    lab([0.55, 1.6, 4.5], st.hpOn ? `♨️ Wärmepumpe läuft${st.hpW ? ' · ' + (st.hpW >= 1000 ? fmt(st.hpW / 1000, 1) + ' kW' : fmt(st.hpW, 0) + ' W') : ''}` : '♨️ Wärmepumpe aus', st.hpOn ? '#7fe0b4' : '#c9d1dc');
-    if (st.car && st.carHome) lab([12.9, 1.75, 0.6], `${st.charging ? '⚡' : '🔋'} ${st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–'}${st.charging ? ' · lädt' + (st.wbW > 300 ? ' ' + fmt(st.wbW / 1000, 1) + ' kW' : '') : ''}`, st.charging ? '#8fd3ff' : '#fff');
-    else if (st.charging && st.carHome) lab([12.9, 1.75, 0.6], `⚡ lädt${st.wbW > 300 ? ' ' + fmt(st.wbW / 1000, 1) + ' kW' : ''}`, '#8fd3ff');
-    H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) lab(g.p, '🪟 offen', '#ffcf70'); } });
+    if (!night) st.pv.forEach(f => { if (f.w != null && f.w >= 20 && AT.cards[f.id]) lab(AT.cards[f.id], `☀️ ${f.name} ${kw(f.w)}`, '#ffd76a'); });
+    if (AT.hp) lab(AT.cards.hp, st.hpOn ? `♨️ Wärmepumpe läuft${st.hpW ? ' · ' + (st.hpW >= 1000 ? fmt(st.hpW / 1000, 1) + ' kW' : fmt(st.hpW, 0) + ' W') : ''}` : '♨️ Wärmepumpe aus', st.hpOn ? '#7fe0b4' : '#c9d1dc');
+    if (st.car && st.carHome) lab([car0[0], 1.75, car0[1]], `${st.charging ? '⚡' : '🔋'} ${st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–'}${st.charging ? ' · lädt' + (st.wbW > 300 ? ' ' + fmt(st.wbW / 1000, 1) + ' kW' : '') : ''}`, st.charging ? '#8fd3ff' : '#fff');
+    else if (st.charging && st.carHome) lab([car0[0], 1.75, car0[1]], `⚡ lädt${st.wbW > 300 ? ' ' + fmt(st.wbW / 1000, 1) + ' kW' : ''}`, '#8fd3ff');
+    h3Model().wins.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) lab(g.p, '🪟 offen', '#ffcf70'); } });
   }
   H3.hits = hits;
   H3.raf = requestAnimationFrame(h3Frame);
@@ -7327,8 +7366,9 @@ function h3Frame(ts) {
 // PV value written flat onto the module field (like paint on the roof); hidden when the field is seen from behind or edge-on
 function h3Fields() {
   const P = H3.polys.P, F = {};
-  const pick = { roof: P.flatMap(p => p.dec || []).filter(d => d.kind === 'pv' && d.field === 'roof'), flat: P.filter(p => p.kind === 'pv' && p.field === 'flat') };
-  Object.entries(pick).forEach(([f, L]) => {
+  const all = P.flatMap(p => p.dec || []).concat(P).filter(d => d.kind === 'pv');
+  H3.polys.pv.forEach(({ id: f, mods }) => {
+    let L = all.filter(d => d.field === f);
     L = L.filter(p => p.n[1] > 0.3); if (!L.length) return;
     let n = vnorm(L.reduce((a, p) => vadd(a, p.n), [0, 0, 0])); L = L.filter(p => vdot(p.n, n) > 0.97); if (!L.length) return;
     n = vnorm(L.reduce((a, p) => vadd(a, p.n), [0, 0, 0]));
@@ -7337,13 +7377,14 @@ function h3Fields() {
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, hs = 0;
     V.forEach(p => { const d = vsub(p, o), a = vdot(d, u), b = vdot(d, v); a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); hs = Math.max(hs, vdot(d, n)); });
     const c = vadd(vadd(o, vadd(vmul(u, (a0 + a1) / 2), vmul(v, (b0 + b1) / 2))), vmul(n, hs + 0.04));
-    F[f] = { c, u, v, n, w: a1 - a0, h: b1 - b0, mods: f === 'roof' ? 12 : 22 };
+    F[f] = { c, u, v, n, w: a1 - a0, h: b1 - b0, mods };
   });
   return F;
 }
+const h3StrCol = i => ['246,185,59', '56,189,216', '150,220,110', '240,140,200'][i] || '246,185,59';
 function h3FieldText(ctx, proj, cam, f, st, night) {
   if (!H3.polys.fields) H3.polys.fields = h3Fields();
-  const F = H3.polys.fields[f], val = f === 'roof' ? st.pvRoof : st.pvFlat;
+  const F = H3.polys.fields[f], PF = st.pvF[f], val = PF ? PF.w : null;
   if (!F || val == null || (night && val < 20) || vdot(F.n, vsub(cam, F.c)) <= 0) return;
   const p0 = proj(F.c), pu = proj(vadd(F.c, F.u)), pv = proj(vadd(F.c, F.v)); if (!p0 || !pu || !pv) return;
   let eu = [pu[0] - p0[0], pu[1] - p0[1]], ev = [pv[0] - p0[0], pv[1] - p0[1]], fw = F.w, fh = F.h;
@@ -7353,9 +7394,9 @@ function h3FieldText(ctx, proj, cam, f, st, night) {
   if (Math.abs(det) < 0.22 * lu * lv || lu < 4 || vdot(F.n, vnorm(vsub(cam, F.c))) < 0.3) return;   // too oblique to read
   if (det < 0) eu = [-eu[0], -eu[1]];                                // mirrored → flip the reading direction
   if (eu[0] < 0) { eu = [-eu[0], -eu[1]]; ev = [-ev[0], -ev[1]]; } // upside down → turn by 180°
-  const idx = f === 'roof' ? st.rs : st.fs, rgb = idx ? '56,189,216' : '246,185,59';
+  const rgb = h3StrCol(PF.str);
   const vt = val >= 1000 ? fmt(val / 1000, 1) + ' kW' : fmt(val, 0) + ' W';
-  const sub = `${F.mods} Module · ${st.strLive ? 'String ' + (idx + 1) : 'geschätzt'}`;
+  const sub = `${F.mods} Module · ${PF.src}`;
   ctx.save();
   ctx.font = '800 100px -apple-system,BlinkMacSystemFont,sans-serif'; const wv = ctx.measureText(vt).width;
   ctx.font = '600 46px -apple-system,BlinkMacSystemFont,sans-serif'; const ws = ctx.measureText(sub).width;
@@ -7379,10 +7420,10 @@ function h3ValList(st, wx, night) {
   if (load != null) out.push(['🏠', W(load), 'Haus', '90,200,255']);
   if (soc != null) out.push(['🔋', fmt(soc, 0) + ' %' + (batt != null && Math.abs(batt) >= 25 ? ' · ' + W(batt) : ''), batt > 25 ? 'liefert' : batt < -25 ? 'lädt' : 'Akku', '80,220,150']);
   if (grid != null) out.push(['⚡', W(grid), Math.abs(grid) < 20 ? 'Netz' : grid > 0 ? 'Bezug' : 'Einspeisung', '190,120,255']);
-  out.push(['♨️', st.hpOn ? (st.hpW ? W(st.hpW) : 'an') : 'aus', 'Wärmepumpe', st.hpOn ? '127,224,180' : '150,160,175']);
+  if (st.M.at.hp) out.push(['♨️', st.hpOn ? (st.hpW ? W(st.hpW) : 'an') : 'aus', 'Wärmepumpe', st.hpOn ? '127,224,180' : '150,160,175']);
   if (st.car && st.carHome) out.push(['🚗', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'Auto', st.charging ? '120,200,255' : '210,216,226']);
   if (wx.temp != null) out.push(['🌡️', fmt(wx.temp, 1) + ' °C', 'außen', '150,190,255']);
-  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.label[id] || 'Fenster', 'offen', '255,190,80']); });
+  h3Model().wins.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.label[id] || 'Fenster', 'offen', '255,190,80']); });
   return out;
 }
 function h3Vals(st, wx, night) {
@@ -7412,11 +7453,11 @@ function h3Cards(ctx, proj, st, wx, night, lean) {
       for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const f = d / (seg[i] || 1), a = pp[i], b = pp[i + 1]; glow(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 6, rgb); break; } d -= seg[i]; }
     }
   };
-  flow([[6.5, 6.0, 1.8], [7.6, 3.0, 3.85], [7.9, 2.7, 3.58], [7.9, 0.35, 3.58]], st.rs ? '56,189,216' : '246,185,59', st.pvRoof != null && st.pvRoof > 20);
-  flow([[5.0, 3.6, -6.4], [8.4, 3.3, -3.45], [8.4, 3.0, 3.58], [7.9, 2.7, 3.58]], st.fs ? '56,189,216' : '246,185,59', st.pvFlat != null && st.pvFlat > 20);
-  flow([[7.9, 0.35, 3.58], [7.9, 0.08, 3.9], [3.9, 0.08, 3.9], [3.9, 0.6, 3.58]], '90,200,255', load != null && load > 20);
-  flow([[7.9, 0.08, 3.9], [7.9, 0.05, 4.7], [16.9, 0.05, 4.7], [16.9, 0.05, 7.9], [16.9, 0.9, 8.3]], '190,120,255', grid != null && Math.abs(grid) > 20, grid > 0);
-  flow([[7.9, 0.08, 3.9], [10.25, 0.05, 3.0], [10.25, 0.05, 1.6], [10.3, 1.2, 1.6]], '120,200,255', st.charging);
+  const AT = st.M.at, FL = AT.flows, CP = AT.cards;
+  st.pv.forEach(f => { if (FL[f.id]) flow(FL[f.id], h3StrCol(f.str), f.w != null && f.w > 20); });
+  flow(FL.house, '90,200,255', load != null && load > 20);
+  flow(FL.grid, '190,120,255', grid != null && Math.abs(grid) > 20, grid > 0);
+  if (FL.car && AT.car) flow(FL.car, '120,200,255', st.charging);
   if (lean) return;                                    // values sit in the bar and on the modules
   const placed = [], k = H3.w < 520 ? 0.78 : 1, fs = n => `${n * k}px -apple-system,BlinkMacSystemFont,sans-serif`;
   const card = (p, title, val, sub, rgb) => {
@@ -7444,17 +7485,15 @@ function h3Cards(ctx, proj, st, wx, night, lean) {
     ctx.fillStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(q[0], q[1], 2.5, 0, 7); ctx.fill();
   };
   if (pv != null && !(night && pv < 20)) {
-    const sl = i => 'String ' + (i + 1), col = i => i ? '56,189,216' : '246,185,59';
-    card([6.5, 6.4, 1.8], '☀️ Satteldach · 12', W(st.pvRoof), st.strLive ? sl(st.rs) : 'geschätzt', col(st.rs));
-    card([5.0, 3.9, -6.4], '☀️ Flachdach · 22', W(st.pvFlat), st.strLive ? sl(st.fs) + ' · 15° Ost' : 'geschätzt · 15° Ost', col(st.fs));
+    st.pv.forEach(f => { if (CP[f.id]) card(CP[f.id], `☀️ ${f.name} · ${f.mods}`, W(f.w), f.src + (f.note ? ' · ' + f.note : ''), h3StrCol(f.str)); });
   }
-  if (load != null) card([3.9, 2.9, 3.6], '🏠 Haus', W(load), null, '90,200,255');
-  if (soc != null) card([7.9, 0.4, 3.6], '🔋 Akku (Keller) ' + fmt(soc, 0) + ' %', batt == null ? '–' : Math.abs(batt) < 25 ? 'Ruhe' : W(batt), batt > 25 ? 'liefert' : batt < -25 ? 'lädt' : null, '80,220,150');
-  if (grid != null) card([16.9, 1.1, 8.3], '⚡ Netz', W(grid), Math.abs(grid) < 20 ? null : grid > 0 ? 'Bezug' : 'Einspeisung', '190,120,255');
-  card([0.55, 1.6, 4.5], '♨️ Wärmepumpe', st.hpOn ? (st.hpW ? W(st.hpW) : 'läuft') : 'aus', null, st.hpOn ? '127,224,180' : '150,160,175');
-  if (st.car && st.carHome) card([12.9, 1.8, 0.6], '🚗 Auto', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'zu Hause', st.charging ? '120,200,255' : '210,216,226');
-  if (wx.temp != null && k === 1) card([-4, 0.3, 7.5], '🌡️ außen', fmt(wx.temp, 1) + ' °C', null, '150,190,255');
-  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.label[id] || '', null, '255,190,80'); } });
+  if (load != null) card(CP.house, '🏠 Haus', W(load), null, '90,200,255');
+  if (soc != null) card(CP.batt, AT.batt + ' ' + fmt(soc, 0) + ' %', batt == null ? '–' : Math.abs(batt) < 25 ? 'Ruhe' : W(batt), batt > 25 ? 'liefert' : batt < -25 ? 'lädt' : null, '80,220,150');
+  if (grid != null) card(CP.grid, '⚡ Netz', W(grid), Math.abs(grid) < 20 ? null : grid > 0 ? 'Bezug' : 'Einspeisung', '190,120,255');
+  if (AT.hp) card(CP.hp, '♨️ Wärmepumpe', st.hpOn ? (st.hpW ? W(st.hpW) : 'läuft') : 'aus', null, st.hpOn ? '127,224,180' : '150,160,175');
+  if (st.car && st.carHome) card([AT.car[0], 1.8, AT.car[1]], '🚗 Auto', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'zu Hause', st.charging ? '120,200,255' : '210,216,226');
+  if (wx.temp != null && k === 1) card(CP.temp, '🌡️ außen', fmt(wx.temp, 1) + ' °C', null, '150,190,255');
+  h3Model().wins.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.label[id] || '', null, '255,190,80'); } });
 }
 function h3Hull(pts) {
   const p = pts.map(a => [a[0], a[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -7495,22 +7534,24 @@ async function h3Load(fast) {
 }
 // fill module count and orientation into the PV string settings (only where still empty)
 function h3StrFill(c) {
-  const r = c.pvStr.roof, f = c.pvStr.flat; if (r === f) return;
+  const ps = c.pvStr || {}, F = h3Model(c).pv.map(f => Object.assign({}, f, { str: ps[f.id] != null && ps[f.id] !== '' ? +ps[f.id] || 0 : f.str }));
+  const strs = Array.from(new Set(F.map(f => f.str))); if (strs.length < 2) return;
   let a = []; try { a = JSON.parse(localStorage.getItem(PVSTR_KEY) || '[]'); } catch (e) { a = []; }
   if (!Array.isArray(a)) a = [];
-  const arr = [0, 1].map(i => (a[i] && typeof a[i] === 'object' ? a[i] : {}));
+  const arr = Array.from({ length: Math.max(2, a.length, ...strs.map(i => i + 1)) }, (_, i) => (a[i] && typeof a[i] === 'object' ? a[i] : {}));
   const az = d => ({ 0: 'N', 45: 'NO', 90: 'O', 135: 'SO', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' })[((Math.round(d / 45) * 45) % 360 + 360) % 360];
-  const set = (i, mods, o) => { if (!arr[i].mods) arr[i].mods = mods; if (!arr[i].az) arr[i].az = o; };
-  set(r, 12, az(c.face)); set(f, 22, az(c.face - 90));
+  strs.forEach(i => { const on = F.filter(f => f.str === i), big = on.slice().sort((x, y) => y.mods - x.mods)[0];      // several fields on one string: the biggest gives the direction
+    if (!arr[i].mods) arr[i].mods = on.reduce((t, f) => t + f.mods, 0); if (!arr[i].az) arr[i].az = az(big.az); });
   try { localStorage.setItem(PVSTR_KEY, JSON.stringify(arr)); } catch (e) { /* private mode */ }
 }
 // Apple TV: the house as plain data (polygons, decals, sprites, the car) – the TV app draws it itself.
 // Always the illustration; rounded to millimetres. The bridge keeps it (/api/house3d/scene).
 function h3Export() {
   const cfg = Object.assign({}, h3Cfg(), { style: 'illu' });
-  const sc = h3Scene(cfg), car = h3Car(cfg, { head: true, tail: true, cabin: true }, true);
+  const sc = h3Scene(cfg), car = h3Car(cfg, { head: true, tail: true, cabin: true }, true, sc.at.car);
   const r = x => Math.round(x * 1000) / 1000, V = p => p.map(r);
   const rgba = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const a = m[1].split(',').map(Number); return [a[0], a[1], a[2], a.length > 3 ? a[3] : 1]; };
+  const deep = x => typeof x === 'number' ? r(x) : Array.isArray(x) ? x.map(deep) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v)])) : x;
   const P = p => {
     const o = { v: p.v.map(V), c: p.c.map(x => Math.round(x)), n: V(p.n) };
     if (p.kind) o.k = p.kind; if (p.two) o.t = 1; if (p.bias) o.b = r(p.bias); if (p.layer === 0) o.g = 1;
@@ -7520,7 +7561,9 @@ function h3Export() {
     return o;
   };
   const Sp = x => { const o = { k: x.kind, p: V(x.p), r: r(x.r || 0) }; if (x.win) o.w = x.win; if (x.n) o.n = V(x.n); if (x.big) o.big = 1; if (x.far) o.far = 1; if (x.ph) o.ph = r(x.ph); return o; };
-  const out = { v: 1, face: cfg.face, neighbor: !!cfg.neighbor, P: sc.P.map(P), S: sc.S.map(Sp), car: { P: car.P.map(P), S: car.S.map(Sp), port: V(car.port) } };
+  const out = { v: 1, face: cfg.face, neighbor: !!cfg.neighbor, P: sc.P.map(P), S: sc.S.map(Sp), car: { P: car.P.map(P), S: car.S.map(Sp), port: V(car.port) },
+    // v303: windows, PV fields and the fixed points (car, heat pump, wallbox, flows) – the TV and the iPhone need no numbers of their own
+    wins: sc.wins, pv: sc.pv, at: deep(Object.assign({}, sc.at, sc.at.old ? { shadows: undefined } : {})) };
   const js = JSON.stringify(out);
   let h = 2166136261; for (let i = 0; i < js.length; i++) { h ^= js.charCodeAt(i); h = Math.imul(h, 16777619); }
   out.hash = (h >>> 0).toString(16) + '-' + js.length;
@@ -7543,7 +7586,7 @@ function h3RotBtn() {
 function h3Info() {
   const el = $('h3-info'), tp = $('h3-status'); if (!el) return;
   const st = h3State(), wx = h3Weather(), d = H3.data || {};
-  const on = H3_WINDOWS.filter(([id]) => st.lit[id]).map(([id]) => st.label[id]).filter((v, i, a) => v && a.indexOf(v) === i);
+  const on = h3Model().wins.filter(([id]) => st.lit[id]).map(([id]) => st.label[id]).filter((v, i, a) => v && a.indexOf(v) === i);
   const bits = [];
   bits.push(on.length ? `💡 Licht an: ${on.map(esc).join(', ')}` : '💡 kein Fenster beleuchtet');
   if (st.garden) bits.push('🌿 Gartenlicht an');
@@ -7553,17 +7596,18 @@ function h3Info() {
   if (sk.length) { const z = sk.filter(v => v > 0.95).length, hl = sk.filter(v => v > 0.05 && v <= 0.95).length;
     bits.push(`🪟 Rollläden: ${z} zu${hl ? `, ${hl} halb` : ''}, ${sk.length - z - hl} offen`); }
   st.gar.forEach(g => { if (g != null) bits.push(`🚗 Garagentor ${g > 0.95 ? 'offen' : g < 0.05 ? 'zu' : 'halb offen'}`); });
-  if (st.car && !st.carHome) bits.push('🚗 Auto unterwegs');
+  if (st.car && st.M.at.car && !st.carHome) bits.push('🚗 Auto unterwegs');
   else if (st.charging) bits.push('⚡ Auto lädt');
   if (H3.err) bits.push('⚠️ ' + esc(H3.err));
-  el.innerHTML = bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum, Licht und Rollladen wählen.${Object.values(st.guess).some(Boolean) ? ` <b>❓ Bei ${Object.values(st.guess).filter(Boolean).length} Fenstern ist der Rollladen geraten</b> – antippen und wählen.` : ''}</div>`;
+  const fresh = st.cfg.plan !== 'alt' && !st.cfg.built;
+  el.innerHTML = (fresh ? '<button class="h3-ex" data-h3bau="1">🏗️ Das ist ein Beispielhaus – bau deins</button><br>' : '') + bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum, Licht und Rollladen wählen.${Object.values(st.guess).some(Boolean) ? ` <b>❓ Bei ${Object.values(st.guess).filter(Boolean).length} Fenstern ist der Rollladen geraten</b> – antippen und wählen.` : ''}</div>`;
   if (tp) {
     const w = d.weather || {};
     tp.textContent = `${h3WxText(wx)}${wx.temp != null ? ' · ' + fmt(wx.temp, 1) + ' °C' : ''}${wx.wind != null ? ' · Wind ' + fmt(wx.wind, 0) + ' km/h' : ''}` +
       (H3.wxOv !== 'live' ? ' · Vorschau' : w.ts ? '' : '');
   }
   const ch = $('h3-wx');
-  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('') + '<button class="h3-chip" data-h3car="1" aria-label="Abfahrt und Ankunft ansehen">🚗 Fahrt</button>';
+  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('') + (st.M.at.car ? '<button class="h3-chip" data-h3car="1" aria-label="Abfahrt und Ankunft ansehen">🚗 Fahrt</button>' : '');
 }
 function h3Rooms() {
   const d = H3.data || {}, set = new Set();
@@ -7587,8 +7631,8 @@ function h3Pick(id, x, y) {
 }
 function h3PickRender() {
   const pop = $('h3-pick'), id = H3.sel; if (!pop || !id) return;
-  const cfg = h3Cfg(), st = h3State(), room = st.map[id] || '', rooms = h3Rooms(), name = (H3_WINDOWS.find(w => w[0] === id) || [])[1] || id;
-  const lc = cfg.lamp || {}, lv = lc[id] == null && H3_SAME[id] ? lc[H3_SAME[id]] : lc[id], own = Array.isArray(lv) ? lv : [], sv = (cfg.shut || {})[id] || (H3_SAME[id] && (cfg.shut || {})[H3_SAME[id]] === '-' ? '-' : '');
+  const cfg = h3Cfg(), st = h3State(), room = st.map[id] || '', rooms = h3Rooms(), name = (h3Model().wins.find(w => w[0] === id) || [])[1] || id;
+  const same = (h3Model().wins.find(w => w[0] === id) || [])[3], lc = cfg.lamp || {}, lv = lc[id] == null && same ? lc[same] : lc[id], own = Array.isArray(lv) ? lv : [], sv = (cfg.shut || {})[id] || (same && (cfg.shut || {})[same] === '-' ? '-' : '');
   const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`, full = x => (x.room ? x.room + ' · ' : '') + x.name;
   const btn = (at, v, on, l, k, sub) => `<button data-${at}="${esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${on}"${k ? ` data-lk="${esc(k)}"` : ''}><span>${l}</span><small>${sub || ''}</small></button>`;
   const L1 = st.lights.filter(l => own.includes(l.id) || (l.light && room && l.room === room)), L2 = st.lights.filter(l => !L1.includes(l));
@@ -7625,7 +7669,7 @@ function h3PickSet(kind, v) {
   if (kind === 'sh') { c.shut = c.shut || {}; c.shut[id] = v; }
   else {
     c.lamp = c.lamp || {};
-    let cur = c.lamp[id] == null && H3_SAME[id] ? c.lamp[H3_SAME[id]] : c.lamp[id]; cur = Array.isArray(cur) ? cur : [];
+    const same = (h3Model().wins.find(w => w[0] === id) || [])[3]; let cur = c.lamp[id] == null && same ? c.lamp[same] : c.lamp[id]; cur = Array.isArray(cur) ? cur : [];
     c.lamp[id] = v === '' || v === '-' ? v : cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v);
     if (Array.isArray(c.lamp[id]) && !c.lamp[id].length) c.lamp[id] = '';
   }
@@ -7642,23 +7686,23 @@ function h3Panel() {
   const garSel = k => `<select data-h3dev="${k}">${opt('', 'automatisch („Garage“/„Tor“ im Namen)', cfg[k] || '')}${opt('-', 'keins', cfg[k] || '')}${gOpts.map(([v, l]) => opt(v, l, cfg[k] || '')).join('')}</select>`;
   const devSel = (k, cur) => `<select data-h3dev="${k}">${opt('', 'automatisch (nach Name)', cur)}${lights.map(l => opt(l.id, (l.room ? l.room + ' · ' : '') + l.name, cur)).join('')}</select>`;
   el.innerHTML = `<div class="h3-ph"><b>⚙️ 3D-Haus einstellen</b><button id="h3-pclose" aria-label="Schließen">✕</button></div>
-    <div class="h3-ps">Die Zuordnung bleibt auf diesem Gerät und deiner Bridge – nichts davon geht ins Internet.</div>
-    <h4>🪟 Fenster → Raum</h4>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${roomSel(id)}</label>`).join('')}
-    ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">Leichter geht es direkt am Haus: Fenster antippen, dort wählst du auch die Lampe. „automatisch“ nimmt einen Rollladen des zugeordneten Raums; gibt es dort mehrere, ist er geraten (❓).</div>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
-    <h4>🚗 Garagentor</h4><label class="h3-row"><span>Tor (zur Einfahrt)</span>${garSel('gar1')}</label>
-    <div class="h3-ps">Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder von einer Rollladen-/Torsteuerung im Smart Home.</div>
+    <div class="h3-ps">Haus und Zuordnung bleiben auf diesem Gerät und deiner Bridge – nichts davon geht ins Internet.</div>
+    <button class="h3-ex" data-h3bau="1">🏗️ Mein Haus bauen</button>
+    <h4>🪟 Fenster → Raum</h4>${h3Model().wins.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${roomSel(id)}</label>`).join('')}
+    ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">Leichter geht es direkt am Haus: Fenster antippen, dort wählst du auch die Lampe. „automatisch“ nimmt einen Rollladen des zugeordneten Raums; gibt es dort mehrere, ist er geraten (❓).</div>${h3Model().wins.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
+    ${st.M.at.gate ? `<h4>🚗 Garagentor</h4><label class="h3-row"><span>Tor (zur Einfahrt)</span>${garSel('gar1')}</label>
+    <div class="h3-ps">Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder von einer Rollladen-/Torsteuerung im Smart Home.</div>` : ''}
     <h4>☀️ PV-Strings</h4>
-    <label class="h3-row"><span>Satteldach (12 Module)</span><select data-h3pv="roof">${opt('0', 'String 1 (MPP 1)', String(st.rs))}${opt('1', 'String 2 (MPP 2)', String(st.rs))}</select></label>
-    <label class="h3-row"><span>Flachdach (22 Module, 15° Ost)</span><select data-h3pv="flat">${opt('0', 'String 1 (MPP 1)', String(st.fs))}${opt('1', 'String 2 (MPP 2)', String(st.fs))}</select></label>
+    ${st.pv.length ? st.pv.map(f => `<label class="h3-row"><span>${esc(f.name)} (${f.mods} Module${f.note ? ', ' + esc(f.note) : ''})</span><select data-h3pv="${f.id}">${[0, 1, 2, 3].slice(0, st.M.at.old ? 2 : 4).map(i => opt(String(i), `String ${i + 1} (MPP ${i + 1})`, String(f.str))).join('')}</select></label>`).join('') : '<div class="h3-ps">Auf dem Haus liegen noch keine Module – unter „Mein Haus bauen“ legst du sie aufs Dach.</div>'}
     <div class="h3-ps">Die Kacheln zeigen dann die Leistung je String live vom Wechselrichter${st.strLive ? '' : ' (gerade keine String-Werte – geteilt nach Modulzahl)'}. Modulzahl und Ausrichtung kommen auch in die String-Einstellungen im PV-Tab, falls dort noch leer.</div>
     <h4>💡 Außenlicht</h4><label class="h3-row"><span>Gartenlicht</span>${devSel('garden', cfg.garden)}</label>
-    <label class="h3-row"><span>Weglicht zur Garage (Poller, Laterne)</span>${devSel('path', cfg.path)}</label>
+    <label class="h3-row"><span>Weglicht (Poller, Laterne)</span>${devSel('path', cfg.path)}</label>
     <label class="h3-row"><span>Licht am Eingang</span>${devSel('entry', cfg.entry)}</label>
     <h4>🏠 Haus &amp; Auto</h4>
     <label class="h3-row"><span>Darstellung</span><select data-h3k="style">${opt('illu', 'Illustration (isometrisch)', cfg.style)}${opt('real', 'Realistisch (Perspektive)', cfg.style)}</select></label>
     <label class="h3-row"><span>Straßenseite zeigt nach</span><select data-h3k="face">${H3_FACES.map(([l, v]) => opt(String(v), l, String(cfg.face))).join('')}</select></label>
     <label class="h3-row"><span>Autofarbe</span><select data-h3k="car">${Object.entries(H3_CARS).map(([k, v]) => opt(k, v[0], cfg.car)).join('')}</select></label>
-    <label class="h3-row"><span>Nachbarhaus zeigen</span><input type="checkbox" data-h3k="neighbor"${cfg.neighbor ? ' checked' : ''}></label>
+    ${cfg.plan === 'alt' || cfg.plan.type !== 'efh' ? `<label class="h3-row"><span>Nachbarhaus zeigen</span><input type="checkbox" data-h3k="neighbor"${cfg.neighbor ? ' checked' : ''}></label>` : ''}
     <label class="h3-row"><span>Langsam drehen (Wand-Display)</span><input type="checkbox" data-h3k="auto"${cfg.auto ? ' checked' : ''}></label>
     <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen, Gespart)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
     <label class="h3-row"><span>Stattdessen Schilder am Haus (wie früher)</span><input type="checkbox" data-h3k="tags"${cfg.tags ? ' checked' : ''}></label>
@@ -7691,6 +7735,7 @@ function closeHouse3d(to) {
   const h = $('house3d'); if (h) h.hidden = true;
   clearInterval(H3.timer); H3.timer = null;
   if (H3.raf) cancelAnimationFrame(H3.raf); H3.raf = 0;
+  if (h3bOpen()) h3BuildEnd(true);
   h3PickClose(); const pn = $('h3-panel'); if (pn) pn.hidden = true;
   try { if (location.hash === '#dash3') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (to === 'dash') openKiosk();
@@ -7699,6 +7744,7 @@ function closeHouse3d(to) {
 }
 function initHouse3d() {
   const h = $('house3d'), cv = $('h3-cv'); if (!h || !cv) return;
+  initHausBau();
   window.addEventListener('resize', () => { if (h3Open()) h3Resize(); });
   const pts = new Map();
   cv.addEventListener('pointerdown', e => {
@@ -7712,7 +7758,7 @@ function initHouse3d() {
     pts.set(e.pointerId, [e.clientX, e.clientY]); H3.idleAt = performance.now();
     if (H3.pinch && pts.size === 2) { const [a, b] = Array.from(pts.values()); H3.dist = H3.pinch.dist * H3.pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); H3.zoomed = true; return; }
     const d = H3.drag; if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
+    H3.yawTo = null; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
     if (Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) > 6) d.moved = true;
     H3.yaw -= dx * 0.008; H3.pitch += dy * 0.005;
   });
@@ -7723,7 +7769,7 @@ function initHouse3d() {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       const inside = (pp) => { let c = false; for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) { const a = pp[i], b = pp[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
       const hit = H3.hits.filter(hh => inside(hh.pts)).sort((a, b) => a.z - b.z)[0];
-      if (hit) h3Pick(hit.id, x, y); else h3PickClose();
+      if (h3bOpen()) { /* building: a tap does not open the window's settings */ } else if (hit) h3Pick(hit.id, x, y); else h3PickClose();
     }
     H3.drag = null; H3.idleAt = performance.now();
   };
@@ -7738,6 +7784,7 @@ function initHouse3d() {
     const pb = e.target.closest('[data-h3lamp],[data-h3sh]');
     if (pb) { if (pb.dataset.h3sh != null) h3PickSet('sh', pb.dataset.h3sh); else h3PickSet('lamp', pb.dataset.h3lamp); return; }
     if (e.target.closest('#h3-pclose')) { $('h3-panel').hidden = true; return; }
+    if (e.target.closest('#h3-bau,[data-h3bau]')) { h3BuildStart(); return; }
     if (e.target.closest('#h3-cfg')) { const p = $('h3-panel'); if (p.hidden) h3Panel(); else p.hidden = true; return; }
     if (e.target.closest('#h3-rot')) { H3.auto = !H3.auto; const c = h3Cfg(); c.auto = H3.auto; h3Save(c); h3RotBtn(); return; }
     if (e.target.closest('#h3-exit')) { closeHouse3d(); return; }
@@ -7749,7 +7796,7 @@ function initHouse3d() {
     if (t.dataset.h3more) { if (t.value) h3PickSet(t.dataset.h3more, t.value); return; }
     if (t.dataset.h3win) c.win[t.dataset.h3win] = t.value;
     else if (t.dataset.h3dev) c[t.dataset.h3dev] = t.value;
-    else if (t.dataset.h3pv) { c.pvStr = Object.assign({ roof: 0, flat: 1 }, c.pvStr); c.pvStr[t.dataset.h3pv] = +t.value; h3StrFill(c); }
+    else if (t.dataset.h3pv) { c.pvStr = Object.assign(Object.fromEntries(h3Model(c).pv.map(f => [f.id, f.str])), c.pvStr); c.pvStr[t.dataset.h3pv] = +t.value; h3StrFill(c); }
     else if (t.dataset.h3shut) { c.shut = c.shut || {}; c.shut[t.dataset.h3shut] = t.value; }
     else if (t.dataset.h3k) { const k = t.dataset.h3k; c[k] = t.type === 'checkbox' ? t.checked : (k === 'face' ? +t.value : t.value); if (k === 'auto') { H3.auto = t.checked; h3RotBtn(); } }
     else return;
