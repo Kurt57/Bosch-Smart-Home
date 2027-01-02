@@ -56,7 +56,7 @@ mit dem gesamten Vorteil des E-Autos gegenüber dem bisherigen Auto, aufsummiert
 
 **Was BMW nicht weiß:** Versicherung, Strompreis zu Hause, Wartung, Reifen und Ladekarten-Gebühren stehen nicht in BMW CarData; die trägst du ein.
 Die Ladehistorie fragt die Bridge einmal am Tag ab, dazu gleich nach jedem Laden (alle drei Stunden, bis BMW es aufführt, höchstens einen Tag lang) und mit „Jetzt abrufen“ – je ein Abruf von den etwa 50. Versuche mit 0 kWh fallen weg. Gespeichert werden Zeit, kWh, Betrag und „zu Hause ja/nein“, nie eine
-Adresse. Ob sie ankommt, steht unter Setup → BMW CarData in der Zeile „🔌 Ladehistorie“. Sie ist mit nachgestellten Antworten getestet, noch nicht mit einem echten Auto.
+Adresse. Ob sie ankommt, steht unter Setup → BMW CarData in der Zeile „🔌 Ladehistorie“. Laden unterwegs ist mit einem echten Auto geprüft; Laden zu Hause und Beträge von BMW bisher nur mit nachgestellten Antworten.
 
 ### So wird gerechnet
 
