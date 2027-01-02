@@ -27,6 +27,9 @@ Apple-ID geht TestFlight nicht; dort bleibt es beim Weg über Xcode (`IPHONE.md`
    | Secrets | `APP_ID` | deine Bundle-ID aus Schritt 1 |
    | Variables | `TESTFLIGHT` | `an` |
 
+   Die Einträge dürfen direkt im Repository stehen („Repository secrets“ und „Repository variables“) oder in einem Environment namens
+   `Claude`. Heißt deins anders, ändere den Namen in `.github/workflows/testflight.yml` (zwei Stellen).
+
    Schreib den Schlüssel **nirgendwo sonst** hin, auch nicht in einen Chat. GitHub zeigt Secrets nie wieder an und gibt sie nicht an Kopien (Forks) weiter.
 4. **Tester:** App Store Connect → deine App → TestFlight → Interne Tests → ＋, dich selbst hinzufügen, „Automatisch verteilen“ einschalten.
 5. **iPhone:** die App „TestFlight“ laden und die Einladung annehmen.
