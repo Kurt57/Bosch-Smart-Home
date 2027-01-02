@@ -303,9 +303,12 @@ struct HeatDataView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(below == nil)
+                        .accessibilityLabel(spoken(rowName(key, long: true), row, columns))
                         .accessibilityHint(below == nil ? "" : "Öffnet die Einzelheiten")
                     }
                     cell("Gesamt", bold: true, leading: true)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(spoken("Gesamt", answer.total, columns))
                 }
                 .frame(width: 72)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -322,9 +325,15 @@ struct HeatDataView: View {
                         }
                     }
                 }
+                .accessibilityHidden(true)      // read out row by row on the left
             }
             if below != nil { Text("Zeile links antippen = eine Stufe tiefer.").font(.caption2).foregroundStyle(Ink.text2) }
         }
+    }
+
+    /// One row as VoiceOver reads it: "1. Dezember 2026: Strom 8,1 kWh, …"
+    private func spoken(_ name: String, _ row: J, _ columns: [Column]) -> String {
+        name + ": " + columns.map { $0.name + " " + $0.text(value(row, $0.id), unit: true) }.joined(separator: ", ")
     }
 
     private func cell(_ text: String, sub: String? = nil, head: Bool = false, bold: Bool = false, leading: Bool = false, color: Color = .white, shade: Bool = false) -> some View {

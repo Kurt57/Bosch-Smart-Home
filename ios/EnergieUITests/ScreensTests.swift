@@ -14,7 +14,10 @@ final class ScreensTests: XCTestCase {
     }
 
     private func see(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].firstMatch.waitForExistence(timeout: 60), "„\(text)“ fehlt")
+        if app.staticTexts[text].firstMatch.waitForExistence(timeout: 60) { return }
+        // what is there instead? (the log of the run shows these lines)
+        for line in app.debugDescription.split(separator: "\n").filter({ $0.contains("label:") }).prefix(70) { print("SICHT \(line.prefix(170))") }
+        XCTFail("„\(text)“ fehlt")
     }
 
     func testPages() {

@@ -160,4 +160,12 @@ jobs:
           xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
             -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || CODE=$?
           grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
+          if [ $CODE != 0 ]; then                    # steps, what was on the screen, and its picture (demo values only)
+            grep -E "^ +t = |SICHT|error:|Test Case" test.log | cut -c1-190 | tail -260
+            xcrun xcresulttool export attachments --path build/result.xcresult --output-path "$RUNNER_TEMP/seen" > /dev/null 2>&1 || true
+            N=0; for f in $(find "$RUNNER_TEMP/seen" -name '*.png' -o -name '*.jp*g' -o -name '*.heic' | head -4); do
+              N=$((N + 1)); sips -Z 620 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/small.jpg" > /dev/null || continue
+              echo "@@ fehler-$N.jpg"; base64 -b 180 -i "$RUNNER_TEMP/small.jpg"; echo "@@"
+            done
+          fi
           exit $CODE
