@@ -103,6 +103,30 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     bmw_cardata = None
 try:
+    import car_plan  # what the car's values are good for: when to charge, costs, range (v288)
+except ImportError:                              # pragma: no cover
+    car_plan = None
+try:
+    import savings  # what PV, car and heat pump saved, today and so far (v290)
+except ImportError:                              # pragma: no cover
+    savings = None
+try:
+    import ev_balance  # v290.6: the electric car against the old one, forecast and reality
+except ImportError:                              # pragma: no cover
+    ev_balance = None
+try:
+    import charge_tariff  # v292: what a charge on the road cost, from operator and price list
+except ImportError:                              # pragma: no cover
+    charge_tariff = None
+try:
+    import fuelprice   # v290.6: fuel prices around the house (Tankerkönig / MTS-K)
+except ImportError:                              # pragma: no cover
+    fuelprice = None
+try:
+    import address     # v291: the address of the house -> coordinates, federal state (OpenStreetMap)
+except ImportError:                              # pragma: no cover
+    address = None
+try:
     import ha_client as ha  # optional Home Assistant REST client (power/energy sensors)
 except Exception:  # pragma: no cover - keeps the bridge running without it
     ha = None
@@ -198,6 +222,7 @@ def load_config(path: str) -> dict:
         "bmw_container": "",
         "bmw_container_keys": "",
         "bmw_interval_min": 40,        # BMW allows about 50 requests a day
+        "bmw_home": None,              # [lat, lon] where the car is at home (v287) – never returned
         "bmw_extra": {},               # role → extra descriptor (lights, moving, locked, doors_open)
         # Optional Home Assistant: read power/energy sensors (e.g. a Koogeek plug
         # paired via HA's HomeKit Controller) over HA's REST API.
@@ -1230,6 +1255,8 @@ class Store:
                 " device_id TEXT, day TEXT, ver INTEGER, n INTEGER, wh REAL,"
                 " t0 INTEGER, t1 INTEGER, data TEXT, PRIMARY KEY(device_id, day))"
             )
+            # one finished day of the heat pump, added up (see hp_days_ensure)
+            self.conn.execute("CREATE TABLE IF NOT EXISTS hp_day(day TEXT PRIMARY KEY, ver INTEGER, data TEXT)")
             # hot-water tank temperature + the setpoint it charges to, per
             # heat-pump poll – lets a DHW phase be judged on what the tank did
             self.conn.execute(
@@ -1305,6 +1332,13 @@ class Store:
                 "CREATE TABLE IF NOT EXISTS car_samples(ts INTEGER PRIMARY KEY, soc REAL, range_km REAL,"
                 " odo_km REAL, charging INTEGER, plugged INTEGER, climate_on INTEGER, at_home INTEGER,"
                 " status TEXT, extra TEXT, src TEXT)")
+            # v290.6: fuel prices around the house – one row per day and fuel, the
+            # running mean of the hourly readings (three cheapest open stations)
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS fuel_day(day TEXT, fuel TEXT, n INTEGER, price REAL, low REAL,"
+                " median REAL, PRIMARY KEY(day, fuel))")
+            # v290.6: one finished day at the wallbox (kWh, of it PV), see ev_box_days
+            self.conn.execute("CREATE TABLE IF NOT EXISTS ev_day(day TEXT PRIMARY KEY, ver INTEGER, data TEXT)")
             # PV system (Fronius): one row per minute – the mean of the live
             # readings in that minute, plus the counters at its end
             self.conn.execute(
@@ -1467,7 +1501,7 @@ class Store:
 
     def car_add(self, ts: int, v: dict, src: str = "bmw"):
         extra = {k: v[k] for k in ("soc_target", "time_remaining_min", "climate", "lights", "moving",
-                                   "locked", "doors_open", "data_ts") if v.get(k) is not None}
+                                   "locked", "doors_open", "data_ts", "battery_kwh", "soh") if v.get(k) is not None}
         with self.lock, self.conn:
             self.conn.execute(
                 "INSERT OR REPLACE INTO car_samples(ts, soc, range_km, odo_km, charging, plugged, climate_on,"
@@ -1494,6 +1528,50 @@ class Store:
                     d["extra"] = {}
                 out.append(d)
             return out
+
+    def car_odo(self) -> list[tuple]:
+        """(ts, odometer) of every reading, oldest first."""
+        with self.lock:
+            cur = self.conn.execute("SELECT ts, odo_km FROM car_samples WHERE odo_km IS NOT NULL ORDER BY ts")
+            return [(int(r["ts"]), float(r["odo_km"])) for r in cur.fetchall()]
+
+    def fuel_add(self, day: str, levels: dict):
+        """{fuel: fuelprice.level()} of one reading into the day's running mean."""
+        with self.lock, self.conn:
+            for f, v in levels.items():
+                r = self.conn.execute("SELECT n, price, low, median FROM fuel_day WHERE day=? AND fuel=?", (day, f)).fetchone()
+                n, p, lo, med = (int(r[0]), r[1], r[2], r[3]) if r else (0, 0.0, 99.0, 0.0)
+                self.conn.execute("INSERT OR REPLACE INTO fuel_day(day, fuel, n, price, low, median) VALUES(?,?,?,?,?,?)",
+                                  (day, f, n + 1, (p * n + v["price"]) / (n + 1), min(lo, v["low"]),
+                                   (med * n + v["median"]) / (n + 1)))
+
+    def fuel_days(self, fuel: str) -> dict:
+        """{day: €/l}"""
+        with self.lock:
+            cur = self.conn.execute("SELECT day, price FROM fuel_day WHERE fuel=? ORDER BY day", (fuel,))
+            return {r[0]: round(float(r[1]), 4) for r in cur.fetchall()}
+
+    def ev_day_all(self, ver: int) -> dict:
+        with self.lock:
+            return {r[0]: json.loads(r[1]) for r in
+                    self.conn.execute("SELECT day, data FROM ev_day WHERE ver=?", (ver,)).fetchall()}
+
+    def ev_day_put(self, rows: list, ver: int):
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO ev_day(day, ver, data) VALUES(?,?,?)",
+                                  [(d, ver, json.dumps(v)) for d, v in rows])
+
+    def ext_first(self) -> int:
+        """First row with a wallbox reading (0: none)."""
+        with self.lock:
+            r = self.conn.execute("SELECT MIN(ts) FROM ext_samples WHERE wb_w IS NOT NULL").fetchone()
+            return int(r[0] or 0)
+
+    def pv_first_export(self) -> float | None:
+        """The meter's export counter (Wh) at the first stored reading."""
+        with self.lock:
+            r = self.conn.execute("SELECT exp_wh FROM pv_samples WHERE exp_wh IS NOT NULL ORDER BY ts LIMIT 1").fetchone()
+            return float(r["exp_wh"]) if r else None
 
     def car_count(self) -> int:
         with self.lock:
@@ -1594,6 +1672,16 @@ class Store:
                 "SELECT * FROM hp_samples WHERE ts>=? AND ts<? ORDER BY ts ASC",
                 (start_ts, end_ts))
             return [dict(r) for r in cur.fetchall()]
+
+    def hp_day_all(self, ver: int) -> dict:
+        with self.lock:
+            return {r["day"]: json.loads(r["data"]) for r in
+                    self.conn.execute("SELECT day,data FROM hp_day WHERE ver=?", (ver,)).fetchall()}
+
+    def hp_day_put(self, rows: list, ver: int):
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO hp_day(day,ver,data) VALUES(?,?,?)",
+                                  [(d, ver, json.dumps(a, separators=(",", ":"))) for d, a in rows])
 
     def hp_first_ts(self) -> int:
         with self.lock:
@@ -1794,6 +1882,11 @@ class Store:
                 "SELECT ts,temp,setpoint FROM dhw_log WHERE ts>=? AND temp IS NOT NULL"
                 " ORDER BY ts ASC", (since_ts,))
             return [dict(r) for r in cur.fetchall()]
+
+    def dhw_log_between(self, t0: int, t1: int) -> list[dict]:
+        with self.lock:
+            return [dict(r) for r in self.conn.execute(
+                "SELECT ts,temp FROM dhw_log WHERE ts>=? AND ts<? AND temp IS NOT NULL ORDER BY ts", (t0, t1)).fetchall()]
 
     def room_log_count(self) -> int:
         with self.lock:
@@ -2011,6 +2104,13 @@ class Store:
                 " ON CONFLICT(day) DO UPDATE SET lat=excluded.lat, lon=excluded.lon,"
                 " data=excluded.data, ts=excluded.ts",
                 [(r["day"], lat, lon, json.dumps(r, separators=(",", ":")), now) for r in rows if r.get("day")])
+
+    def wx_move(self, old: tuple, new: tuple) -> int:
+        """The place was corrected by a few km (town centre -> house): the stored
+        days stay valid and move along instead of being lost."""
+        with self.lock, self.conn:
+            return self.conn.execute("UPDATE weather_day SET lat=?, lon=? WHERE ABS(lat-?)<0.05 AND ABS(lon-?)<0.05",
+                                     (new[0], new[1], old[0], old[1])).rowcount
 
     def wx_days(self, first_day: str, last_day: str, lat: float, lon: float) -> list[dict]:
         """Stored days in [first, last] for (about) this location – another
@@ -5343,6 +5443,22 @@ def compute_hp_analytics(store: Store, days: int, price: float,
                     "year_elec_kwh": None, "year_heat_kwh": None, "seasonal_cop": None,
                     "latest": imp_days[-1]["date"], "monthly": []}
 
+    # The import ends some day: the months after it (and the one it stops in) come
+    # from the counters. They also complete a month the window above cuts off.
+    try:
+        months_real = _hp_month_totals(store, now)
+    except Exception as exc:
+        print(f"[hp] months: {exc}", file=sys.stderr)
+        months_real = []
+    by_month = {r["month"]: r for r in monthly}
+    for r in months_real:
+        cur = by_month.get(r["month"])
+        if cur is None or r["elec_kwh"] > cur["elec_kwh"] + 0.05:
+            h = r["heat_kwh"]
+            by_month[r["month"]] = {"month": r["month"], "elec_kwh": r["elec_kwh"], "heat_kwh": h,
+                                    "cop": round(h / r["elec_kwh"], 2) if h is not None and r["elec_kwh"] > 0 else None}
+    monthly = [by_month[k] for k in sorted(by_month)]
+
     try:
         fl = compute_flow(store, days=14, rows=rows)
         flow = {"now": fl["now"], "system": fl["system"],
@@ -5400,6 +5516,7 @@ def compute_hp_analytics(store: Store, days: int, price: float,
         "imported": imported,
         "daily": daily,
         "monthly": monthly,
+        "months_real": months_real,
         "hourly_profile": hourly_profile,
         "heatmap": heatmap,
         "heatmap_monthly": heatmap_monthly,
@@ -6338,7 +6455,7 @@ HP_IDLE_W = 40.0                 # below this the heat pump is in standby / paus
 HP_MAX_KW = 12.0                 # plausible electrical ceiling (compressor + heater)
 
 
-def _hp_day_metrics(rows: list[dict]) -> tuple:
+def _hp_day_metrics(rows: list[dict], gap_s: float | None = None) -> tuple:
     """Operating KPIs + state segments for ONE day's heat-pump samples.
     Returns (kpis, segments, heater_segments, comp_max_w). Shared by the day
     timeline and the multi-day trend. Defrost / backup-heater are derived from
@@ -6347,7 +6464,7 @@ def _hp_day_metrics(rows: list[dict]) -> tuple:
     state is unknown: no segment and no minutes for it (the ribbon shows a
     hole), only its energy still counts (up to 2 h, as before)."""
     rows = [s for s in rows if _hp_has_data(s)] or rows      # empty samples = gap
-    gap_s = _hp_gap_s(rows)
+    gap_s = gap_s or _hp_gap_s(rows)
 
     def cop_of(s):
         p, h = s.get("power_w") or 0.0, s.get("heat_w") or 0.0
@@ -6534,6 +6651,12 @@ def compute_hp_day(store: "Store", date_str: str | None = None,
             events.append({"ts": a, "kind": "heater", "dur_s": b - a})
     events.sort(key=lambda e: e["ts"])
 
+    # averages while heating (v286), same evaluation as the two-day comparison
+    eff = _hc_window(store.hp_samples_between(start - HC_MARGIN_S, min(now + 1, end + HC_MARGIN_S)),
+                     start, min(end, now), hp_cop_model(HP_SPEC_DEFAULT["pts"])[0])
+    if eff:
+        kpis["temps"] = {k: eff.get(k) for k in ("out", "flow", "ret", "spread", "cop_h", "cop_w", "dhw_share")}
+
     return {**meta, "n": len(rows), "kpis": kpis, "raw": raw, "rooms": rooms_out,
             "data_start": rows[0]["ts"], "data_end": rows[-1]["ts"],
             "segments": [{"state": s[0], "start": s[1], "end": s[2]} for s in segs],
@@ -6571,6 +6694,356 @@ def compute_hp_trend(store: "Store", days: int = 21, hp_live: dict | None = None
             "heater_min": k["heater_min"], "avg_outdoor": k["avg_outdoor"],
         })
     return {"ok": True, "days": days, "n": len(daily), "daily": daily}
+
+
+# --------------------------------------------------------------------------- #
+# Two days compared (v286): what drove the efficiency? Per day the outdoor, flow
+# and return temperature WHILE HEATING, the heat pump's work and its COP – and the
+# COP difference of the two days split into its causes with the datasheet model.
+#   electricity ÷ heat = (1−w−x)/(k·M(o,f)) + w/cw + l + x
+# M(o,f) datasheet COP at the mean outdoor (o) and flow (f) temperature, k what the
+# unit reached of it (cycling, part load, defrost …), w hot-water share of the heat,
+# cw hot-water COP, l standby and x electric-heater kWh per kWh of heat. This is an
+# identity per day; the change is shared out over all orders of swapping the terms
+# (Shapley), so the parts add up to the difference exactly.
+# --------------------------------------------------------------------------- #
+HC_MARGIN_S = 6 * 3600          # look beyond midnight, so a counter step is spread over its real time
+HC_FLOWDAYS = 60
+HC_BIN_S = 1800
+HC_PARTS = ("outdoor", "flow", "operation", "dhw_share", "dhw_cop", "standby", "heater")
+
+
+def _hc_kind(a: dict, b: dict) -> str:
+    """Operating mode of the interval between two samples."""
+    for m in (a.get("mode"), b.get("mode")):
+        m = (m or "off").lower()
+        if m in ("", "off", "standby", "idle"):
+            continue
+        return "dhw" if _is_dhw_mode(m) else "cooling" if "cool" in m else "heating"
+    return "idle"
+
+
+def _hc_step(rows: list[dict], col: str) -> float:
+    """Resolution of a counter as it is stored: 1, 0.1 or finer (kWh)."""
+    vals = [s[col] for s in rows if s.get(col) is not None]
+    for step in (1.0, 0.1):
+        if vals and all(abs(v / step - round(v / step)) < 1e-4 for v in vals):
+            return step
+    return 0.01
+
+
+def _hc_spread(rows: list[dict], col: str, weights: list, gap: float) -> list:
+    """kWh of the counter `col` per interval. A counter step stands for the time
+    since the previous step, not only for the last poll: share it out by `weights`
+    (the expected power). Nothing is spread across a data gap."""
+    out = [0.0] * max(0, len(rows) - 1)
+    anchor, hole = None, 0
+    for j, s in enumerate(rows):
+        v = s.get(col)
+        if j and s["ts"] - rows[j - 1]["ts"] > gap:
+            hole = j
+        if v is None:
+            continue
+        if anchor is None or v < rows[anchor][col] - 1e-9:
+            anchor = j
+            continue
+        if hole > anchor:               # what happened in the gap stays in the gap
+            out[hole - 1] += v - rows[anchor][col]
+            anchor = j
+            continue
+        d = v - rows[anchor][col]
+        if d <= 1e-9:
+            continue
+        ws = [weights[i] * (rows[i + 1]["ts"] - rows[i]["ts"]) for i in range(anchor, j)]
+        tot = sum(ws)
+        if tot <= 0:
+            ws = [rows[i + 1]["ts"] - rows[i]["ts"] for i in range(anchor, j)]
+            tot = sum(ws) or 1.0
+        for i, w in zip(range(anchor, j), ws):
+            out[i] += d * w / tot
+        anchor = j
+    return out
+
+
+def _hc_window(rows: list[dict], t0: int, t1: int, cop_th, bins: bool = False) -> dict | None:
+    """Figures of one window [t0, t1); `rows` may reach beyond it on both sides."""
+    rows = [s for s in rows if s.get("ts") and _hp_has_data(s)]
+    if len(rows) < 3:
+        return None
+    gap = _hp_gap_s(rows)
+    kinds, we, wh = [], [], []
+    for a, b in zip(rows, rows[1:]):
+        k = _hc_kind(a, b)
+        kinds.append(k)
+        mod = max([x["modulation"] for x in (a, b) if x.get("modulation") is not None] or [40.0])
+        e = 15.0 if k == "idle" else 200.0 + 20.0 * mod
+        we.append(e)
+        o = a.get("outdoor_c") if a.get("outdoor_c") is not None else 5.0
+        f = a.get("supply_c") if k == "heating" and a.get("supply_c") is not None else 50.0 if k == "dhw" else 33.0
+        wh.append(0.0 if k == "idle" else e * cop_th(o, f))
+    es = _hc_spread(rows, "energy_kwh", we, gap)
+    hs = _hc_spread(rows, "heat_kwh", wh, gap)
+    has_he = any(s.get("eheater_kwh") is not None for s in rows)
+    xs = _hc_spread(rows, "eheater_kwh", [0.0 if k == "idle" else 1.0 for k in kinds], gap) if has_he else None
+    E = {k: 0.0 for k in ("heating", "dhw", "cooling", "idle")}
+    H, T, X = dict(E), dict(E), dict(E)
+    mean: dict = {}                       # name -> [sum(v·s), sum(s)]
+
+    def add(name, v, w):
+        if v is not None:
+            m = mean.setdefault(name, [0.0, 0.0])
+            m[0] += v * w
+            m[1] += w
+    cov = gap_e = dfr_s = 0.0
+    starts_c = starts_m = dfr_n = 0
+    has_starts = in_dfr = False
+    nb = int((t1 - t0 + HC_BIN_S - 1) // HC_BIN_S)
+    bb = [{"f": [0.0, 0.0], "r": [0.0, 0.0], "o": [0.0, 0.0]} for _ in range(nb)] if bins else []
+    for i, (a, b) in enumerate(zip(rows, rows[1:])):
+        lo, hi = max(a["ts"], t0), min(b["ts"], t1)
+        dt = b["ts"] - a["ts"]
+        if hi <= lo or dt <= 0:
+            continue
+        part = (hi - lo) / dt
+        if a.get("starts") is not None and b.get("starts") is not None and t0 <= b["ts"] - 1 < t1:
+            has_starts = True
+            if 0 <= b["starts"] - a["starts"] < 100:
+                starts_c += b["starts"] - a["starts"]
+        if dt > gap:
+            gap_e += es[i] * part
+            in_dfr = False
+            continue
+        w, k = hi - lo, kinds[i]
+        cov += w
+        E[k] += es[i] * part
+        H[k] += hs[i] * part
+        T[k] += w
+        if xs is not None:
+            X[k] += min(xs[i], es[i]) * part
+        if i and k != "idle" and kinds[i - 1] == "idle":
+            starts_m += 1
+        add("out", a.get("outdoor_c"), w)
+        if bins and a.get("outdoor_c") is not None:
+            q = bb[int((lo - t0) // HC_BIN_S)]["o"]
+            q[0] += a["outdoor_c"] * w
+            q[1] += w
+        if k != "heating":
+            in_dfr = False
+            continue
+        su, re_, o = a.get("supply_c"), a.get("return_c"), a.get("outdoor_c")
+        kw = es[i] / (dt / 3600.0)
+        # defrost takes heat out of the water: return above flow, or heat collapses under load
+        dfr = (o is None or o < 9.0) and ((su is not None and re_ is not None and su < re_ - 0.5)
+                                          or (kw > 0.25 and hs[i] < 0.6 * es[i]))
+        if dfr:
+            dfr_s += w
+            dfr_n += 0 if in_dfr else 1
+        in_dfr = dfr
+        add("mod", a.get("modulation"), w)
+        add("out_h", o, w)
+        if dfr:
+            continue
+        add("flow", su, w)
+        add("ret", re_, w)
+        if su is not None and re_ is not None:
+            add("spread", su - re_, w)
+        if bins:
+            c = bb[int((lo - t0) // HC_BIN_S)]
+            for key, v in (("f", su), ("r", re_)):
+                if v is not None:
+                    c[key][0] += v * w
+                    c[key][1] += w
+    if cov < 1800:
+        return None
+    avg = {k: m[0] / m[1] for k, m in mean.items() if m[1] > 0}
+    e_tot = E["heating"] + E["dhw"] + E["idle"]
+    q_heat = H["heating"] + H["idle"]              # heat counted right after a run belongs to it
+    q_tot = q_heat + H["dhw"]
+    res_e, res_h = _hc_step(rows, "energy_kwh"), _hc_step(rows, "heat_kwh")
+
+    def ratio(q, e):
+        """COP and its reading error: each end of the window is off by up to one counter step."""
+        if e < max(0.3, 1.5 * res_e) or q <= 0:
+            return None, None
+        c = q / e
+        return c, 2.0 * 0.41 * c * math.sqrt((res_e / e) ** 2 + (res_h / q) ** 2)
+    cop, err = ratio(q_tot, e_tot)
+    cop_h, err_h = ratio(q_heat, E["heating"])
+    cop_w, err_w = ratio(H["dhw"], E["dhw"])
+    run_s = T["heating"] + T["dhw"] + T["cooling"]
+    starts = starts_c if has_starts else starts_m
+    r = lambda v, n=1: round(v, n) if v is not None else None
+    res = {"cov_h": r(cov / 3600.0, 1), "span_h": r((t1 - t0) / 3600.0, 1),
+           "cop": r(cop, 2), "cop_err": r(err, 2), "cop_h": r(cop_h, 2), "cop_h_err": r(err_h, 2),
+           "cop_w": r(cop_w, 2), "cop_w_err": r(err_w, 2),
+           "elec": r(e_tot, 2), "heat": r(q_tot, 2), "elec_h": r(E["heating"], 2), "heat_h": r(q_heat, 2),
+           "elec_w": r(E["dhw"], 2), "heat_w": r(H["dhw"], 2), "elec_idle": r(E["idle"], 2),
+           "elec_cool": r(E["cooling"], 2), "gap_e": r(gap_e, 2),
+           "heater": r(sum(X.values()), 2) if xs is not None else None,
+           "dhw_share": r(H["dhw"] / q_tot, 3) if q_tot > 0 else None,
+           "out": r(avg.get("out")), "out_h": r(avg.get("out_h")), "flow": r(avg.get("flow")),
+           "ret": r(avg.get("ret")), "spread": r(avg.get("spread")), "mod": r(avg.get("mod"), 0),
+           "starts": int(starts), "starts_src": "counter" if has_starts else "mode",
+           "run_min": r(run_s / 60.0, 0), "heating_min": r(T["heating"] / 60.0, 0), "dhw_min": r(T["dhw"] / 60.0, 0),
+           "min_per_start": r(run_s / 60.0 / starts, 0) if starts else None,
+           "defrost_n": dfr_n, "defrost_min": r(dfr_s / 60.0, 0),
+           "res_e": res_e, "res_h": res_h}
+    # terms of the identity (see above); None when the day did not heat enough
+    terms = None
+    x_h, x_w = X["heating"] + X["idle"], X["dhw"]
+    o, f = avg.get("out_h"), avg.get("flow")
+    if cop is not None and cop_h is not None and o is not None and f is not None:
+        qh, eh, qw, ew = q_heat - x_h, E["heating"] - X["heating"], H["dhw"] - x_w, E["dhw"] - x_w
+        if qh > 0.5 and eh > 0.1:
+            m = cop_th(o, f)
+            terms = {"o": o, "f": f, "k": qh / eh / m, "w": max(0.0, qw) / q_tot,
+                     "cw": qw / ew if qw > 0.2 and ew > 0.1 else None,
+                     "l": (E["idle"] - X["idle"]) / q_tot, "x": (x_h + x_w) / q_tot, "rest": 0.0}
+            res["cop_model"] = r(m, 2)
+            res["quality"] = r(terms["k"], 3)
+            res["flow_gain"] = r(terms["k"] * (cop_th(o, f - 1.0) - m), 3)     # heating COP per 1 K less flow
+    res["_t"] = terms
+    if bins:
+        g = lambda c: round(c[0] / c[1], 1) if c[1] >= 120 else None
+        res["bins"] = [{"f": g(c["f"]), "r": g(c["r"]), "o": g(c["o"])} for c in bb]
+    return res
+
+
+def _hc_split(ta: dict | None, tb: dict | None, cop_th) -> list | None:
+    """COP difference B − A shared out over its causes; the parts add up exactly."""
+    if not ta or not tb:
+        return None
+    ta, tb = dict(ta), dict(tb)
+    if ta["cw"] is None and tb["cw"] is None:
+        ta["cw"] = tb["cw"] = 3.0
+        ta["w"] = tb["w"] = 0.0
+    ta["cw"] = ta["cw"] if ta["cw"] is not None else tb["cw"]
+    tb["cw"] = tb["cw"] if tb["cw"] is not None else ta["cw"]
+    names = ("o", "f", "k", "w", "cw", "l", "x")
+    n = len(names)
+    val = []
+    for mask in range(1 << n):
+        t = {k: (tb if mask >> i & 1 else ta)[k] for i, k in enumerate(names)}
+        y = max(0.0, 1.0 - t["w"] - t["x"]) / (t["k"] * cop_th(t["o"], t["f"])) + t["w"] / t["cw"] + t["l"] + t["x"]
+        val.append(1.0 / y if y > 0 else 0.0)
+    fac = [math.factorial(i) for i in range(n + 1)]
+    out = []
+    for i, key in enumerate(HC_PARTS):
+        d = 0.0
+        for mask in range(1 << n):
+            if mask >> i & 1:
+                continue
+            c = bin(mask).count("1")
+            d += fac[c] * fac[n - c - 1] / fac[n] * (val[mask | 1 << i] - val[mask])
+        out.append({"key": key, "d": round(d, 3)})
+    return out
+
+
+def _hc_date(raw, default):
+    try:
+        return datetime.strptime(str(raw)[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return default
+
+
+def _hc_midnight(d) -> int:
+    return int(datetime.combine(d, datetime.min.time()).timestamp())
+
+
+def _hc_rooms(store: "Store", spans: list) -> tuple:
+    """Mean room temperature and setpoint per window over the rooms seen in all of
+    them (so a missing room cannot shift the mean), and the setpoints that changed."""
+    acc: list = [{} for _ in spans]
+    for x in store.room_log_since(min(a for a, _ in spans)):
+        if x.get("temp") is None or not x.get("room"):
+            continue
+        for i, (a, b) in enumerate(spans):
+            if a <= x["ts"] < b:
+                t = acc[i].setdefault(x["room"], ([], []))
+                t[0].append(x["temp"])
+                if x.get("setpoint") is not None:
+                    t[1].append(x["setpoint"])
+    common = set(acc[0]).intersection(*acc[1:]) if acc else set()
+    mean = lambda v: sum(v) / len(v) if v else None
+    out = []
+    for i in range(len(spans)):
+        ts = [mean(acc[i][rm][0]) for rm in common]
+        sp = [mean(acc[i][rm][1]) for rm in common if all(a[rm][1] for a in acc)]
+        out.append({"t": round(mean(ts), 1) if ts else None, "set": round(mean(sp), 1) if sp else None})
+    changed = []
+    if len(spans) == 2:
+        for rm in sorted(common):
+            a, b = mean(acc[0][rm][1]), mean(acc[1][rm][1])
+            if a is not None and b is not None and abs(b - a) >= 0.3:
+                changed.append({"room": rm, "a": round(a, 1), "b": round(b, 1)})
+    return out, changed
+
+
+def compute_hp_compare(store: "Store", a: str | None = None, b: str | None = None, spec: dict | None = None,
+                       same_clock: bool = True, now: int | None = None) -> dict:
+    """Two local days side by side (see the block comment above). With `same_clock`
+    a comparison with today only covers both days up to the present time of day."""
+    now = int(now or time.time())
+    today = datetime.fromtimestamp(now).date()
+    db_ = min(_hc_date(b, today), today)
+    da = min(_hc_date(a, db_ - timedelta(days=1)), today)
+    spec = spec or dict(HP_SPEC_DEFAULT)
+    cop_th, _ = hp_cop_model(spec["pts"])
+    partial = today in (da, db_)
+    cut = now - _hc_midnight(today) if partial and same_clock else None
+    days, spans = [], []
+    for d in (da, db_):
+        t0, t1 = _hc_midnight(d), _hc_midnight(d + timedelta(days=1))
+        t1 = min(t1, now, t0 + cut if cut is not None else t1)
+        spans.append((t0, max(t1, t0 + 1)))
+        m = _hc_window(store.hp_samples_between(t0 - HC_MARGIN_S, min(now + 1, t1 + HC_MARGIN_S)), t0, t1, cop_th, True) \
+            if t1 - t0 >= 1800 else None
+        days.append({"date": d.isoformat(), "weekday": d.weekday(), "is_today": d == today, "ok": bool(m), **(m or {})})
+    rooms, changed = _hc_rooms(store, spans)
+    for d, rm in zip(days, rooms):
+        d["room"], d["room_set"] = rm["t"], rm["set"]
+        # heating electricity per day and degree between inside and outside: comparable across the weather
+        dk = (rm["t"] if rm["t"] is not None else 21.0) - d["out"] if d.get("out") is not None else None
+        d["elec_per_k"] = round(d["elec_h"] / (d["cov_h"] / 24.0) / dk, 3) if d["ok"] and dk and dk >= 3 else None
+    ta, tb = days[0].pop("_t", None), days[1].pop("_t", None)
+    diff = None
+    if days[0].get("cop") and days[1].get("cop"):
+        diff = {"cop": round(days[1]["cop"] - days[0]["cop"], 2),
+                "err": round(math.hypot(days[0]["cop_err"], days[1]["cop_err"]), 2),
+                "parts": _hc_split(ta, tb, cop_th)}
+        if days[0].get("cop_h") and days[1].get("cop_h"):
+            diff["cop_h"] = round(days[1]["cop_h"] - days[0]["cop_h"], 2)
+            diff["cop_h_err"] = round(math.hypot(days[0]["cop_h_err"], days[1]["cop_h_err"]), 2)
+    first = store.hp_first_ts()
+    return {"ok": True, "a": days[0], "b": days[1], "diff": diff, "setpoints": changed, "bin_s": HC_BIN_S,
+            "partial": partial, "cut_min": round(cut / 60) if cut is not None else None,
+            "first_day": _local_day(first) if first else None, "today": today.isoformat()}
+
+
+def compute_hp_flowdays(store: "Store", days: int = HC_FLOWDAYS, spec: dict | None = None,
+                        now: int | None = None) -> dict:
+    """The complete days of the last `days`: outdoor, flow and return temperature
+    while heating and the heating COP – which flow temperature did better in
+    similar weather? (The client picks the days near one outdoor temperature.)"""
+    now = int(now or time.time())
+    days = max(7, min(200, int(days)))
+    cop_th, _ = hp_cop_model((spec or HP_SPEC_DEFAULT)["pts"])
+    today = datetime.fromtimestamp(now).date()
+    rows = [s for s in store.hp_samples_since(_hc_midnight(today - timedelta(days=days)) - HC_MARGIN_S) if s.get("ts")]
+    rows.sort(key=lambda s: s["ts"])
+    ts = [s["ts"] for s in rows]
+    keep = ("cop", "cop_h", "cop_h_err", "out", "out_h", "flow", "ret", "spread", "mod", "starts", "min_per_start",
+            "dhw_share", "elec_h", "heat_h", "defrost_n", "quality")
+    out = []
+    for back in range(days, 0, -1):
+        d = today - timedelta(days=back)
+        t0, t1 = _hc_midnight(d), _hc_midnight(d + timedelta(days=1))
+        m = _hc_window(rows[bisect.bisect_left(ts, t0 - HC_MARGIN_S):bisect.bisect_left(ts, t1 + HC_MARGIN_S)], t0, t1, cop_th)
+        # a day that hardly heated or was logged with holes says nothing about the flow temperature
+        if not m or m["cov_h"] < 18 or m["heating_min"] < 120 or not m["cop_h"] or m["flow"] is None or m["out_h"] is None:
+            continue
+        out.append({"date": d.isoformat(), **{k: m[k] for k in keep if k in m}})
+    return {"ok": True, "days": days, "n": len(out), "daily": out}
 
 
 def compute_heat_timeseries(store: "Store", days: int = 4) -> dict:
@@ -8184,6 +8657,30 @@ def _hp_window(store: "Store", t0: int, t1: int, imp: dict | None = None) -> dic
     return row
 
 
+def _hp_month_totals(store: "Store", now: int, n: int = 24) -> list:
+    """The last n calendar months as the counters saw them: [{month, elec_kwh,
+    heat_kwh, cov, running}], oldest first. cov is the share of the month (so far)
+    that is covered – by the bridge's readings, exact across polling gaps, and by
+    imported whole days before them."""
+    imp = _hp_imported_days(store)
+    dt = datetime.fromtimestamp(now)
+    out = []
+    for i in range(n - 1, -1, -1):
+        k = dt.year * 12 + dt.month - 1 - i
+        y, m = k // 12, k % 12
+        t0 = int(datetime(y, m + 1, 1).timestamp())
+        end = int(datetime(y + (m == 11), (m + 1) % 12 + 1, 1).timestamp())
+        t1 = min(now, end)
+        if t1 <= t0:
+            continue
+        key = f"{y}-{m + 1:02d}"
+        w = _hp_window(store, t0, t1, {d: v for d, v in imp.items() if d[:7] == key})
+        if w["elec_kwh"] is not None:
+            out.append({"month": key, "elec_kwh": w["elec_kwh"], "heat_kwh": w["heat_kwh"],
+                        "cov": w["elec_cov"], "running": end > now})
+    return out
+
+
 # HomeCom's own year values per purpose (heating / hot water) – what the Bosch
 # app shows under 'Energiemonitoring → Effizienz', asked for in the background.
 HC_YEARS_KEY = "homecom_years_v1"
@@ -8198,6 +8695,475 @@ def _hc_years_load(store: "Store") -> dict:
         return d if isinstance(d, dict) else {}
     except Exception:
         return {}
+
+
+def _hc_full_months(hc: dict, now: int) -> dict:
+    """{"YYYY-MM": {"e", "heat"}}: electricity of HomeCom's complete months (kWh;
+    heat = the part for heating, None if HomeCom does not split it)."""
+    return {k: {"e": round(v["e"], 1), "heat": round(min(v["eH"], v["e"]), 1) if v["eH"] is not None else None}
+            for k, v in _hc_month_parts(hc, now).items()}
+
+
+def _hc_month_parts(hc: dict, now: int) -> dict:
+    """HomeCom's own energy per COMPLETE month of this and last year from the
+    cached year values: {"YYYY-MM": {e, eH, eW, rod, q, qH, qW, out, sup}} (kWh
+    electricity / heat, total and for heating / hot water; °C). A month counts
+    once it was asked for after its end – before that it may have been growing."""
+    out: dict = {}
+    for ys, E in ((hc or {}).get("years") or {}).items():
+        if not isinstance(E, dict) or not E.get("ok") or E.get("plausible") is False:
+            continue
+        y = int(E.get("year") or ys)
+        mon = E.get("months") or {}
+
+        def val(dom, m, keys=("compressor", "eheater"), mean=False):
+            tot = None
+            for key in keys:
+                a = (E.get("temps") or {}).get(key) if dom is None else (mon.get(dom) or {}).get(key)
+                if not isinstance(a, list):
+                    continue
+                if len(a) == 12:
+                    v = a[m]
+                elif len(a) >= 365:                     # daily slots
+                    d0 = (datetime(y, m + 1, 1) - datetime(y, 1, 1)).days
+                    d1 = (datetime(y + (m == 11), (m + 1) % 12 + 1, 1) - datetime(y, 1, 1)).days
+                    part = [x for x in a[d0:d1] if x is not None]
+                    v = (sum(part) / (len(part) if mean else 1)) if part else None
+                else:
+                    v = None
+                if v is not None:
+                    tot = (tot or 0.0) + v
+            return tot
+
+        def add(a, b):
+            return None if a is None and b is None else (a or 0.0) + (b or 0.0)
+        for m in range(12):
+            end = datetime(y + (m == 11), (m + 1) % 12 + 1, 1).timestamp()
+            if end > now or not (E.get("final") or (E.get("fetched") or 0) >= end - 43200):
+                continue
+            h, w, t = val("ch", m), val("dhw", m), val("total", m)
+            t = t if t is not None else add(h, w)
+            if not (t and t > 0):
+                continue
+            P, R = ("outputProduced",), ("eheater",)
+            qh, qw, qt, rod = val("ch", m, P), val("dhw", m, P), val("total", m, P), val("total", m, R)
+            out[f"{y}-{m + 1:02d}"] = {
+                "e": t, "eH": h, "eW": w, "q": qt if qt is not None else add(qh, qw), "qH": qh, "qW": qw,
+                "rod": rod if rod is not None else add(val("ch", m, R), val("dhw", m, R)),
+                "out": val(None, m, ("outdoor",), True), "sup": val(None, m, ("supply",), True)}
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# 📋 Alle Daten: everything the heat pump told us, per hour, day, month, year
+# --------------------------------------------------------------------------- #
+# A period is an accumulator that can be added up: plain sums, [sum, weight] for
+# means and smallest/largest values. Finished days are stored in `hp_day`.
+HPD_VER = 1
+HPD_SUM = ("e", "q", "eH", "eW", "eO", "qH", "qW", "qO", "rod", "st", "dfn", "hdd",
+           "run", "tH", "tW", "tD", "tC", "tI", "rodm",          # seconds per state
+           "ce", "cq", "crod", "cst", "seen", "len", "hddn")       # seconds covered by a reading, length; days with degree days
+HPD_MEAN = ("out", "sup", "ret", "supW", "mod", "flow", "tank")   # [sum, weight s]
+HPD_MIN, HPD_MAX = ("outmin", "tankmin"), ("outmax", "tankmax", "pmax")
+
+
+def _hpd_new(length: float = 0.0) -> dict:
+    return {**{k: 0.0 for k in HPD_SUM}, **{k: [0.0, 0.0] for k in HPD_MEAN}, "len": float(length)}
+
+
+def _hpd_add(a: dict, b: dict) -> dict:
+    for k in HPD_SUM:
+        a[k] += b.get(k) or 0.0
+    for k in HPD_MEAN:
+        s, w = b.get(k) or (0.0, 0.0)
+        a[k] = [a[k][0] + s, a[k][1] + w]
+    for keys, fn in ((HPD_MIN, min), (HPD_MAX, max)):
+        for k in keys:
+            v = [x for x in (a.get(k), b.get(k)) if x is not None]
+            if v:
+                a[k] = fn(v)
+    a["src"] = sorted(set(a.get("src") or []) | set(b.get("src") or []))
+    return a
+
+
+def _hpd_from_samples(rows: list, edges: list, tank: list | None = None) -> list:
+    """The heat pump's readings (a little wider than the window) split into the
+    windows between `edges`. Energy and starts come from the lifetime counters,
+    so nothing is lost between two polls; across a data gap the energy counts,
+    but not for a purpose and not as running time."""
+    acc = [_hpd_new(b - a) for a, b in zip(edges, edges[1:])]
+    rows = [r for r in rows if _hp_has_data(r)]
+
+    def parts(a, b):
+        """(window, share of [a, b]) for every window the interval touches"""
+        if b <= a:
+            return
+        i = max(0, bisect.bisect_right(edges, a) - 1)
+        while i < len(acc) and edges[i] < b:
+            o = min(b, edges[i + 1]) - max(a, edges[i])
+            if o > 0:
+                yield acc[i], o
+            i += 1
+    if len(rows) > 1:
+        gap = min(_hp_gap_s(rows), 7200.0)     # a day inside an outage has only two readings, days apart
+        for col, key, cov, kw in (("energy_kwh", "e", "ce", 25), ("heat_kwh", "q", "cq", 80),
+                                  ("eheater_kwh", "rod", "crod", 25)):
+            p = None
+            for r in rows:
+                v = r.get(col)
+                if v is None:
+                    continue
+                if p is not None:
+                    d, dt = v - p[col], r["ts"] - p["ts"]
+                    if d >= 0 and 0 < dt <= 31 * 86400 and d * 3600.0 / dt <= kw:
+                        m = p.get("mode") if (p.get("power_w") or 0) >= (r.get("power_w") or 0) else r.get("mode")
+                        part = "O" if dt > gap else "H" if m == "ch" else "W" if m == "dhw" else "O"
+                        for a, o in parts(p["ts"], r["ts"]):
+                            a[key] += d * o / dt
+                            a[cov] += o
+                            if key != "rod":
+                                a[key + part] += d * o / dt
+                p = r
+        _, segs, heater, _ = _hp_day_metrics(rows, gap)
+        name = {"heating": "tH", "water": "tW", "defrost": "tD", "cooling": "tC", "idle": "tI"}
+        derived = []
+        for i, (st, s, e) in enumerate(segs):
+            for a, o in parts(s, e):
+                a[name[st]] += o
+                a["seen"] += o
+                if st != "idle":
+                    a["run"] += o
+            k = bisect.bisect_right(edges, s) - 1
+            if 0 <= k < len(acc):
+                if st == "defrost":
+                    acc[k]["dfn"] += 1
+                if st != "idle" and i and segs[i - 1][0] == "idle" and s - segs[i - 1][2] <= gap:
+                    derived.append(k)
+        for s, e in heater:
+            for a, o in parts(s, e):
+                a["rodm"] += o
+        p = None                                  # compressor starts: the heat pump counts them itself
+        for r in rows:
+            v = r.get("starts")
+            if v is None:
+                continue
+            if p is not None and 0 <= v - p[0] <= 60 and r["ts"] - p[1] <= 86400:
+                k = bisect.bisect_right(edges, r["ts"] - 1) - 1
+                if 0 <= k < len(acc):
+                    acc[k]["st"] += v - p[0]
+                for a, o in parts(p[1], r["ts"]):
+                    a["cst"] += o
+            p = (v, r["ts"])
+        if not any(a["cst"] for a in acc):         # … older readings without that counter: as seen
+            for k in derived:
+                acc[k]["st"] += 1
+            for a in acc:
+                a["cst"] = a["seen"]
+        for r, n in zip(rows, rows[1:]):
+            dt = n["ts"] - r["ts"]
+            if not 0 < dt <= gap:
+                continue
+            on, m = (r.get("power_w") or 0) > HP_IDLE_W, (r.get("mode") or "").lower()
+            use = [("out", r.get("outdoor_c"))]
+            if on:
+                use += [("mod", r.get("modulation")), ("flow", r.get("flow_lmin") or None)]
+                if m == "ch" and r.get("supply_c") is not None and r.get("return_c") is not None:
+                    use += [("sup", r["supply_c"]), ("ret", r["return_c"])]
+                elif m == "dhw":
+                    use.append(("supW", r.get("supply_c")))
+            for a, o in parts(r["ts"], n["ts"]):
+                for k, v in use:
+                    if v is not None:
+                        a[k] = [a[k][0] + v * o, a[k][1] + o]
+                t, w = r.get("outdoor_c"), r.get("power_w")
+                if t is not None:
+                    a["outmin"], a["outmax"] = min(a.get("outmin", t), t), max(a.get("outmax", t), t)
+                if w is not None:
+                    a["pmax"] = max(a.get("pmax", 0.0), w / 1000.0)
+    for r, n in zip(tank or [], (tank or [])[1:]):
+        if 0 < n["ts"] - r["ts"] <= 3600:
+            for a, o in parts(r["ts"], n["ts"]):
+                a["tank"] = [a["tank"][0] + r["temp"] * o, a["tank"][1] + o]
+                a["tankmin"], a["tankmax"] = min(a.get("tankmin", r["temp"]), r["temp"]), max(a.get("tankmax", r["temp"]), r["temp"])
+    for a in acc:
+        if a["ce"] or a["seen"]:
+            a["src"] = ["Bridge"]
+    return acc
+
+
+def _hpd_import(a: dict, r: dict | None) -> dict:
+    """Energy (and missing temperatures) of an imported HomeCom row, where the
+    bridge did not see the whole window itself."""
+    if not r or r.get("elec_kwh") is None or a["ce"] >= 0.97 * a["len"] or (a["ce"] and a["e"] > r["elec_kwh"]):
+        return a
+    L = a["len"]
+    e, q, eh, ew, qh = (r.get(k) for k in ("elec_kwh", "heat_kwh", "heating_kwh", "water_kwh", "heat_heating_kwh"))
+    for k in ("eH", "eW", "eO", "qH", "qW", "qO"):
+        a[k] = 0.0
+    a.update(e=e, ce=L, eH=eh or 0.0, eW=ew or 0.0, q=q or 0.0, cq=L if q is not None else 0.0)
+    a["eO"] = max(0.0, e - a["eH"] - a["eW"])
+    if q is not None:
+        if qh is not None:
+            a["qH"], a["qW"] = min(qh, q), max(0.0, q - qh)
+        else:
+            a["qO"] = q
+    for k, c in (("out", "outdoor_c"), ("sup", "supply_c"), ("tank", "water_c")):
+        if r.get(c) is not None and a[k][1] < 0.5 * L:
+            a[k] = [r[c] * L, L]
+    a["src"] = ["Import"]
+    return a
+
+
+def _hpd_homecom(a: dict, h: dict | None) -> dict:
+    """A complete month as HomeCom itself reports it (the Bosch app's numbers)."""
+    if not h:
+        return a
+    L = a["len"]
+    for t, (x, y, z) in (("e", ("eH", "eW", "eO")), ("q", ("qH", "qW", "qO"))):
+        if h.get(t) is None:
+            continue
+        a[t], a["c" + t] = h[t], L
+        if h.get(x) is not None or h.get(y) is not None:
+            a[x], a[y] = h.get(x) or 0.0, h.get(y) or 0.0
+            a[z] = max(0.0, h[t] - a[x] - a[y])
+        elif (a[x] + a[y] + a[z]) > 0:             # keep the shares the bridge saw
+            f = h[t] / (a[x] + a[y] + a[z])
+            a[x], a[y], a[z] = a[x] * f, a[y] * f, a[z] * f
+        else:
+            a[z] = h[t]
+    if h.get("rod") is not None:
+        a["rod"], a["crod"] = h["rod"], L
+    for k in ("out", "sup"):
+        if h.get(k) is not None and a[k][1] <= 0:
+            a[k] = [h[k] * L, L]
+    a["src"] = ["HomeCom"]
+    return a
+
+
+def _hpd_row(key: str, a: dict, **more) -> dict:
+    """An accumulator as the numbers the app shows; None = not measured."""
+    L = a["len"] or 1.0
+    r1 = lambda v, n=2: round(v, n) if v is not None else None
+    e, q = (a["e"] if a["ce"] else None), (a["q"] if a["cq"] else None)
+    out = {"key": key, "e": r1(e), "q": r1(q), "cov": round(min(1.0, a["ce"] / L), 3), "src": a.get("src") or []}
+    for t, tot in (("e", e), ("q", q)):
+        known = tot is not None and (a[t + "H"] + a[t + "W"] > 0 or not tot)
+        for p in "HWO":
+            out[t + p] = r1(a[t + p]) if known else None
+    ratio = lambda x, y, m: r1(x / y) if x and y and y > m else None
+    same = a["cq"] and a["ce"] and abs(a["cq"] - a["ce"]) <= 0.02 * L
+    out["cop"] = ratio(q, e, 0.05) if same else None
+    # per purpose only if heat and electricity are split for the same time (an
+    # import may split the electricity alone)
+    split = same and e and q and abs(a["qO"] / q - a["eO"] / e) <= 0.05
+    out["copH"] = ratio(out["qH"], out["eH"], 0.05) if split else None
+    out["copW"] = ratio(out["qW"], out["eW"], 0.05) if split else None
+    out["rod"] = r1(a["rod"]) if a["crod"] else None
+    out["rodcov"] = round(min(1.0, a["crod"] / L), 3)
+    seen = a["seen"] > 0
+    out["seen"] = round(min(1.0, a["seen"] / L), 3)
+    for k in ("run", "tH", "tW", "tD", "tC", "tI", "rodm"):
+        out[k] = round(a[k] / 60.0) if seen else None          # minutes
+    out["st"] = round(a["st"]) if a["cst"] else None
+    out["dfn"] = round(a["dfn"]) if seen else None
+    out["mps"] = round(a["run"] / 60.0 / a["st"]) if seen and a["st"] >= 1 else None
+    for k in HPD_MEAN:
+        out[k] = r1(a[k][0] / a[k][1], 1) if a[k][1] > 0 else None
+    out["spr"] = r1(out["sup"] - out["ret"], 1) if a["ret"][1] > 0 and abs(a["ret"][1] - a["sup"][1]) < 1 else None
+    for k in HPD_MIN + HPD_MAX:
+        out[k] = r1(a.get(k), 2 if k == "pmax" else 1)
+    out["hdd"] = r1(a["hdd"], 1) if a["hddn"] else None
+    out.update(more)
+    return out
+
+
+_HPD_LOCK = threading.Lock()
+
+
+def _hpd_day(store: "Store", day: str, now: int, edges: list | None = None) -> list:
+    d0, d1 = _day_bounds(day)
+    m = 3 * 3600
+    rows = store.hp_samples_between(d0 - m, min(now, d1 + m) + 1)
+    # across a longer gap: the last reading before and the first one after it
+    lim = [d0, min(now, d1)]
+    if not any(r["ts"] <= d0 and r.get("energy_kwh") is not None for r in rows):
+        a, _ = store.hp_counter_around(d0, "energy_kwh")
+        if a and a["ts"] < d0 - m:
+            rows = store.hp_samples_between(a["ts"], a["ts"] + 1) + rows
+    if d1 < now and not any(r["ts"] >= d1 and r.get("energy_kwh") is not None for r in rows):
+        _, b = store.hp_counter_around(d1, "energy_kwh")
+        if b and b["ts"] > d1 + m:
+            rows = rows + store.hp_samples_between(b["ts"], b["ts"] + 1)
+    return _hpd_from_samples(rows, edges or lim, store.dhw_log_between(d0 - 3600, min(now, d1) + 3600))
+
+
+def hp_days_ensure(store: "Store", now: int) -> dict:
+    """{day: accumulator} of every day with a reading, today included. A finished
+    day is added up once and then kept in `hp_day`."""
+    first, today = store.hp_first_ts(), _local_day(now)
+    if not first:
+        return {}
+    with _HPD_LOCK:
+        have = store.hp_day_all(HPD_VER)
+        final = _local_day(now - 86400 - 3 * 3600)        # the night's last counter reading is in by then
+        new = []
+        for day in _day_range(_local_day(first), today):
+            if day in have:
+                continue
+            have[day] = _hpd_day(store, day, now)[0]
+            if day <= final and have[day].get("ce", 0) >= 0.97 * have[day]["len"]:
+                new.append((day, have[day]))
+            elif day <= _local_day(now - 10 * 86400):     # a hole that will not fill any more
+                new.append((day, have[day]))
+        if new:
+            store.hp_day_put(new, HPD_VER)
+    return have
+
+
+def compute_hp_overview(store: "Store", scale: str = "month", at: str = "", hc: dict | None = None,
+                        now: int | None = None) -> dict:
+    """Everything about the heat pump for one day (rows = hours), one month (rows
+    = days), one year (rows = months) or all years (rows = years), plus the total
+    of that period. Sources: the bridge's readings, the imported HomeCom history
+    for the time before, and HomeCom's own numbers for complete months."""
+    now = int(now or time.time())
+    today = _local_day(now)
+    if scale not in ("day", "month", "year", "all"):
+        scale = "month"
+    days = hp_days_ensure(store, now)
+    imp = {str(r.get("date"))[:10]: r for r in store.hp_history("day") if r.get("elec_kwh") is not None}
+    for d in imp:
+        if d <= today and d not in days:
+            a, b = _day_bounds(d)
+            days[d] = _hpd_new(b - a)
+    for d, a in days.items():
+        _hpd_import(a, imp.get(d))
+        if a["out"][1] >= 0.8 * a["len"] and d != today:
+            t = a["out"][0] / a["out"][1]
+            a["hdd"], a["hddn"] = (20.0 - t if t < 15.0 else 0.0), 1.0
+    hcm = _hc_month_parts(hc or {}, now)
+    imm = {str(r.get("date"))[:7]: r for r in store.hp_history("month") if r.get("elec_kwh") is not None}
+    with_data = {d for d, a in days.items() if a["ce"] or a["seen"]}
+    months = sorted({d[:7] for d in with_data} | set(hcm) | set(imm))
+    base = {"ok": True, "scale": scale, "today": today, "ts": now}
+    if not months:
+        return {**base, "empty": True, "rows": []}
+
+    def month(k):
+        """(accumulator, sum of the days if HomeCom's own number replaced it)"""
+        y, m = int(k[:4]), int(k[5:7])
+        t0 = datetime(y, m, 1).timestamp()
+        t1 = min(now, datetime(y + (m == 12), m % 12 + 1, 1).timestamp())
+        a = _hpd_new()
+        for d in _day_range(f"{k}-01", min(today, _local_day(int(t1) - 1))):
+            if d in days:
+                _hpd_add(a, days[d])
+        a["len"] = max(1.0, t1 - t0)
+        if not a["ce"]:
+            _hpd_import(a, imm.get(k))
+        own = a["e"] if a["ce"] >= 0.97 * a["len"] else None
+        return (_hpd_homecom(a, hcm[k]), own) if k in hcm else (a, None)
+    years = sorted({k[:4] for k in months})
+    lo = min(with_data) if with_data else None
+
+    def year(y):
+        a, rows = _hpd_new(), []
+        for k in (f"{y}-{i:02d}" for i in range(1, 13)):
+            if k in months:
+                ma, own = month(k)
+                _hpd_add(a, ma)
+                rows.append(_hpd_row(k, ma, running=k == today[:7], own_e=round(own, 1) if own is not None else None))
+            elif k <= today[:7]:
+                e0 = datetime(int(y), int(k[5:7]), 1)
+                a["len"] += (datetime(int(y) + (e0.month == 12), e0.month % 12 + 1, 1) - e0).total_seconds()
+        return a, rows
+    step = lambda seq, x: (max((s for s in seq if s < x), default=None), min((s for s in seq if s > x), default=None))
+    if scale == "day":
+        at = at if re.fullmatch(r"\d{4}-\d\d-\d\d", at or "") else today
+        prev, nxt = step(with_data, at)
+        a = days.get(at)
+        rows = []
+        if at in with_data:
+            d = datetime.strptime(at, "%Y-%m-%d")
+            if a["src"] == ["Import"]:
+                hrs = {}
+                for r in store.hp_history("hour"):
+                    s = str(r.get("date") or "")
+                    if s[:10] == at and s[11:13].isdigit():
+                        hrs[int(s[11:13])] = _hpd_import(_hpd_new(3600), r)
+            else:
+                edges = [int((d.replace(hour=h)).timestamp()) for h in range(24)] + [_day_bounds(at)[1]]
+                edges = [x for i, x in enumerate(edges) if not i or x >= edges[i - 1]]
+                hrs = dict(enumerate(_hpd_day(store, at, now, edges)))
+            rows = [_hpd_row(f"{h:02d}", x, running=at == today and h == datetime.fromtimestamp(now).hour)
+                    for h, x in sorted(hrs.items()) if x["ce"] or x["seen"]]
+        tot = _hpd_row(at, a, running=at == today) if at in with_data else None
+    elif scale == "month":
+        at = at[:7] if re.fullmatch(r"\d{4}-\d\d(-\d\d)?", at or "") and 1 <= int(at[5:7]) <= 12 else today[:7]
+        prev, nxt = step(months, at)
+        rows = [_hpd_row(d, days[d], running=d == today) for d in sorted(with_data) if d[:7] == at]
+        ma, own = month(at) if at in months else (None, None)
+        tot = _hpd_row(at, ma, running=at == today[:7], own_e=round(own, 1) if own is not None else None) if ma else None
+    elif scale == "year":
+        at = at[:4] if re.match(r"\d{4}", at or "") else today[:4]
+        prev, nxt = step(years, at)
+        a, rows = year(at)
+        tot = _hpd_row(at, a, running=at == today[:4]) if rows else None
+    else:
+        at, prev, nxt = "", None, None
+        a, rows = _hpd_new(), []
+        for y in years:
+            ya, _ = year(y)
+            _hpd_add(a, ya)
+            rows.append(_hpd_row(y, ya, running=y == today[:4]))
+        tot = _hpd_row("all", a)
+    return {**base, "at": at, "prev": prev, "next": nxt, "rows": rows, "total": tot,
+            "first": lo, "first_month": months[0]}
+
+
+CLIMATE_KEY = "climate_hdd"
+CLIMATE_RETRY = 6 * 3600            # s – after a failure, or while the last month is not complete yet
+CLIMATE_TTL = 20 * 86400
+
+
+def _climate_state(ctx, now: int | None = None) -> dict:
+    """Degree days per month at the house – of the past months and of a usual year
+    (mean of ten years) – for the weather correction of the heat pump's monthly
+    electricity. From the store; refreshed in the background when due."""
+    now = int(now or time.time())
+    if ctx.mode == "demo":
+        y, m = datetime.now().year, datetime.now().month
+        normal = [round(3.1 * g, 1) for g in (170, 150, 130, 80, 40, 13.3, 13.3, 13.3, 30, 80, 120, 160)]
+        keys = [divmod(y * 12 + m - 1 - i, 12) for i in range(1, 15)]
+        return {"ok": True, "demo": True, "normal": normal, "years": 10,
+                "months": {f"{a}-{b + 1:02d}": {"hdd": round(normal[b] * (0.94, 1.08, 1.0)[b % 3], 1), "cov": 1.0} for a, b in keys}}
+    st = _app_settings(ctx.store)
+    try:
+        lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
+        if not (math.isfinite(lat) and math.isfinite(lon)):
+            raise ValueError
+    except (TypeError, ValueError):
+        return {"ok": False, "need_location": True}
+    place = f"{lat:.1f},{lon:.1f}"
+    try:
+        ent = json.loads(ctx.store.kv_get(CLIMATE_KEY) or "{}")
+    except ValueError:
+        ent = {}
+    if ent.get("place") != place:
+        ent = {}
+    dt = datetime.fromtimestamp(now)
+    last = (dt.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    full = ent.get("ok") and ent.get("year") == dt.year and ((ent.get("months") or {}).get(last) or {}).get("cov", 0) >= 0.99
+    if weather and now - (ent.get("ts") or 0) > (CLIMATE_TTL if full else CLIMATE_RETRY):
+        def load():
+            try:
+                r = {**weather.fetch_degree_days(lat, lon), "ok": True, "year": dt.year, "error": None}
+            except Exception as exc:          # keep what was there
+                r = {**{k: v for k, v in ent.items() if k != "ts"}, "error": str(exc)[:160]}
+                r.setdefault("ok", False)
+            ctx.store.kv_set(CLIMATE_KEY, json.dumps({**r, "place": place, "ts": int(time.time())}))
+        _bg_refresh(ctx, "climate", load)
+    return {k: ent.get(k) for k in ("ok", "normal", "years", "months", "error")} if ent else {"ok": False, "busy": bool(weather)}
 
 
 def _hc_year_check(r: dict, life: dict | None) -> None:
@@ -12033,13 +12999,13 @@ def seed_demo_ext(store: "Store", days: int = 90, now=None):
     store.ext_add_bulk(rows)
 
 
-def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True) -> dict:
+def compute_ext(store, days: int = 30, now=None, wb_in_meter: bool = True, since=None) -> dict:
     """Charging sessions, months and a yearly projection from ext_samples, with
     the share the house's own PV/battery covered: the wallbox draws from the grid
     only what the grid meter imports at that moment (the meter sits at the grid
     connection, so it contains the wallbox – ``wb_in_meter``)."""
     now = int(now if now is not None else time.time())
-    since = now - days * 86400
+    since = now - days * 86400 if since is None else since
     rows = store.ext_rows(since, now + 1)
     grid = {}
     if rows:
@@ -12231,10 +13197,53 @@ def bmw_descriptors(cfg) -> list[str]:
     return sorted(set(bmw_cardata.DESCRIPTORS) | set(bmw_extra(cfg).values()))
 
 
-def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -> dict:
+BMW_ROUGH_M = 15000             # the PV location may be the middle of the town, not the house
+
+
+def bmw_home(cfg, settings) -> tuple:
+    """Where the car is at home → ((lat, lon) or None, source). "car": the spot saved
+    with "the car is at home now"; "addr": the house from the address in the setup
+    (v291); "pv": the location of the PV tab, often only the centre of the town."""
+    h = cfg.get("bmw_home")
+    if isinstance(h, (list, tuple)) and len(h) == 2:
+        try:
+            return (float(h[0]), float(h[1])), "car"
+        except (TypeError, ValueError):
+            pass
+    try:
+        pos = (float((settings or {}).get("bhe_pv_lat")), float((settings or {}).get("bhe_pv_lon")))
+    except (TypeError, ValueError):
+        return None, None
+    return pos, "addr" if address_exact(settings, pos) else "pv"
+
+
+def address_exact(settings, pos) -> bool:
+    """Is the location in use the house of the saved address (not just its town)?"""
+    try:
+        a = json.loads((settings or {}).get("bhe_addr") or "{}")
+        return bool(a.get("exact")) and abs(float(a["lat"]) - pos[0]) < 6e-4 and abs(float(a["lon"]) - pos[1]) < 6e-4
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+def address_km(a: tuple, b: tuple) -> float:
+    k = math.cos(math.radians((a[0] + b[0]) / 2))
+    return 111.2 * math.hypot(a[0] - b[0], (a[1] - b[1]) * k)
+
+
+def bmw_pos_stale(store, pos_ts, odo, now) -> bool:
+    """True when the car has driven on since BMW last reported its position."""
+    if pos_ts is None or odo is None:
+        return False
+    old = [r["odo_km"] for r in store.car_rows(pos_ts - 7 * 86400, min(pos_ts, now) + 1) if r.get("odo_km") is not None]
+    return bool(old) and odo - old[-1] > 0.5
+
+
+def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None, set_home=False) -> dict:
     """One round: refresh the token if needed, find the car and our container
     once, then one telematicData request → car_samples. Never more than
-    BMW_SOFT_LIMIT requests a (local) day."""
+    BMW_SOFT_LIMIT requests a (local) day. `set_home`: remember the reported
+    position as the car's home."""
     if not bmw_configured(cfg):
         return {"ok": False, "error": "BMW nicht verbunden"}
     now = int(now if now is not None else time.time())
@@ -12263,7 +13272,14 @@ def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -
     ksig = hashlib.sha1("|".join(keys).encode()).hexdigest()[:12]
     if not cfg.get("bmw_container") or cfg.get("bmw_container_keys") != ksig:
         room(2)
-        cont, used = bmw_cardata.ensure_container(at, keys, opener=opener)
+        try:
+            cont, used = bmw_cardata.ensure_container(at, keys, opener=opener)
+        except (bmw_cardata.CarDataAuthError, bmw_cardata.CarDataRateLimit):
+            raise
+        except bmw_cardata.CarDataError:         # a car or account without the battery keys: go on without them
+            bmw_quota_use(store, 2, now)
+            room(2)
+            cont, used = bmw_cardata.ensure_container(at, [k for k in keys if k not in bmw_cardata.OPTIONAL], opener=opener)
         bmw_quota_use(store, used, now)
         cfg["bmw_container"], cfg["bmw_container_keys"] = cont, ksig
         save()
@@ -12276,17 +13292,117 @@ def bmw_poll_once(cfg, store, settings=None, opener=None, now=None, save=None) -
             cfg["bmw_container"] = ""
             save()
         raise
-    st = settings or {}
-    try:
-        home = (float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon")))
-    except (TypeError, ValueError):
-        home = None
-    v = bmw_cardata.interpret(tele, home, bmw_extra(cfg))
+    pos = bmw_cardata.position(tele)
+    odo = bmw_cardata.interpret(tele)["odo_km"]
+    stale = bool(pos) and bmw_pos_stale(store, pos[2], odo, now)
+    home_error = None
+    if set_home:
+        if not pos:
+            home_error = ("BMW liefert für dein Auto keine Position. Im CarData-Portal prüfen, ob die Standortdaten "
+                          "freigegeben sind, und im Auto, ob die Standortfreigabe an ist.")
+        elif stale:
+            home_error = "BMW kennt noch die Position von vor der letzten Fahrt – bitte später noch einmal versuchen."
+        else:
+            cfg["bmw_home"], cfg["bmw_home_ts"] = [round(pos[0], 5), round(pos[1], 5)], now
+            save()
+    elif cfg.get("bmw_home") and not cfg.get("bmw_home_ts"):
+        cfg["bmw_home_ts"] = now
+        save()
+    home, src = bmw_home(cfg, settings)
+    v = bmw_cardata.interpret(tele, home, bmw_extra(cfg), rough_m=BMW_ROUGH_M if src == "pv" else 0)
+    if stale:
+        v["at_home"] = None                    # older than the last drive: says nothing about now
+    where = {"src": src, "dist_m": v.pop("home_dist_m", None), "pos_ts": pos[2] if pos else None,
+             "has_pos": bool(pos), "stale": stale, "at_home": v.get("at_home")}
     if not any(v.get(k) is not None for k in ("soc", "range_km", "odo_km", "charging", "plugged")):
         return {"ok": False, "error": "BMW lieferte keine Werte (Datenliste im CarData-Portal prüfen).",
                 "keys": len(tele)}
     store.car_add(now, v)
-    return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele)}
+    return {"ok": True, "values": {k: v[k] for k in v if k != "data_ts"}, "keys": len(tele), "where": where,
+            "home_error": home_error}
+
+
+BMW_KV_CHARGES = "bmw_charges"
+
+
+def bmw_charges(store) -> dict:
+    """{"rows": [...], "ts": last success, "try": last attempt, "err", "odd"}"""
+    try:
+        c = json.loads(store.kv_get(BMW_KV_CHARGES) or "{}")
+    except (TypeError, ValueError):
+        c = {}
+    return c if isinstance(c, dict) and isinstance(c.get("rows"), list) else {"rows": []}
+
+
+def bmw_charge_seen(rows: list) -> tuple | None:
+    """(last reading before, first reading after) the newest charge in the car's
+    readings; None without one, or while the car still charges."""
+    rows = [x for x in rows if x.get("soc") is not None or x.get("charging") is not None]
+    if not rows or rows[-1].get("charging") == 1:
+        return None
+    for a, b in reversed(list(zip(rows, rows[1:]))):
+        rose = a.get("soc") is not None and b.get("soc") is not None and b["soc"] - a["soc"] >= 2
+        if rose or (a.get("charging") == 1 and b.get("charging") == 0):
+            return a["ts"], b["ts"]
+    return None
+
+
+def bmw_charges_due(c: dict, store, now: int, force: bool = False) -> bool:
+    """Once a day, at the press of the button, and after a charge: right when it is
+    over and then every three hours until BMW lists it (at most for a day)."""
+    ago = now - (c.get("try") or 0)
+    if ago >= 20 * 3600 or (force and ago >= 60):
+        return True
+    rows = store.car_rows(now - 86400, now + 1) if hasattr(store, "car_rows") else []
+    seen = bmw_charge_seen(rows)
+    if not seen or any(r["end"] >= seen[0] - 600 for r in c["rows"]):
+        return False
+    return (c.get("try") or 0) < seen[1] or ago >= 3 * 3600
+
+
+def bmw_charges_sync(cfg, store, settings=None, opener=None, now=None, force=False) -> dict | None:
+    """BMW's own charging history (v290.7): time, kWh, cost if BMW knows it, at
+    home or not – never an address. A refusal only leaves a note; the car's other
+    values do not depend on it. None = not due (see bmw_charges_due)."""
+    now = int(now if now is not None else time.time())
+    c = bmw_charges(store)
+    if not cfg.get("bmw_vin") or not bmw_charges_due(c, store, now, force):
+        return None
+    c["try"] = now
+
+    def room():
+        if bmw_quota(store, now)["n"] + 1 > BMW_SOFT_LIMIT:
+            raise bmw_cardata.CarDataRateLimit("Tageslimit von BMW erreicht.")
+        bmw_quota_use(store, 1, now)
+    token = str((cfg.get("bmw_tokens") or {}).get("access_token") or "")
+    newest = max((r["start"] for r in c["rows"]), default=0)
+    spans = [now - max(newest - 14 * 86400, now - 59 * 86400)]   # BMW gives 60 days; two weeks again: a price may come later
+    if spans[0] > 31 * 86400:
+        spans.append(30 * 86400)                # in case BMW does not give that much at once
+    home, src = bmw_home(cfg, settings)
+    c["err"] = c["odd"] = None
+    for k, span in enumerate(spans):
+        try:
+            raw, _ = bmw_cardata.charging_history(token, cfg["bmw_vin"], now - span, now, opener=opener, room=room)
+        except (bmw_cardata.CarDataAuthError, bmw_cardata.CarDataRateLimit) as exc:
+            c["err"] = str(exc).replace(cfg["bmw_vin"], "…")[:200]
+        except Exception as exc:                # noqa: BLE001 – an extra, never in the way of the rest
+            c["err"] = str(exc).replace(cfg["bmw_vin"], "…")[:200]
+            if k + 1 < len(spans):
+                continue
+        else:
+            got = [s for s in (bmw_cardata.charge_session(r, home, BMW_ROUGH_M if src == "pv" else 0) for r in raw) if s]
+            have = {r["start"]: r for r in c["rows"]}
+            have.update({s["start"]: s for s in got})
+            c["rows"] = [have[t] for t in sorted(have)][-1500:]
+            c["ts"], c["err"] = now, None
+            kinds = [bmw_cardata.charge_kind(r) for r in raw if not bmw_cardata.charge_session(r)]
+            c["zero"], c["nokwh"] = kinds.count("zero"), kinds.count("nokwh")
+            if raw and not got and "odd" in kinds:   # names only, so that the reader can be corrected
+                c["odd"] = sorted({str(k_)[:40] for r in raw[:5] for k_ in r})[:40]
+        break
+    store.kv_set(BMW_KV_CHARGES, json.dumps(c))
+    return c
 
 
 # --------------------------------------------------------------------------- #
@@ -12328,6 +13444,8 @@ def house_demo(now: int | None = None) -> dict:
                     ("sz", "Schlafzimmer", 1.0 if 7.5 <= h < 21.5 else 0.0),
                     ("k1", "Kinderzimmer 1", 0.5 if 13 <= h < 15.5 else (1.0 if 7 <= h < 19.8 else 0.0)),
                     ("k2", "Kinderzimmer 2", 1.0 if 7 <= h < 20.5 else 0.0), ("bu", "Büro", 1.0 if up else 0.0))]
+    for k, n, lv in (("bu2", "Rollladen Büro Mitte", 0.5 if up else 0.0), ("bu3", "Rollladen Büro rechts", 0.0)):
+        shutters.append({"id": "demo-s-" + k, "name": n, "room": "Büro", "moving": False, "level": lv})
     # weather: a plausible December day – frost in the morning, clouds, a shower in the afternoon
     seq = [(0, 3, 90, -1.5), (7, 2, 60, -0.5), (10, 1, 25, 2.5), (13, 3, 85, 4.0), (15, 61, 100, 3.5), (17, 3, 95, 2.5), (21, 2, 50, 1.0)]
     code, cloud, temp = seq[0][1:]
@@ -12352,6 +13470,7 @@ def seed_demo_car(store: "Store", days: int = 90, now=None):
     t = (now - days * 86400) // step * step
     rnd = random.Random(278)
     soc, odo, charging = 72.0, 18250.0, False
+    temp = {d["day"]: (d["tmax"] + d["tmin"]) / 2 for d in demo_pv_weather(now, days + 1)["daily"]}
     rows = []
     while t <= now:
         lt = time.localtime(t)
@@ -12363,7 +13482,7 @@ def seed_demo_car(store: "Store", days: int = 90, now=None):
         if drive:
             km = rnd.uniform(11, 15) if wd else rnd.uniform(5, 9)
             odo += km
-            soc = max(8.0, soc - km * (0.30 if winter else 0.24))
+            soc = max(8.0, soc - km * (0.24 + 0.006 * max(0.0, 20 - temp.get(_local_day(t), 8.0)) * rnd.uniform(0.8, 1.2)))
             charging = False
         elif not away:
             want = soc < 60 and (13 <= h < 16.5 or h >= 21 or h < 5)
@@ -12376,7 +13495,8 @@ def seed_demo_car(store: "Store", days: int = 90, now=None):
         dark = h < 7.8 or h > 16.6 if winter else h < 5.8 or h > 20.8
         clim = 1 if (winter and wd and 7.0 <= h < 7.5) else 0
         status = "CHARGINGACTIVE" if charging else ("CHARGINGENDED" if not away and soc >= 84 else "NOCHARGING")
-        extra = {"moving": 1 if drive else 0, "lights": 1 if drive and dark else 0, "locked": 0 if drive else 1}
+        extra = {"moving": 1 if drive else 0, "lights": 1 if drive and dark else 0, "locked": 0 if drive else 1,
+                 "battery_kwh": round(64.8 - 0.4 * (len(rows) * step / 86400) / 90, 1), "soh": 99}
         rows.append((t, round(soc, 1), round(soc * 4.3, 0), round(odo, 1), 1 if charging else 0,
                      0 if away else 1, clim, 0 if away else 1, status, json.dumps(extra), "demo"))
         t += step
@@ -12413,6 +13533,363 @@ def compute_car(store, days: int = 30, now=None) -> dict:
                      for r in rows],
             "km": km, "span_days": span_d, "km_per_year": per_year, "sessions": sessions,
             "daily_km": [{"day": d, "km": round(hi - lo, 1)} for d, (lo, hi) in sorted(daily.items())]}
+
+
+def car_plan_weather(ctx, st: dict, now: int) -> tuple:
+    """(outdoor mean per day, expected PV power per hour) for the car – from what
+    the dashboards already fetched; never waits for the weather service."""
+    def num(k):
+        try:
+            v = float(st.get(k))
+            return v if math.isfinite(v) else None
+        except (TypeError, ValueError):
+            return None
+
+    def mean(d):
+        return round((d["tmax"] + d["tmin"]) / 2, 1) if d.get("tmax") is not None and d.get("tmin") is not None else None
+    raw = _tv_weather_raw(ctx, st) or {}
+    if ctx.mode == "demo":
+        d0 = int(datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+        hours = [(d0 + h * 3600, _demo_pv_w(d0 + h * 3600 + 1800)) for h in range(72)]
+        return {d["day"]: mean(d) for d in demo_pv_weather(now, 90)["daily"]}, hours
+    lat, lon = num("bhe_pv_lat"), num("bhe_pv_lon")
+    if lat is None or lon is None:
+        return {}, []
+    first = time.strftime("%Y-%m-%d", time.localtime(now - 400 * 86400))
+    last = time.strftime("%Y-%m-%d", time.localtime(now + 4 * 86400))
+    temps = {d["day"]: mean(d) for d in ctx.store.wx_days(first, last, lat, lon) if mean(d) is not None}
+    f = (raw.get("calib") or {}).get("f") or (num("bhe_pv_kwp") or 0) * 0.8     # kWh per kWh/m²
+    wx = ctx.wx_cache or {}
+    hours = []
+    if f and wx.get("key") == (round(lat, 2), round(lon, 2)):
+        hours = [(r["ts"] - 3600, r["ghi"] * f) for r in wx.get("hourly") or [] if r.get("ghi") is not None and r["ts"] > now]
+    return temps, hours
+
+
+def car_rows_sure(ctx, since: int, now: int) -> list:
+    """The car's readings; "away" only counts since the parking spot is known:
+    before that it was measured against the PV location (often the middle of the
+    town) and wrongly said "away" for a car at the door."""
+    rows = ctx.store.car_rows(since, now + 60)
+    if ctx.mode != "demo":
+        sure = (ctx.cfg.get("bmw_home_ts") or now + 61) if ctx.cfg.get("bmw_home") else now + 61
+        for r in rows:
+            if r.get("at_home") == 0 and r["ts"] < sure:
+                r["at_home"] = None
+    return rows
+
+
+def demo_charges(now: int) -> list:
+    """Three invented charges on the road."""
+    d0 = int(datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    return [{"start": d0 - d * 86400 + h * 3600, "end": d0 - d * 86400 + h * 3600 + m * 60, "kwh": k, "eur": e, "home": 0, "prov": p}
+            for d, h, m, k, e, p in ((24, 11, 190, 21.6, 9.94, "Stadtwerke Beispiel"), (12, 15, 26, 29.3, None, "HPC Musterladen"),
+                                     (5, 14, 25, 31.4, None, "HPC Musterladen"))]
+
+
+def road_charges(ctx, st: dict, now: int) -> dict:
+    """Charges on the road with their amounts: {"rows", "ct" (mean €/kWh of 90
+    days or None), "quote" (for ev_balance), "tariff", "pub"}."""
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    bil = ev_balance.settings(obj("bhe_ev_bil"))
+    pub = bil["pub"] if bil["pub"] is not None else ev_balance.num(obj("bhe_ev_cfg").get("pubPrice"), 0.01, 5, 0.59)
+    if charge_tariff is None:
+        return {"rows": [], "ct": None, "quote": None, "tariff": None, "pub": pub}
+    hist = demo_charges(now) if ctx.mode == "demo" else bmw_charges(ctx.store)["rows"]
+    tar = charge_tariff.settings(obj("bhe_ev_tarif"))
+    learned = charge_tariff.learn(charge_tariff.bill(bil["log"], hist), hist)
+    rows = charge_tariff.charges(hist, bil["log"], tar, pub)
+    return {"rows": rows, "ct": charge_tariff.mean_price(rows, now - 90 * 86400), "tariff": tar, "pub": pub,
+            "quote": lambda h: charge_tariff.quote(h, tar, learned)}
+
+
+def compute_car_trips(ctx, st: dict, plan: dict, price: float, feed: float, days: int = 30, now=None) -> dict:
+    """/api/car/trips – the drives of the last days with cost and saving, and the
+    charges on the road with their amounts (v292)."""
+    now = int(now if now is not None else time.time())
+    store, demo = ctx.store, ctx.mode == "demo"
+
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    num = ev_balance.num
+    bil = ev_balance.settings(obj("bhe_ev_bil"))
+    fc = bil["fc"] or {}
+    today = datetime.fromtimestamp(now).date()
+    hist = [] if demo else bmw_charges(store)["rows"]
+    con, cost = plan.get("consumption") or {}, plan.get("cost") or {}
+    first = int(datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()) - (days - 1) * 86400
+    tr = car_plan.trips(car_rows_sure(ctx, first - 4 * 86400, now), plan.get("cap") or car_plan.CAP_DEFAULT,
+                        con.get("kwh100") or con.get("now") or 18.0, hist)
+    tr = [t for t in tr if t["t1"] >= first]
+    # electricity: what the charged kWh of the last 90 days cost
+    road = road_charges(ctx, st, now)
+    el = ev_balance.at(bil["elP"], today, price)
+    g, p, a = (float(cost.get(k) or 0) for k in ("grid_kwh", "pv_kwh", "away_kwh"))
+    known = g + p + a >= 5
+    ct = (g * el + p * feed + a * (road["ct"] if road["ct"] is not None else road["pub"])) / (g + p + a) if known else el
+    # the old car
+    l100, own = next(((v, True) for v in (bil["l100"], fc.get("l100") or None, num(st.get("bhe_ev_l100"), 1, 40)) if v), (savings.DEFAULTS["l100"] if savings else 7.0, False))
+    fuels = demo_fuel_days(today) if demo else store.fuel_days(bil["fuel"])
+    last = num(st.get("bhe_ev_fuelp"), 0.3, 9) or fc.get("fuelP") or (savings.DEFAULTS["fuel"] if savings else 1.80)
+    used = []
+
+    def fuel_at(day):
+        v = ev_balance.fuel_on(day, fuels, bil["fuelP"], last)
+        used.append(v)
+        return v
+    car_plan.trip_money(tr, ct * 100, l100, fuel_at)
+    tot = {k: round(sum(t[k] for t in tr), 2) for k in ("km", "kwh", "eur", "fuel", "save")}
+    tot["n"], tot["rough_km"] = len(tr), round(sum(t["km"] for t in tr if t["src"] == "est"), 1)
+    return {"ok": True, "empty": False, "demo": demo, "days": days, "trips": tr[::-1][:400], "total": tot,
+            "ct_kwh": round(ct * 100, 1), "ct_known": known, "l100": l100, "l100_own": own,
+            "fuel_p": round(sum(used) / len(used), 3) if used else round(last, 3), "fuel_live": bool(fuels),
+            "fuel_kind": bil["fuel"], "interval_min": int(ctx.cfg.get("bmw_interval_min") or 40),
+            "charges": [c for c in road["rows"] if c["end"] >= first][::-1][:60], "pub": road["pub"],
+            "tariffs": charge_tariff.templates() if charge_tariff else [],
+            "provs": sorted({c["prov"] for c in road["rows"] if c["prov"]})}
+
+
+def compute_car_plan(ctx, st: dict, prices: list, now=None) -> dict:
+    """/api/car/plan – gathers what car_plan.build needs."""
+    now = int(now if now is not None else time.time())
+    store, demo = ctx.store, ctx.mode == "demo"
+
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+
+    def num(v, lo, hi, d):
+        try:
+            v = float(v)
+            return v if lo <= v <= hi else d
+        except (TypeError, ValueError):
+            return d
+    rows = car_rows_sure(ctx, now - 400 * 86400, now)
+    road = road_charges(ctx, st, now) if ev_balance else {"ct": None}
+    ev = obj("bhe_ev_cfg")
+    if not rows:
+        return car_plan.build([], raw_settings=obj("bhe_car"), now=now)
+    try:
+        temps, hours = car_plan_weather(ctx, st, now)
+    except Exception as exc:                      # weather is a bonus
+        print(f"[car] weather: {exc}", file=sys.stderr)
+        temps, hours = {}, []
+    by_h: dict = {}
+    for r in store.pv_rows_bucketed(now - 14 * 86400, now, 3600):
+        if r[_PV_I["load_w"]] is not None:
+            by_h.setdefault(time.localtime(r[0] - 1).tm_hour, []).append(r[_PV_I["load_w"]])
+    load = {h: sorted(v)[len(v) // 2] for h, v in by_h.items()}      # the median: charging hours do not count
+    ii = len(Store.PV_COLS) + Store.PV_BUCKET_EXTRA.index("imp_w")
+    imp = {(int(r[0]) - 1) // 1200: r[ii] for r in store.pv_rows_bucketed(now - 90 * 86400, now, 1200) if r[ii] is not None}
+
+    def imp_w(t0, t1):
+        v = [imp[k] for k in range(int(t0) // 1200, (int(t1) - 1) // 1200 + 1) if k in imp]
+        return sum(v) / len(v) if v else None
+    ext = ctx.calc_get(("ext", 90), 600, lambda: compute_ext(store, 90, now=now, wb_in_meter=not demo))
+    if demo:                                      # the demo wallbox belongs to another invented car
+        ext = {**ext, "sessions": []}
+    wb = [r for r in store.ext_rows(now - 600, now + 60)][-1:]
+    last = store.pv_rows_bucketed(now - 600, now + 1, 600)[-1:]
+    sun_now = -last[0][_PV_I["grid_w"]] if last and last[0][_PV_I["grid_w"]] is not None else None
+    soc = last[0][_PV_I["soc"]] if last else None
+    try:
+        cal = compute_calendar(ctx, 7).get("events") or []
+    except Exception:
+        cal = []
+    return car_plan.build(
+        rows, raw_settings=obj("bhe_car"), temps=temps, hours=hours, load_w=load, prices=prices, events=cal, ext=ext,
+        imp_w=imp_w if imp else None, wb_w=wb[0][1] if wb and not demo else None,
+        wb_plugged=bool(wb and not demo and (wb[0][5] or (wb[0][1] or 0) > 300)),
+        price=num(st.get("bhe_price"), 0.01, 5, num(ctx.cfg.get("price_per_kwh"), 0.01, 5, 0.35)),
+        feed=num(st.get("bhe_pv_feedin"), 0, 100, 8.0) / 100, pub=road["ct"] or num(ev.get("pubPrice"), 0.01, 5, 0.59),
+        batt_kwh=num(st.get("bhe_pv_batt"), 0, 200, 10.0 if demo else 0.0) if soc is not None else 0.0, batt_soc=soc,
+        car_first=ev.get("carFirst") is True, wb_kw=num(ev.get("wbKw"), 1.4, 22, 11.0),
+        phase=ev.get("phaseSwitch") is not False, sun_now_w=sun_now, now=now, hist=None if demo else bmw_charges(store)["rows"])
+
+
+# -- the electric car against the old one (v290.6) --------------------------------- #
+EVD_VER = 1
+EV_FUEL_POLL_S = 3600          # Tankerkönig asks for few requests
+_EVD_LOCK = threading.Lock()
+
+
+def fuel_configured(cfg) -> bool:
+    return bool(fuelprice and fuelprice.valid_key(cfg.get("tanker_key")))
+
+
+def fuel_poll_once(cfg, store, settings, now=None, getter=None) -> dict:
+    """One reading of the stations around the house into the day's mean."""
+    now = int(now if now is not None else time.time())
+    if not fuel_configured(cfg):
+        return {"ok": False, "error": "Kein Tankerkönig-Schlüssel eingetragen."}
+    try:
+        lat, lon = float(settings.get("bhe_pv_lat")), float(settings.get("bhe_pv_lon"))
+    except (TypeError, ValueError):
+        return {"ok": False, "need_location": True, "error": "Der Standort fehlt noch."}
+    try:
+        rad = max(1.0, min(25.0, float(cfg.get("tanker_radius") or 5)))
+    except (TypeError, ValueError):
+        rad = 5.0
+    try:
+        rows = fuelprice.fetch(cfg["tanker_key"], lat, lon, rad, getter=getter)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+    lv = {f: v for f in fuelprice.FUELS if (v := fuelprice.level(rows, f))}
+    if not lv:
+        return {"ok": False, "error": f"Im Umkreis von {rad:g} km ist gerade keine offene Tankstelle mit Preis."}
+    if 6 <= time.localtime(now).tm_hour < 22:    # at night few are open, and dear: shown, but not part of the day
+        store.fuel_add(_local_day(now), lv)
+    return {"ok": True, "ts": now, "levels": lv, "stations": rows[:40], "radius": rad}
+
+
+def ev_box_days(store: "Store", since: str, now: int, wb_in_meter: bool = True) -> dict:
+    """{day: {kwh, pv, n}} at the wallbox from `since` on. A finished day is
+    added up once and kept; what the meter did not see counts as grid."""
+    first = store.ext_first()
+    if not first:
+        return {}
+    with _EVD_LOCK:
+        have = store.ev_day_all(EVD_VER)
+        final = _local_day(now - 86400 - 3 * 3600)
+        new, out = [], {}
+        for day in _day_range(max(since, _local_day(first)), _local_day(now)):
+            if day not in have:
+                a, b = _day_bounds(day)
+                r = compute_ext(store, max(1, math.ceil((b - a) / 86400)), now=b - 1, wb_in_meter=wb_in_meter, since=a)
+                have[day] = {"kwh": r["total"]["kwh"], "pv": r["total"]["pv"], "n": r["rows"]}
+                if day <= final:
+                    new.append((day, have[day]))
+            out[day] = have[day]
+        if new:
+            store.ev_day_put(new, EVD_VER)
+    return out
+
+
+def compute_ev_balance(ctx, st: dict, plan: dict | None, price: float, feed: float, now=None) -> dict:
+    """/api/ev/bilanz – gathers what ev_balance.build needs."""
+    now = int(now if now is not None else time.time())
+    store, demo = ctx.store, ctx.mode == "demo"
+    today = datetime.fromtimestamp(now).date()
+
+    def obj(k):
+        try:
+            v = json.loads(st.get(k) or "{}")
+            return v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    raw = obj("bhe_ev_bil")
+    sample = demo and not raw.get("fc")
+    if sample:
+        raw = {**demo_ev_balance(today), **raw, "fc": demo_ev_balance(today)["fc"]}
+    bs = ev_balance.settings(raw)
+    first = store.car_odo()
+    hint = {"first_car": _local_day(first[0][0]) if first else None, "first_odo": first[0][1] if first else None,
+            "last_odo": first[-1][1] if first else None, "sample": sample}
+    fuels = store.fuel_days(bs["fuel"]) if not demo else demo_fuel_days(today)
+    kinds = ("bhe_car", "bhe_ev_cfg")
+    car, ev = (obj(k) for k in kinds)
+    if bs["odo0"] is None:                       # entered under "Laden, Kosten & Reichweite"
+        bs["odo0"] = ev_balance.num(car.get("odo0"), 0, 2e6)
+    pub = ev_balance.num(ev.get("pubPrice"), 0.01, 5, 0.59)
+    if not bs["fc"] or not bs["start"] or bs["start"] > today:
+        return {**ev_balance.build(bs, today, odo=[], home={}, steps_home=[], away=[], box_days=set(), price=price, feed=feed,
+                                   fuel={}, pub=pub, demo=demo), **hint}
+    since = int(time.mktime(bs["start"].timetuple()))
+    day_of = lambda ts: datetime.fromtimestamp(ts).date()          # noqa: E731
+    rows = car_rows_sure(ctx, since - 3 * 86400, now)
+    cap = (plan or {}).get("cap") or car_plan.CAP_DEFAULT
+    steps = [s for s in car_plan.steps(rows) if s["charge"] and s["ds"] < 0 and s["t1"] >= since]
+    box = {} if demo else ev_box_days(store, bs["start"].isoformat(), now)     # the demo wallbox belongs to another car
+
+    def at_box(s):
+        """(wallbox was reporting, kWh it gave) around one charging step."""
+        ext = store.ext_rows(int(s["t0"]) - 900, int(s["t1"]) + 900)
+        w = [(a[0], a[1] or 0.0, min(600, max(0, b[0] - a[0]))) for a, b in zip(ext, ext[1:]) if a[1] is not None]
+        return len(w) >= 2, sum(x[1] * x[2] for x in w) / 3.6e6
+    silent = {}
+    for s in steps if not demo else []:
+        on, kwh = at_box(s)
+        est = -s["ds"] * cap / 100
+        silent[s["t0"]] = not on or kwh < 0.2 * est
+        if s["home"] is None and s["home0"] is None and on and kwh < 0.2 * est:
+            s["home"] = s["home0"] = 0                             # charged, but not here
+    away, at_home = ev_balance.sessions(steps, cap, since, day_of, bs["home"])
+    road = road_charges(ctx, st, now)
+    if not demo:
+        away, at_home = ev_balance.with_history(away, at_home, bmw_charges(store)["rows"], since, day_of, bs["home"], road["quote"])
+    ii = len(Store.PV_COLS) + Store.PV_BUCKET_EXTRA.index("imp_w")
+    sh = []
+    for d, kwh, t0, t1 in at_home:
+        if demo:
+            h = datetime.fromtimestamp(t1).hour
+            sh.append((d, kwh, kwh * (0.3 if 12 <= h < 17 else 1.0)))
+            continue
+        if not silent.get(t0, True):
+            continue                                              # the wallbox has it
+        im = [r[ii] for r in store.pv_rows_bucketed(int(t0), int(t1), 1200) if r[ii] is not None]
+        sh.append((d, kwh, sum(im) / len(im) / 1000 * max(0.1, (t1 - t0) / 3600) if im else None))
+    if demo:                                                      # one charge on a trip, not confirmed yet
+        t = int(time.mktime((today - timedelta(days=5)).timetuple())) + 14 * 3600
+        if day_of(t) >= bs["start"]:
+            away = away + [{"id": t, "start": t, "end": t + 1500, "kwh": 31.4, "day": day_of(t), "src": "car"}]
+    odo = {}
+    for ts, o in first:
+        d = day_of(ts)
+        a = odo.setdefault(d, [o, o])
+        a[0], a[1] = min(a[0], o), max(a[1], o)
+    pts = [(d, v) for d, lohi in odo.items() for v in lohi]
+    cover = {day_of(r["ts"]) for r in rows} | {datetime.strptime(d, "%Y-%m-%d").date() for d, v in box.items() if v["n"] >= 60}
+    out = ev_balance.build(
+        bs, today, odo=pts, home={datetime.strptime(d, "%Y-%m-%d").date(): v for d, v in box.items()}, steps_home=sh, away=away,
+        box_days=cover, price=price, feed=feed, fuel={datetime.strptime(d, "%Y-%m-%d").date(): p for d, p in fuels.items()},
+        pub=pub, cons=((plan or {}).get("consumption") or {}).get("kwh100"), demo=demo,
+        fee=(road["tariff"]["fee"], road["tariff"]["from"]) if road["tariff"] else None)
+    out.update(hint)
+    out["fuel_days"] = [[d, p] for d, p in sorted(fuels.items())][-400:]
+    return out
+
+
+def demo_fuel_days(today) -> dict:
+    """Invented diesel prices of the last 90 days."""
+    out = {}
+    for i in range(90, -1, -1):
+        d = today - timedelta(days=i)
+        k = d.toordinal()
+        out[d.isoformat()] = round(1.66 + 0.05 * math.sin(k / 17.0) + 0.02 * math.sin(k / 3.1) + 0.0006 * (90 - i), 3)
+    return out
+
+
+def demo_ev_balance(today) -> dict:
+    """An invented purchase 75 days ago, for the demo."""
+    km, n = 7600, 60
+    fc = {"v": 1, "name": "Kompaktes Elektro-SUV", "old": "SUV Diesel (2015)", "fin": "kredit", "km": km, "l100": 7.9, "fuelP": 1.62,
+          "fuelEsc": 3, "elecEsc": 2, "pvK": 420, "gridK": 980, "pubK": 160, "grid": 0.32, "feedin": 0.08, "pubPrice": 0.59,
+          "insOld": 820, "insNew": 980, "taxOld": 410, "taxNew": 0, "maintOld": 1700, "maintNew": 280, "thg": 110, "p14a": 110,
+          "once": 9000, "rate": 389, "nRate": 47, "sale": 14500, "sub": 0, "ts": int(time.mktime((today - timedelta(days=90)).timetuple()))}
+    f = ev_balance.forecast({**fc, "curve": [0.0] * (n + 1)})
+    t = ev_balance.plan_table(f)
+    run = [sum(t[k][m] for k in ev_balance.RUN) for m in range(n + 1)]
+    val = [round(36500 * (1 - 0.47 * (m / 36) ** 0.8) if m <= 36 else 36500 * 0.53 * 0.988 ** (m - 36)) for m in range(n + 1)]
+    fc["curve"] = [round(run[m] - 700 + 0.5 * (val[m] - 36500) + 95 * m) for m in range(n + 1)]
+    fc["val"] = val
+    d = lambda k: (today - timedelta(days=k)).isoformat()          # noqa: E731
+    return {"start": d(75), "fuel": "diesel", "odo0": None, "ins": [{"d": d(75), "eur": 228.4, "per": 4}], "sale": 14900,
+            "elP": [{"d": d(75), "p": 0.32}, {"d": d(20), "p": 0.305}],
+            "log": [{"id": "a", "d": d(48), "t": "laden", "eur": 17.9, "kwh": 32.5, "wo": "Schnelllader Autobahn"},
+                    {"id": "b", "d": d(26), "t": "laden", "eur": 0, "kwh": 11, "wo": "Supermarkt (kostenlos)"},
+                    {"id": "c", "d": d(40), "t": "reifen", "eur": 460, "wo": "Winterreifen"}], "fc": fc}
 
 
 def seed_demo_mpv(store: "Store", days: int = 90, now=None):
@@ -12962,10 +14439,42 @@ def compute_pv(store: "Store", days: int = 30, price: float = 0.35, feedin: floa
             "hourly": hourly, "series": series, "series_step": ser_step, "strings": strings, "checks": checks}
 
 
+PV_MONEY_OLD_KEY = "pv_money_old_v1"
+PV_MONEY_SUM = ("pv_kwh", "self_kwh", "exp_kwh", "load_kwh", "imp_kwh", "avoid_kwh", "days")
+
+
+def _pv_money_old(store: "Store", first: int, until: int) -> dict:
+    """kWh of all days before `until` (a local midnight) – the part older than
+    compute_pv's 400 days. Those days are finished, so their sums are kept and
+    only the days that dropped out of the window since are added."""
+    try:
+        c = json.loads(store.kv_get(PV_MONEY_OLD_KEY) or "{}")
+    except (TypeError, ValueError):
+        c = {}
+    if c.get("first") != first or not first <= (c.get("until") or 0) <= until:
+        c = {"first": first, "until": _day_of(first)[0], **{k: 0.0 for k in PV_MONEY_SUM}}
+    at = c["until"]
+    if at >= until:
+        return c
+    while at < until:
+        end = min(until, _day_of(at + 380 * 86400 + 43200)[0])
+        for d in compute_pv(store, round((end - at) / 86400), 0.0, 0.0, now=end - 1).get("daily") or []:
+            if d.get("load_kwh") is None:
+                continue
+            for k in PV_MONEY_SUM[:5]:
+                c[k] += d.get(k) or 0.0
+            c["avoid_kwh"] += max(0.0, d["load_kwh"] - d["imp_kwh"])
+            c["days"] += 1
+        at = end
+    c["until"] = until
+    store.kv_set(PV_MONEY_OLD_KEY, json.dumps(c))
+    return c
+
+
 def compute_pv_money(store: "Store", price: float, feedin: float, now: int | None = None) -> dict | None:
     """What the PV system brought in money: today, this calendar month and since
-    the first stored reading (up to 400 days) – own consumption not bought from
-    the grid × electricity price, plus feed-in × feed-in tariff."""
+    the first stored reading – own consumption not bought from the grid ×
+    electricity price, plus feed-in × feed-in tariff."""
     now = int(now or time.time())
     first, _last, n = store.pv_span()
     if not n:
@@ -12976,7 +14485,7 @@ def compute_pv_money(store: "Store", price: float, feedin: float, now: int | Non
         return None
     today = _day_of(now)[2]
     month = today[:7]
-    keys = ("self_eur", "feed_eur", "saved_eur", "pv_kwh", "self_kwh", "exp_kwh", "load_kwh", "imp_kwh")
+    keys = ("self_eur", "feed_eur", "saved_eur", "pv_kwh", "self_kwh", "exp_kwh", "load_kwh", "imp_kwh", "hp_sun_kwh")
 
     def agg(items):
         out = {k: round(sum((x.get(k) or 0.0) for x in items), 2) for k in keys}
@@ -12993,14 +14502,100 @@ def compute_pv_money(store: "Store", price: float, feedin: float, now: int | Non
     full = [d for d in daily if d["day"] != today and (d.get("pv_cov") or 0.0) >= 0.9]
     best = max(full, key=lambda d: d.get("pv_kwh") or 0.0) if full else None
     besta = max((d for d in full if d.get("autarky") is not None), key=lambda d: d["autarky"], default=None)
+    total = agg(daily)
+    w0 = int((datetime.fromtimestamp(_day_of(now)[0]) - timedelta(days=days - 1)).timestamp())
+    if first < w0:                       # older than the 400 days: from the kept sums
+        old = _pv_money_old(store, first, w0)
+        for k in PV_MONEY_SUM[:5]:
+            total[k] = round(total[k] + old[k], 2)
+        total["self_eur"] = round(total["self_eur"] + old["avoid_kwh"] * price, 2)
+        total["feed_eur"] = round(total["feed_eur"] + old["exp_kwh"] * feedin, 2)
+        total["saved_eur"] = round(total["self_eur"] + total["feed_eur"], 2)
+        total["days"] += int(old["days"])
+        if total["load_kwh"] > 0.05:
+            total["autarky"] = round(max(0.0, total["load_kwh"] - total["imp_kwh"]) / total["load_kwh"], 3)
     return {"today": agg([d for d in daily if d["day"] == today]),
             "yesterday": agg(yd) if yd else None,
             "week": agg([d for d in daily if d["day"] in week]),
             "month": agg([d for d in daily if d["day"].startswith(month)]),
-            "total": agg(daily), "since": first, "price": price, "feedin": feedin,
+            "total": total, "since": first, "price": price, "feedin": feedin,
             "best_pv": {"day": best["day"], "pv_kwh": best["pv_kwh"]} if best and best.get("pv_kwh") else None,
             "best_autarky": {"day": besta["day"], "autarky": besta["autarky"]} if besta else None,
-            "capped": days >= 400}
+            "capped": False}
+
+
+def compute_savings(store: "Store", st: dict, fr: dict | None, hp: dict | None, plan: dict | None,
+                    price: float, now: int | None = None, demo: bool = False) -> dict:
+    """/api/savings – PV system, car and heat pump: saved today and so far.
+    Each part on its own: one that fails or is not connected leaves the others."""
+    now = int(now or time.time())
+    midnight = _day_of(now)[0]
+
+    def num(k, lo, hi, d):
+        try:
+            v = float(str(st.get(k)).replace(",", "."))
+            return v if lo <= v <= hi else d
+        except (TypeError, ValueError):
+            return d
+
+    def pv():
+        if not (fr or {}).get("connected"):
+            return None
+        inv = (fr.get("details") or {}).get("inverters") or {}
+        etot = (sum(float(v.get("total_wh") or 0) for v in inv.values() if isinstance(v, dict))
+                or (fr.get("live") or {}).get("e_total_wh"))
+        exp0 = store.pv_first_export()
+        return savings.pv_part(fr.get("money"), (fr.get("today") or {}).get("today"), etot / 1000.0 if etot else None,
+                               exp0 / 1000.0 if exp0 is not None else None)
+
+    def car():
+        if not plan or not plan.get("ok") or plan.get("empty"):
+            return None
+        try:
+            odo0 = float(json.loads(st.get("bhe_car") or "{}").get("odo0"))
+        except (TypeError, ValueError, AttributeError):
+            odo0 = None
+        cfg = {"l100": num("bhe_ev_l100", 1, 40, savings.DEFAULTS["l100"]),
+               "fuel": num("bhe_ev_fuelp", 0.3, 9, savings.DEFAULTS["fuel"]),
+               "own": st.get("bhe_ev_l100") is not None and st.get("bhe_ev_fuelp") is not None}
+        try:                                         # v290.6: the price around the house and the old car's own values
+            bil = json.loads(st.get("bhe_ev_bil") or "{}")
+            bil = bil if isinstance(bil, dict) else {}
+        except (TypeError, ValueError):
+            bil = {}
+        if odo0 is None and isinstance(bil.get("odo0"), (int, float)):
+            odo0 = float(bil["odo0"])
+        fuels = store.fuel_days(bil.get("fuel") or "diesel") if bil.get("fc") else {}
+        if fuels and max(fuels) >= _local_day(now - 7 * 86400):
+            cfg["fuel"] = fuels[max(fuels)]
+        return savings.car_part(savings.car_odo(store.car_odo(), midnight), plan, price, cfg, odo0)
+
+    def heatpump():
+        if not (hp or {}).get("connected"):
+            return None
+        val = {}
+        for k, col in (("e", "energy_kwh"), ("h", "heat_kwh")):
+            a, _ = store.hp_counter_around(now, col)
+            v = hp.get(col) if hp.get(col) is not None else (a or {}).get("v")
+            val[k] = float(v) if v is not None else None
+        life = val if None not in val.values() else None
+        w = _hp_window(store, midnight, now)
+        wp = str(st.get("bhe_tar_wp") or "") == "1"
+        p = num("bhe_tar_wpct", 0.01, 5, max(0.1, price - 0.05)) if wp else price
+        D = savings.DEFAULTS
+        fixed = (num("bhe_gas_base", 0, 5000, D["gas_base"]) + num("bhe_gas_serv", 0, 5000, D["gas_serv"])
+                 - num("bhe_wp_serv", 0, 5000, D["wp_serv"])
+                 - (num("bhe_tar_wpbase", 0, 5000, 0) + num("bhe_tar_meter2", 0, 5000, 0) if wp else 0))
+        return savings.hp_part({"e": w["elec_kwh"], "h": w["heat_kwh"]}, life, p,
+                               num("bhe_gas_ct", 1, 100, D["gas_ct"]), st.get("bhe_gas_ct") is not None, fixed,
+                               sun=None if wp else (fr or {}).get("money"))
+    parts = []
+    for name, fn in (("pv", pv), ("car", car), ("hp", heatpump)):
+        try:
+            parts.append(fn())
+        except Exception as exc:
+            print(f"[savings] {name}: {exc}", file=sys.stderr)
+    return savings.combine(parts, now, demo)
 
 
 # --------------------------------------------------------------------------- #
@@ -15122,9 +16717,12 @@ class Runtime:
         self.ha_last_error = None
         self.ext_last_error = None          # wallbox/car poller (v270)
         self.mpv_live = None                # Growatt plant/data (v273) – today / total kWh
+        self.fuel_last = None               # the stations around the house, last reading (v290.6)
+        self.fuel_last_error = None
         self.bmw_pending = None             # device-code sign-in in progress (v278) – private
         self.bmw_last_error = None
         self.bmw_last_ok = None
+        self.bmw_where = None               # last position check: distance only, in memory (v287)
         self.mpv_last_error = None
         self.fr = None                  # FroniusPoller
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
@@ -15206,6 +16804,12 @@ class Runtime:
                 res = compute_analytics(self.store, days, price)
             elif kind == "hpanalytics":
                 res = compute_hp_analytics(self.store, days, price, self.hp_snapshot())
+                try:          # what "a usual year" is made of: HomeCom's months and the degree days
+                    res["months_hc"] = _hc_full_months(_hc_years_demo() if self.mode == "demo"
+                                                       else _hc_years_load(self.store), int(time.time()))
+                    res["climate"] = _climate_state(self)
+                except Exception as exc:
+                    print(f"[hp] basis: {exc}", file=sys.stderr)
             else:
                 res = compute_overview(self.store, days, price, self.hp_snapshot(),
                                        sh=self.core("analytics", days, price, fresh, touch),
@@ -15529,14 +17133,49 @@ class Runtime:
         self._mpv_thread = threading.Thread(target=loop, daemon=True, name="growatt-poller")
         self._mpv_thread.start()
 
-    def bmw_poll(self) -> dict:
-        res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store),
+    def bmw_poll(self, set_home: bool = False, history: bool = False) -> dict:
+        res = bmw_poll_once(self.cfg, self.store, _app_settings(self.store), set_home=set_home,
                             save=lambda: save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG)))
         self.bmw_last_error = None if res.get("ok") else res.get("error")
         if res.get("ok"):
             self.bmw_last_ok = int(time.time())
+            self.bmw_where = res.get("where")
             self.calc_clear("car")
+            try:
+                if bmw_charges_sync(self.cfg, self.store, _app_settings(self.store), force=history):
+                    self.calc_clear("evbil")
+                    self.calc_clear("car")
+            except Exception as exc:              # noqa: BLE001
+                print(f"[bmw] charging history: {type(exc).__name__}", file=sys.stderr)
         return res
+
+    def fuel_poll(self, cfg: dict | None = None) -> dict:
+        res = fuel_poll_once(cfg or self.cfg, self.store, _app_settings(self.store))
+        self.fuel_last_error = None if res.get("ok") else res.get("error")
+        if res.get("ok"):
+            self.fuel_last = {k: res[k] for k in ("ts", "levels", "stations")}
+            self.calc_clear("evbil")
+            self.calc_clear("savings")
+        return res
+
+    def start_fuel_poller(self):
+        """Fuel prices (v290.6): once an hour between 6 and 22 – live only, with a
+        key. Every bridge at its own minute, as Tankerkönig asks."""
+        if getattr(self, "_fuel_thread", None):
+            return
+
+        def loop():
+            self._warm_stop.wait(60 + random.random() * 120)
+            while not self._warm_stop.is_set():
+                if self.mode != "demo" and fuel_configured(self.cfg) and 6 <= time.localtime().tm_hour < 22:
+                    try:
+                        self.fuel_poll()
+                    except Exception as exc:          # never let the poller die
+                        self.fuel_last_error = "Preise nicht gelesen."
+                        print(f"[fuel] poll: {type(exc).__name__}", file=sys.stderr)
+                self._warm_stop.wait(EV_FUEL_POLL_S)
+        self._fuel_thread = threading.Thread(target=loop, daemon=True, name="fuel-poller")
+        self._fuel_thread.start()
 
     def start_bmw_poller(self):
         """BMW CarData (v278): one telematicData request every bmw_interval_min
@@ -15881,7 +17520,9 @@ def save_config(cfg: dict, path: str):
             "ext_entities", "growatt_token", "growatt_region", "growatt_plant_id", "mpv_cap_w",
             # v278: BMW CarData
             "bmw_client_id", "bmw_tokens", "bmw_vin", "bmw_container", "bmw_container_keys",
-            "bmw_interval_min", "bmw_extra")
+            "bmw_interval_min", "bmw_extra", "bmw_home", "bmw_home_ts",
+            # v290.6: fuel prices around the house
+            "tanker_key", "tanker_radius")
     # one writer at a time, and atomically (temp file + rename): two saves at once
     # (e.g. a rotated HomeCom token while a setting is stored) could otherwise
     # leave an older token – or a half-written file – on disk
@@ -15938,6 +17579,115 @@ class Handler(BaseHTTPRequestHandler):
         """Live heat-pump snapshot + a 'connected' flag (real token or demo)."""
         return self.ctx.hp_snapshot()
 
+    def _car_plan(self, st: dict | None = None) -> dict:
+        """When to charge, costs, range … (see compute_car_plan), cached 2 min."""
+        st = self._settings_load() if st is None else st
+        if car_plan is None or not self.store.car_count():
+            return {"ok": True, "empty": True, "alerts": []}
+
+        def build():
+            try:
+                sp = self._spot_payload() if self.ctx.tibber_prices() else {}
+            except Exception:
+                sp = {}
+            try:
+                return compute_car_plan(self.ctx, st, sp.get("prices") or [])
+            except Exception as exc:
+                print(f"[car] plan: {exc}", file=sys.stderr)
+                return {"ok": False, "error": str(exc), "alerts": []}
+        sig = hashlib.sha1(json.dumps([st.get(k) for k in ("bhe_car", "bhe_ev_cfg", "bhe_price", "bhe_pv_feedin", "bhe_pv_batt", "bhe_ev_bil", "bhe_ev_tarif")])
+                           .encode()).hexdigest()[:10]
+        return self.ctx.calc_get(("car", "plan", sig), 120, build)
+
+    def _car_trips(self, days: int) -> dict:
+        """The drives with cost and saving (see compute_car_trips), cached 2 min."""
+        if car_plan is None or ev_balance is None:
+            return {"ok": False, "error": "car_plan.py oder ev_balance.py fehlt"}
+        st = self._settings_load()
+        plan = self._car_plan(st)
+        if not plan.get("ok"):
+            return {"ok": False, "error": plan.get("error") or "Fehler"}
+        if plan.get("empty"):
+            return {"ok": True, "empty": True, "trips": []}
+        price, feed = self._pv_prices()
+        sig = hashlib.sha1(json.dumps([price, feed] + [st.get(k) for k in ("bhe_car", "bhe_ev_cfg", "bhe_ev_bil", "bhe_ev_tarif", "bhe_ev_l100", "bhe_ev_fuelp")])
+                           .encode()).hexdigest()[:10]
+        return self.ctx.calc_get(("car", "trips", days, sig), 120, lambda: compute_car_trips(self.ctx, st, plan, price, feed, days))
+
+    def _savings(self, st: dict | None = None) -> dict:
+        """What PV, car and heat pump saved today and so far, cached 60 s."""
+        if savings is None:
+            return {"ok": False, "error": "savings.py fehlt", "items": []}
+        st = self._settings_load() if st is None else st
+
+        def build():
+            return compute_savings(self.store, st, self._fronius_payload(), self._hp_live(), self._car_plan(st),
+                                   self._pv_prices()[0], demo=self.ctx.mode == "demo")
+        sig = hashlib.sha1(json.dumps([st.get(k) for k in (
+            "bhe_price", "bhe_pv_feedin", "bhe_car", "bhe_ev_cfg", "bhe_ev_l100", "bhe_ev_fuelp", "bhe_gas_ct", "bhe_gas_base",
+            "bhe_gas_serv", "bhe_wp_serv", "bhe_tar_wp", "bhe_tar_wpct", "bhe_tar_wpbase", "bhe_tar_meter2", "bhe_ev_bil", "bhe_ev_tarif")]).encode()).hexdigest()[:10]
+        return self.ctx.calc_get(("savings", 0, sig), 60, build)
+
+    def _ev_balance(self) -> dict:
+        """The electric car against the old one (see ev_balance), cached 5 min."""
+        if ev_balance is None or car_plan is None:
+            return {"ok": False, "error": "ev_balance.py fehlt"}
+        st = self._settings_load()
+        price, feed = self._pv_prices()
+
+        def build():
+            try:
+                return compute_ev_balance(self.ctx, st, self._car_plan(st), price, feed)
+            except Exception as exc:
+                print(f"[ev] balance: {exc}", file=sys.stderr)
+                return {"ok": False, "error": str(exc)}
+        sig = hashlib.sha1(json.dumps([price, feed] + [st.get(k) for k in ("bhe_ev_bil", "bhe_ev_tarif", "bhe_car", "bhe_ev_cfg")]).encode()).hexdigest()[:10]
+        return {**self.ctx.calc_get(("evbil", sig), 300, build), "tanker": self._fuel_state(st)}
+
+    def _fuel_state(self, st: dict | None = None) -> dict:
+        """What the app may know about the fuel prices – never the key."""
+        st = self._settings_load() if st is None else st
+        L = self.ctx.fuel_last or {}
+        out = {"connected": fuel_configured(self.cfg), "radius": self.cfg.get("tanker_radius") or 5,
+               "location": bool(st.get("bhe_pv_lat") and st.get("bhe_pv_lon")), "error": self.ctx.fuel_last_error,
+               "night": bool(L.get("ts")) and not 6 <= time.localtime(L["ts"]).tm_hour < 22,
+               "ts": L.get("ts"), "levels": L.get("levels"), "stations": L.get("stations") or []}
+        if self.ctx.mode == "demo":
+            p = list(demo_fuel_days(datetime.now().date()).values())[-1]
+            out.update({"connected": True, "location": True, "error": None, "ts": int(time.time()) - 900,
+                        "levels": {"diesel": {"price": p, "low": p - 0.01, "median": p + 0.03, "n": 9}},
+                        "stations": [{"name": f"Tankstelle {c}", "brand": "Demo", "dist": 0.9 + 0.8 * i, "open": True,
+                                      "diesel": round(p - 0.01 + 0.01 * i, 3), "e5": None, "e10": None} for i, c in enumerate("ABCD")]})
+        return out
+
+    def _post_fuel_config(self, body):
+        """Save + verify the Tankerkönig key; `remove` forgets it (prices stay)."""
+        if fuelprice is None:
+            return self._send_json({"ok": False, "error": "fuelprice.py fehlt."}, 500)
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": False, "error": "Im Demo-Modus wird kein echter Zugang verbunden."})
+        path = self.cfg.get("_config_path", DEFAULT_CONFIG)
+        if body.get("remove"):
+            self.cfg["tanker_key"] = ""
+            save_config(self.cfg, path)
+            self.ctx.fuel_last = self.ctx.fuel_last_error = None
+            self.ctx.calc_clear("evbil")
+            return self._send_json({"ok": True, "connected": False})
+        key = str(body.get("key") or "").strip() or str(self.cfg.get("tanker_key") or "")
+        if not fuelprice.valid_key(key):
+            return self._send_json({"ok": False, "error": "Das sieht nicht nach einem Tankerkönig-Schlüssel aus (Form: 8-4-4-4-12 Zeichen)."}, 400)
+        try:
+            rad = max(1.0, min(25.0, float(body.get("radius") or self.cfg.get("tanker_radius") or 5)))
+        except (TypeError, ValueError):
+            rad = 5.0
+        res = self.ctx.fuel_poll({**self.cfg, "tanker_key": key, "tanker_radius": rad})
+        if not res.get("ok") and "Schlüssel" in str(res.get("error")):
+            return self._send_json({"ok": False, "error": res["error"]})
+        self.cfg["tanker_key"], self.cfg["tanker_radius"] = key, rad
+        save_config(self.cfg, path)
+        return self._send_json({"ok": True, "connected": True, "test_error": None if res.get("ok") else res.get("error"),
+                                "need_location": bool(res.get("need_location")), "tanker": self._fuel_state()})
+
     def _tv_payload(self, lite: bool = False) -> dict:
         """The Wohn-Dashboard for the Apple TV app (see compute_tv). Cached 20 s:
         several TVs polling must not hammer the Smart Home Controller.
@@ -15966,13 +17716,19 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 cal = None
             fr = self._fronius_payload()
-            out = compute_tv(rooms, wsince, hp.get("outdoor_c"), fr, hp, cal, st, now)
+            car = self._car_plan(st)
+            out = compute_tv(rooms, wsince, hp.get("outdoor_c"), fr, hp, cal, st, now, more_alerts=car.get("alerts"))
+            out["car"] = car.get("tv")
             try:
                 out["routines"] = compute_routines(self.store, st, now)["routines"]
             except Exception:
                 out["routines"] = []
             if lite:
                 return out
+            try:
+                out["savings"] = self._savings(st)
+            except Exception:
+                out["savings"] = None
             try:
                 out["board"] = kanban_tv(self.store, st, now)
             except Exception:
@@ -16062,6 +17818,10 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, AttributeError):
                 out["scene"] = None
             out["errors"] = house.get("errors") or []
+            try:
+                out["savings"] = self._savings(st)
+            except Exception:
+                out["savings"] = None
             return out
         return self.ctx.calc_get(("house3d",), 10, build)
 
@@ -16587,7 +18347,7 @@ class Handler(BaseHTTPRequestHandler):
             out.update(house_demo(now))
         else:
             hit = cache.get("shc")
-            if hit and now - hit[0] < 20:
+            if hit and now - hit[0] < (3 if qs.get("fast") else 20):      # fast: a window is being set up in the app
                 out["lights"], out["windows"], out["shutters"] = hit[1], hit[2], hit[3]
             elif ctx.mode == "live" and self.cfg.get("shc_ip"):
                 try:
@@ -16840,6 +18600,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_tibber_connect(body)
             if parsed.path == "/api/ext/config":
                 return self._post_ext_config(body)
+            if parsed.path == "/api/fuel/config":
+                return self._post_fuel_config(body)
             if parsed.path == "/api/growatt/connect":
                 return self._post_growatt_connect(body)
             if parsed.path == "/api/growatt/disconnect":
@@ -16852,6 +18614,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_bmw_disconnect(body)
             if parsed.path == "/api/bmw/refresh":
                 return self._post_bmw_refresh(body)
+            if parsed.path == "/api/bmw/home":
+                return self._post_bmw_home(body)
             if parsed.path == "/api/bmw/config":
                 return self._post_bmw_config(body)
             if parsed.path == "/api/mpv/config":
@@ -16866,6 +18630,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_calendar_config(body)
             if parsed.path == "/api/awb/config":
                 return self._post_awb_config(body)
+            if parsed.path == "/api/address/search":
+                return self._post_address_search(body)
+            if parsed.path == "/api/address/apply":
+                return self._post_address_apply(body)
             if parsed.path == "/api/led/config":
                 return self._post_led_config(body)
             if parsed.path == "/api/led/govee":
@@ -17458,12 +19226,32 @@ class Handler(BaseHTTPRequestHandler):
         if not bmw_configured(self.cfg):
             return self._send_json({"ok": False, "error": "BMW nicht verbunden."})
         try:
-            res = self.ctx.bmw_poll()
+            res = self.ctx.bmw_poll(history=True)
         except Exception as exc:
             self.ctx.bmw_last_error = str(exc)
             return self._send_json({"ok": False, "error": str(exc)})
         return self._send_json({"ok": bool(res.get("ok")), "error": res.get("error"),
                                 "values": res.get("values")})
+
+    def _post_bmw_home(self, body):
+        """"The car is at home now": keep its position as home; {"clear": true} forgets it."""
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": True, "demo": True})
+        if body.get("clear"):
+            self.cfg["bmw_home"] = self.cfg["bmw_home_ts"] = None
+            save_config(self.cfg, self.cfg.get("_config_path", DEFAULT_CONFIG))
+            self.ctx.bmw_where = None
+            return self._send_json({"ok": True, "home_set": False})
+        if not bmw_configured(self.cfg):
+            return self._send_json({"ok": False, "error": "BMW nicht verbunden."})
+        try:
+            res = self.ctx.bmw_poll(set_home=True)
+        except Exception as exc:
+            self.ctx.bmw_last_error = str(exc)
+            return self._send_json({"ok": False, "error": str(exc)})
+        err = res.get("error") or res.get("home_error")
+        return self._send_json({"ok": not err, "error": err, "home_set": bool(self.cfg.get("bmw_home")),
+                                "where": res.get("where")})
 
     def _post_bmw_config(self, body):
         if "interval_min" in body:
@@ -18063,6 +19851,39 @@ class Handler(BaseHTTPRequestHandler):
         r.state["test_until"] = 0 if body.get("stop") else time.time() + secs
         r.poke()
         return self._send_json({"ok": True, "until": r.state["test_until"], "seconds": 0 if body.get("stop") else secs})
+
+    def _post_address_search(self, body):
+        """Address -> houses found. A POST, so that it stands in no URL or log."""
+        if address is None:
+            return self._send_json({"ok": False, "error": "address.py fehlt."}, 500)
+        if self.ctx.mode == "demo":
+            return self._send_json({"ok": True, "demo": True, "results": address.demo()})
+        try:
+            res = address.search(*(body.get(k) for k in ("street", "nr", "plz", "city")))
+        except address.AddressError as exc:
+            return self._send_json({"ok": False, "error": str(exc)})
+        return self._send_json({"ok": True, "results": res})
+
+    def _post_address_apply(self, body):
+        """The location changed: keep the weather already stored if it was only a
+        correction, and let everything that depends on the place start afresh."""
+        def pos(v):
+            try:
+                p = (float(v[0]), float(v[1]))
+                return p if abs(p[0]) <= 90 and abs(p[1]) <= 180 else None
+            except (TypeError, ValueError, IndexError, KeyError):
+                return None
+        old, new = pos(body.get("old")), pos(body.get("new"))
+        if not new:
+            return self._send_json({"ok": False, "error": "Koordinaten fehlen."}, 400)
+        km = address_km(old, new) if old else None
+        if km is not None and km <= 30:
+            self.store.wx_move(old, new)
+        self.ctx.calc_clear("evbil")
+        fuel = None
+        if self.ctx.mode != "demo" and fuel_configured(self.cfg):
+            fuel = bool(self.ctx.fuel_poll().get("ok"))
+        return self._send_json({"ok": True, "km": None if km is None else round(km, 1), "fuel": fuel})
 
     def _post_awb_config(self, body):
         """Save the address for the AWB Köln collection dates (local config only);
@@ -19131,6 +20952,16 @@ class Handler(BaseHTTPRequestHandler):
                             "configured": demo or bool(ents),
                             "last_error": getattr(self.ctx, "ext_last_error", None)})
                 return self._send_json(res)
+            if path == "/api/savings":
+                return self._send_json(self._savings())
+            if path == "/api/ev/bilanz":
+                return self._send_json(self._ev_balance())
+            if path == "/api/car/plan":
+                return self._send_json({**self._car_plan(), "demo": self.ctx.mode == "demo"})
+            if path == "/api/car/trips":
+                try: tdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
+                except ValueError: tdays = 30
+                return self._send_json(self._car_trips(tdays))
             if path == "/api/bmw":
                 try: cdays = max(1, min(400, int(qs.get("days", ["30"])[0])))
                 except ValueError: cdays = 30
@@ -19138,13 +20969,17 @@ class Handler(BaseHTTPRequestHandler):
                 res = dict(self.ctx.calc_get(("car", cdays), 60, lambda: compute_car(self.store, cdays)))
                 vin = str(self.cfg.get("bmw_vin") or "")
                 p = self.ctx.bmw_pending
+                hist = {"rows": []} if demo else bmw_charges(self.store)
                 res.update({"demo": demo, "available": bmw_cardata is not None,
                             "connected": demo or bmw_configured(self.cfg),
                             "client_id_set": bool(self.cfg.get("bmw_client_id")),
                             "vin_end": vin[-4:] if vin else None,
                             "interval_min": int(self.cfg.get("bmw_interval_min") or 40),
                             "quota": {**bmw_quota(self.store), "limit": 50, "soft": BMW_SOFT_LIMIT},
-                            "extra": bmw_extra(self.cfg),
+                            "history": {"n": len(hist["rows"]), "paid": sum(1 for x in hist["rows"] if x.get("eur") is not None), "last": hist["rows"][-1]["start"] if hist["rows"] else None,
+                                        **{k: hist.get(k) for k in ("ts", "err", "odd", "zero", "nokwh")}},
+                            "extra": bmw_extra(self.cfg), "where": self.ctx.bmw_where,
+                            "home_set": bool(self.cfg.get("bmw_home")),
                             "pending": ({"user_code": p["user_code"], "verification_uri": p["verification_uri_complete"],
                                          "interval": p["interval"]} if p else None),
                             "last_ok": self.ctx.bmw_last_ok, "last_error": self.ctx.bmw_last_error})
@@ -19261,6 +21096,13 @@ class Handler(BaseHTTPRequestHandler):
                 # one point per day: outdoor temperature, electricity, heat (chart in Wärme → Effizienz)
                 return self._send_json(self.ctx.calc_get(
                     ("tempdays", days), 600, lambda: compute_hp_tempdays(self.store, days)))
+            if path == "/api/heatpump/overview":
+                # everything per hour / day / month / year (Wärme → Alle Daten)
+                sc, at = qs.get("scale", ["month"])[0][:8], qs.get("at", [""])[0].strip()[:10]
+                hc = {} if self.ctx.mode == "demo" else _hc_years_load(self.store)
+                self.ctx.calc_prune("hpover", 24)
+                return self._send_json(self.ctx.calc_get(
+                    ("hpover", sc, at), 60, lambda: compute_hp_overview(self.store, sc, at, hc)))
             if path == "/api/heatpump/years":
                 # calendar years from the heat pump's counters (Wärme → Effizienz: Abgleich mit der Bosch-App)
                 out = dict(self.ctx.calc_get(("hpyears",), 300, lambda: compute_hp_years(self.store)))
@@ -19345,6 +21187,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self.ctx.calc_get(
                     ("hpday", dts or "today"), 45,
                     lambda: compute_hp_day(self.store, dts or None, self._hp_live())))
+            if path in ("/api/heatpump/compare", "/api/heatpump/flowdays"):
+                pts = qs.get("pts", [""])[0]
+                if path.endswith("flowdays"):
+                    try:
+                        fdd = max(7, min(200, int(qs.get("days", [str(HC_FLOWDAYS)])[0])))
+                    except ValueError:
+                        fdd = HC_FLOWDAYS
+                    return self._send_json(self.ctx.calc_get(
+                        ("hpflowdays", fdd, pts), 900,
+                        lambda: compute_hp_flowdays(self.store, fdd, parse_hp_spec(pts))))
+                da, db_ = ((qs.get(k, [""])[0] or "").strip()[:10] for k in ("a", "b"))
+                clock = qs.get("clock", ["1"])[0] != "0"
+                return self._send_json(self.ctx.calc_get(
+                    ("hpcompare", da, db_, clock, pts), 60,
+                    lambda: compute_hp_compare(self.store, da, db_, parse_hp_spec(pts), clock)))
             if path == "/api/heatpump/trend":
                 try:
                     trd = max(7, min(90, int(qs.get("days", ["21"])[0])))
@@ -22075,7 +23932,11 @@ def compute_tv_tech(hp_live: dict | None, hp_an: dict | None, hp_day: dict | Non
 # the 3D view in the app); the TV draws it itself. What changes – lamps, roller
 # shutters, garage doors, PV per string, the car – the bridge works out here,
 # with the same rules and settings (bhe_h3d) as the app.
-H3_WIN_IDS = ("w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w8", "w10")
+H3_WIN_IDS = ("w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10")
+# left / middle / right in the window's name (as in the app) and the row that follows its first window
+H3_WIN_SIDE = {"w1": "links", "w2": "rechts", "w13": "links", "w14": "mitte", "w15": "rechts", "w8": "links", "w10": "rechts"}
+H3_WIN_SAME = {"w14": "w13", "w15": "w13"}
+H3_GATE = re.compile(r"garag|\btor\b", re.I)
 H3_WIN_GUESS = {"w1": "Küche", "w2": "Wohnzimmer", "w3": "Kinderzimmer 1", "w4": "Kinderzimmer 2", "w5": "Schlafzimmer",
                 "w6": "Flur", "w9": "Eingang", "w13": "Büro", "w8": "Wohnzimmer", "w10": "Esszimmer"}
 H3_SCENE_KEY = "house3d_scene"
@@ -22130,12 +23991,74 @@ def h3_cfg(settings: dict | None) -> dict:
     if not isinstance(c, dict):
         c = {}
     base = {"win": {}, "garden": "", "entry": "", "path": "", "car": "grau", "face": 180, "neighbor": True,
-            "auto": True, "labels": True, "tags": False, "shut": {}, "gar1": "", "gar2": "", "pvStr": {}}
+            "auto": True, "labels": True, "tags": False, "shut": {}, "lamp": {}, "gar1": "", "gar2": "", "pvStr": {}}
     base.update(c)
-    for k in ("win", "shut", "pvStr"):
+    for k in ("win", "shut", "lamp", "pvStr"):
         if not isinstance(base.get(k), dict):
             base[k] = {}
     return base
+
+
+def h3_assign(cfg: dict, lights: list, shutters: list) -> dict:
+    """Room, lamps and roller shutter of each window – the same rules as h3Assign
+    in the app: own choice first, otherwise all lamps of the room and ONE shutter
+    of the room (never an average; with several in the room it is a guess)."""
+    rooms = {x.get("room") for x in list(lights) + list(shutters) if x.get("room")}
+    m = dict(cfg.get("win") or {})
+    lc, sp = cfg.get("lamp") or {}, cfg.get("shut") or {}
+    lamps, shd, guess, label = {}, {}, {}, {}
+    for w in H3_WIN_IDS:
+        if m.get(w) is None:
+            if w in H3_WIN_SAME:
+                m[w] = m.get(H3_WIN_SAME[w])
+            elif H3_WIN_GUESS[w] in rooms:
+                m[w] = H3_WIN_GUESS[w]
+    for w in H3_WIN_IDS:
+        v = lc.get(H3_WIN_SAME[w]) if lc.get(w) is None and w in H3_WIN_SAME else lc.get(w)
+        own = isinstance(v, list) and bool(v)
+        lamps[w] = ([] if v == "-" else [x for x in lights if x.get("id") in v] if own else
+                    [x for x in lights if x.get("room") == m[w] and x.get("light")] if m.get(w) else [])
+        label[w] = m.get(w) or ((lamps[w][0].get("room") or lamps[w][0].get("name") or "") if own and lamps[w] else "")
+    auto, used = [], set()
+    for w in H3_WIN_IDS:
+        v = sp.get(w) or ("-" if sp.get(H3_WIN_SAME.get(w)) == "-" else "")
+        shd[w] = None
+        if not v:
+            auto.append(w)
+        elif v != "-":
+            shd[w] = next((x for x in shutters if x.get("id") == v), None)
+            used.add(v)
+    for r in dict.fromkeys(m.get(w) or "" for w in auto):
+        ws = [w for w in auto if (m.get(w) or "") == r]
+        cand = [x for x in shutters if x.get("room") == r
+                and not H3_GATE.search(f"{x.get('name') or ''} {x.get('room') or ''}")] if r else []
+        if not cand:
+            for w in ws:
+                if w in H3_WIN_SAME:
+                    shd[w] = shd[H3_WIN_SAME[w]]
+            continue
+        free = [x for x in cand if x.get("id") not in used] or cand
+        left = list(free)
+        for w in ws:
+            side = H3_WIN_SIDE.get(w)
+            hit = next((x for x in left if side in (x.get("name") or "").lower()), None) if side else None
+            if hit is not None:
+                shd[w] = hit
+                left.remove(hit)
+        for w in ws:
+            if shd[w] is None:
+                shd[w] = left.pop(0) if left else free[-1]
+            guess[w] = len(cand) > 1
+    return {"map": m, "label": label, "lamps": lamps, "shd": shd, "guess": guess}
+
+
+def h3_shut_text(shut: dict, shd: dict) -> str | None:
+    """"2 zu, 1 halb, 4 offen" – every shutter once, even if it covers several windows."""
+    v = list({shd[w].get("id"): c for w, c in shut.items()}.values())
+    if not v:
+        return None
+    z, hl = sum(c > 0.95 for c in v), sum(0.05 < c <= 0.95 for c in v)
+    return f"{z} zu" + (f", {hl} halb" if hl else "") + f", {len(v) - z - hl} offen"
 
 
 def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | None, hp_on: bool, hp_w,
@@ -22145,13 +24068,9 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
     wins = house.get("windows") or []
     shutters = house.get("shutters") or []
     txt = lambda x: f"{x.get('name') or ''} {x.get('room') or ''}"
-    rooms = {l.get("room") for l in lights if l.get("room")}
-    m = dict(cfg.get("win") or {})
-    for wid in H3_WIN_IDS:
-        if m.get(wid) is None and H3_WIN_GUESS[wid] in rooms:
-            m[wid] = H3_WIN_GUESS[wid]
-    room_on = lambda r: bool(r) and any(l.get("room") == r and l.get("light") and l.get("on") for l in lights)
-    lit = {w: room_on(m.get(w)) for w in H3_WIN_IDS}
+    asg = h3_assign(cfg, lights, shutters)
+    m, shd = asg["map"], asg["shd"]
+    lit = {w: any(x.get("on") is True for x in asg["lamps"][w]) for w in H3_WIN_IDS}
     opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in H3_WIN_IDS}
 
     def find(dev_id, rx, nrx=None):
@@ -22165,16 +24084,8 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
             else next((x for x in lights if re.search(r"\bweg|poller|laterne|einfahrt", txt(x), re.I)), None))
     path = (pdev.get("on") is True) if pdev else garden
     entry = find(cfg.get("entry"), r"eingang|haustür|haustuer")
-    shut, sp = {}, cfg.get("shut") or {}
-    for wid in H3_WIN_IDS:
-        if sp.get(wid) == "-":
-            continue
-        lst = ([x for x in shutters if x.get("id") == sp[wid]] if sp.get(wid) else
-               [x for x in shutters if x.get("room") == m.get(wid)] if m.get(wid) else [])
-        lst = [x for x in lst if x.get("level") is not None]
-        if lst:
-            shut[wid] = round(1 - sum(float(x["level"]) for x in lst) / len(lst), 3)
-    is_g = lambda x: re.search(r"garag|\btor\b", txt(x), re.I)
+    shut = {w: round(1 - float(x["level"]), 3) for w, x in shd.items() if x and x.get("level") is not None}
+    is_g = lambda x: H3_GATE.search(txt(x))
     gc = [f"c:{w.get('id')}" for w in wins if is_g(w)] + [f"s:{x.get('id')}" for x in shutters if is_g(x)]
 
     def gval(ref):
@@ -22212,9 +24123,9 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
     return {
         "ok": True, "ts": int(now), "face": cfg.get("face", 180), "labels": cfg.get("labels", True) is not False, "tags": cfg.get("tags") is True,
         "auto": cfg.get("auto", True) is not False, "sun": {"el": round(el, 2), "az": round(az, 2)},
-        "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "gar": gar,
+        "night": el < -4, "wx": wx, "lit": lit, "open": opened, "shut": shut, "shut_text": h3_shut_text(shut, shd), "has_shut": bool(shutters), "gar": gar,
         "garden": garden, "path": path, "entry": entry,
-        "rooms": {w: m.get(w) or "" for w in H3_WIN_IDS},
+        "rooms": asg["label"],
         "car": {"home": car_home, "known": car is not None, "soc": (car or {}).get("soc"), "charging": charging,
                 "wb_w": rnd(wb_w), "head": bool(ex.get("lights") or ex.get("moving")),
                 "tail": bool(ex.get("lights") or ex.get("moving")), "cabin": bool(car and car.get("climate_on"))},
@@ -22226,7 +24137,7 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
 
 
 def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: dict | None,
-               cal: dict | None, settings: dict | None, now: float | None = None) -> dict:
+               cal: dict | None, settings: dict | None, now: float | None = None, more_alerts: list | None = None) -> dict:
     """The Wohn-Dashboard for the TV: header, attention tiles, energy now and
     today, rooms, upcoming dates – every value already worded in German."""
     now = float(now or time.time())
@@ -22337,6 +24248,7 @@ def compute_tv(rooms: list, window_since: dict, outdoor_c, fr: dict | None, hp: 
         A.append({"level": "warn", "icon": "♨️", "kind": "hp_stale", "title": "Wärmepumpe: keine aktuellen Daten",
                   "detail": " · ".join(x for x in [f"letzte Werte vor {_ago(ago * 60)}" if ago is not None else "",
                                                     str(hp.get("last_error") or "")[:70]] if x)})
+    A.extend(dict(a) for a in more_alerts or [])
     rank = {"urgent": 0, "warn": 1, "info": 2, "good": 3}
     A.sort(key=lambda a: rank.get(a["level"], 9))
     # stable ids: the app keeps a tile (and its blinking) across refreshes; a
@@ -23091,6 +25003,7 @@ def cmd_serve(args, cfg):
     ctx.start_spot_keeper()                   # exchange prices: collected also without the app
     ctx.start_mpv_poller()                    # Growatt micro-inverter – only once a token is saved
     ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
+    ctx.start_fuel_poller()                   # fuel prices – only with a Tankerkönig key
     ctx.start_bmw_poller()                    # BMW CarData – only once signed in, never in the demo
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not

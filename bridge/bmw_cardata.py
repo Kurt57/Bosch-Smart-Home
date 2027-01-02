@@ -34,6 +34,8 @@ subscribe "CarData API". No password ever reaches this bridge:
        POST   /customers/containers                     {name, purpose, technicalDescriptors}
        GET    /customers/vehicles/{vin}/telematicData?containerId=…
               → {"telematicData": {key: {"value", "unit", "timestamp"}}}
+       GET    /customers/vehicles/{vin}/chargingHistory?from=…&to=…[&nextToken=…]
+              → {"data": [charging sessions], "next_token"}        (v290.7)
 
    **About 50 requests a day** in total (error CU-429 above that) – the bridge
    polls rarely (default every 40 minutes) and keeps a daily counter.
@@ -44,8 +46,9 @@ in the CarData portal. Extra keys from BMW's Telematics Data Catalogue can be
 added in the app.
 
 Privacy: tokens stay in ``config.json`` only (git-ignored, never returned by
-an endpoint). The car's GPS position is never stored – only whether it is
-within ~150 m of the house.
+an endpoint). The car's GPS position is not logged – only whether it is within
+~150 m of home. One exception, on request: "the car is at home now" keeps that
+one position as home in ``config.json`` (v287, never returned either).
 """
 
 from __future__ import annotations
@@ -59,6 +62,7 @@ import secrets
 import ssl
 import time
 import urllib.parse
+from datetime import datetime, timezone
 
 AUTH_HOST = "customer.bmwgroup.com"
 API_HOST = "api-cardata.bmwgroup.com"
@@ -68,6 +72,7 @@ SCOPE = "authenticate_user openid cardata:api:read"
 DAILY_LIMIT = 50
 CONTAINER_NAME = "bosch-smart-home-energy"
 CONTAINER_PURPOSE = "v1"
+HOME_RADIUS_M = 150
 
 # what the app reads (evcc's list) – in order of preference per value
 KEYS = {
@@ -87,10 +92,15 @@ KEYS = {
     "time_remaining": ["vehicle.drivetrain.electricEngine.charging.timeRemaining"],
     "climate": ["vehicle.cabin.hvac.preconditioning.status.comfortState",
                 "vehicle.vehicle.preConditioning.activity"],
+    # battery: usable energy now, else the rated size; health in percent (v288, not every car sends them)
+    "battery_kwh": ["vehicle.drivetrain.batteryManagement.maxEnergy",
+                    "vehicle.drivetrain.batteryManagement.batterySizeMax"],
+    "soh": ["vehicle.powertrain.electric.battery.stateOfHealth.displayed"],
     "lat": ["vehicle.cabin.infotainment.navigation.currentLocation.latitude"],
     "lon": ["vehicle.cabin.infotainment.navigation.currentLocation.longitude"],
 }
 DESCRIPTORS = sorted({k for ks in KEYS.values() for k in ks})
+OPTIONAL = set(KEYS["battery_kwh"] + KEYS["soh"])       # left out if BMW refuses a container with them
 
 CHARGING_ON = {"CHARGINGACTIVE", "CHARGING"}
 CHARGING_PLUGGED = {"INITIALIZATION", "CHARGINGPAUSED", "CHARGINGENDED", "WAITING_FOR_CHARGING",
@@ -275,6 +285,27 @@ def telematics(token: str, vin: str, container: str, opener=None) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def charging_history(token: str, vin: str, since: float, until: float, opener=None, room=None, pages: int = 4) -> tuple:
+    """BMW's own list of charging sessions → (rows as BMW sends them, requests
+    used). `room()` is called before every request (the daily limit)."""
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")      # noqa: E731
+    rows, more, used = [], None, 0
+    while used < pages:
+        if room:
+            room()
+        q = {"from": iso(since), "to": iso(until)}
+        if more:
+            q["nextToken"] = more
+        used += 1
+        r = api(token, "GET", f"/customers/vehicles/{urllib.parse.quote(vin)}/chargingHistory?{urllib.parse.urlencode(q)}", opener=opener)
+        part = r if isinstance(r, list) else r.get("data") if isinstance(r, dict) else None
+        rows += [x for x in part or [] if isinstance(x, dict)]
+        more = (r.get("next_token") or r.get("nextToken")) if isinstance(r, dict) else None
+        if not more:
+            break
+    return rows, used
+
+
 # --------------------------------------------------------------------------- #
 # Interpretation                                                               #
 # --------------------------------------------------------------------------- #
@@ -314,10 +345,29 @@ def distance_m(lat1, lon1, lat2, lon2) -> float:
     return 2 * r * math.asin(min(1.0, math.sqrt(a)))
 
 
-def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None) -> dict:
+def parse_ts(s) -> int | None:
+    """BMW's ISO time stamp → unix seconds."""
+    try:
+        d = datetime.fromisoformat(str(s).strip().replace("Z", "+00:00"))
+        return int((d if d.tzinfo else d.replace(tzinfo=timezone.utc)).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+def position(tele: dict) -> tuple | None:
+    """(lat, lon, unix time or None) as BMW last reported it."""
+    lat, _, t1 = _first(tele, KEYS["lat"])
+    lon, _, t2 = _first(tele, KEYS["lon"])
+    lat, lon = _num(lat), _num(lon)
+    return None if lat is None or lon is None else (lat, lon, parse_ts(t1) or parse_ts(t2))
+
+
+def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None, rough_m: float = 0) -> dict:
     """The raw telematic map → the values the app shows. ``home`` = (lat, lon)
     of the house (then only "at home" is kept, never the position). ``extra``
-    maps a role ("lights", "moving", "locked", "doors_open") to a descriptor."""
+    maps a role ("lights", "moving", "locked", "doors_open") to a descriptor.
+    ``rough_m``: `home` may be off by that much (e.g. the centre of the town), so
+    a car nearer than that but not at `home` is "unknown", not "away"."""
     out: dict = {}
     soc, _, ts = _first(tele, KEYS["soc"])
     out["soc"] = _num(soc)
@@ -332,6 +382,9 @@ def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None) 
     if odo is not None and unit and str(unit).lower() in ("mi", "miles"):
         odo *= 1.609344
     out["odo_km"] = odo
+    cap = [x for x in (_num(_first(tele, [k])[0]) for k in KEYS["battery_kwh"]) if x is not None and 10 <= x <= 200]
+    out["battery_kwh"] = cap[0] if cap else None
+    out["soh"] = _num(_first(tele, KEYS["soh"])[0])
     cs = str(_first(tele, KEYS["charge_status"])[0] or "").upper()
     port = str(_first(tele, KEYS["port"])[0] or "").upper()
     out["charge_status"] = cs or None
@@ -345,11 +398,64 @@ def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None) 
     lat, lon = _num(_first(tele, KEYS["lat"])[0]), _num(_first(tele, KEYS["lon"])[0])
     out["at_home"] = None
     if home and lat is not None and lon is not None and home[0] is not None and home[1] is not None:
-        out["at_home"] = 1 if distance_m(lat, lon, float(home[0]), float(home[1])) <= 150 else 0
+        dist = distance_m(lat, lon, float(home[0]), float(home[1]))
+        out["home_dist_m"] = round(dist)              # for the app's hint only, never stored
+        out["at_home"] = 1 if dist <= HOME_RADIUS_M else None if dist <= rough_m else 0
     for role, key in (extra or {}).items():
         if key and isinstance(tele.get(key), dict):
             v = tele[key].get("value")
             t = _truthy(v)
             out[role] = (1 if t else 0) if t is not None else (_num(v) if _num(v) is not None else str(v)[:40])
     out["data_ts"] = ts
+    return out
+
+
+def charge_kind(raw: dict) -> str:
+    """Why a row of the charging history is not a charge: "zero" – plugged in, but
+    nothing flowed; "nokwh" – the battery rose, but BMW names no energy; "odd" –
+    not the fields we know."""
+    if "startTime" not in raw or "energyConsumedFromPowerGridKwh" not in raw:
+        return "odd"
+    a, b = _num(raw.get("displayedStartSoc")), _num(raw.get("displayedSoc"))
+    return "nokwh" if a is not None and b is not None and b - a >= 2 else "zero"
+
+
+def charge_session(raw: dict, home: tuple | None = None, rough_m: float = 0) -> dict | None:
+    """One row of the charging history → start, end, kWh from the plug, cost, at
+    home or not. Of the place only "at home" (1/0/None) and the operator of a
+    public charging point are kept. None when the time or the energy is missing."""
+    def ts(v):
+        n = _num(v)
+        if n is not None:
+            return n / 1000 if n > 1e11 else n if n > 1e9 else None
+        return parse_ts(v)
+    start, end = ts(raw.get("startTime")), ts(raw.get("endTime"))
+    kwh = _num(raw.get("energyConsumedFromPowerGridKwh"))
+    if not start or not end or end < start or kwh is None or not 0 < kwh < 400:
+        return None
+    cost = raw.get("chargingCostInformation")
+    cost = cost if isinstance(cost, dict) else {}
+    eur = _num(cost.get("calculatedChargingCost"))
+    if eur is not None and (str(cost.get("currency") or "EUR").upper() not in ("EUR", "€") or not 0 < eur < 1000):
+        eur = None
+    place = raw.get("chargingLocation")
+    place = place if isinstance(place, dict) else {}
+    lat, lon = _num(place.get("mapMatchedLatitude")), _num(place.get("mapMatchedLongitude"))
+    at_home = None
+    if home and lat is not None and lon is not None:
+        dist = distance_m(home[0], home[1], lat, lon)
+        at_home = 1 if dist <= HOME_RADIUS_M else None if dist <= rough_m else 0
+    point = raw.get("publicChargingPoint")
+    near = point.get("potentialChargingPointMatches") if isinstance(point, dict) else None
+    prov = next((" ".join(str(m["providerName"]).split())[:40] for m in near if isinstance(m, dict) and m.get("providerName")), None) \
+        if isinstance(near, list) else None
+    if at_home is None and (prov or (lat is None and isinstance(point, dict) and any(point.values()))):
+        at_home = 0
+    out = {"start": int(start), "end": int(end), "kwh": round(kwh, 2), "eur": round(eur, 2) if eur is not None else None, "home": at_home}
+    if prov and at_home != 1:                    # the operator's name for the price, never the address
+        out["prov"] = prov
+    blocks = raw.get("chargingBlocks")
+    kw = [x for x in (_num(b.get("averagePowerGridKw")) for b in blocks if isinstance(b, dict)) if x and 0 < x < 500] if isinstance(blocks, list) else []
+    if kw:
+        out["kw"] = round(max(kw), 1)
     return out

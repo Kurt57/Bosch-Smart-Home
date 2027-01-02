@@ -20,6 +20,90 @@ Tabelle mit deinem **jetzigen Auto**:
 > Restwerte sind Schätzungen nach den Quellen unten – ohne Gewähr. Verbindlich sind dein
 > Angebot, die BAFA-Richtlinie und dein Steuerbescheid.
 
+## 🏁 Geht die Rechnung auf? (ab v290.6)
+
+**Wo:** PV → 🚗 E-Auto, ganz oben. In der iPhone-App: Auto.
+
+Nach dem Kauf stellt diese Karte die **Vorhersage** dieses Werkzeugs neben die **Wirklichkeit**: ein Diagramm
+mit dem gesamten Vorteil des E-Autos gegenüber dem bisherigen Auto, aufsummiert seit der Übernahme.
+
+### Einrichten (einmal)
+
+1. Das gekaufte Auto muss unter 📋 Kandidaten stehen, mit Preis oder Rate. Prüfe, ob die Werte noch die
+   von vor dem Kauf sind.
+2. Auto wählen, Datum der Übernahme und Kilometerstand eintragen, **🧊 Prognose einfrieren**. Spätere
+   Änderungen im Werkzeug ändern die Vorhersage nicht mehr.
+3. Unter **✏️ Eintragen** die neue **Versicherung** (Betrag, Zahlweise, ab wann).
+4. Unter **⛽ Spritpreise deiner Umgebung** den kostenlosen Schlüssel von
+   [Tankerkönig](https://creativecommons.tankerkoenig.de) einfügen. Oben in der Karte wählst du den Kraftstoff des alten Autos. Gesucht wird ab deiner Adresse aus Setup → 🏠 Mein Zuhause; die Karte zeigt den Punkt an. Gezählt werden Preise von 6 bis 22 Uhr.
+5. Unter **⚙️ Übernahme, Kauf und altes Auto** steht, was wirklich bezahlt wurde: Anzahlung, Rate, Verkauf des
+   alten Autos, Förderung. Leer heißt „wie vorhergesagt“.
+
+### Woher die Werte kommen
+
+| Posten | Automatisch | Von Hand |
+|---|---|---|
+| Gefahrene km | BMW CarData | Kilometerstand |
+| Sprit, den das alte Auto gebraucht hätte | km × Verbrauch × Spritpreis **des Tages** in deiner Umgebung (Mittel der drei günstigsten offenen Tankstellen, stündlich 6–22 Uhr) | Verbrauch, Spritpreis ab Datum |
+| Laden zu Hause | Wallbox, Netzanteil aus dem Stromzähler; ohne Wallbox aus dem Akkustand (+10 % Verlust) | kWh und Betrag |
+| Strompreis | Preis aus den Einstellungen | Preis ab Datum – ein Tarifwechsel gilt erst ab dann |
+| Laden unterwegs | aus BMWs Ladehistorie mit gemessenen kWh (ab v290.7), sonst am Akkustand erkannt, wenn das Auto nicht zu Hause steht | Betrag (steht schon da, falls BMW ihn kennt), „Kostenlos“ oder „War zu Hause“; Ladekarte |
+| Versicherung, Steuer | – | Beitrag ab Datum; altes Auto: letzter Beitrag |
+| Wartung, Reifen, Reparatur | – | Belege; solange sie unter dem Plan liegen, zählt der Plan |
+| THG-Prämie, Wert des E-Autos, Sonstiges | – | Betrag mit Datum |
+
+„Unterwegs“ erkennt die Bridge erst, wenn der Parkplatz zu Hause gelernt ist (Setup → BMW CarData).
+
+**Was BMW nicht weiß:** Versicherung, Strompreis zu Hause, Wartung, Reifen und Ladekarten-Gebühren stehen nicht in BMW CarData; die trägst du ein.
+Die Ladehistorie fragt die Bridge einmal am Tag ab, dazu gleich nach jedem Laden (alle drei Stunden, bis BMW es aufführt, höchstens einen Tag lang) und mit „Jetzt abrufen“ – je ein Abruf von den etwa 50. Versuche mit 0 kWh fallen weg. Gespeichert werden Zeit, kWh, Betrag und „zu Hause ja/nein“, nie eine
+Adresse. Ob sie ankommt, steht unter Setup → BMW CarData in der Zeile „🔌 Ladehistorie“. Laden unterwegs ist mit einem echten Auto geprüft; Laden zu Hause und Beträge von BMW bisher nur mit nachgestellten Antworten.
+
+### 🧭 Fahrten & Laden unterwegs (ab v292)
+
+**Fahrten.** BMW CarData hat keine Fahrtenliste. Die Bridge leitet sie aus Kilometerstand und Akku ab, die sie alle ~40 Minuten
+liest: aufeinanderfolgende Schritte mit mehr Kilometern gehören zu einer Fahrt, zu Hause endet sie. Kurze Stopps
+verschmelzen deshalb, die Uhrzeiten sind Grenzen, und unter 10 km ist der Verbrauch wegen der ganzen Akku-Prozente nur grob
+(sonst „Verbrauch geschätzt“). Strom = Verbrauch ÷ 0,9 × Mischpreis der letzten 90 Tage; gespart = Sprit des bisherigen
+Autos für dieselbe Strecke zum Preis des Tages minus Strom. Ziele oder Orte werden nicht gespeichert.
+
+**Beträge fürs Laden unterwegs.** Eine Schnittstelle, über die Kunden ihre Ladekarten-Rechnungen abrufen können, haben wir
+nicht gefunden. Die Ladehistorie nennt aber Betreiber, kWh und Dauer. Daraus entsteht der Betrag, der erste Treffer gilt:
+
+1. dein eingetragener Betrag,
+2. der Betrag aus BMWs Ladehistorie (falls BMW einen nennt),
+3. dein eigener Preis für den Betreiber,
+4. der €/kWh-Preis deiner letzten Rechnung bei diesem Betreiber (AC und DC getrennt),
+5. die Preisliste der gewählten Ladekarte (mit Gebühr für langes Stehen),
+6. geschätzt mit „Preis öffentlich“.
+
+Gespeichert wird nur der Name des Betreibers, keine Adresse. Die letzten 14 Tage liest die Bridge jedes Mal neu, falls BMW
+Beträge nachreicht. Die Grundgebühr der Karte zählt in „Geht die Rechnung auf?“ ab dem eingetragenen Datum. Ob BMW nach einem
+Preis-Eintrag in der My-BMW-App Beträge liefert, ist noch nicht mit einem echten Auto bestätigt.
+
+Code: `bridge/car_plan.py` (`trips`), `bridge/charge_tariff.py` (Preise, neue Ladekarten in `TEMPLATES`),
+`GET /api/car/trips?days=30`; Tests `tests/test_ev_balance.py`.
+
+### So wird gerechnet
+
+* **Vorhersage:** Vermögen mit dem E-Auto minus Vermögen mit „behalten“, für jeden Monat bis 5 Jahre – dieselbe
+  Rechnung wie unter 💧 Liquidität & Vermögen. Ein Auto zählt dabei nie mehr, als es gekostet hat.
+* **Wirklich:** die Vorhersage, in der jeder bekannte Posten durch den echten ersetzt ist. Was niemand gemessen oder
+  eingetragen hat, bleibt auf der Vorhersage und ist mit 🔮 markiert.
+* **Warum anders?** Die Abweichung, zerlegt in gefahrene km, Spritpreis, Strom, Versicherung, Wartung, Kauf … – die
+  Summe ergibt genau den Unterschied.
+* **Nur laufende Kosten** lässt Kaufpreis, Finanzierung und Wertverlust weg.
+* **Wenn es so weitergeht** (ab 30 Tagen): die laufende Abweichung wird fortgeschrieben, Einmaliges nicht. Ohne
+  ein volles Jahr mit Winter und Sommer ist das grob.
+* Sonnenstrom kostet hier die **entgangene Einspeisevergütung**. Die Kachel „bis heute gespart“ rechnet mit dem
+  Netzpreis, weil der Sonnenvorteil dort schon bei der PV steht.
+* Im Selbständig-Modus enthält die Vorhersage Steuern; die Abweichungen sind vor Steuern.
+
+Der Tankerkönig-Schlüssel steht nur in `bridge/config.json` und wird nie an die App zurückgegeben. An Tankerkönig
+gehen Schlüssel, Standort (auf rund 100 m gerundet) und Umkreis. Preisdaten: Tankerkönig / MTS-K, CC BY 4.0. Alles ohne Gewähr.
+
+Code: `bridge/ev_balance.py` (Rechnung), `bridge/fuelprice.py` (Preise), `GET /api/ev/bilanz`, `POST /api/fuel/config`;
+Tests: `python3 -m unittest tests.test_ev_balance`.
+
 ## So gehst du vor
 
 1. **🚙 Heute:** Verbrauch, Spritpreis, Versicherung, Kfz-Steuer, Wartung, ggf. die Rate und den
@@ -899,8 +983,15 @@ jetzt direkt an (`bridge/bmw_cardata.py`, nur Standardbibliothek) – Home Assis
   `/api/bmw/config`, `/api/bmw/disconnect`.
 
 **Datenschutz:** Client-ID und Tokens stehen **nur** in `config.json` (nicht im Git, kein Endpunkt gibt sie heraus).
-Die **GPS-Position wird nicht gespeichert** – nur, ob das Auto im Umkreis von 150 m um den Standort aus dem PV-Tab steht.
+Die **GPS-Position wird nicht aufgezeichnet** – nur, ob das Auto im Umkreis von 150 m um dein Zuhause steht. Einzige Ausnahme:
+tippst du auf „Auto steht jetzt zu Hause“, bleibt diese eine Position als Stellplatz in `config.json` (kein Endpunkt gibt sie heraus).
 Im Demo-Modus wird kein echtes Konto verbunden.
+
+**Zeigt „unterwegs“, obwohl das Auto daheim steht? (ab v287)** Ohne gemerkten Stellplatz vergleicht die Bridge mit dem Standort
+aus dem PV-Tab, und der ist über die Ortssuche oft nur die Ortsmitte. Einmal **„🏠 Auto steht jetzt zu Hause“** tippen, wenn das Auto
+wirklich dort steht (Karte „Dein Auto“ oder Setup → Auto; kostet einen BMW-Abruf). Ohne Stellplatz gilt ein Auto bis 15 km um den
+PV-Standort als „unbekannt“ und bleibt im 3D-Haus in der Einfahrt. Ist die Position älter als die letzte Fahrt (Kilometerstand),
+zählt sie nicht. `POST /api/bmw/home` (`{"clear": true}` vergisst den Stellplatz).
 
 **Anzeige:** PV → 🚗 E-Auto → **„🚗 Dein Auto: Akku & Kilometer“**: Akku jetzt, Reichweite, Kilometerstand, Ladestatus,
 zu Hause/unterwegs, gefahrene km im Zeitraum (7/30/90 Tage, 1 Jahr), **km im Jahr hochgerechnet** (ab 14 Tagen) und der
@@ -910,3 +1001,31 @@ Quellen: [BMW CarData Kundenportal (API-Dokumentation)](https://bmw-cardata.bmwg
 [evcc – BMW CarData](https://github.com/evcc-io/evcc/tree/master/vehicle/bmw/cardata),
 [bmw-cardata-ha (Community-Doku)](https://github.com/JjyKsi/bmw-cardata-ha/blob/main/cardata_api_documentation.md).
 Die Feldnamen stammen aus diesen Quellen und sind nicht am echten Auto geprüft.
+
+## 🔌 Laden, Kosten & Reichweite (ab v288)
+
+Sobald CarData Werte liefert, stehen im E-Auto-Tab oben zwei Karten: **„🔌 Laden, Kosten & Reichweite“** und „🚗 Dein Auto“.
+Gerechnet wird auf der Bridge (`bridge/car_plan.py`, `GET /api/car/plan`), alle Sätze sind für App, Dashboard und Apple TV gleich.
+Die App **steuert nichts** – weder Auto noch Wallbox – und BMW-Werte sind bis zu 40 Minuten alt.
+
+| Bereich | So wird gerechnet |
+|---|---|
+| **Lade-Empfehlung** | Prognose-Einstrahlung je Stunde × Ertragsfaktor deiner Anlage (letzte 30 Tage) − üblicher Hausverbrauch je Stunde (Median 14 Tage) − Hausakku (zuerst, außer „Auto zuerst“). Es zählen nur Stunden ab 1,4 kW (einphasig, mit Phasenumschaltung) bzw. 4,2 kW (dreiphasig), in denen das Auto meist zu Hause steht (letzte 4 Wochen). |
+| **Günstigste Stunden** | nur mit **Tibber**: zusammenhängende Stunden bis „Fertig bis“, passend zur nötigen Energie und Wallbox-Leistung |
+| **Kosten je 100 km** | Verbrauch ab Akku ÷ 0,9 (10 % Ladeverlust, Annahme) × Mischpreis der letzten 90 Tage: Netz = Strompreis, Sonne = entgangene Einspeisevergütung, unterwegs = öffentlicher Ladepreis. Mit Wallbox-Werten gemessen, sonst aus Akku-% und Netzbezug beim Laden **geschätzt**. |
+| **Verbrauch nach Temperatur** | Tage mit mindestens 5 km, Akku-% × Kapazität ÷ km, nach Tagesmitteltemperatur; inklusive Standverbrauch |
+| **Reicht der Akku?** | heute + 3 Tage ohne Laden: übliche km je Wochentag (Median 8 Wochen) plus Termine mit Ort, für die du die einfache Strecke eingetragen hast (hin und zurück gerechnet) |
+| **Akku-Gesundheit** | nutzbare kWh je Monat von BMW (`…batteryManagement.maxEnergy`, sonst `batterySizeMax`) oder aus Wallbox-kWh je Ladung ab 20 % Hub; Trend ab vier Monaten |
+
+**Erinnerung „Auto anstecken“** (Dashboard und Apple TV): ab 18 Uhr, wenn das Auto sicher zu Hause steht, nicht angesteckt ist und der Akku
+unter 30 % liegt oder für morgen nicht reicht. Tagsüber der Hinweis „Sonne übrig“, wenn mindestens 1,5 kW ins Netz gehen. Voraussetzung ist der
+gemerkte Stellplatz („🏠 Auto steht jetzt zu Hause“). „Unterwegs“ aus der Zeit davor wird nicht gewertet. Nach dem Anstecken kann der Hinweis bis zum
+nächsten BMW-Abruf stehen bleiben – mit gemessener Wallbox verschwindet er früher.
+
+**Neue Datenfelder:** Die Bridge legt bei BMW einmal einen neuen Container mit Akku-Kapazität und -Gesundheit an. Lehnt BMW die Felder ab, geht es ohne weiter;
+dann die Kapazität unter ⚙️ eintragen (sonst werden 65 kWh angenommen).
+
+**Gespart (ab v290):** Die Dashboards zeigen, was das Auto gegenüber einem Verbrenner heute und insgesamt gespart hat (siehe
+`DASHBOARD.md`). Dafür gibt es unter ⚙️ Einstellungen den **Kilometerstand bei Übernahme**; ohne ihn zählt erst, was seit der Verbindung gefahren wurde.
+
+**Datenschutz:** Termine, Orte und Strecken bleiben auf deiner Bridge; Orte werden **nicht** an einen Kartendienst geschickt – deshalb trägst du die km selbst ein.

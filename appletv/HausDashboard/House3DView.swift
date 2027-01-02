@@ -128,6 +128,8 @@ struct H3StateData: Decodable {
     let lit: [String: Bool]?
     let open: [String: Bool]?
     let shut: [String: Double]?
+    let shut_text: String?
+    let has_shut: Bool?
     let gar: [Double?]?
     let garden: Bool?
     let path: Bool?
@@ -140,6 +142,7 @@ struct H3StateData: Decodable {
     let demo: Bool?
     let scene: String?
     let errors: [String]?
+    let savings: TVSavings?
 }
 
 /// Polls /api/tv/house3d every 10 seconds; fetches the house shape when it changed.
@@ -262,6 +265,51 @@ struct H3Face {
         kind = ""; two = false; bias = 0; ground = false; win = nil; shutter = false; gid = nil
         field = nil; nb = false; lines = []; lc = .clear; lw = 1; dec = []
     }
+
+    /// a light field on the ground (battery level next to the car)
+    init(light v: [V3], c: V3) {
+        self.v = v; self.n = V3(0, 1, 0); self.c = c
+        kind = "socbar"; two = false; bias = 0; ground = true; win = nil; shutter = false; gid = nil
+        field = nil; nb = false; lines = []; lc = .clear; lw = 1; dec = []
+    }
+
+    /// the same face somewhere else (the car while it drives)
+    init(_ f: H3Face, at m: H3Move) {
+        v = f.v.map { m.point($0) }
+        n = m.turn(f.n)
+        c = f.c; kind = f.kind; two = f.two; bias = f.bias; ground = f.ground; win = f.win; shutter = f.shutter
+        gid = f.gid; field = f.field; nb = f.nb; lc = f.lc; lw = f.lw
+        lines = f.lines.map { (m.point($0.0), m.point($0.1)) }
+        dec = f.dec.map { H3Face($0, at: m) }
+    }
+}
+
+/// Where the car is on its way out: down the driveway, right into the street, along
+/// the front (u: 0 at home … 1 gone) – same as h3CarPath in the web app.
+struct H3Move {
+    let x: Double, z: Double, c: Double, s: Double
+
+    init(u: Double) {
+        let R = 3.2, zt = 10.5 - R, a1 = zt - 0.6, a2 = R * .pi / 2, a3 = 17.2
+        let d = u * (a1 + a2 + a3)
+        var a = 0.0
+        if d <= a1 {
+            x = 12.9; z = 0.6 + d
+        } else if d <= a1 + a2 {
+            let w = (d - a1) / R
+            x = 12.9 - R + R * cos(w); z = zt + R * sin(w); a = -w
+        } else {
+            x = 12.9 - R - (d - a1 - a2); z = 10.5; a = -.pi / 2
+        }
+        c = cos(a); s = sin(a)
+    }
+
+    func turn(_ p: V3) -> V3 { V3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) }
+
+    func point(_ p: V3) -> V3 {
+        let q = turn(V3(p.x - 12.9, p.y, p.z - 0.6))
+        return V3(q.x + x, q.y, q.z + z)
+    }
 }
 
 struct H3Spr {
@@ -283,6 +331,10 @@ struct H3Spr {
         big = (s.big ?? 0) != 0
         far = (s.far ?? 0) != 0
         ph = s.ph ?? 0
+    }
+
+    init(_ s: H3Spr, at m: H3Move) {
+        kind = s.kind; p = m.point(s.p); r = s.r; win = s.win; n = s.n; big = s.big; far = s.far; ph = s.ph
     }
 }
 
@@ -342,7 +394,7 @@ struct H3Scene {
 
 // MARK: - The view
 
-private let h3WinIDs = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w8", "w10"]
+private let h3WinIDs = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
 
 struct House3DView: View {
     var close: () -> Void
@@ -419,6 +471,7 @@ struct House3DView: View {
                     .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.secondary)
                 if valsOn && !(st.tags ?? false) { valueBar(st) }
+                if valsOn, let s = st.savings, !s.items.isEmpty { savingsBar(s) }
             }
             Spacer()
             if let err = model.error {
@@ -473,6 +526,23 @@ struct House3DView: View {
         .padding(.top, 6)
     }
 
+    // what PV, car and heat pump saved: today and so far
+    @ViewBuilder private func savingsBar(_ s: TVSavings) -> some View {
+        HStack(spacing: 12) {
+            Text("💶 Gespart")
+                .font(.system(size: 22, weight: .semibold))
+            ForEach(s.items) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.icon).font(.system(size: 24))
+                    Text(item.total_txt).font(.system(size: 26, weight: .bold))
+                    Text("heute " + item.today_txt).font(.system(size: 20, weight: .medium)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.5)))
+            }
+        }
+    }
+
     private func valueList(_ st: H3StateData) -> [(String, String, String, Color)] {
         func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
         var out: [(String, String, String, Color)] = []
@@ -512,7 +582,9 @@ struct House3DView: View {
         if st.garden == true { bits.append("🌿 Gartenlicht an") }
         if st.entry == true { bits.append("🚪 Eingangslicht an") }
         let sh = st.shut ?? [:]
-        if !sh.isEmpty {
+        if let txt = st.shut_text {
+            bits.append("🪟 Rollläden: " + txt)
+        } else if !sh.isEmpty {
             let closed = sh.values.filter { $0 > 0.95 }.count
             let half = sh.values.filter { $0 > 0.05 && $0 <= 0.95 }.count
             bits.append("🪟 Rollläden: \(closed) zu" + (half > 0 ? ", \(half) halb" : "") + ", \(sh.count - closed - half) offen")
@@ -546,6 +618,7 @@ final class H3Anim {
     var idleUntil = Date.distantPast
     var shCur: [String: Double] = [:]
     var garCur: [Double?] = [nil, nil]
+    var carU: Double?          // 0 the car stands at home … 1 it is gone
     var rain: [SIMD3<Double>] = []
     var snow: [SIMD4<Double>] = []
     var stars: [SIMD3<Double>] = []
@@ -728,6 +801,12 @@ enum H3Renderer {
         var items: [H3Item] = [], ground: [H3Item] = []
         let pvRoof = st.pv?.roof, pvFlat = st.pv?.flat
         let charging = st.car?.charging ?? false, entry = st.entry ?? false
+        // the car drives off and comes back when "zu Hause" changes while the house is on screen
+        let carGoal: Double = (!(st.car?.known ?? false) || (st.car?.home ?? true)) ? 0 : 1
+        let carU = A.carU.map { $0 + max(-dt / 6.5, min(dt / 6.5, carGoal - $0)) } ?? carGoal
+        A.carU = carU
+        let carHome = carU <= 0, driving = carU > 0 && carU < 1
+        let move = driving ? H3Move(u: carU * carU * (3 - 2 * carU)) : nil
         func sh(_ p: H3Face, z zForced: Double? = nil) {
             if !p.two && simd_dot(p.n, cam - p.v[0]) <= 0 { return }
             var pts: [CGPoint] = []
@@ -760,9 +839,11 @@ enum H3Renderer {
             } else if p.kind == "entrylamp" && entry {
                 fill = rgb(255, 226, 160)
             } else if p.kind == "headl" {
-                fill = (st.car?.head ?? false) ? rgb(255, 252, 236) : rgb(190, 200, 210)
+                fill = (driving || (st.car?.head ?? false)) ? rgb(255, 252, 236) : rgb(190, 200, 210)
             } else if p.kind == "taill" {
-                fill = (st.car?.tail ?? false) ? rgb(255, 40, 40) : rgb(120, 20, 24)
+                fill = (driving || (st.car?.tail ?? false)) ? rgb(255, 40, 40) : rgb(120, 20, 24)
+            } else if p.kind == "socbar" {
+                fill = rgb(p.c.x, p.c.y, p.c.z)
             } else {
                 fill = shade(base, k * (p.nb ? 0.97 : 1), tint)
             }
@@ -772,8 +853,20 @@ enum H3Renderer {
             for (i, dp) in p.dec.enumerated() { sh(dp, z: z - 0.0001 * Double(i + 1)) }
         }
         for p in scene.faces { sh(p) }
-        let carHome = !(st.car?.known ?? false) || (st.car?.home ?? true)
-        if carHome { for p in scene.car { sh(p) } }
+        if let move { for p in scene.car { sh(H3Face(p, at: move)) } } else if carHome { for p in scene.car { sh(p) } }
+        // battery level: ten light fields on the ground on both sides of the car
+        if carHome, let soc = st.car?.soc, st.car?.known == true {
+            let on = Int((soc / 10).rounded())
+            let col = soc < 20 ? V3(239, 108, 77) : soc < 50 ? V3(246, 185, 59) : V3(75, 224, 176)
+            let run = charging ? on + Int(t * 3) % max(1, 11 - on) : -1
+            for i in 0..<10 {
+                let z0 = -1.6 + Double(i) * 0.44, z1 = z0 + 0.36
+                let c = i < max(on, 1) ? col : i <= run ? V3(120, 210, 255) : V3(58, 64, 76)
+                for (x0, x1) in [(11.5, 11.78), (14.02, 14.3)] {
+                    sh(H3Face(light: [V3(x0, 0.03, z1), V3(x1, 0.03, z1), V3(x1, 0.03, z0), V3(x0, 0.03, z0)], c: c))
+                }
+            }
+        }
         // heat-pump fan (turns while it runs)
         let spin = (st.hp?.on ?? false) ? t * 9 : 0
         for b in 0..<3 {
@@ -792,7 +885,10 @@ enum H3Renderer {
             items.append(H3Item(kind: .cable, z: (proj(pts[7])?.z ?? 999) - 0.3, pts3: pts))
         }
         // sprites
-        for s in scene.sprites + (carHome ? scene.carSprites : []) {
+        // (the beam stays off on the way – its direction belongs to the parked car)
+        let carSpr: [H3Spr] = carHome ? scene.carSprites
+            : move.map { m in scene.carSprites.filter { $0.kind != "beam" && $0.kind != "cabin" }.map { H3Spr($0, at: m) } } ?? []
+        for s in scene.sprites + carSpr {
             guard let pj = proj(s.p) else { continue }
             items.append(H3Item(kind: .sprite, z: pj.z - (s.kind == "winglow" ? 0.6 : 0), spr: s, q: pj.pt, R: s.r * S0))
         }
@@ -845,7 +941,7 @@ enum H3Renderer {
                     }
                     g.stroke(sl, with: .color(rgb(40, 44, 50, 0.45)), lineWidth: 0.9)
                 }
-            } else if let w = p.win, p.shutter, night, lit[w] != true, shut[w] == nil {
+            } else if let w = p.win, p.shutter, night, lit[w] != true, shut[w] == nil, st.has_shut != true {
                 g.fill(path, with: .color(rgb(120, 124, 130, 0.95)))
             }
             if p.kind == "gdoor", let o = A.garCur[0], o > 0.01 { _ = frac(0, o, rgb(26, 28, 32)) }
@@ -870,6 +966,7 @@ enum H3Renderer {
             if scene.neighbor { shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5)) }
             shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42))
             if carHome { shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9)) }
+            if let move { shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9).map { move.point($0) }) }
         }
         // light pools on the ground
         func pool(_ p: V3, _ R: Double, _ col: (Double, Double, Double), _ a: Double, flat: Double = 0.45) {
@@ -888,7 +985,7 @@ enum H3Renderer {
             for id in h3WinIDs where lit[id] == true && id != "w5" && id != "w3" && id != "w4" {
                 if let s = scene.sprites.first(where: { $0.win == id }), openK(id) > 0.03 {
                     let n = s.n ?? V3(0, 0, 1)
-                    pool(V3(s.p.x + n.x * 1.4, 0, s.p.z + n.z * 1.4), 2.6, (255, 200, 120), 0.28 * openK(id))
+                    pool(V3(s.p.x + n.x * 1.4, 0, s.p.z + n.z * 1.4), 2.6, (255, 200, 120), (["w13", "w14", "w15"].contains(id) ? 0.12 : 0.28) * openK(id))
                 }
             }
         }
@@ -989,9 +1086,9 @@ enum H3Renderer {
                 case "streetlamp":
                     if night || cl > 0.9 { glow(&g, q, max(30, R * 26), (255, 214, 150), 0.75) }
                 case "carglow":
-                    if st.car?.head ?? false { glow(&g, q, R * 3, (255, 252, 230), 0.85) }
+                    if driving || (st.car?.head ?? false) { glow(&g, q, R * 3, (255, 252, 230), 0.85) }
                 case "tailglow":
-                    if st.car?.tail ?? false { glow(&g, q, R * 2.2, (255, 40, 40), 0.6) }
+                    if driving || (st.car?.tail ?? false) { glow(&g, q, R * 2.2, (255, 40, 40), 0.6) }
                 case "cabin":
                     if st.car?.cabin ?? false { glow(&g, q, R * 1.6, (180, 220, 255), 0.35) }
                 case "beam":

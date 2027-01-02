@@ -96,8 +96,24 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v285';   // short tag shown always-on in the header
-const APP_VERSION = 'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
+const APP_BUILD = 'v292';   // short tag shown always-on in the header
+const APP_VERSION = 'v292 · 2027-01-02 · 🧭 Neu im E-Auto-Tab: alle Fahrten mit Strom-Kosten und Ersparnis gegenüber dem bisherigen Auto. 🛣️ Laden unterwegs bekommt seinen Betrag jetzt automatisch: Betreiber, kWh und Dauer kommen vom Auto, der Preis aus deiner Ladekarte, deiner letzten Rechnung oder deinem eigenen Preis je Betreiber. · v291.2 · 2027-01-02 · 🔌 Ladehistorie von BMW: wird jetzt gleich nach dem Laden und mit „Jetzt abrufen“ gelesen, nicht nur einmal am Tag. Versuche ohne Strom fallen weg. ' +
+  'v291.1 · 2027-01-02 · ⛽ Spritpreise: Diesel, Super E5 oder Super E10 direkt in der Karte wählen. ' +
+  'v291 · 2027-01-02 · 🏠 Mein Zuhause (Setup, ganz oben): Adresse einmal eintragen, danach richten sich Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und die Feiertage deines Bundeslands. ' +
+  'v290.8 · 2027-01-02 · ⛽ Spritpreise: Die Karte zeigt, ab welchem Standort gesucht wird; Abfragen in der Nacht zählen nicht mehr ins Tagesmittel. ' +
+  'v290.7 · 2027-01-02 · 🔌 „Geht die Rechnung auf?“ liest Ladevorgänge aus BMWs eigener Ladehistorie (BMW CarData, einmal am Tag): Laden unterwegs erscheint von selbst mit gemessenen kWh, du ergänzt nur noch den Betrag – oder bestätigst den von BMW, falls er mitkommt. ' +
+  'v290.6 · 2027-01-01 · 🏁 PV → E-Auto: „Geht die Rechnung auf?“ – die Vorhersage von vor dem Kauf eingefroren und daneben, was wirklich passiert: Diagramm mit Gesamtvorteil gegenüber dem bisherigen Auto, Gründe für jede Abweichung, Spritpreise der Umgebung (Tankerkönig), Laden unterwegs, Strompreis mit Datum, Versicherung, Wartung, Wert. ' +
+  'v290.5 · 2027-01-01 · Stromtarif: „Stromsteuer-Senkung einrechnen“ zieht die Senkung nur noch einmal ab, auch bei mehreren Klicks und nach dem 1.1.; selbst eingetragene Preise bleiben stehen, der Preis davor bleibt zum Vergleich und lässt sich korrigieren.' +
+  'v290.4 · 2027-01-01 · 📋 Wärme → „Alle Daten“: jede Zahl der Wärmepumpe je Tag (Stunden), Monat (Tage), Jahr (Monate) und gesamt (Jahre) – Strom, Wärme, Arbeitszahl, Kosten, Solarstrom, Heizen/Warmwasser, Heizstab, Laufzeit, Starts, Abtauungen, Leistung, alle Temperaturen; als Übersicht, Diagramm und Tabelle, Zeile antippen = eine Stufe tiefer. ' +
+  'v290.3 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
+  'v290.2 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Gemessen“ zeigt jetzt immer nur das laufende Jahr und „Vorjahr“ immer das Jahr davor – im Januar hieß „Gemessen“ sonst auch „Vorjahr“. ' +
+  'v290.1 · 2027-01-01 · Korrektur: Wärme → Heizkurve → „Monate“: „Vorjahr“ las nur die importierte HomeCom-Datei, Monate danach fehlten. Jetzt je Monat HomeCom, sonst die Zählerstände der Bridge, sonst der Import. Außerdem bleiben selbst gemessene Monate über den Jahreswechsel erhalten (Gemessen, Hochrechnung, Prognose). ' +
+  'v290 · 2026-12-30 · 💶 Gespart: PV-Anlage, E-Auto und Wärmepumpe mit „heute“ und „bis heute insgesamt“ in allen Dashboards (Wohn-Dashboard, Haus-Dashboard, 3D-Haus, Apple TV) und zusammen – ohne doppelt gezählten Sonnenstrom, mit Rechenweg zum Aufklappen. Die PV-Summe reicht jetzt über 400 Tage hinaus. Neu unter PV → E-Auto → Einstellungen: Kilometerstand bei Übernahme, dann zählen alle Kilometer. Bridge neu starten. ' +
+  'v289 · 2026-12-30 · 🪟 3D-Haus: jedes Fenster zeigt seinen eigenen Rollladen statt des Raum-Mittelwerts, die Fensterfront am Anbau hat jetzt drei einzelne Fenster. Fenster antippen = Raum, Lampe(n) und Rollladen auswählen – mit Live-Stand; was sich gerade ändert, wird markiert. Gilt auch auf dem Apple TV. Behoben: Info-Text der Karte „Laden, Kosten & Reichweite“. Bridge neu starten. ' +
+  'v288 · 2026-12-30 · 🔌 Dein Auto denkt mit (PV → E-Auto): Lade-Empfehlung aus Sonnen-Prognose, Hausakku, deinen Abfahrtszeiten und Tibber-Preisen; Erinnerung „Auto anstecken“ im Dashboard und auf dem Apple TV; echte Kosten je 100 km mit Sonnenanteil im Vergleich zum Sprit; Verbrauch nach Außentemperatur; „Reicht der Akku?“ mit den Terminen aus dem Familienkalender; Akku-Gesundheit je Monat. Im 3D-Haus: Akkustand als Leuchtbalken neben dem Auto, Ankunft und Abfahrt animiert (🚗 Fahrt zum Ansehen). Apple TV: neue Auto-Karte. Bridge neu starten, Apple-TV-App neu bauen. ' +
+  'v287 · 2026-12-30 · 🚗 Auto steht vor der Tür, das 3D-Haus zeigt aber „unterwegs“? Behoben: Bisher zählte der Standort aus dem PV-Tab – über die Ortssuche ist das oft nur die Ortsmitte. Neu: „🏠 Auto steht jetzt zu Hause“ (PV → E-Auto → Dein Auto, oder Setup → Auto) merkt sich den richtigen Stellplatz, nur auf deiner Bridge. Bis dahin zeigt die App in der näheren Umgebung nicht mehr „unterwegs“, und eine Position von vor der letzten Fahrt zählt nicht mehr. Dazu steht jetzt da, warum. Bridge neu starten. ' +
+  'v286 · 2026-12-29 · ⚖️ Wärme → Heizung → „Zwei Tage vergleichen“ ist neu: Ø Außentemperatur, Vorlauf, Rücklauf und Spreizung (nur während geheizt wird), Räume, Takte, Modulation, Warmwasser-Anteil, Bereitschaft und Heizstab – wesentliche Unterschiede sind fett. Neu ist die Antwort auf das Warum: Der Unterschied der Arbeitszahl wird auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser, Bereitschaft und Heizstab aufgeteilt, und die App sagt dazu, ob er überhaupt größer ist als die Ablesegenauigkeit der Zähler. Ist heute dabei, zählen beide Tage nur bis zur gleichen Uhrzeit. Darunter „Bei welchem Vorlauf läuft sie effizienter?“ über alle Tage mit ähnlichem Wetter. Auch „Ein Tag“ zeigt jetzt Ø Außen, Vorlauf, Rücklauf und die Arbeitszahl nur fürs Heizen. Bridge neu starten. ' +
+  'v285 · 2026-12-26 · 📷 Neu: Bosch-Außenkameras in Apple Home und auf dem Apple TV (Setup → Verbindungen → Kameras). Kameras der 2. Generation („Eyes Außenkamera II“) mit eingeschalteter „Lokaler Datenschnittstelle“ erscheinen live und mit Ton in der Home-App – am iPhone, iPad, Mac und im Kontrollzentrum des Apple TV –, ohne Home Assistant: suchen, Passwort vom QR-Code-Aufkleber eintragen, Code in der Home-App eingeben. Die Apple-TV-App zeigt sie unter dem Radio als Kacheln mit frischem Standbild, ein Klick öffnet das Livebild (App neu bauen). Aufnahmen und Bewegungsmeldungen bleiben in der Bosch-App. Mit nachgebauten Kameras getestet, noch nicht mit einer echten. ' +
   'v284 · 2026-12-24 · 🧊 3D-Haus: Die Werte stehen nicht mehr als Kacheln im Bild. Oben unter den Wetter-Knöpfen läuft jetzt eine ruhige Leiste (Solar, Haus, Akku, Netz, Wärmepumpe, Auto, außen, offene Fenster) in denselben Farben wie die Energie-Linien. Die PV-Leistung steht flach auf den Modulen – je Feld mit Modulzahl und String. Offene Fenster blinken orange. Wer die alten Schilder lieber mag: ⚙️ → „Stattdessen Schilder am Haus“. 🚗 Das E-Auto ist neu gezeichnet: kompaktes SUV mit geschlossener Doppelniere, schmalen Scheinwerfern, L-Rückleuchten, Diffusor, schwarzen Säulen und Dachreling, zweifarbigen 20-Zoll-Rädern. 🏠 Garage mit einem breiten Tor statt zwei, Pergola 6 m längs und 3 m breit. Das Apple TV zeigt dieselbe Leiste. ' +
   'v283 · 2026-12-24 · 🌳 3D-Haus: Garten und Terrasse nach Fotos. Die Terrasse unter der Überdachung liegt höher als der Garten – mit Geländer, Kugelleuchte (= Gartenlicht) und freien Stufen in den Garten. Der Garten fällt leicht zur Garage hin ab, die Einfahrt fängt hinter dem Auto an zu fallen. Neu: Tor am Anfang der hohen Hecke, dahinter der Schotterweg zur Garage, Platz vor der Garage, Pflaster-Sitzplatz mit Mühlstein und gemauertem Grill, Trittsteine, Metall-Pergola 6 × 3 m hinten rechts, weiße Klinkermauer hinten (nur teilweise), Tür und Fenster an der Garage. Zwei Schiebetüren unterschiedlich breit. Weglicht-Poller und Laterne entlang des Schotterwegs. Spielzeug, Möbel und Nachbarhaus sind absichtlich nicht drin. Das Apple TV holt die neue Form von selbst. ' +
   'v282 · 2026-12-24 · 📺 3D-Haus auf dem Apple TV: In der TV-App ganz unten (unter dem Wetter) „🏠 Zuhause in 3D“ – das Haus im Vollbild mit Licht in den Fenstern, Rollläden, Garagentoren, PV je Dach/String, Wärmepumpe, Auto, Wetter und Sonnenstand; dreht sich langsam. Fernbedienung: ◀︎ ▶︎ drehen, ▲ ▼ neigen, ▶︎❙❙ Drehen an/aus, Klick Kacheln an/aus, Menü zurück; in den TV-Einstellungen „Beim Start das 3D-Haus zeigen“. Die App gibt der Bridge dafür die Hausform (einmal nach dem Start und nach jeder Änderung in ⚙️), die Bridge rechnet den Zustand mit denselben Zuordnungen wie hier (/api/tv/house3d). ' +
@@ -506,9 +522,11 @@ const INFO = {
     'So siehst du die Wirkung von Einstellungen wie dem <b>hydraulischen Abgleich</b>: läuft die WP jetzt <b>länger und ruhiger durch</b> (wenige Takte) oder <b>taktet</b> sie (viele kurze Pausen)? ' +
     'Über die <b>Räume</b>-Chips legst du einzelne <b>Raumtemperaturen</b> (aus deinen Bosch-Thermostaten) auf dieselbe Zeitachse – so siehst du chronologisch, wie jeder Raum auf Heizen, Pausen und Warmwasser reagiert. ' +
     '<b>Abtauen</b> &amp; <b>Zuheizer</b> werden aus dem Betrieb <b>erkannt</b> (Wärme bricht ein / Leistung über dem Verdichter-Limit), nicht aus einem Gerätesignal.',
-  'hp-compare': () => 'Stellt <b>zwei Tage direkt gegenüber</b> – perfekt für „vorher/nachher", z.&nbsp;B. ein Tag vor und einer nach dem <b>hydraulischen Abgleich</b>. ' +
-    'Die Tabelle zeigt je Kennzahl Tag A, Tag B und die Differenz; <b>grün</b> markiert eine Verbesserung (weniger <b>Takte</b>, mehr <b>Min/Takt</b> &amp; Laufzeit). Darunter die beiden <b>Zustandsbänder</b> zum direkten Hinsehen. ' +
-    '<b>Fair vergleichen:</b> zwei Tage mit ähnlicher <b>Ø Außentemperatur</b> wählen – kältere Tage takten von allein weniger.',
+  'hp-compare': () => 'Stellt <b>zwei Tage gegenüber</b> und erklärt, <b>warum</b> einer effizienter war. Die <b>Arbeitszahl</b> (Wärme ÷ Strom) hängt vor allem an Außentemperatur, Vorlauf, Warmwasser-Anteil und Laufweise – darum reicht ein Blick auf die Zahl allein nicht.<br><br>' +
+    '<b>Was hat sie verändert?</b> Mit dem Datenblatt deiner Wärmepumpe rechnet die App aus, wie viel jede Einflussgröße ausmacht; zusammen ergeben die Teile genau den gemessenen Unterschied. „<b>Betriebsweise</b>“ ist der Rest: Takten, Teillast, Abtauen und Messfehler.<br><br>' +
+    '<b>Ablesegenauigkeit:</b> Melden die Zähler nur ganze kWh, ist die Arbeitszahl eines Tages auf wenige Zehntel unsicher. Ein Unterschied von 0,1 sagt dann nichts aus.<br><br>' +
+    '<b>Bei welchem Vorlauf läuft sie effizienter?</b> Hier zählen alle vollständigen Heiztage mit ähnlicher Außentemperatur, der Rest des Wettereinflusses wird herausgerechnet – viel verlässlicher als ein einzelnes Tagespaar. Nach einer Änderung braucht eine Fußbodenheizung ein bis zwei Tage, bis sie sich eingependelt hat.<br><br>' +
+    '<b>Heizstrom je Grad</b> ist der Heizstrom pro Tag, geteilt durch den Abstand zwischen Raum- und Außentemperatur: Er zeigt, ob du <b>insgesamt</b> sparst, auch wenn die Arbeitszahl gleich bleibt.',
   'hp-trend': () => 'Zeigt über <b>Wochen</b>, wie oft die Wärmepumpe pro Tag <b>taktet</b> (Verdichterstarts, Balken) und wie lang jeder Lauf dauert (<b>Min/Takt</b>, grüne Linie). ' +
     'Ziel nach einem guten Abgleich: <b>weniger Takte, längere Läufe</b>. Trägst du oben dein <b>Abgleich-Datum</b> ein, setze ich eine Marke und rechne den Schnitt <b>vorher vs. nachher</b> aus (Takte, Min/Takt, Laufzeit) – deine Verbesserung in einer Zahl. ' +
     '<span>Weil kältere Tage von allein weniger takten, zeige ich die <b>Ø Außentemperatur</b> mit – am aussagekräftigsten bei ähnlichem Wetter.</span>',
@@ -597,6 +615,11 @@ const INFO = {
     'Warmwasser über 12 Monate, geteilt durch die Gebäudenutzfläche A<sub>N</sub> (Wohnfläche × 1,2, mit beheiztem Keller × 1,35), ' +
     'ergibt den Endenergie-Kennwert und die Effizienzklasse A+ bis H. Dasselbe mit der erzeugten Wärme zeigt, was eine Gasheizung für ' +
     'dasselbe Haus gebraucht hätte. Jede Zahl steht im Rechenweg und in der Monatstabelle; geschätzte Monate sind markiert.',
+  'hp-overview': () => 'Alles, was deine Wärmepumpe meldet, in vier Stufen: <b>Gesamt</b> (je Jahr), <b>Jahr</b> (je Monat), <b>Monat</b> ' +
+    '(je Tag) und <b>Tag</b> (je Stunde). In der Tabelle <b>tippst du eine Zeile an</b>, um eine Stufe tiefer zu gehen. ' +
+    '<b>Quellen:</b> die Zählerstände und Messwerte der Bridge; für die Zeit davor der HomeCom-Import; abgeschlossene Monate mit den ' +
+    'Energiewerten von HomeCom selbst (wie in der Bosch-App). Laufzeit, Starts und Abtauungen gibt es erst, seit die Bridge mitliest – ' +
+    'der Import enthält sie nicht. <b>Abtauungen</b> und <b>Heizstab-Zeit</b> leitet die Bridge aus Leistung und Wärme ab.',
   'hpmonth': () => 'Die Monate <b>Januar bis Dezember</b> des gewählten Jahres. Mit den Knöpfen blendest du Reihen ein und aus: ' +
     '<b>Strom</b> und <b>Wärme</b> der Wärmepumpe (gesamt und getrennt nach <b>Heizen</b> und <b>Warmwasser</b>), der <b>Heizstab</b>, ' +
     'der <b>Solarstrom</b> für die Wärmepumpe (mit Wechselrichter), die <b>Arbeitszahl</b> je Monat, <b>Außen-</b> und ' +
@@ -628,10 +651,23 @@ const INFO = {
     '<b>Gerätecode</b> an (du bestätigst bei BMW, dein Passwort sieht sie nie) und fragt dann alle 40 Minuten Ladezustand, Reichweite, Kilometerstand, ' +
     'Ladestatus und Vorklimatisierung ab. BMW erlaubt <b>etwa 50 Abrufe am Tag</b> – die Bridge hört bei 46 auf. Die Anmeldung hält zwei Wochen und ' +
     'verlängert sich bei jedem Abruf; ist die Bridge länger aus, einmal neu anmelden. Welche Werte dein Auto liefert, zeigt die Datenliste im CarData-Portal. ' +
-    'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um deinen Standort (PV-Tab) steht.',
+    'Die GPS-Position wird <b>nicht</b> gespeichert – nur, ob das Auto im Umkreis von 150 m um dein Zuhause (Setup → Mein Zuhause) steht.',
+  'evt-carplan': () => 'Die Bridge rechnet mit den Werten von <b>BMW CarData</b> (alle ~40 Minuten), der Wetter-Prognose, deinem üblichen Hausverbrauch und deiner PV-Anlage. ' +
+    '<b>Sonne fürs Auto</b> ist, was nach Haus und Hausakku übrig bleibt – nur in Stunden, in denen das Auto meist zu Hause steht, und ab 1,4 kW (einphasig) bzw. 4,2 kW (dreiphasig). ' +
+    '<b>Kosten:</b> Netzstrom zu deinem Strompreis, Sonnenstrom zur entgangenen Einspeisevergütung. <b>Reicht der Akku</b> nimmt deine üblichen km je Wochentag plus Termine mit eingetragener Strecke. ' +
+    'Alles Schätzungen ohne Gewähr – die App steuert weder Auto noch Wallbox.',
+  'evt-bil': () => 'Vorher gerechnet, hinterher gemessen. Die App friert die <b>Prognose</b> aus diesem Werkzeug einmal ein: Vermögen mit dem E-Auto minus Vermögen mit dem bisherigen Auto, Monat für Monat. ' +
+    'Danach ersetzt sie jeden Posten, den sie kennt, durch die <b>Wirklichkeit</b>: gefahrene km (Auto), kWh zu Hause mit Sonnenanteil (Wallbox und Stromzähler), Ladungen unterwegs (erkannt am Akkustand, Betrag von dir), ' +
+    'Spritpreis des Tages in deiner Umgebung × Verbrauch des alten Autos, Versicherung, Steuer, Wartung, THG-Prämie, Kauf und Verkauf. Was fehlt, bleibt auf dem Wert der Prognose und ist so markiert. ' +
+    '<b>Nur laufende Kosten</b> lässt Kaufpreis, Finanzierung und Wertverlust weg. Sonnenstrom kostet hier die entgangene Einspeisevergütung. Alles ohne Gewähr.',
   'evt-car': () => 'Die Werte, die die Bridge über <b>BMW CarData</b> holt (Setup → Verbindungen): Akku, Reichweite, Kilometerstand und ob das Auto lädt. ' +
     'Aus dem Kilometerstand rechnet die Karte die <b>gefahrenen km</b> und hochgerechnet die <b>km im Jahr</b> – die echte Zahl für Fahrprofil, Steuer und Leasing. ' +
     'Die Bridge fragt nur alle 40 Minuten (BMW-Tageslimit), die Kurve zeigt also Stützpunkte, keine Sekundenwerte.',
+  'evt-trips': () => '<b>Fahrten</b> liest die Bridge aus Kilometerstand und Akku, die BMW CarData alle ~40 Minuten meldet. Zwei Fahrten kurz nacheinander erscheinen deshalb als eine, und die Uhrzeiten sind Grenzen. ' +
+    'BMW meldet den Akku in ganzen Prozent: Unter 10 km ist der Verbrauch nur grob. <b>Strom</b> = Verbrauch plus 10 % Ladeverlust × dein mittlerer Preis der letzten 90 Tage (Netz, Sonne, unterwegs). ' +
+    '<b>Gespart</b> = Sprit, den das bisherige Auto für dieselbe Strecke gebraucht hätte, zum Preis des Tages, minus Strom. Ziele speichert die Bridge nicht.<br><br>' +
+    '<b>Laden unterwegs:</b> Ladekarten bieten keine Schnittstelle für ihre Rechnungen. Die Bridge bekommt vom Auto Betreiber, kWh und Dauer und nimmt der Reihe nach: deinen eingetragenen Betrag, den Betrag von BMW ' +
+    '(falls BMW einen nennt – dafür in der My-BMW-App beim Ladeort einen Preis hinterlegen), deinen eigenen Preis für den Betreiber, den Preis deiner letzten Rechnung dort, die Preisliste der gewählten Ladekarte, sonst eine Schätzung. Alles ohne Gewähr.',
   'growatt': () => 'Growatt hat für die NEO-Serie <b>keine offizielle lokale Schnittstelle</b>; das Gerät schickt seine Werte alle ~5 Minuten in die Growatt-Cloud. ' +
     'Die Bridge liest sie mit der offiziellen <b>Growatt OpenAPI</b> und deinem persönlichen API-Token (nur lesende Abfragen: Anlagenliste, Tageskurve, Summen). ' +
     '<b>Achtung:</b> Der Token erlaubt grundsätzlich vollen Zugriff auf dein Growatt-Konto – er bleibt nur in <code>bridge/config.json</code> auf deinem Mac, wird nie angezeigt ' +
@@ -983,7 +1019,7 @@ const INFO = {
   'hp-forecast': () => 'Rechnet aus der <b>Außentemperatur-Vorhersage</b> (Open-Meteo) und deinen Gebäudedaten den ' +
     'voraussichtlichen <b>Wärmepumpen-Strombedarf</b> der nächsten Tage – gleiche Grundlage wie „Theorie vs. Praxis" ' +
     '(U·A + Heizgradtage), nur mit der echten Wettervorhersage statt Jahresmittel. So siehst du, ob eine <b>Kältewelle</b> ' +
-    'kommt und was sie kostet. Braucht deinen Standort aus dem PV-Tab. Grobe Schätzung.',
+    'kommt und was sie kostet. Braucht deinen Standort (Setup → Mein Zuhause). Grobe Schätzung.',
   cap60: () => '<b>60 %-Einspeisegrenze (Solarspitzengesetz, seit 2025):</b> Neue PV-Anlagen <b>ohne intelligentes ' +
     'Messsystem (Smart Meter)</b> dürfen am Netzanschluss höchstens <b>60 % der installierten kWp</b> ins Netz ' +
     'einspeisen. Das ist eine <b>Momentanleistungs-Grenze, keine Jahresgrenze</b>: bei 10 kWp nie mehr als 6 kW ' +
@@ -1086,13 +1122,13 @@ const INFO = {
     '<b>Gesamtzähler</b>. „Heute" ist der Zuwachs des Gesamtzählers seit Mitternacht. Verbinden ' +
     'im Setup mit API-Key + Refresh-Token von developer.electrolux.one.',
   'theory-month': () => 'Drei Balken je Monat (nebeneinander), oben per Häkchen <b>ein-/ausblendbar</b>: ' +
-    '<b>Theorie</b> (Gebäudemodell, Heizsaison-verteilt + Warmwasser), <b>Gemessen</b> (deine echten Monatswerte; ' +
+    '<b>Theorie</b> (Gebäudemodell, Heizsaison-verteilt + Warmwasser), <b>Gemessen</b> (deine echten Monatswerte dieses Jahres; ' +
     'aus der Bridge und dem HomeCom-Import) und ' +
-    '<b>Erwartet</b> (unser Modell: für Frühjahr–Herbst dein <b>gemessenes Niveau</b> × Saison-Form, für die kalten, ' +
-    'noch nicht seriös gemessenen Monate Nov–Feb die <b>Theorie</b>). Sobald du einen echten Winter misst, ersetzt der ' +
-    'den Theorie-Wert automatisch und kalibriert die übrigen kalten Monate. <b>Tippe/fahre über einen Monat</b> für die kWh. ' +
-    'Zuschaltbar (standardmäßig aus): <b>Vorjahr</b> – derselbe Monat ein Jahr früher aus dem HomeCom-Import, als vierter, ' +
-    'graublauer Balken neben „Gemessen“. Solange er an ist, zeigt „Gemessen“ nur dieses Jahr, ' +
+    '<b>Erwartet</b> (ein normales Jahr: deine letzten zwölf gemessenen Monate, der Heizanteil über die <b>Heizgradtage</b> ' +
+    'auf das übliche Wetter an deinem Ort umgerechnet, Warmwasser unverändert). Nur Monate ohne Messung kommen aus dem Modell. ' +
+    'Prognose, PV-Planer und Tarif rechnen mit denselben Werten. <b>Tippe/fahre über einen Monat</b> für die kWh. ' +
+    'Zuschaltbar (standardmäßig aus): <b>Vorjahr</b> – derselbe Monat ein Jahr früher aus HomeCom, den Zählerständen der Bridge oder dem Import, als vierter, ' +
+    'graublauer Balken neben „Gemessen“, ' +
     'darunter der Vergleich „dieses Jahr gegen Vorjahr“ über dieselben Monate.',
   'theory-class': () => 'Der <b>spezifische Heizwärmebedarf</b> (kWh je m² und Jahr, nur Heizung) ordnet dein Haus ' +
     'zwischen Passivhaus und unsaniertem Altbau ein. Er kommt aus dem U·A-Modell geteilt durch die beheizte Fläche – ' +
@@ -1403,7 +1439,11 @@ function hpAnnualReal() {
   const ref = hpRefFactor();
   return (ref > 0 ? mm / ref : mm) * 365;
 }
-function hpAvgDaily() {
+// Ø per day over a usual year: from the measured months (hpBasis) as soon as most
+// of the year is there, else the level below.
+function hpAvgDaily() { return Object.keys(hpBasis()).length >= 6 ? hpYearEst() / 365 : hpLevelDaily(); }
+// … the old way, for months nobody measured: the live level, de-seasonalised
+function hpLevelDaily() {
   // Prefer the real measured level (finished house) over the imported CSV.
   const real = hpAnnualReal();
   if (real) return real / 365;
@@ -1445,7 +1485,7 @@ function hasMeasuredHeatMonth() {
 // (theory), optionally calibrated to real winter once we have it. Never below
 // the real-anchored baseline.
 function hpModelMonth(m) {
-  const seasonal = hpAvgDaily() * hpDayFactor(m) * DIM[m];
+  const seasonal = hpLevelDaily() * hpDayFactor(m) * DIM[m];
   if (isHeatMonth(m)) {
     const theory = hpTheoryMonth(m);
     const phys = hpMonthPhysics(m);                 // theory calibrated to measured months
@@ -1500,77 +1540,174 @@ function hpRealMonthMap() {
   im.monthly.forEach(r => { if (r.month !== cur && r.elec_kwh > 0) map[+r.month.slice(5) - 1] = r.elec_kwh; });
   return Object.keys(map).length ? map : null;
 }
+// The bridge's own months (counters, exact across gaps): "2026-11" → {elec_kwh, cov}
+function hpRealMonths() {
+  const out = {};
+  ((STATE.hpA && STATE.hpA.months_real) || []).forEach(r => { if (r && r.elec_kwh > 0) out[r.month] = r; });
+  return out;
+}
+const ymKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+// The import's last month, if the file stops before that month was over.
+function hpCsvCut() {
+  const im = STATE.hpA && STATE.hpA.imported; if (!im || !(im.monthly || []).length) return null;
+  const last = String(im.latest || '').slice(0, 7), d = im.daily || [], end = d.length ? String(d[d.length - 1].date) : '';
+  const dim = new Date(+last.slice(0, 4), +last.slice(5, 7), 0).getDate();
+  return end.slice(0, 7) === last && +end.slice(8, 10) < dim ? last : null;
+}
 // Real measured value per calendar month WITH its year (most recent per month,
 // excluding the current still-running month) – lets the chart tell this-year
 // data from previous-year data.
 function hpMeasuredByMonth() {
   const im = STATE.hpA && STATE.hpA.imported;
-  const polled = (STATE.hpA && STATE.hpA.monthly) || [];   // this-year live-measured months
+  const polled = (STATE.hpA && STATE.hpA.monthly) || [];
   if ((!im || !(im.monthly || []).length) && !polled.length) return null;
-  const now = new Date(), cm = now.getMonth(), cy = now.getFullYear();
-  const curKey = `${cy}-${String(cm + 1).padStart(2, '0')}`;
+  const now = new Date(), cm = now.getMonth(), cy = now.getFullYear(), ci = cy * 12 + cm;
+  const curKey = ymKey(cy, cm), cut = hpCsvCut();
   const byM = {};
   // 1) CSV baseline: most recent year per calendar month (Vorjahr for months we
-  //    haven't measured ourselves yet). Skip the current month (partial).
+  //    haven't measured ourselves yet). Skip the current month and the one the
+  //    file stops in (both partial).
+  let csvEnd = '';
   ((im && im.monthly) || []).forEach(r => {
-    if (r.month === curKey || !(r.elec_kwh > 0)) return;
+    if (r.month === curKey || r.month === cut || !(r.elec_kwh > 0)) return;
     const m = +r.month.slice(5) - 1, y = +r.month.slice(0, 4);
+    if (r.month > csvEnd) csvEnd = r.month;
     if (!byM[m] || y > byM[m].year) byM[m] = { kwh: r.elec_kwh, year: y, source: 'csv' };
   });
-  // 2) Overlay THIS YEAR's own measurements, aggregated from the real DAILY
+  // 2) Overlay our own measurements of the LAST 12 MONTHS (not only of this
+  //    calendar year: until v290 every 1 January threw the winter just measured
+  //    away), aggregated from the real DAILY
   //    series so we know the day-coverage: a month we only polled partially
   //    (e.g. the bridge started mid-month) is projected to a full month from the
   //    recorded days' average instead of showing a too-low partial sum. Months
   //    with (almost) full coverage use the real sum; the running month projects
-  //    from elapsed days; months with too little data are left to CSV/model.
-  const dailies = (STATE.hpA && STATE.hpA.daily) || [];
-  const agg = {};                                   // m → { sum, days }
+  //    from its complete days; months with too little data are left to CSV/model.
+  const dailies = (STATE.hpA && STATE.hpA.daily) || [], today = ymdLocal(now);
+  const agg = {};                                   // year*12+month → { sum, days, today }
   dailies.forEach(d => {
     if (!d || !d.day || !(d.elec_kwh > 0)) return;
-    const p = String(d.day).split('-'); if (p.length < 3 || +p[0] !== cy) return;
-    const m = +p[1] - 1, a = agg[m] || (agg[m] = { sum: 0, days: 0 });
-    a.sum += d.elec_kwh; a.days++;
+    const p = String(d.day).split('-'); if (p.length < 3) return;
+    const i = +p[0] * 12 + +p[1] - 1; if (i > ci || i < ci - 11) return;
+    const a = agg[i] || (agg[i] = { sum: 0, days: 0, today: 0 });
+    if (String(d.day).slice(0, 10) === today) a.today = d.elec_kwh; else { a.sum += d.elec_kwh; a.days++; }
   });
   // fall back to the bridge's monthly sums when no daily series is available
   if (!Object.keys(agg).length) {
     polled.forEach(r => {
       if (!(r.elec_kwh > 0) || String(r.month).length < 7) return;
-      const y = +r.month.slice(0, 4), m = +r.month.slice(5) - 1;
-      if (y !== cy) return;
-      if (m < cm) byM[m] = { kwh: r.elec_kwh, year: y, source: 'measured' };
-      else if (m === cm) { const day = Math.max(1, now.getDate()); byM[m] = { kwh: r.elec_kwh * DIM[m] / day, year: y, partial: true, actual: r.elec_kwh, source: 'measured' }; }
+      const y = +r.month.slice(0, 4), m = +r.month.slice(5) - 1, i = y * 12 + m;
+      if (i > ci || i < ci - 11) return;
+      if (i < ci) byM[m] = { kwh: r.elec_kwh, year: y, source: 'measured' };
+      else { const day = Math.max(1, now.getDate()); byM[m] = { kwh: r.elec_kwh * DIM[m] / day, year: y, partial: true, actual: r.elec_kwh, source: 'measured' }; }
     });
   } else {
     Object.keys(agg).forEach(k => {
-      const m = +k, a = agg[m]; if (a.days < 1) return;
+      const i = +k, m = i % 12, y = Math.floor(i / 12), a = agg[k]; if (a.days < 1) return;   // only today so far: too early to project
       const covFrac = a.days / DIM[m], perDay = a.sum / a.days;
-      if (m === cm) {
-        byM[m] = { kwh: perDay * DIM[m], year: cy, partial: true, actual: a.sum, days: a.days, source: 'measured' };
-      } else if (m < cm) {
-        if (covFrac >= 0.85) byM[m] = { kwh: a.sum, year: cy, source: 'measured', cov: covFrac };
-        else if (a.days >= 4) byM[m] = { kwh: perDay * DIM[m], year: cy, source: 'measured', projected: true, cov: covFrac, days: a.days };
+      if (i === ci) {
+        byM[m] = { kwh: perDay * DIM[m], year: cy, partial: true, actual: a.sum + a.today, days: a.days, source: 'measured' };
+      } else {
+        if (covFrac >= 0.85) byM[m] = { kwh: a.sum, year: y, source: 'measured', cov: covFrac };
+        else if (a.days >= 4) byM[m] = { kwh: perDay * DIM[m], year: y, source: 'measured', projected: true, cov: covFrac, days: a.days };
         // else: too few days to trust – leave the CSV/model value in place
       }
     });
   }
+  // 3) The counters know whole months exactly – also those the daily window (90
+  //    days) has already left behind. Months the import covers stay "csv".
+  const real = hpRealMonths();
+  for (let i = ci - 11; i < ci; i++) {
+    const m = i % 12, y = Math.floor(i / 12), key = ymKey(y, m), R = real[key]; if (!R) continue;
+    const own = byM[m] && byM[m].source === 'measured' && byM[m].year === y;
+    if (!own && key <= csvEnd) continue;
+    if (R.cov >= 0.97) byM[m] = { kwh: R.elec_kwh / R.cov, year: y, source: 'measured', cov: R.cov };
+    else if (R.cov >= 0.5 && !(own && byM[m].cov >= R.cov)) byM[m] = { kwh: R.elec_kwh / R.cov, year: y, source: 'measured', projected: true, cov: R.cov };
+  }
   return Object.keys(byM).length ? byM : null;
 }
+// One COMPLETE month from the best source: HomeCom's own monthly value (what the
+// Bosch app shows), the bridge's counters, the imported file – else at least half
+// a month, projected. {kwh, year, src, heat: the part for heating if known}
+function hpBestMonth(y, m) {
+  const key = ymKey(y, m), A = STATE.hpA || {}, R = hpRealMonths()[key], H = (A.months_hc || {})[key];
+  if (H && H.e > 0) return { kwh: H.e, year: y, src: 'HomeCom', heat: H.heat };
+  const E = hcEntry(y), add = (a, b) => (a == null && b == null ? null : (a || 0) + (b || 0));
+  const of = dom => add(hcVal(y, dom, 'compressor', m), hcVal(y, dom, 'eheater', m));
+  const eh = of('ch'), h = of('total') != null ? of('total') : add(eh, of('dhw'));
+  // asked for after the month was over? (HomeCom is read every few hours)
+  const whole = E && (E.final || (E.fetched || 0) * 1000 >= new Date(y, m + 1, 1).getTime() - 12 * 36e5);
+  if (h > 0 && whole) return { kwh: h, year: y, src: 'HomeCom', heat: eh };
+  if (R && R.cov >= 0.97 && !R.running) return { kwh: R.elec_kwh / R.cov, year: y, src: 'Bridge' };
+  const im = A.imported, c = key !== hpCsvCut() && ((im && im.monthly) || []).find(r => String(r.month).slice(0, 7) === key);
+  if (c && c.elec_kwh > 0) return { kwh: c.elec_kwh, year: y, src: 'Import' };
+  if (R && R.cov >= 0.5 && !R.running) return { kwh: R.elec_kwh / R.cov, year: y, src: 'Bridge', projected: true };
+  return h > 0 ? { kwh: h, year: y, src: 'HomeCom', heat: eh } : null;
+}
 // The same calendar months one year earlier (Vorjahr) – for the optional fourth
-// bar in "Theorie vs. Praxis pro Monat". From the imported HomeCom history (the
-// heat pump's own monthly counters, complete months).
+// bar in "Theorie vs. Praxis pro Monat".
 function hpPrevYearByMonth() {
-  const im = STATE.hpA && STATE.hpA.imported;
   const py = new Date().getFullYear() - 1, out = {};
-  ((im && im.monthly) || []).forEach(r => {
-    if (!(r.elec_kwh > 0) || String(r.month).length < 7) return;
-    const y = +String(r.month).slice(0, 4), m = +String(r.month).slice(5, 7) - 1;
-    if (y !== py || m < 0 || m > 11) return;
-    out[m] = { kwh: r.elec_kwh, year: y };
-  });
+  for (let m = 0; m < 12; m++) { const b = hpBestMonth(py, m); if (b) out[m] = b; }
   return Object.keys(out).length ? out : null;
+}
+// What the heat pump needs in a USUAL year, month by month – the one basis for
+// "Erwartet", the Prognose, the PV planner and the Tarif card: the last twelve
+// complete months as measured, their heating part corrected from that month's
+// degree days to the usual ones at the house (ten-year mean). Hot water stays as
+// it was. {m: {kwh: measured, exp, f: weather factor or null, heat, hdd, ...}}
+let _hpBasisMemo = null;
+function hpBasis() {
+  const A = STATE.hpA; if (!A) return {};
+  const now = new Date(), day = ymdLocal(now);
+  if (_hpBasisMemo && _hpBasisMemo.A === A && _hpBasisMemo.Y === STATE.hpYears && _hpBasisMemo.day === day) return _hpBasisMemo.v;
+  const ci = now.getFullYear() * 12 + now.getMonth(), out = {};
+  for (let i = ci - 12; i < ci; i++) { const b = hpBestMonth(Math.floor(i / 12), i % 12); if (b) out[i % 12] = b; }
+  // hot water per day where the source does not split it: the two most frugal summer months
+  const sm = [5, 6, 7].filter(m => out[m]).map(m => out[m].kwh / DIM[m]).sort((x, y) => x - y).slice(0, 2);
+  const C = A.climate && A.climate.ok ? A.climate : null;
+  let dhw = sm.length ? mean(sm) : null;
+  if (dhw == null) { try { dhw = computeHeat(buildData()).eDhw / 365; } catch (e) { dhw = 0; } }
+  Object.keys(out).forEach(k => {
+    const m = +k, b = out[m], heat = b.heat != null ? b.heat : Math.max(0, b.kwh - dhw * DIM[m]);
+    const act = C && C.months && C.months[ymKey(b.year, m)], nor = C && C.normal ? C.normal[m] : null;
+    // +30: in the months without real heating a few degree days must not double anything
+    const f = act && nor != null ? Math.min(1.4, Math.max(0.7, (nor + 30) / (act.hdd + 30))) : null;
+    out[m] = Object.assign({}, b, { heat, f, hdd: act ? act.hdd : null, hddN: nor, exp: b.kwh - heat + heat * (f == null ? 1 : f) });
+  });
+  _hpBasisMemo = { A, Y: STATE.hpYears, day, v: out };
+  return out;
+}
+// … whether the weather correction is in there (climate data loaded)
+const hpBasisWx = () => Object.values(hpBasis()).some(b => b.f != null);
+function hpExpectedMonth(m) { const b = hpBasis()[m]; return b ? b.exp : hpModelMonth(m); }
+// Heating months that used far more per degree day than the others (a heater rod,
+// drying out a new floor, a wrong setting …): they lift the expectation as well.
+function hpOddMonths() {
+  const B = hpBasis(), r = Object.keys(B).map(Number).filter(m => B[m].hdd > 150).map(m => ({ m, k: B[m].heat / B[m].hdd }));
+  if (r.length < 4) return [];
+  const s = r.map(x => x.k).sort((a, b) => a - b), med = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+  return med > 0 ? r.filter(x => x.k > 1.35 * med).map(x => ({ m: x.m, pct: (x.k / med - 1) * 100 })) : [];
+}
+// How "Erwartet" came about, in words – with the weather correction per month.
+function hpExpectedNote() {
+  const B = hpBasis(), ms = Object.keys(B).map(Number).sort((a, b) => a - b); if (!ms.length) return '';
+  const C = (STATE.hpA && STATE.hpA.climate) || {}, sum = f => ms.reduce((a, m) => a + f(B[m]), 0);
+  const from = ms.reduce((a, m) => Math.min(a, B[m].year * 12 + m), 1e9), to = ms.reduce((a, m) => Math.max(a, B[m].year * 12 + m), 0);
+  const nm = i => `${MON[i % 12]} ${Math.floor(i / 12)}`, corr = ms.filter(m => B[m].f != null), miss = MON.filter((_, m) => !B[m]);
+  const big = corr.filter(m => Math.abs(B[m].exp / B[m].kwh - 1) >= 0.02);
+  const odd = hpOddMonths();
+  return ` <b>Erwartet</b> = deine gemessenen Monate (${nm(from)} – ${nm(to)}, zusammen ${kwh(sum(b => b.kwh), 0)})` +
+    (corr.length ? `, der Heizanteil umgerechnet auf ein normales Wetterjahr (Mittel aus ${C.years} Jahren an deinem Ort) = <b>${kwh(sum(b => b.exp), 0)}</b>.` +
+      (big.length ? ` Korrektur: ${big.map(m => `${MON[m]} ${B[m].exp >= B[m].kwh ? '+' : '−'}${fmt(Math.abs(B[m].exp / B[m].kwh - 1) * 100, 0)} %`).join(', ')}` +
+        ' (minus = war kälter als üblich, plus = war milder).' : ' Das Wetter war nahezu normal.')
+      : `. Noch <b>ohne Wetterkorrektur</b>: ${C.need_location ? 'Dafür fehlt der Standort (Setup → Mein Zuhause).' : 'Die Klimadaten für deinen Ort sind noch nicht geladen.'}`) +
+    (miss.length ? ` Ohne Messung, deshalb aus dem Modell: ${miss.join(', ')}.` : '') +
+    (odd.length ? ` ⚠︎ ${odd.map(o => `<b>${MON[o.m]} ${B[o.m].year}</b> brauchte je Grad Kälte ${fmt(o.pct, 0)} % mehr`).join(', ')} als deine übrigen Heizmonate – ` +
+      'war das einmalig, liegt „Erwartet“ dort zu hoch.' : '') + ' <span style="color:var(--muted)">Ohne Gewähr.</span>';
 }
 // Full-month heat-pump electricity estimate for calendar month m.
 function hpMonthEst(m) {
+  const B = hpBasis()[m]; if (B) return B.exp;      // measured, corrected to usual weather
   const im = STATE.hpA && STATE.hpA.imported;
   const now = new Date(), cm = now.getMonth();
   // When we have REAL live measurements of the finished house, drive the month
@@ -1605,7 +1742,7 @@ function hpMonthEst(m) {
     if (below != null && above != null) return below + (above - below) * (bD / (bD + aD));
     if (below != null) return below; if (above != null) return above;
   }
-  return hpAvgDaily() * hpDayFactor(m) * DIM[m];
+  return hpLevelDaily() * hpDayFactor(m) * DIM[m];
 }
 
 // Single source of truth for all forecasts (prefers imported real data).
@@ -1613,17 +1750,14 @@ function annualForecast() {
   const p = STATE.price, sh = shAvgDaily();
   const now = new Date(), m = now.getMonth();
   const shMonth = sh * shDayFactor(m) * DIM[m];
-  const imported = !!hpYearFromMonthly();
-  // hpBasis: which source drives the WP forecast.
-  //  'importiert' – real imported monthly meter readings
-  //  'geschätzt'  – seasonal average fallback (no imported data)
-  const hpBasis = imported ? 'importiert' : 'geschätzt';
+  const imported = !!hpYearFromMonthly(), hpMeasured = Object.keys(hpBasis()).length;
+  // hpMeasured: how many months of the heat pump's year are measured ones
   const hpMonth = hpMonthEst(m);
   const hpYear = hpYearEst();
   return {
     shYear: sh * 365, hpYear, year: sh * 365 + hpYear, yearCost: (sh * 365 + hpYear) * p,
     monthNow: shMonth + hpMonth, monthNowCost: (shMonth + hpMonth) * p,
-    shMonth, hpMonth, hpImported: imported, hpBasis,
+    shMonth, hpMonth, hpImported: imported, hpMeasured,
   };
 }
 // Complete per-day series over [from,to]; real where measured, else a
@@ -1640,7 +1774,7 @@ function filledDaily(from, to) {
   const HB = houseByDay(), todayKey = localKey(new Date()), mT = meterToday();
   const shA = shAvgDaily(), hpA = hpAvgDaily();
   const sm = smHousehold(), devA = shMeteredDaily();
-  const out = [];
+  const out = [], pastM = {};
   const t = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
   let guard = 0;
@@ -1656,7 +1790,8 @@ function filledDaily(from, to) {
     } else {
       sh = hasSh ? shReal[key] : (sm ? Math.min(devA, shA) : shA) * shDayFactor(m);
       // prefer real monthly history (spread over the month) over the model
-      hp = hasHp ? hpReal[key] : hpMonthEst(m) / DIM[m];
+      const bm = hasHp ? null : (pastM[key.slice(0, 7)] = pastM[key.slice(0, 7)] || { v: hpBestMonth(t.getFullYear(), m) }).v;
+      hp = hasHp ? hpReal[key] : bm && key < todayKey ? bm.kwh / DIM[m] : hpMonthEst(m) / DIM[m];
       // an estimated day with a smart meter: the unmeasured share as well
       if (!hasSh && !hasHp && sm) rest = Math.max(0, shA - devA) * shDayFactor(m);
     }
@@ -2997,7 +3132,9 @@ const STROMST_SRC = [
 function pnextGet(k) {
   let o = null; try { o = JSON.parse(localStorage.getItem(k || PNEXT_LS) || 'null'); } catch (e) { o = null; }
   if (!o || typeof o !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(o.from || '') || !(+o.price > 0 && +o.price < 3)) return null;
-  return { from: o.from, price: +o.price, wp: +o.wp > 0 && +o.wp < 3 ? +o.wp : null, st: !!o.st, old: +o.old > 0 ? +o.old : null, oldWp: +o.oldWp > 0 ? +o.oldWp : null };
+  return { from: o.from, price: +o.price, wp: +o.wp > 0 && +o.wp < 3 ? +o.wp : null, st: !!o.st, old: +o.old > 0 ? +o.old : null, oldWp: +o.oldWp > 0 ? +o.oldWp : null,
+    // only in PPREV_LS. hh/wpOk: is this tariff's price already the one from that day on? (v290.4 and older did not note it: yes)
+    hh: o.hh !== false, wpOk: o.wpOk !== false, est: !!o.est };
 }
 const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 // Arbeitspreis aus dem Speicher – ist der Stichtag erreicht, gilt ab jetzt der neue Preis (der alte bleibt als „vorher“)
@@ -3005,7 +3142,11 @@ function lsPrice() {
   const n = pnextGet();
   if (n && todayIso() >= n.from) {
     try {
-      localStorage.setItem(PPREV_LS, JSON.stringify({ from: n.from, price: n.old || parseFloat(localStorage.getItem(LS.price) || '0.35'), wp: n.oldWp || parseFloat(localStorage.getItem(TAR_LS.wpct)) || null, st: n.st }));
+      // a second change for the same day keeps the very first price as the one to compare with
+      const k = pnextGet(PPREV_LS), q = k && k.from === n.from ? k : null;
+      localStorage.setItem(PPREV_LS, JSON.stringify({ from: n.from, st: n.st,
+        price: q && q.hh ? q.price : n.old || parseFloat(localStorage.getItem(LS.price) || '0.35'), est: !!(q && q.hh && q.est),
+        wp: q && q.wpOk && q.wp ? q.wp : n.oldWp || parseFloat(localStorage.getItem(TAR_LS.wpct)) || null, wpOk: !!n.wp || !!(q && q.wpOk) }));
       localStorage.setItem(LS.price, String(n.price));
       if (n.wp) localStorage.setItem(TAR_LS.wpct, String(n.wp));
       localStorage.removeItem(PNEXT_LS);
@@ -3013,35 +3154,72 @@ function lsPrice() {
   }
   return parseFloat(localStorage.getItem(LS.price) || '0.35');
 }
+// Is the 2027 tax cut already in the price? Then it must never be taken off again.
+function stromstDone() {
+  const k = pnextGet(PPREV_LS), q = k && k.from >= STROMST.from ? k : null;
+  let own = null; try { own = localStorage.getItem(TAR_LS.wpct); } catch (e) {}
+  // without a price of its own the heat pump tariff follows the household price
+  return { hh: !!(q && q.hh), wp: !!(q && q.wpOk) || (!own && !!(q && q.hh)), q };
+}
+// A price typed in from 1 January 2027 on is the supplier's new price: remember that, and the price before it
+function priceByHand(which, before, now) {
+  if (todayIso() < STROMST.from || !(now > 0 && now < 3)) return;
+  const q = stromstDone().q, o = q ? Object.assign({}, q) : { from: STROMST.from, price: STATE.price, wp: null, hh: false, wpOk: false, est: false };
+  const real = before > 0 && Math.abs(before - now) > 1e-6;
+  if (which === 'hh') {
+    if (!o.hh || o.est) { o.est = o.est || !real; o.price = o.est ? now + stromstDelta() : before; }
+    o.hh = true;
+  } else {
+    if (!o.wpOk) o.wp = real ? before : null;
+    o.wpOk = true;
+  }
+  o.st = false;
+  try { localStorage.setItem(PPREV_LS, JSON.stringify(o)); } catch (e) {}
+  try { if (pnextFormInit.fill) pnextFormInit.fill(); } catch (e) {}
+}
 function pnextFormInit() {
   const d = $('pnext-det'); if (!d || d.dataset.init) return; d.dataset.init = '1';
-  const f = $('pnext-from'), p = $('pnext-price'), w = $('pnext-wp');
+  const f = $('pnext-from'), p = $('pnext-price'), w = $('pnext-wp'), b = $('pnext-old');
   const fill = () => {
     const n = pnextGet();
     f.value = n ? n.from : STROMST.from; p.value = n ? n.price : ''; w.value = n && n.wp ? n.wp : '';
     $('pnext-wp-row').hidden = !tariffData().wp;
     const pr = pnextGet(PPREV_LS);
     $('pnext-note').innerHTML = n ? `Ab ${evtDe(n.from) || n.from} rechnet die App mit <b>${fmt(n.price * 100, 2)} ct/kWh</b>${n.wp ? ` (Wärmepumpe ${fmt(n.wp * 100, 2)} ct)` : ''} – am Stichtag stellt sie selbst um.` :
-      pr ? `Seit ${evtDe(pr.from) || pr.from} gilt der neue Preis (vorher ${fmt(pr.price * 100, 2)} ct/kWh).` : 'Kein neuer Preis geplant.';
+      pr ? `Seit ${evtDe(pr.from) || pr.from} gilt der neue Preis (vorher ${pr.est ? '≈ ' : ''}${fmt(pr.price * 100, 2)} ct/kWh).` : 'Kein neuer Preis geplant.';
+    $('pnext-old-row').hidden = !!n || !pr; b.value = pr ? Math.round(pr.price * 10000) / 10000 : '';
     d.open = d.open || !!n;
   };
+  pnextFormInit.fill = fill;
+  const shown = () => { $('price').value = STATE.price; const t = $('tar-wpct'), v = localStorage.getItem(TAR_LS.wpct); if (t && v !== null) t.value = v; };
+  // the day may have come while the page was open
+  const due = () => { const n = pnextGet(); if (n && todayIso() >= n.from) { STATE.price = lsPrice(); shown(); } };
   const save = () => {
+    due();
     const pv = parseFloat(String(p.value).replace(',', '.')), wv = parseFloat(String(w.value).replace(',', '.'));
     if (!(pv > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(f.value)) { try { localStorage.removeItem(PNEXT_LS); } catch (e) {} }
     else {
       const o = pnextGet() || {};
-      try { localStorage.setItem(PNEXT_LS, JSON.stringify({ from: f.value, price: pv, wp: wv > 0 ? wv : null, st: !!o.st, old: STATE.price, oldWp: tariffData().wp ? tariffData().wpPrice : null })); } catch (e) {}
+      try { localStorage.setItem(PNEXT_LS, JSON.stringify({ from: f.value, price: pv, wp: wv > 0 ? wv : null, st: !!o.st && o.price === pv && (o.wp || 0) === (wv || 0), old: STATE.price, oldWp: tariffData().wp ? tariffData().wpPrice : null })); } catch (e) {}
     }
-    if (todayIso() >= f.value && pv > 0) { STATE.price = lsPrice(); $('price').value = STATE.price; }
+    if (todayIso() >= f.value && pv > 0) { STATE.price = lsPrice(); shown(); }
     fill(); try { renderP27(); } catch (e) {}
   };
   [f, p, w].forEach(el => el.addEventListener('change', save));
   $('pnext-st').addEventListener('click', () => {
-    const T = tariffData(), dl = stromstDelta();
-    f.value = STROMST.from; p.value = (Math.round((STATE.price - dl) * 10000) / 10000).toFixed(4);
-    w.value = T.wp ? (Math.round((T.wpPrice - dl) * 10000) / 10000).toFixed(4) : '';
-    save();
-    try { const o = pnextGet(); if (o) localStorage.setItem(PNEXT_LS, JSON.stringify(Object.assign({}, o, { st: true, old: STATE.price, oldWp: T.wp ? T.wpPrice : null }))); } catch (e) {}
+    const say = t => { fill(); $('pnext-note').innerHTML += ` <b>${t}</b>`; try { renderP27(); } catch (e) {} };
+    due();
+    const T = tariffData(), D = stromstDone(), n = pnextGet(), cut = v => Math.max(0.0001, Math.round((v - stromstDelta()) * 10000) / 10000);
+    if (n && !n.st) { say('Diesen Preis hast du selbst eingetragen, er bleibt. Zum Neurechnen erst „Löschen“.'); return; }
+    if (D.hh && (D.wp || !T.wp)) { say('Die Senkung steckt schon in deinem Preis – sie wird nicht noch einmal abgezogen. Weicht der Preisbrief ab, trag den Preis daraus ein.'); return; }
+    const o = { from: STROMST.from, st: true, price: D.hh ? STATE.price : cut(STATE.price), old: STATE.price,
+      wp: T.wp && !D.wp ? cut(T.wpPrice) : null, oldWp: T.wp && !D.wp ? T.wpPrice : null };
+    try { localStorage.setItem(PNEXT_LS, JSON.stringify(o)); } catch (e) {}
+    due(); fill(); try { renderP27(); } catch (e) {}
+  });
+  b.addEventListener('change', () => {             // correct the price before the change (only used for comparing)
+    const k = pnextGet(PPREV_LS), v = parseFloat(String(b.value).replace(',', '.'));
+    if (k && v > 0 && v < 3) { try { localStorage.setItem(PPREV_LS, JSON.stringify(Object.assign({}, k, { price: v, est: false }))); } catch (e) {} }
     fill(); try { renderP27(); } catch (e) {}
   });
   $('pnext-clear').addEventListener('click', () => { try { localStorage.removeItem(PNEXT_LS); } catch (e) {} fill(); try { renderP27(); } catch (e) {} });
@@ -3061,7 +3239,7 @@ function p27Year(price) {
 function renderP27() {
   const body = $('p27-body'); if (!body) return;
   const n = pnextGet(), pr = pnextGet(PPREV_LS), dl = stromstDelta();
-  const applied = !n && pr && todayIso() >= pr.from;
+  const applied = !n && pr && pr.hh && todayIso() >= pr.from;
   const p0 = applied ? pr.price : STATE.price;
   const p1 = n ? n.price : applied ? STATE.price : Math.max(0.01, STATE.price - dl);
   const assumed = !n && !applied;
@@ -3072,7 +3250,7 @@ function renderP27() {
   const d = (a, b, lessGood = true) => { const x = b - a, ok = lessGood ? x <= 0 : x >= 0; return `<b style="color:${ok ? COL.pv : COL.hp}">${x <= 0 ? '−' : '+'}${E(Math.abs(x))}</b>`; };
   const T = tariffData();
   let h = `<div class="note" style="margin-bottom:6px">${assumed ? `Annahme: dein Anbieter gibt genau die Steuersenkung weiter – <b>${ct(p0)} → ${ct(p1)}</b>/kWh (−${ct(dl)} brutto). Trag den echten Preis aus dem Preisbrief unter <b>Setup → Stromtarif → „Neuer Preis ab …“</b> ein.` :
-    `Dein Preis: <b>${ct(p0)} → ${ct(p1)}</b>/kWh ab ${evtDe((n || pr).from) || (n || pr).from}${(n || pr).st ? ' (Stromsteuer eingerechnet)' : ''}${applied ? ' – gilt schon' : ' – die App stellt am Stichtag selbst um'}.`}</div>`;
+    `Dein Preis: <b>${ct(p0)} → ${ct(p1)}</b>/kWh ab ${evtDe((n || pr).from) || (n || pr).from}${applied && pr.est ? ' (der alte Preis ist zurückgerechnet)' : ''}${(n || pr).st ? ' (Stromsteuer eingerechnet)' : ''}${applied ? ' – gilt schon' : ' – die App stellt am Stichtag selbst um'}.`}</div>`;
   h += `<div class="grid2">` + evtKpi(d(A.bill, B.bill), 'Stromrechnung pro Jahr') +
     (A.self > 0 ? evtKpi(d(A.selfVal, B.selfVal, false), 'Wert deines PV-Eigenverbrauchs') : evtKpi(fmt(A.grid, 0) + ' kWh', 'Netzbezug pro Jahr')) + `</div>`;
   const row = (l, a, b, x) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td><td>${x}</td></tr>`;
@@ -3733,7 +3911,7 @@ const VIEW_RENDERS = {
   heatpump: ['renderHeatpump', 'renderHeatExtras'],
   pv: ['renderPvReal', 'renderPv', 'renderCarbon', 'renderSmart'],          // renderPv also runs renderKonzept (financing)
   borse: ['renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept'],
-  settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
+  settings: ['renderSettings', 'renderMeter', 'renderFroniusSetup', 'renderAddrSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup',
     'renderRoutineSetup', 'renderFamilySetup', 'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup',
     'renderCamSetup'],
 };
@@ -3741,7 +3919,7 @@ const VIEW_RENDERS = {
 const RENDER_ORDER = ['renderOverview', 'paintNowLine', 'renderToday', 'renderHistory', 'renderHeatpump', 'renderProfile', 'renderPv',
   'renderSettings', 'renderAppliances', 'renderMeter', 'renderBorse', 'renderSpotHist', 'renderCarbon', 'renderSmart', 'renderKonzept',
   'renderHa', 'renderDarkLoad', 'renderSwitches', 'renderHeatExtras', 'renderFlow', 'renderPvReal', 'renderFroniusSetup',
-  'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
+  'renderAddrSetup', 'renderCalSetup', 'renderAwbSetup', 'renderDashSetup', 'renderSchoolSetup', 'renderRoutineSetup', 'renderFamilySetup',
   'renderRadioSetup', 'renderFootballSetup', 'renderNewsSetup', 'renderLedSetup', 'renderCamSetup', 'renderReviewEntry'];
 const _viewStale = {};                 // view -> Set of render names waiting for that view
 function activeView() { const el = document.querySelector('.view.on'); return el ? el.id.replace(/^v-/, '') : 'overview'; }
@@ -4020,6 +4198,47 @@ function kioskRing(frac, label) {
     `<text x="60" y="64" text-anchor="middle" class="kt-pct">${frac == null ? '–' : fmt(f * 100, 0) + ' %'}</text>` +
     `<text x="60" y="82" text-anchor="middle" class="kt-rl">${esc(label)}</text></svg>`;
 }
+/* ---- 💶 Gespart: PV, E-Auto, Wärmepumpe (v290) -----------------------------------
+ * Bridge: /api/savings (bridge/savings.py) rechnet und formuliert, die Dashboards zeigen. */
+const SAV = { d: null, p: null, ts: 0 };
+function savSample() {
+  const it = (id, icon, label, a, b, since, line) => ({ id, icon, label, today: 1, total: 1, today_txt: a, total_txt: b, since, lines: [line] });
+  return { ok: true, sample: true, items: [it('pv', '☀️', 'PV-Anlage', '4,20 €', '612 €', 'seit 1.5.26', 'Heute: 10,0 kWh nicht gekauft × 35,0 ct + 8,8 kWh eingespeist × 8,0 ct'),
+    it('car', '🚗', 'E-Auto', '2,10 €', '274 €', 'seit 1.7.26', 'Je 100 km: Sprit 12,60 € − Strom 7,00 €'), it('hp', '♨️', 'Wärmepumpe', '1,85 €', '198 €', 'seit Inbetriebnahme', 'Vergleich: Gas-Brennwertkessel, 13,0 ct/kWh')],
+    sum: { today_txt: '8,15 €', total_txt: '1.084 €' }, note: 'Erfundene Beispielwerte.' };
+}
+function savLoad(force) {
+  if (STATE.demo) { SAV.d = SAV.d || savSample(); return Promise.resolve(SAV.d); }
+  if (SAV.p && !force && Date.now() - SAV.ts < 55000) return SAV.p;
+  SAV.ts = Date.now();
+  SAV.p = api('/api/savings').then(r => { SAV.d = r && r.ok && r.items.length ? r : null; return SAV.d; }).catch(() => { SAV.p = null; return SAV.d; });
+  return SAV.p;
+}
+function savTable(d) {
+  const neg = v => /^(≈ )?−/.test(v) ? ' class="neg"' : '';
+  const row = (ic, l, sub, a, b, c) => `<tr${c ? ` class="${c}"` : ''}><th scope="row"><div><span class="sv-i">${ic}</span><span>${esc(l)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div></th><td${neg(a)}>${esc(a)}</td><td${neg(b)}><b>${esc(b)}</b></td></tr>`;
+  return `<table class="sv-t"><thead><tr><th>💶 Gespart</th><th>heute</th><th>insgesamt</th></tr></thead><tbody>${d.items.map(x => row(x.icon, x.label, x.since, x.today_txt, x.total_txt)).join('')}` +
+    `${d.sum ? row('', 'Zusammen', '', d.sum.today_txt, d.sum.total_txt, 'sum') : ''}</tbody></table>` +
+    `<details class="sv-d"><summary>So wird gerechnet</summary>${d.items.map(x => `<p><b>${x.icon} ${esc(x.label)}</b><br>${x.lines.map(esc).join('<br>')}</p>`).join('')}<p>${esc(d.note)}</p></details>` +
+    (d.sample || d.demo ? `<div class="sv-n">🧪 ${d.sample ? 'Beispielwerte' : 'Demo der Bridge – erfundene Werte'}</div>` : '');
+}
+function savPaint() {
+  const d = SAV.d;
+  ['kiosk-save', 'h2-save'].forEach(id => {
+    const el = $(id); if (!el) return;
+    const html = d ? savTable(d) : '', box = el.querySelector('details'), open = !!(box && box.open);
+    el.hidden = !html;
+    if (el._html === html) return;
+    el._html = html; el.innerHTML = html;
+    if (open && el.querySelector('details')) el.querySelector('details').open = true;
+  });
+  const h = $('h3-save'); if (!h) return;
+  const c = h3Cfg(), show = !!(d && c.labels);
+  h.hidden = !show;
+  if (show) h.innerHTML = `<span class="sv-h">💶 Gespart<small>heute</small><small>insgesamt</small></span>` + d.items.map(x =>
+    `<span class="sv-c" title="${esc(x.label + ', ' + x.since)}"><span>${x.icon} <em>${esc(x.label)}</em><em>${{ pv: 'PV', car: 'Auto', hp: 'WP' }[x.id]}</em></span><i>${esc(x.today_txt)}</i><b>${esc(x.total_txt)}</b></span>`).join('');
+}
+function savShow(force) { savPaint(); return savLoad(force).then(savPaint); }
 function renderKioskToday() {
   const el = $('kiosk-today'); if (!el) return;
   const F = STATE.fr, d = kioskTodayData();
@@ -4353,6 +4572,8 @@ function kioskAlerts() {
     A.push({ level: 'warn', icon: '♨️', title: 'Wärmepumpe: keine aktuellen Daten',
       detail: (ago != null ? `letzte Werte vor ${fmtMin(ago)}` : '') + (hl.last_error ? (ago != null ? ' · ' : '') + trunc(hl.last_error, 70) : '') });
   }
+  // 6) the car: plug it in (the bridge decides, same hint as on the TV)
+  ((CARP.d && CARP.d.alerts) || []).forEach(a => A.push({ level: a.level, icon: a.icon, title: a.title, detail: a.detail }));
   try { schoolAlerts(A); } catch (e) { console.error(e); }
   const rank = { urgent: 0, warn: 1, info: 2, good: 3 };
   return A.sort((x, y) => rank[x.level] - rank[y.level]);
@@ -4405,13 +4626,24 @@ function easterSunday(y) {
     mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(y, mo - 1, da, 12);
 }
-// public holidays in North Rhine-Westphalia (school-free) → {'YYYY-MM-DD': name}
-function holidaysNRW(y) {
-  const E = easterSunday(y), off = n => ymdLocal(new Date(E.getTime() + n * 86400000));
+// public holidays of a federal state (v291, from the address; school-free) → {'YYYY-MM-DD': name}. Without the
+// ones that hold only in some communities (Augsburg, parts of Bavaria, Saxony and Thuringia).
+function holidaysDE(y, st) {
+  const E = easterSunday(y), off = n => ymdLocal(new Date(E.getTime() + n * 86400000)), is = l => l.split(' ').indexOf(st) >= 0;
   const H = { [`${y}-01-01`]: 'Neujahr', [off(-2)]: 'Karfreitag', [off(1)]: 'Ostermontag', [`${y}-05-01`]: 'Tag der Arbeit',
-    [off(39)]: 'Christi Himmelfahrt', [off(50)]: 'Pfingstmontag', [off(60)]: 'Fronleichnam',
-    [`${y}-10-03`]: 'Tag der Deutschen Einheit', [`${y}-11-01`]: 'Allerheiligen', [`${y}-12-25`]: '1. Weihnachtstag',
-    [`${y}-12-26`]: '2. Weihnachtstag' };
+    [off(39)]: 'Christi Himmelfahrt', [off(50)]: 'Pfingstmontag', [`${y}-10-03`]: 'Tag der Deutschen Einheit',
+    [`${y}-12-25`]: '1. Weihnachtstag', [`${y}-12-26`]: '2. Weihnachtstag' };
+  if (is('BW BY ST')) H[`${y}-01-06`] = 'Heilige Drei Könige';
+  if (is('BE MV')) H[`${y}-03-08`] = 'Frauentag';
+  if (is('BW BY HE NW RP SL')) H[off(60)] = 'Fronleichnam';
+  if (is('SL')) H[`${y}-08-15`] = 'Mariä Himmelfahrt';
+  if (is('TH')) H[`${y}-09-20`] = 'Weltkindertag';
+  if (is('BB HB HH MV NI SN ST SH TH')) H[`${y}-10-31`] = 'Reformationstag';
+  if (is('BW BY NW RP SL')) H[`${y}-11-01`] = 'Allerheiligen';
+  if (is('SN BY')) {                     // the Wednesday before 23 November; in Bavaria only the schools are closed
+    const d = new Date(y, 10, 22, 12); while (d.getDay() !== 3) d.setDate(d.getDate() - 1);
+    H[ymdLocal(d)] = 'Buß- und Bettag';
+  }
   return H;
 }
 const SCHOOL_FREE_RX = /ferien|schulfrei|unterrichtsfrei|beweglicher ferientag|brückentag/i;
@@ -4419,7 +4651,7 @@ const SCHOOL_FREE_RX = /ferien|schulfrei|unterrichtsfrei|beweglicher ferientag|b
 function schoolFreeReason(d) {
   const wd = d.getDay();
   if (wd === 0 || wd === 6) return 'Wochenende';
-  const ymd = ymdLocal(d), hol = holidaysNRW(d.getFullYear())[ymd];
+  const ymd = ymdLocal(d), hol = holidaysDE(d.getFullYear(), addrState())[ymd];
   if (hol) return hol;
   const ev = ((_kioskCal && _kioskCal.events) || []).find(e => e.all_day && SCHOOL_FREE_RX.test(e.title) &&
     e.start_day <= ymd && e.end_day >= ymd);
@@ -6077,11 +6309,13 @@ async function kioskLoadData() {
   try { const a = await api('/api/analytics?days=2'); if (a && a.live) _kioskLive = a.live; } catch (e) {}
   try { const h = await api('/api/heatpump/analytics?days=2'); if (h && h.live) _kioskHp = h.live; } catch (e) {}
   try { await loadFronius(true); } catch (e) {}
+  savShow();
   try { await kioskLoadCal(); } catch (e) {}
   try { await kioskPullSettings(); } catch (e) {}
   try { await routineLoad(); } catch (e) {}
   try { await boardLoad(); } catch (e) {}
   try { await kioskLoadNews(); } catch (e) {}
+  try { await carPlanLoad(); } catch (e) {}
   paintKiosk();
 }
 function kioskTick() {
@@ -6144,19 +6378,47 @@ const H3 = { yaw: 0.62, pitch: 0.4, dist: 52, auto: null, data: null, wxOv: 'liv
 const H3_WINDOWS = [
   ['w1', 'Erdgeschoss vorne links'], ['w2', 'Erdgeschoss vorne rechts'], ['w3', 'Gaube vorne (Südwest)'], ['w4', 'Gaube hinten (Nordost)'],
   ['w5', 'Giebelfenster Ost (Schiefer)'], ['w6', 'Ostwand neben dem Eingang'], ['w9', 'Haustür (Glas)'],
-  ['w13', 'Anbau Ost, drei Fenster'], ['w8', 'Hebe-Schiebe-Tür links (Terrasse)'], ['w10', 'Hebe-Schiebe-Tür rechts (Terrasse)']];
+  ['w13', 'Anbau Ost, Fenster links (Straßenseite)'], ['w14', 'Anbau Ost, Fenster Mitte'], ['w15', 'Anbau Ost, Fenster rechts (Gartenseite)'], ['w8', 'Hebe-Schiebe-Tür links (Terrasse)'], ['w10', 'Hebe-Schiebe-Tür rechts (Terrasse)']];
 // generic suggestions – only used where a room of that name exists
 const H3_WIN_GUESS = { w1: 'Küche', w2: 'Wohnzimmer', w3: 'Kinderzimmer 1', w4: 'Kinderzimmer 2', w5: 'Schlafzimmer', w6: 'Flur',
   w9: 'Eingang', w13: 'Büro', w8: 'Wohnzimmer', w10: 'Esszimmer' };
 const H3_CARS = { weiss: ['Weiß', [236, 238, 240]], schwarz: ['Schwarz', [34, 36, 40]], grau: ['Grau', [118, 124, 132]],
   blau: ['Blau', [38, 74, 140]], rot: ['Rot', [160, 30, 34]], gruen: ['Grün', [46, 92, 70]], silber: ['Silber', [176, 182, 188]] };
 const H3_FACES = [['N', 0], ['NO', 45], ['O', 90], ['SO', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+// the row at the annex: without an own choice the other two follow the first
+const H3_SAME = { w14: 'w13', w15: 'w13' };
+/* Which room, lamps and roller shutter belong to each window (same rules in the bridge: h3_assign).
+ * Own choice first (cfg.win / lamp / shut). Otherwise: all lamps of the room, and ONE shutter of the
+ * room – never an average. With several shutters in a room that is a guess (left/middle/right in the
+ * name, then in order) and marked as such, so the picker can ask for it. */
+function h3Assign(cfg, d) {
+  const lights = d.lights || [], shutters = d.shutters || [], ids = H3_WINDOWS.map(w => w[0]), nameOf = Object.fromEntries(H3_WINDOWS);
+  const rooms = new Set(lights.concat(shutters).map(l => l.room).filter(Boolean)), map = Object.assign({}, cfg.win), lamps = {}, shd = {}, guess = {}, label = {};
+  ids.forEach(id => { if (map[id] == null) { if (H3_SAME[id]) map[id] = map[H3_SAME[id]]; else if (rooms.has(H3_WIN_GUESS[id])) map[id] = H3_WIN_GUESS[id]; } });
+  ids.forEach(id => {
+    const lc = cfg.lamp || {}, v = lc[id] == null && H3_SAME[id] ? lc[H3_SAME[id]] : lc[id], own = Array.isArray(v) && v.length;
+    lamps[id] = v === '-' ? [] : own ? lights.filter(l => v.includes(l.id)) : map[id] ? lights.filter(l => l.room === map[id] && l.light) : [];
+    label[id] = map[id] || (own && lamps[id].length ? lamps[id][0].room || lamps[id][0].name : '') || '';
+  });
+  const sp = cfg.shut || {}, val = id => sp[id] || (H3_SAME[id] && sp[H3_SAME[id]] === '-' ? '-' : ''), auto = [], used = new Set();
+  ids.forEach(id => { const v = val(id); shd[id] = null; if (!v) auto.push(id); else if (v !== '-') { shd[id] = shutters.find(x => x.id === v) || null; used.add(v); } });
+  Array.from(new Set(auto.map(id => map[id] || ''))).forEach(r => {
+    const W = auto.filter(id => (map[id] || '') === r), cand = r ? shutters.filter(x => x.room === r && !H3_GATE.test((x.name || '') + ' ' + (x.room || ''))) : [];
+    if (!cand.length) { W.forEach(id => { if (H3_SAME[id]) shd[id] = shd[H3_SAME[id]]; }); return; }
+    let free = cand.filter(x => !used.has(x.id)); if (!free.length) free = cand;
+    const left = free.slice();
+    W.forEach(id => { const m = /links|mitte|rechts/i.exec(nameOf[id]), i = m ? left.findIndex(x => (x.name || '').toLowerCase().includes(m[0].toLowerCase())) : -1; if (i >= 0) shd[id] = left.splice(i, 1)[0]; });
+    W.forEach(id => { if (!shd[id]) shd[id] = left.length ? left.shift() : free[free.length - 1]; guess[id] = cand.length > 1; });
+  });
+  return { map, label, lamps, shd, guess };
+}
+const H3_GATE = /garag|\btor\b/i;
 function h3Cfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem(H3_LS) || '{}') || {}; } catch (e) {}
-  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, gar1: '', gar2: '' }, c);
+  return Object.assign({ win: {}, garden: '', entry: '', car: 'grau', face: 180, neighbor: true, auto: true, labels: true, tags: false, style: 'illu', shut: {}, lamp: {}, gar1: '', gar2: '' }, c);
 }
-function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
+function h3Save(c) { try { localStorage.setItem(H3_LS, JSON.stringify(c)); } catch (e) {} H3.polys = null; if (h3Open()) savPaint(); clearTimeout(H3.pushT); H3.pushT = setTimeout(h3PushScene, 1500); }
 
 /* --- vector helpers --- */
 const v3 = (x, y, z) => [x, y, z];
@@ -6338,7 +6600,7 @@ function h3Scene(cfg) {
   box(9.1, 9.24, 1.95, 2.2, -0.8, -0.68, H3C.dark, { kind: 'entrylamp' });
   S.push({ kind: 'entryglow', p: [9.17, 2.05, -0.3], r: 1.1 });
   // three windows in a row in the block's east wall
-  win('w13', [10.8, 0.95, -3.4], [0, 0, -1], [0, 1, 0], [1, 0, 0], 3.6, 1.3, { bars: [2, 0] });
+  ['w13', 'w14', 'w15'].forEach((id, i) => win(id, [10.8, 0.95, -3.4 - i * 1.22], [0, 0, -1], [0, 1, 0], [1, 0, 0], 1.16, 1.3));
   // open terrace roof at the back (on posts) with skylights
   box(0.9, 11, 2.7, 2.92, -13.5, -9.5, [246, 246, 242], { top: [214, 216, 219] });
   [1.0, 4.3, 7.6, 10.86].forEach(x => box(x - 0.07, x + 0.07, 0, 2.7, -13.45, -13.31, [236, 236, 232]));
@@ -6614,6 +6876,30 @@ function h3Car(cfg, lights, home) {
   return { P, S, port: T([-0.93, 0.92, -1.62]) };
 }
 
+// the way out: straight down the driveway, right into the street, along the front (u: 0 at home … 1 gone)
+function h3CarPath(u) {
+  const R = 3.2, zt = 10.5 - R, a1 = zt - 0.6, a2 = R * Math.PI / 2, a3 = 17.2, s = u * (a1 + a2 + a3);
+  if (s <= a1) return [12.9, 0.6 + s, 0];
+  if (s <= a1 + a2) { const w = (s - a1) / R; return [12.9 - R + R * Math.cos(w), zt + R * Math.sin(w), -w]; }
+  return [12.9 - R - (s - a1 - a2), 10.5, -Math.PI / 2];
+}
+function h3CarAt(car, u) {
+  if (u <= 0) return car;
+  const [x, z, a] = h3CarPath(u), c = Math.cos(a), s = Math.sin(a);
+  const rot = p => [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c], mv = p => { const q = rot([p[0] - 12.9, p[1], p[2] - 0.6]); return [q[0] + x, q[1], q[2] + z]; };
+  const F = f => Object.assign({}, f, { v: f.v.map(mv), n: rot(f.n) }, f.lines ? { lines: f.lines.map(l => l.map(mv)) } : {}, f.dec ? { dec: f.dec.map(F) } : {});
+  return { P: car.P.map(F), S: car.S.map(q => Object.assign({}, q, { p: mv(q.p) }, q.dir ? { dir: rot(q.dir) } : {})), port: null, mv };
+}
+// battery level: ten light fields on the ground on both sides of the car
+function h3SocBar(soc, charging, t) {
+  const out = [], on = Math.round(soc / 10), col = soc < 20 ? [239, 108, 77] : soc < 50 ? [246, 185, 59] : [75, 224, 176], run = charging ? on + Math.floor(t * 3) % Math.max(1, 11 - on) : -1;
+  for (let i = 0; i < 10; i++) [[11.5, 11.78], [14.02, 14.3]].forEach(([x0, x1]) => {
+    const z0 = -1.6 + i * 0.44, z1 = z0 + 0.36;
+    out.push({ v: [[x0, 0.03, z1], [x1, 0.03, z1], [x1, 0.03, z0], [x0, 0.03, z0]], c: i < Math.max(on, 1) ? col : i <= run ? [120, 210, 255] : [58, 64, 76], n: [0, 1, 0], layer: 0, kind: 'socbar' });
+  });
+  return out;
+}
+
 /* --- sun position (degrees): elevation, azimuth from north, clockwise --- */
 function h3Sun(ms, lat, lon) {
   const rad = Math.PI / 180, n = (ms - 946728000000) / 86400000;
@@ -6658,12 +6944,9 @@ function h3WxText(x) {
 function h3State() {
   const cfg = h3Cfg(), d = H3.data || {};
   const lights = d.lights || [], wins = d.windows || [];
-  const map = Object.assign({}, cfg.win);
-  const rooms = new Set(lights.map(l => l.room).filter(Boolean));
-  H3_WINDOWS.forEach(([id]) => { if (map[id] == null && rooms.has(H3_WIN_GUESS[id])) map[id] = H3_WIN_GUESS[id]; });
-  const roomOn = r => !!r && lights.some(l => l.room === r && l.light && l.on);
+  const { map, label, lamps, shd, guess } = h3Assign(cfg, d);
   const lit = {}, open = {};
-  H3_WINDOWS.forEach(([id]) => { lit[id] = roomOn(map[id]); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
+  H3_WINDOWS.forEach(([id]) => { lit[id] = lamps[id].some(l => l.on === true); open[id] = !!map[id] && wins.some(w => w.room === map[id] && w.open); });
   const find = (id, re, not) => {
     if (id) { const l = lights.find(x => x.id === id); return l ? l.on === true : false; }
     const l = lights.find(x => re.test((x.name || '') + ' ' + (x.room || '')) && !(not && not.test((x.name || '') + ' ' + (x.room || ''))));
@@ -6680,15 +6963,11 @@ function h3State() {
   const charging = !!(car && car.charging) || !!(wb && wb.w > 300);
   const hpW = typeof hpLiveW === 'function' ? hpLiveW() : null, hk = (_hdData && _hdData.kpis) || {};
   const hpOn = (hpW != null ? hpW > 120 : !!hk.heating_now) || (d.hp_demo === true);
-  // roller shutters: closed fraction per window (1 = down); explicit pick or all shutters in the window's room
-  const shutters = d.shutters || [], shut = {}, sp = cfg.shut || {};
-  H3_WINDOWS.forEach(([id]) => {
-    if (sp[id] === '-') return;
-    const list = (sp[id] ? shutters.filter(x => x.id === sp[id]) : map[id] ? shutters.filter(x => x.room === map[id]) : []).filter(x => x.level != null);
-    if (list.length) shut[id] = 1 - list.reduce((a, x) => a + x.level, 0) / list.length;
-  });
+  // roller shutters: closed fraction per window (1 = down), each window its own device
+  const shutters = d.shutters || [], shut = {};
+  H3_WINDOWS.forEach(([id]) => { if (shd[id] && shd[id].level != null) shut[id] = 1 - shd[id].level; });
   // garage doors: open fraction from a door contact ("c:") or a shutter/door control ("s:")
-  const isG = x => /garag|\btor\b/i.test((x.name || '') + ' ' + (x.room || ''));
+  const isG = x => H3_GATE.test((x.name || '') + ' ' + (x.room || ''));
   const gc = wins.filter(isG).map(w => 'c:' + w.id).concat(shutters.filter(isG).map(x => 's:' + x.id));
   const gval = ref => {
     if (!ref || ref === '-') return null;
@@ -6704,9 +6983,9 @@ function h3State() {
   const sP = i => { const x = inv.find(y => y.n === i + 1); return x && x.p_w != null ? Math.max(0, x.p_w) : null; };
   let pvRoof = pvW != null ? pvW * 12 / 34 : null, pvFlat = pvW != null ? pvW * 22 / 34 : null, strLive = false;
   if (rs !== fs && sP(rs) != null && sP(fs) != null) { pvRoof = sP(rs); pvFlat = sP(fs); strLive = true; }
-  return { cfg, map, lit, open, shut, gar, garden, path, entry, car, pvRoof, pvFlat, strLive, rs, fs, carHome, charging, wbW: wb ? wb.w : null,
+  return { cfg, map, label, lamps, shd, guess, lit, open, shut, gar, garden, path, entry, car, pvRoof, pvFlat, strLive, rs, fs, carHome, charging, wbW: wb ? wb.w : null,
     carLights: { head: !!(ex.lights || ex.moving), tail: !!(ex.lights || ex.moving), cabin: !!(car && car.climate_on) },
-    pvW, hpOn, hpW, lights };
+    pvW, hpOn, hpW, lights, shutters };
 }
 
 /* --- rendering --- */
@@ -6727,11 +7006,17 @@ function h3Frame(ts) {
   Object.keys(H3.shCur).forEach(id => { if (st.shut[id] == null) delete H3.shCur[id]; });
   st.gar.forEach((g, i) => { H3.garCur[i] = g == null ? null : stepTo(H3.garCur[i], g, 1 / 10); });
   const openK = id => 1 - (H3.shCur[id] || 0);
-  if (H3.auto && !H3.drag && performance.now() - H3.idleAt > 4000) H3.yaw += dt * 0.08;
+  if (H3.auto && !H3.drag && !H3.sel && performance.now() - H3.idleAt > 4000) H3.yaw += dt * 0.08;
   // scene (rebuilt when settings change)
   const key = JSON.stringify([cfg.neighbor, cfg.style]);
   if (!H3.polys || H3.cfgKey !== key) { H3.polys = h3Scene(cfg); H3.cfgKey = key; }
-  const car = h3Car(cfg, st.carLights, st.carHome);
+  // the car drives off and comes back when "zu Hause" changes while the house is on screen (or with the 🚗 button)
+  const play = H3.carPlay ? H3.t - H3.carPlay : null, carT = play != null ? (play < 7.5 ? 1 : 0) : st.carHome ? 0 : 1;
+  H3.carU = H3.carU == null || (!H3.data && play == null) ? carT : stepTo(H3.carU, carT, 1 / 6.5);
+  if (play != null && play > 9 && H3.carU <= 0) H3.carPlay = 0;
+  const drive = H3.carU > 0 && H3.carU < 1, carE = H3.carU * H3.carU * (3 - 2 * H3.carU);
+  const car = H3.carU >= 1 ? { P: [], S: [] } : h3CarAt(h3Car(cfg, drive ? { head: true, tail: true, cabin: false } : st.carLights, true), carE);
+  st.carHome = H3.carU <= 0;
   // sun & light
   const loc = getLatLon() || { lat: 51, lon: 10 };
   const sun = h3Sun(Date.now(), loc.lat, loc.lon);
@@ -6812,7 +7097,7 @@ function h3Frame(ts) {
       fill = h3Shade(base, k + g + 0.25 * sunI * Math.pow(Math.max(0, vdot(p.n, vnorm(vadd(Ls, vnorm(vsub(cam, p.v[0])))))), 18), tint);
     } else if (p.kind === 'wbled') fill = st.charging ? `rgb(60,${150 + 80 * Math.sin(H3.t * 4) | 0},255)` : 'rgb(80,220,140)';
     else if (p.kind === 'entrylamp' && st.entry) fill = 'rgb(255,226,160)';
-    else if (p.kind === 'headl' || p.kind === 'taill') fill = `rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;
+    else if (p.kind === 'headl' || p.kind === 'taill' || p.kind === 'socbar') fill = `rgb(${p.c[0]},${p.c[1]},${p.c[2]})`;
     else fill = h3Shade(base, k * (p.nb ? 0.97 : 1), tint);
     const it = { pts, z: extra && extra.z != null ? extra.z : zs / pts.length + (p.bias || 0), fill, p };
     (p.layer === 0 ? ground : items).push(it);
@@ -6820,6 +7105,7 @@ function h3Frame(ts) {
   };
   H3.polys.P.forEach(p => sh(p));
   car.P.forEach(p => sh(p));
+  if (st.carHome && st.car && st.car.soc != null) h3SocBar(st.car.soc, st.charging, H3.t).forEach(p => sh(p));
   // dynamic: heat-pump fan blades, charging cable, train
   const hpSpin = st.hpOn ? H3.t * 9 : H3.t * 0;
   for (let b = 0; b < 3; b++) {
@@ -6868,7 +7154,8 @@ function h3Frame(ts) {
       for (const [a, b] of p.lines) { const A = proj(a), B = proj(b); if (A && B) { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } }
       ctx.strokeStyle = p.lc || 'rgba(0,0,0,.3)'; ctx.lineWidth = (p.lw || 1) * Math.min(1.6, Math.max(0.5, 40 / it.z)); ctx.stroke();
     }
-    if (p.win && st.open[p.win]) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5 + 1.5 * Math.sin(H3.t * 4); ctx.stroke(); }
+    const outline = () => { ctx.beginPath(); pts.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.closePath(); };
+    if (p.win && st.open[p.win]) { outline(); ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2.5 + 1.5 * Math.sin(H3.t * 4); ctx.stroke(); }
     const frac = (f0, f1, col) => {                     // part of a face between two heights (0 = bottom, 1 = top)
       const [A, B, C, E] = pts, L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
       const q4 = [L(A, E, f0), L(B, C, f0), L(B, C, f1), L(A, E, f1)];
@@ -6880,9 +7167,10 @@ function h3Frame(ts) {
       ctx.beginPath();
       for (let i = 1; i < n; i++) { const t = i / n, a = [q4[0][0] + (q4[3][0] - q4[0][0]) * t, q4[0][1] + (q4[3][1] - q4[0][1]) * t], b = [q4[1][0] + (q4[2][0] - q4[1][0]) * t, q4[1][1] + (q4[2][1] - q4[1][1]) * t]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
       ctx.strokeStyle = 'rgba(40,44,50,.45)'; ctx.lineWidth = 0.8; ctx.stroke();
-    } else if (p.win && p.shutter && night && !st.lit[p.win] && st.shut[p.win] == null) {
-      ctx.fillStyle = 'rgba(120,124,130,.95)'; ctx.fill();
+    } else if (p.win && p.shutter && night && !st.lit[p.win] && !(st.shutters || []).length) {      // decoration only while no shutter is known at all
+      outline(); ctx.fillStyle = 'rgba(120,124,130,.95)'; ctx.fill();
     }
+    if (p.win && p.win === H3.sel) { outline(); ctx.strokeStyle = '#39c8ff'; ctx.lineWidth = 3.5; ctx.stroke(); }      // the one being set up
     if (p.kind === 'gdoor') { const o = H3.garCur[p.gid === 'g2' ? 1 : 0]; if (o > 0.01) frac(0, o, 'rgb(26,28,32)'); }
   };
   const glow = (x, y, R, rgb, a) => {
@@ -6910,6 +7198,7 @@ function h3Frame(ts) {
     if (cfg.neighbor) shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5));
     shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42));
     if (st.carHome) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9));
+    else if (car.mv) shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9).map(car.mv));
   }
   // light pools on the ground at night
   const pool = (p, R, rgb, a) => { const q = proj([p[0], p[1] + h3TY(p[0], p[2]), p[2]]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.45); glow(0, 0, R * sc(q), rgb, a); ctx.restore(); } };
@@ -6919,7 +7208,7 @@ function h3Frame(ts) {
     if (st.garden) { pool([4.9, 0, -12.2], 3.2, '255,226,160', 0.4); pool([4.9, 0, -15.2], 3.5, '255,226,160', 0.35); }
     if (st.entry) pool([9.4, 0, 0.6], 3.5, '255,226,160', 0.4);
     H3_WINDOWS.forEach(([id]) => { if (st.lit[id] && id !== 'w5' && id !== 'w3' && id !== 'w4') {
-      const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', 0.28 * openK(id)); } });
+      const g = H3.polys.S.find(s => s.win === id); if (g && openK(id) > 0.03) pool([g.p[0] + (g.n ? g.n[0] : 0) * 1.4, 0, g.p[2] + (g.n ? g.n[2] : 1) * 1.4], 2.6, '255,200,120', (/^w1[345]$/.test(id) ? 0.12 : 0.28) * openK(id)); } });
   }
   if (st.carLights.head && st.carHome) { const q = proj([12.9, 0, 5.4]); if (q) { ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(1, 0.4); glow(0, 0, 5.5 * sc(q), '255,250,225', night ? 0.5 : 0.2); ctx.restore(); } }
   // objects back to front
@@ -6970,7 +7259,8 @@ function h3Frame(ts) {
     if (s.kind === 'tailglow') { glow(q[0], q[1], R * 2.2, '255,40,40', 0.6); return; }
     if (s.kind === 'cabin') { glow(q[0], q[1], R * 1.6, '180,220,255', 0.35); return; }
     if (s.kind === 'beam') {
-      const a = proj(vadd(s.p, [-0.7, 0, 0])), b = proj(vadd(s.p, [0.7, 0, 0])), c = proj(vadd(s.p, [2.2, -0.55, s.r])), d2 = proj(vadd(s.p, [-2.2, -0.55, s.r]));
+      const D = s.dir || [0, 0, 1], bp = (x, y, f) => proj([s.p[0] + D[2] * x + D[0] * f, s.p[1] + y, s.p[2] - D[0] * x + D[2] * f]);
+      const a = bp(-0.7, 0, 0), b = bp(0.7, 0, 0), c = bp(2.2, -0.55, s.r), d2 = bp(-2.2, -0.55, s.r);
       if (a && b && c && d2) { const g = ctx.createLinearGradient(a[0], a[1], (c[0] + d2[0]) / 2, (c[1] + d2[1]) / 2);
         g.addColorStop(0, `rgba(255,250,225,${night ? 0.5 : 0.22})`); g.addColorStop(1, 'rgba(255,250,225,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d2[0], d2[1]); ctx.closePath(); ctx.fill(); }
@@ -7094,7 +7384,7 @@ function h3ValList(st, wx, night) {
   out.push(['♨️', st.hpOn ? (st.hpW ? W(st.hpW) : 'an') : 'aus', 'Wärmepumpe', st.hpOn ? '127,224,180' : '150,160,175']);
   if (st.car && st.carHome) out.push(['🚗', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'Auto', st.charging ? '120,200,255' : '210,216,226']);
   if (wx.temp != null) out.push(['🌡️', fmt(wx.temp, 1) + ' °C', 'außen', '150,190,255']);
-  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.map[id] || 'Fenster', 'offen', '255,190,80']); });
+  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) out.push(['🪟', st.label[id] || 'Fenster', 'offen', '255,190,80']); });
   return out;
 }
 function h3Vals(st, wx, night) {
@@ -7166,7 +7456,7 @@ function h3Cards(ctx, proj, st, wx, night, lean) {
   card([0.55, 1.6, 4.5], '♨️ Wärmepumpe', st.hpOn ? (st.hpW ? W(st.hpW) : 'läuft') : 'aus', null, st.hpOn ? '127,224,180' : '150,160,175');
   if (st.car && st.carHome) card([12.9, 1.8, 0.6], '🚗 Auto', st.car.soc != null ? fmt(st.car.soc, 0) + ' %' : '–', st.charging ? 'lädt' + (st.wbW > 300 ? ' ' + W(st.wbW) : '') : 'zu Hause', st.charging ? '120,200,255' : '210,216,226');
   if (wx.temp != null && k === 1) card([-4, 0.3, 7.5], '🌡️ außen', fmt(wx.temp, 1) + ' °C', null, '150,190,255');
-  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.map[id] || '', null, '255,190,80'); } });
+  H3_WINDOWS.forEach(([id]) => { if (st.open[id]) { const g = H3.polys.S.find(s => s.win === id); if (g) card(g.p, '🪟 offen', st.label[id] || '', null, '255,190,80'); } });
 }
 function h3Hull(pts) {
   const p = pts.map(a => [a[0], a[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -7192,18 +7482,18 @@ function h3Sample() {
     weather: { code: 2, cloud: 40, temp: 3, wind_kmh: 12, wind_dir: 240 },
     car: { soc: 64, charging: dark && h >= 18 ? 1 : 0, plugged: 1, at_home: 1, climate_on: 0, extra: {} }, pv_demo: dark ? 0 : 2400, hp_demo: true };
 }
-async function h3Load() {
+async function h3Load(fast) {
   if (H3.busy) return; H3.busy = true;
   try {
     if (STATE.demo) H3.data = h3Sample();
     else {
-      const r = await api('/api/house');
+      const r = await api('/api/house' + (fast ? '?fast=1' : ''));
       if (r && r.ok) { H3.data = r; H3.err = (r.errors || []).join(' · '); } else H3.err = (r && r.error) || 'Fehler';
       if (r && r.demo) { H3.data.hp_demo = true; if (!frLiveNow()) H3.data.pv_demo = (new Date().getHours() >= 8 && new Date().getHours() < 16) ? 2400 : 0; }
     }
   } catch (e) { H3.err = e.message; }
   H3.busy = false;
-  h3Info();
+  h3Info(); h3PickLive();
 }
 // fill module count and orientation into the PV string settings (only where still empty)
 function h3StrFill(c) {
@@ -7255,44 +7545,93 @@ function h3RotBtn() {
 function h3Info() {
   const el = $('h3-info'), tp = $('h3-status'); if (!el) return;
   const st = h3State(), wx = h3Weather(), d = H3.data || {};
-  const on = H3_WINDOWS.filter(([id]) => st.lit[id]).map(([id]) => st.map[id]).filter((v, i, a) => v && a.indexOf(v) === i);
+  const on = H3_WINDOWS.filter(([id]) => st.lit[id]).map(([id]) => st.label[id]).filter((v, i, a) => v && a.indexOf(v) === i);
   const bits = [];
   bits.push(on.length ? `💡 Licht an: ${on.map(esc).join(', ')}` : '💡 kein Fenster beleuchtet');
   if (st.garden) bits.push('🌿 Gartenlicht an');
   if (st.entry) bits.push('🚪 Eingangslicht an');
-  const sk = Object.keys(st.shut);
-  if (sk.length) { const z = sk.filter(id => st.shut[id] > 0.95).length, hl = sk.filter(id => st.shut[id] > 0.05 && st.shut[id] <= 0.95).length;
+  const byDev = {}; Object.keys(st.shut).forEach(id => { byDev[st.shd[id].id] = st.shut[id]; });      // one shutter may cover several windows
+  const sk = Object.values(byDev);
+  if (sk.length) { const z = sk.filter(v => v > 0.95).length, hl = sk.filter(v => v > 0.05 && v <= 0.95).length;
     bits.push(`🪟 Rollläden: ${z} zu${hl ? `, ${hl} halb` : ''}, ${sk.length - z - hl} offen`); }
   st.gar.forEach(g => { if (g != null) bits.push(`🚗 Garagentor ${g > 0.95 ? 'offen' : g < 0.05 ? 'zu' : 'halb offen'}`); });
   if (st.car && !st.carHome) bits.push('🚗 Auto unterwegs');
   else if (st.charging) bits.push('⚡ Auto lädt');
   if (H3.err) bits.push('⚠️ ' + esc(H3.err));
-  el.innerHTML = bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum zuordnen.</div>`;
+  el.innerHTML = bits.join(' · ') + `<div class="h3-tip">${d.sample ? '🧪 Beispielwerte (Demo ohne Bridge). ' : d.demo ? '🧪 Demo der Bridge – erfundene Lampen und Wetter. ' : ''}Ziehen = drehen, zwei Finger = zoomen, Fenster antippen = Raum, Licht und Rollladen wählen.${Object.values(st.guess).some(Boolean) ? ` <b>❓ Bei ${Object.values(st.guess).filter(Boolean).length} Fenstern ist der Rollladen geraten</b> – antippen und wählen.` : ''}</div>`;
   if (tp) {
     const w = d.weather || {};
     tp.textContent = `${h3WxText(wx)}${wx.temp != null ? ' · ' + fmt(wx.temp, 1) + ' °C' : ''}${wx.wind != null ? ' · Wind ' + fmt(wx.wind, 0) + ' km/h' : ''}` +
       (H3.wxOv !== 'live' ? ' · Vorschau' : w.ts ? '' : '');
   }
   const ch = $('h3-wx');
-  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('');
+  if (ch) ch.innerHTML = Object.entries(H3_WX).map(([k, l]) => `<button class="h3-chip${H3.wxOv === k ? ' on' : ''}" data-h3wx="${k}" aria-label="Wetter ${k}">${l}</button>`).join('') + '<button class="h3-chip" data-h3car="1" aria-label="Abfahrt und Ankunft ansehen">🚗 Fahrt</button>';
 }
 function h3Rooms() {
   const d = H3.data || {}, set = new Set();
   (d.lights || []).forEach(l => { if (l.room && l.light) set.add(l.room); });
+  (d.shutters || []).forEach(x => { if (x.room) set.add(x.room); });
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'de'));
 }
+/* tap on a window: room, lamps and shutter of exactly this window, with their live state.
+ * Whatever changes while the picker is open gets marked – run a shutter or press a switch and
+ * you see which one it is. */
+const h3LvTxt = x => x.level == null ? 'unbekannt' : (x.level >= 0.97 ? 'offen' : x.level <= 0.03 ? 'zu' : Math.round((1 - x.level) * 100) + ' % zu') + (x.moving ? ' · fährt' : '');
+const h3OnTxt = l => l.on == null ? 'unbekannt' : l.on ? 'an' : 'aus';
+function h3PickClose() { const p = $('h3-pick'); if (p) p.hidden = true; H3.sel = null; clearInterval(H3.pickT); H3.pickT = null; }
 function h3Pick(id, x, y) {
   const pop = $('h3-pick'); if (!pop) return;
-  const st = h3State(), cur = st.map[id] || '', name = (H3_WINDOWS.find(w => w[0] === id) || [])[1] || id;
-  const rooms = h3Rooms(), lights = (H3.data && H3.data.lights) || [];
-  pop.innerHTML = `<div class="h3-pt">🪟 ${esc(name)}</div><div class="h3-ps">Welcher Raum liegt hinter diesem Fenster?</div>` +
-    rooms.map(r => { const lit = lights.some(l => l.room === r && l.light && l.on);
-      return `<button data-h3room="${esc(r)}" class="${r === cur ? 'on' : ''}">${lit ? '💡 ' : ''}${esc(r)}</button>`; }).join('') +
-    `<button data-h3room="">— kein Raum —</button>` + (rooms.length ? '' : '<div class="h3-ps">Keine Lampen gefunden – läuft die Bridge mit dem Smart Home Controller?</div>');
-  pop.dataset.win = id; pop.hidden = false;
-  const W = H3.w, Hh = H3.h, pw = Math.min(260, W - 20);
-  pop.style.width = pw + 'px'; pop.style.left = Math.max(10, Math.min(W - pw - 10, x - pw / 2)) + 'px';
-  pop.style.top = Math.max(60, Math.min(Hh - pop.offsetHeight - 20, y + 14)) + 'px';
+  H3.sel = id; H3.pickXY = [x, y]; H3.pickBase = {}; H3.pickChg = {};
+  const d = H3.data || {}; (d.lights || []).forEach(l => { H3.pickBase['l' + l.id] = l.on; }); (d.shutters || []).forEach(s => { H3.pickBase['s' + s.id] = s.level; });
+  pop.dataset.win = id; pop.hidden = false; h3PickRender();
+  clearInterval(H3.pickT); let n = 0;
+  if (!STATE.demo) H3.pickT = setInterval(() => { if (document.hidden) return; if (++n > 60) { clearInterval(H3.pickT); return; } h3Load(true); }, 4000);      // 4 minutes at most
+}
+function h3PickRender() {
+  const pop = $('h3-pick'), id = H3.sel; if (!pop || !id) return;
+  const cfg = h3Cfg(), st = h3State(), room = st.map[id] || '', rooms = h3Rooms(), name = (H3_WINDOWS.find(w => w[0] === id) || [])[1] || id;
+  const lc = cfg.lamp || {}, lv = lc[id] == null && H3_SAME[id] ? lc[H3_SAME[id]] : lc[id], own = Array.isArray(lv) ? lv : [], sv = (cfg.shut || {})[id] || (H3_SAME[id] && (cfg.shut || {})[H3_SAME[id]] === '-' ? '-' : '');
+  const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`, full = x => (x.room ? x.room + ' · ' : '') + x.name;
+  const btn = (at, v, on, l, k, sub) => `<button data-${at}="${esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${on}"${k ? ` data-lk="${esc(k)}"` : ''}><span>${l}</span><small>${sub || ''}</small></button>`;
+  const L1 = st.lights.filter(l => own.includes(l.id) || (l.light && room && l.room === room)), L2 = st.lights.filter(l => !L1.includes(l));
+  const S1 = st.shutters.filter(x => x.id === sv || (room && x.room === room)), S2 = st.shutters.filter(x => !S1.includes(x)), g = st.guess[id], cur = st.shd[id];
+  const more = (k, list) => list.length ? `<select data-h3more="${k}">${opt('', S1.length || L1.length ? 'anderer Schalter …' : 'Schalter wählen …', true)}${list.map(x => opt(x.id, full(x))).join('')}</select>` : '';
+  const top = pop.scrollTop;
+  pop.innerHTML = `<div class="h3-pt">🪟 ${esc(name)}</div>
+    <label class="h3-pr"><span>Raum</span><select data-h3win="${id}">${opt('', '— kein Raum —', !room)}${(room && !rooms.includes(room) ? [room] : []).concat(rooms).map(r => opt(r, r, r === room)).join('')}</select></label>
+    <div class="h3-pg">🪟 Rollladen</div>${st.shutters.length ? (g ? `<div class="h3-ps">❓ In diesem Raum gibt es mehrere. Gezeigt wird gerade „${esc(cur.name)}“ – das ist geraten.</div>` : '') +
+      btn('h3sh', '', !sv, 'automatisch', '', !sv && cur ? esc(cur.name) : '') + S1.map(x => btn('h3sh', x.id, sv === x.id, esc(x.room === room ? x.name : full(x)), 's' + x.id, h3LvTxt(x))).join('') +
+      btn('h3sh', '-', sv === '-', 'kein Rollladen') + more('sh', S2) : '<div class="h3-ps">Keine Rollladen-Steuerung gefunden.</div>'}
+    <div class="h3-pg">💡 Licht</div>${st.lights.length ? (room ? btn('h3lamp', '', !own.length && lv !== '-', 'Alle Lampen im Raum') : '') +
+      L1.map(l => btn('h3lamp', l.id, own.includes(l.id), '💡 ' + esc(l.room === room ? l.name : full(l)), 'l' + l.id, h3OnTxt(l))).join('') + btn('h3lamp', '-', lv === '-', 'kein Licht') + more('lamp', L2)
+      : '<div class="h3-ps">Keine Lampen gefunden – läuft die Bridge mit dem Smart Home Controller?</div>'}
+    <div class="h3-ps">Tipp: Fahr den Rollladen kurz oder drück den Lichtschalter – was sich ändert, wird hier blau markiert.</div>
+    <button data-h3pdone="1" class="h3-pd">Fertig</button>`;
+  const W = H3.w, Hh = H3.h, pw = Math.min(320, W - 20), [x, y] = H3.pickXY, phone = W < 600, up = y - 50 > Hh - y - 64;      // on a phone above or below the window, whichever has more room
+  pop.style.width = pw + 'px'; pop.style.maxHeight = phone && up ? `calc(${Math.max(260, y - 50)}px - env(safe-area-inset-top, 0px))` : (phone ? Math.max(260, Hh - y - 64) : Math.max(240, Math.min(Hh - 90, Hh * 0.8))) + 'px';
+  pop.style.left = Math.max(10, Math.min(W - pw - 10, phone ? x - pw / 2 : x + 60 + pw > W ? x - pw - 60 : x + 60)) + 'px';      // a tablet: beside the window
+  pop.style.top = phone && up ? 'calc(env(safe-area-inset-top, 0px) + 10px)' : (phone ? Hh - pop.offsetHeight - 14 : Math.max(60, Math.min(Hh - pop.offsetHeight - 20, y - 60))) + 'px';
+  pop.scrollTop = top; h3PickLive();
+}
+// only the states change in place, an open selection list stays open
+function h3PickLive() {
+  const pop = $('h3-pick'); if (!H3.sel || !pop || pop.hidden) return;
+  const d = H3.data || {}, upd = (k, v, txt) => {
+    if (H3.pickBase[k] === undefined) H3.pickBase[k] = v; else if (v != null && v !== H3.pickBase[k]) { H3.pickBase[k] = v; H3.pickChg[k] = true; }
+    pop.querySelectorAll('[data-lk]').forEach(b => { if (b.dataset.lk !== k) return; b.querySelector('small').textContent = txt + (H3.pickChg[k] ? ' · gerade geändert' : ''); b.classList.toggle('chg', !!H3.pickChg[k]); });
+  };
+  (d.lights || []).forEach(l => upd('l' + l.id, l.on, h3OnTxt(l))); (d.shutters || []).forEach(s => upd('s' + s.id, s.level, h3LvTxt(s)));
+}
+function h3PickSet(kind, v) {
+  const id = H3.sel, c = h3Cfg(); if (!id) return;
+  if (kind === 'sh') { c.shut = c.shut || {}; c.shut[id] = v; }
+  else {
+    c.lamp = c.lamp || {};
+    let cur = c.lamp[id] == null && H3_SAME[id] ? c.lamp[H3_SAME[id]] : c.lamp[id]; cur = Array.isArray(cur) ? cur : [];
+    c.lamp[id] = v === '' || v === '-' ? v : cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v);
+    if (Array.isArray(c.lamp[id]) && !c.lamp[id].length) c.lamp[id] = '';
+  }
+  h3Save(c); h3Info(); h3PickRender(); if (!$('h3-panel').hidden) h3Panel();
 }
 function h3Panel() {
   const el = $('h3-panel'); if (!el) return;
@@ -7300,14 +7639,14 @@ function h3Panel() {
   const opt = (v, l, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`;
   const roomSel = id => `<select data-h3win="${id}">${opt('', '— kein Raum —', st.map[id] || '')}${rooms.map(r => opt(r, r, st.map[id] || '')).join('')}</select>`;
   const shutters = (H3.data && H3.data.shutters) || [], wins = (H3.data && H3.data.windows) || [], sp = cfg.shut || {};
-  const shutSel = id => `<select data-h3shut="${id}">${opt('', 'nach Raum', sp[id] || '')}${opt('-', 'kein Rollladen', sp[id] || '')}${shutters.map(x => opt(x.id, (x.room ? x.room + ' · ' : '') + x.name, sp[id] || '')).join('')}</select>`;
+  const shutSel = id => `<select data-h3shut="${id}">${opt('', st.guess[id] ? '❓ automatisch: ' + st.shd[id].name : 'automatisch', sp[id] || '')}${opt('-', 'kein Rollladen', sp[id] || '')}${shutters.map(x => opt(x.id, (x.room ? x.room + ' · ' : '') + x.name, sp[id] || '')).join('')}</select>`;
   const gOpts = wins.map(w => ['c:' + w.id, 'Kontakt · ' + (w.room ? w.room + ' · ' : '') + (w.name || '')]).concat(shutters.map(x => ['s:' + x.id, 'Steuerung · ' + (x.room ? x.room + ' · ' : '') + x.name]));
   const garSel = k => `<select data-h3dev="${k}">${opt('', 'automatisch („Garage“/„Tor“ im Namen)', cfg[k] || '')}${opt('-', 'keins', cfg[k] || '')}${gOpts.map(([v, l]) => opt(v, l, cfg[k] || '')).join('')}</select>`;
   const devSel = (k, cur) => `<select data-h3dev="${k}">${opt('', 'automatisch (nach Name)', cur)}${lights.map(l => opt(l.id, (l.room ? l.room + ' · ' : '') + l.name, cur)).join('')}</select>`;
   el.innerHTML = `<div class="h3-ph"><b>⚙️ 3D-Haus einstellen</b><button id="h3-pclose" aria-label="Schließen">✕</button></div>
     <div class="h3-ps">Die Zuordnung bleibt auf diesem Gerät und deiner Bridge – nichts davon geht ins Internet.</div>
     <h4>🪟 Fenster → Raum</h4>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${roomSel(id)}</label>`).join('')}
-    ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">„nach Raum“ nimmt die Rollläden des zugeordneten Raums (bei mehreren den Mittelwert).</div>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
+    ${shutters.length ? `<h4>🪟 Fenster → Rollladen</h4><div class="h3-ps">Leichter geht es direkt am Haus: Fenster antippen, dort wählst du auch die Lampe. „automatisch“ nimmt einen Rollladen des zugeordneten Raums; gibt es dort mehrere, ist er geraten (❓).</div>${H3_WINDOWS.map(([id, n]) => `<label class="h3-row"><span>${esc(n)}</span>${shutSel(id)}</label>`).join('')}` : ''}
     <h4>🚗 Garagentor</h4><label class="h3-row"><span>Tor (zur Einfahrt)</span>${garSel('gar1')}</label>
     <div class="h3-ps">Offen/zu kommt von einem Tür-/Fensterkontakt am Tor oder von einer Rollladen-/Torsteuerung im Smart Home.</div>
     <h4>☀️ PV-Strings</h4>
@@ -7323,9 +7662,9 @@ function h3Panel() {
     <label class="h3-row"><span>Autofarbe</span><select data-h3k="car">${Object.entries(H3_CARS).map(([k, v]) => opt(k, v[0], cfg.car)).join('')}</select></label>
     <label class="h3-row"><span>Nachbarhaus zeigen</span><input type="checkbox" data-h3k="neighbor"${cfg.neighbor ? ' checked' : ''}></label>
     <label class="h3-row"><span>Langsam drehen (Wand-Display)</span><input type="checkbox" data-h3k="auto"${cfg.auto ? ' checked' : ''}></label>
-    <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
+    <label class="h3-row"><span>Werte zeigen (Leiste oben, PV auf den Modulen, Gespart)</span><input type="checkbox" data-h3k="labels"${cfg.labels ? ' checked' : ''}></label>
     <label class="h3-row"><span>Stattdessen Schilder am Haus (wie früher)</span><input type="checkbox" data-h3k="tags"${cfg.tags ? ' checked' : ''}></label>
-    <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus dem PV-Tab. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
+    <div class="h3-ps">Die Himmelsrichtung braucht die Sonne für den richtigen Stand; der Standort kommt aus Setup → Mein Zuhause. Das Auto erscheint, wenn es laut BMW CarData zu Hause ist (sonst immer).</div>`;
   el.hidden = false;
 }
 function h3Resize() {
@@ -7344,7 +7683,8 @@ function openHouse3d() {
   h3Resize(); h3Info(); h3Load(); h3RotBtn();
   if (!H3.zoomed) H3.dist = H3.w < H3.h ? 40 : 52;
   if (typeof carLoad === 'function' && !STATE.demo) carLoad();
-  clearInterval(H3.timer); H3.timer = setInterval(() => { h3Load(); try { loadFronius(true); } catch (e) {} }, 30000);
+  savShow();
+  clearInterval(H3.timer); H3.timer = setInterval(() => { h3Load(); savShow(); try { loadFronius(true); } catch (e) {} }, 30000);
   try { loadFronius(true); } catch (e) {}
   H3.idleAt = performance.now(); H3.last = 0;
   if (!H3.raf) H3.raf = requestAnimationFrame(h3Frame);
@@ -7353,7 +7693,7 @@ function closeHouse3d(to) {
   const h = $('house3d'); if (h) h.hidden = true;
   clearInterval(H3.timer); H3.timer = null;
   if (H3.raf) cancelAnimationFrame(H3.raf); H3.raf = 0;
-  ['h3-pick', 'h3-panel'].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+  h3PickClose(); const pn = $('h3-panel'); if (pn) pn.hidden = true;
   try { if (location.hash === '#dash3') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (to === 'dash') openKiosk();
   else if (to === 'dash2') openHouse();
@@ -7385,7 +7725,7 @@ function initHouse3d() {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       const inside = (pp) => { let c = false; for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) { const a = pp[i], b = pp[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
       const hit = H3.hits.filter(hh => inside(hh.pts)).sort((a, b) => a.z - b.z)[0];
-      if (hit) h3Pick(hit.id, x, y); else { const p = $('h3-pick'); if (p) p.hidden = true; }
+      if (hit) h3Pick(hit.id, x, y); else h3PickClose();
     }
     H3.drag = null; H3.idleAt = performance.now();
   };
@@ -7395,8 +7735,10 @@ function initHouse3d() {
   h.addEventListener('click', e => {
     const wxb = e.target.closest('[data-h3wx]');
     if (wxb) { H3.wxOv = wxb.dataset.h3wx; H3.rain.length = 0; H3.snow.length = 0; h3Info(); return; }
-    const rb = e.target.closest('[data-h3room]');
-    if (rb) { const pop = $('h3-pick'), c = h3Cfg(); c.win[pop.dataset.win] = rb.dataset.h3room; h3Save(c); pop.hidden = true; h3Info(); if (!$('h3-panel').hidden) h3Panel(); return; }
+    if (e.target.closest('[data-h3car]')) { if (!H3.carPlay) H3.carPlay = H3.t || 0.001; return; }
+    if (e.target.closest('[data-h3pdone]')) { h3PickClose(); return; }
+    const pb = e.target.closest('[data-h3lamp],[data-h3sh]');
+    if (pb) { if (pb.dataset.h3sh != null) h3PickSet('sh', pb.dataset.h3sh); else h3PickSet('lamp', pb.dataset.h3lamp); return; }
     if (e.target.closest('#h3-pclose')) { $('h3-panel').hidden = true; return; }
     if (e.target.closest('#h3-cfg')) { const p = $('h3-panel'); if (p.hidden) h3Panel(); else p.hidden = true; return; }
     if (e.target.closest('#h3-rot')) { H3.auto = !H3.auto; const c = h3Cfg(); c.auto = H3.auto; h3Save(c); h3RotBtn(); return; }
@@ -7406,6 +7748,7 @@ function initHouse3d() {
   });
   h.addEventListener('change', e => {
     const t = e.target, c = h3Cfg();
+    if (t.dataset.h3more) { if (t.value) h3PickSet(t.dataset.h3more, t.value); return; }
     if (t.dataset.h3win) c.win[t.dataset.h3win] = t.value;
     else if (t.dataset.h3dev) c[t.dataset.h3dev] = t.value;
     else if (t.dataset.h3pv) { c.pvStr = Object.assign({ roof: 0, flat: 1 }, c.pvStr); c.pvStr[t.dataset.h3pv] = +t.value; h3StrFill(c); }
@@ -7413,6 +7756,8 @@ function initHouse3d() {
     else if (t.dataset.h3k) { const k = t.dataset.h3k; c[k] = t.type === 'checkbox' ? t.checked : (k === 'face' ? +t.value : t.value); if (k === 'auto') { H3.auto = t.checked; h3RotBtn(); } }
     else return;
     h3Save(c); h3Info();
+    if (H3.sel) h3PickRender();
+    if (t.closest('#h3-pick') && !$('h3-panel').hidden) h3Panel();
   });
   const ob = $('open-house3d'); if (ob) ob.addEventListener('click', openHouse3d);
   window.addEventListener('hashchange', () => {
@@ -7660,6 +8005,7 @@ function h2Msg(html) {
 }
 async function h2LoadData() {
   try { const a = await api('/api/analytics?days=2'); if (a && a.live) _h2Live = a.live; } catch (e) { /* wallbox optional */ }
+  savShow();
   try { await loadFronius(true); } catch (e) {}
   try { await kioskPullSettings(); } catch (e) {}       // Feier-Modus: settings from the phone …
   try { await kioskLoadCal(); } catch (e) {}            // … and birthdays in the calendar
@@ -10947,7 +11293,7 @@ function paintHpCheckup(D) {
       (sn.mean < -2 ? 'Der Fühler misst kälter als die Umgebung – die Heizkurve fährt dann wärmer als nötig. ' : sn.mean > 2 ? 'Der Fühler misst wärmer – an sonnigen Tagen heizt die WP dann eher zu wenig. ' : 'Passt (Wetterdaten gelten für dein Gebiet, ±2 K sind normal). ') +
       (sn.max >= 4 ? 'Tagsüber deutlich wärmer: Sonne auf dem Fühler? ' : '') + (sn.min <= -3.5 ? 'Nachts deutlich kälter: Kaltluft der Außeneinheit am Fühler?' : ''),
       '', 'Fühler im Luftstrom der Außeneinheit, an einer sonnigen Wand, über Fenster/Abluft, schlecht befestigt');
-  } else rows.push({ key: 'sensor', st: 'na', title: 'Außenfühler vs. Wetterdienst', val: getLatLon() ? 'Noch zu wenige vollständige Tage mit Wetterdaten.' : 'Standort im PV-Tab eintragen – dann vergleicht die App mit dem Wetterdienst.', what: '' });
+  } else rows.push({ key: 'sensor', st: 'na', title: 'Außenfühler vs. Wetterdienst', val: getLatLon() ? 'Noch zu wenige vollständige Tage mit Wetterdaten.' : 'Adresse unter Setup → Mein Zuhause eintragen – dann vergleicht die App mit dem Wetterdienst.', what: '' });
   const df = ck.defrost;
   if (df) {
     const odd = df.mild_per_day != null && df.mild_per_day >= 6 && (df.cold_per_day == null || df.mild_per_day >= 0.75 * df.cold_per_day);
@@ -11285,7 +11631,9 @@ function paintHpDay(r) {
     kpi(k.defrost_count + '× · ' + k.defrost_min + ' min', 'Abtauen') +
     kpi(k.heater_min > 0 ? _hpdHm(k.heater_min) : '–', 'Zuheizer') +
     kpi(fmt(k.max_power_kw, 1) + ' kW', 'Spitze elektr.') +
-    kpi(k.avg_mod != null ? fmt(k.avg_mod, 0) + ' %' : '–', 'Ø Modulation');
+    kpi(k.avg_mod != null ? fmt(k.avg_mod, 0) + ' %' : '–', 'Ø Modulation') +
+    (k.temps ? [['out', 'Ø Außen', 1, ' °C'], ['flow', 'Ø Vorlauf (Heizen)', 1, ' °C'], ['ret', 'Ø Rücklauf (Heizen)', 1, ' °C'], ['spread', 'Ø Spreizung', 1, ' K'], ['cop_h', 'Arbeitszahl Heizen', 2, ''], ['cop_w', 'Arbeitszahl Warmwasser', 2, '']]
+      .map(([key, l, d, u]) => kpi(k.temps[key] != null ? fmt(k.temps[key], d) + u : '–', l)).join('') : '');
   if (tgEl) tgEl.innerHTML = HPD_SERIES.map(s => { const on = !!tg[s.key]; return `<button class="hpd-t" data-hpt="${s.key}" aria-pressed="${on}" style="padding:6px 10px;border-radius:999px;font-size:12px;cursor:pointer;border:1px solid ${on ? s.color : 'var(--line)'};background:${on ? 'color-mix(in srgb,' + s.color + ' 20%,transparent)' : 'transparent'};color:var(--fg)"><span style="color:${s.color}">●</span> ${esc(s.label)}${s.unit ? (' ' + esc(s.unit)) : ''}</button>`; }).join('');
   const rr = $('hpd-rooms');
   if (rr) rr.innerHTML = (r.rooms || []).length
@@ -11324,13 +11672,19 @@ function paintHpDay(r) {
     `<span style="color:var(--muted)"><b>Abtauen</b> und <b>Zuheizer</b> sind aus dem Betrieb <b>erkannt</b> (Wärme bricht ein bzw. Leistung über dem Verdichter-Limit ~${r.comp_max_w ? fmt(r.comp_max_w / 1000, 1) + ' kW' : '–'}), nicht aus einem Gerätesignal – als Hinweis zu verstehen. Tipp/Overlay auf dem Diagramm zeigt die Werte zur Uhrzeit.</span>`;
 }
 
-// ===== Tagesvergleich (zwei Tage nebeneinander) ============================ #
-let _hpcData = {};
+// ===== Tagesvergleich (zwei Tage nebeneinander, v286) ====================== #
+// Bridge: /api/heatpump/compare (Kennzahlen je Tag, COP-Unterschied nach Ursachen)
+// und /api/heatpump/flowdays (alle Tage: Vorlauf ↔ Heiz-COP bei ähnlichem Wetter).
+const HPC_COL = { a: '#3987e5', b: '#c98500' };
+let _hpcData = {}, _hpcCmp = {}, _hpcFlow = null, _hpcSeq = 0;
+function hpcShift(iso, n) { const [y, m, d] = iso.split('-').map(Number); return _hpdDateStr(new Date(y, m - 1, d + n)); }
 function hpcGet() {
-  try { const v = JSON.parse(localStorage.getItem('bhe_hpc') || 'null'); if (v && v.a && v.b) return v; } catch (e) {}
-  const t = new Date(), b = new Date(t), a = new Date(t); b.setDate(b.getDate() - 1); a.setDate(a.getDate() - 7);
-  return { a: _hpdDateStr(a), b: _hpdDateStr(b) };
+  const t = _hpdDateStr(new Date());
+  // a pair picked with the then current day moves on with the calendar, any other stays
+  try { const v = JSON.parse(localStorage.getItem('bhe_hpc') || 'null'); if (v && v.a && v.b && !(v.live && v.live !== t)) return v; } catch (e) {}
+  return { a: hpcShift(t, -1), b: t };
 }
+function hpcClock() { const el = $('hpc-clock'); return !el || el.checked; }
 async function renderHpCompare(force) {
   const card = $('hpc-card'); if (!card) return;
   const ia = $('hpc-a'), ib = $('hpc-b'), cfg = hpcGet(), today = _hpdDateStr(new Date());
@@ -11338,45 +11692,236 @@ async function renderHpCompare(force) {
   if (ib) { ib.max = today; if (!ib.value || force) ib.value = cfg.b; }
   const a = ia ? ia.value : cfg.a, b = ib ? ib.value : cfg.b;
   if (!a || !b) return;
-  try { localStorage.setItem('bhe_hpc', JSON.stringify({ a, b })); } catch (e) {}
-  const getDay = async d => { if (_hpcData[d]) return _hpcData[d]; const r = await api('/api/heatpump/day?date=' + d); _hpcData[d] = r; return r; };
-  const tbl = $('hpc-table');
-  try { const [ra, rb] = await Promise.all([getDay(a), getDay(b)]); paintHpCompare(ra, rb); }
-  catch (e) { if (tbl) tbl.innerHTML = '<div class="note">Nur mit laufender Bridge verfügbar.</div>'; }
+  try { localStorage.setItem('bhe_hpc', JSON.stringify(a === today || b === today ? { a, b, live: today } : { a, b })); } catch (e) {}
+  const seq = ++_hpcSeq, pts = encodeURIComponent(hpSpecQuery(hpSpec()));
+  const cached = async (store, key, live, url) => {
+    const h = store[key]; if (h && (!live || Date.now() - h.at < 60000)) return h.r;
+    const r = await api(url); store[key] = { at: Date.now(), r }; return r;
+  };
+  const live = d => d === today, ck = hpcClock() ? 1 : 0, tbl = $('hpc-table'), ver = $('hpc-verdict');
+  const cr = $('hpc-clock-row'); if (cr) cr.hidden = !(live(a) || live(b));
+  try {
+    const cmp = await cached(_hpcCmp, [a, b, ck, pts].join('|'), live(a) || live(b), `/api/heatpump/compare?a=${a}&b=${b}&clock=${ck}&pts=${pts}`);
+    if (seq !== _hpcSeq) return;                       // meanwhile another day was picked
+    paintHpCompare(cmp);
+  } catch (e) {
+    if (seq !== _hpcSeq) return;
+    ['hpc-table', 'hpc-why', 'hpc-chart', 'hpc-ribbons', 'hpc-legend', 'hpc-note', 'hpc-flow'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
+    if (ver) ver.innerHTML = `<div class="note">${/^HTTP 404/.test(e.message || '') ? 'Die Bridge kennt den neuen Vergleich noch nicht – bitte die Bridge auf dem Mac neu starten.' : 'Nur mit laufender Bridge verfügbar.'}</div>`;
+    return;
+  }
+  try {
+    const [ra, rb] = await Promise.all([a, b].map(d => cached(_hpcData, d, live(d), '/api/heatpump/day?date=' + d)));
+    if (seq === _hpcSeq) paintHpcRibbons(ra, rb);
+  } catch (e) {}
+  try {
+    if (!_hpcFlow || _hpcFlow.pts !== pts || Date.now() - _hpcFlow.at > 900000) _hpcFlow = { at: Date.now(), pts, r: await api('/api/heatpump/flowdays?days=60&pts=' + pts) };
+    if (seq === _hpcSeq) paintHpcFlow();
+  } catch (e) {}
 }
-function _hpcDate(r) { if (!r || !r.date) return '–'; const p = r.date.split('-'), WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']; return (WD[r.weekday] || '') + ', ' + p[2] + '.' + p[1] + '.'; }
-function paintHpCompare(ra, rb) {
-  const tbl = $('hpc-table'), rib = $('hpc-ribbons'), leg = $('hpc-legend'), note = $('hpc-note');
-  const ka = (ra && ra.kpis) || {}, kb = (rb && rb.kpis) || {};
-  const okA = ra && ra.ok && ra.n > 1, okB = rb && rb.ok && rb.n > 1;
-  const metr = [
-    ['Takte', 'starts', '×', -1], ['Min/Takt', 'min_per_start', ' min', 1],
-    ['Laufzeit', 'runtime_min', ' min', 1], ['Pause', 'pause_min', ' min', 0],
-    ['Abtauen', 'defrost_count', '×', 0], ['Ø Modulation', 'avg_mod', ' %', 0],
-    ['Arbeitszahl', 'cop', '', 1], ['Strom', 'elec_kwh', ' kWh', 0],
-    ['Wärme', 'heat_kwh', ' kWh', 0], ['Ø Außen', 'avg_outdoor', ' °C', 0],
-  ];
-  const num = (v, u) => v == null ? '–' : fmt(v, (Number.isInteger(v) ? 0 : (Math.abs(v) < 10 ? (u === '' || u === ' kWh' ? 2 : 1) : 0))) + (v == null ? '' : u);
-  let html = `<div style="display:grid;grid-template-columns:1.25fr 1fr 1fr 0.9fr;gap:3px 6px;font-size:12.5px;align-items:center">` +
-    `<div></div><div style="text-align:right;font-weight:600">A · ${esc(_hpcDate(ra))}</div>` +
-    `<div style="text-align:right;font-weight:600">B · ${esc(_hpcDate(rb))}</div><div style="text-align:right;color:var(--muted)">Δ</div>`;
-  metr.forEach(([lbl, key, unit, dir]) => {
-    const va = ka[key], vb = kb[key];
-    let dtxt = '', dcol = 'var(--muted)';
-    if (typeof va === 'number' && typeof vb === 'number') {
-      const dd = vb - va, s = dd > 0 ? '+' : '';
-      dtxt = s + fmt(dd, (Number.isInteger(dd) ? 0 : (Math.abs(dd) < 10 ? 1 : 0))) + unit.trim();
-      if (dir !== 0 && dd !== 0) dcol = ((dir < 0) ? dd < 0 : dd > 0) ? COL.pv : '#ff8a8a';
-    }
-    html += `<div>${esc(lbl)}</div><div style="text-align:right">${num(va, unit)}</div>` +
-      `<div style="text-align:right">${num(vb, unit)}</div><div style="text-align:right;color:${dcol};font-weight:600">${dtxt}</div>`;
+function _hpcDate(r) { if (!r || !r.date) return '–'; const p = r.date.split('-'), WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']; return (r.weekday != null ? (WD[r.weekday] || '') + ', ' : '') + p[2] + '.' + p[1] + '.'; }
+const _hpcF = (v, d) => fmt(Number(Number(v).toFixed(d)) || 0, d);      // no „-0,0“
+const _hpcSgn = (v, d) => { const z = Number(v.toFixed(d)); return (z > 0 ? '+' : z < 0 ? '−' : '±') + fmt(Math.abs(z), d); };
+// [Bezeichnung, Schlüssel, Einheit, Stellen, Richtung für die Effizienz (+1 mehr = besser, −1, 0), ab wann wesentlich]
+const HPC_ROWS = [
+  ['Ergebnis', [
+    ['Arbeitszahl gesamt', 'cop', '', 2, 1, 0.1], ['… nur Heizen', 'cop_h', '', 2, 1, 0.1], ['… nur Warmwasser', 'cop_w', '', 2, 1, 0.2],
+    ['Strom', 'elec', ' kWh', 1, 0, null], ['Wärme', 'heat', ' kWh', 1, 0, null],
+    ['Heizstrom je Grad', 'elec_per_k', ' kWh', 2, -1, 0.05]]],
+  ['Temperaturen', [
+    ['Ø Außen', 'out', ' °C', 1, 1, 1], ['Ø Vorlauf*', 'flow', ' °C', 1, -1, 0.5], ['Ø Rücklauf*', 'ret', ' °C', 1, -1, 0.5],
+    ['Spreizung*', 'spread', ' K', 1, 0, 0.7], ['Ø Räume', 'room', ' °C', 1, 0, 0.3], ['Ø Raum-Soll', 'room_set', ' °C', 1, 0, 0.3]]],
+  ['Betrieb', [
+    ['Takte', 'starts', '×', 0, -1, 3], ['Min/Takt', 'min_per_start', ' min', 0, 1, 15], ['Laufzeit Heizen', 'heating_min', 'hm', 0, 0, 90],
+    ['Ø Modulation', 'mod', ' %', 0, 0, 8], ['Abtauen (erkannt)', 'defrost_n', '×', 0, -1, 3]]],
+  ['Stromverbraucher neben dem Heizen', [
+    ['Warmwasser-Anteil', 'dhw_share', '%', 0, -1, 0.05], ['Bereitschaft', 'elec_idle', ' kWh', 2, -1, 0.2], ['Heizstab', 'heater', ' kWh', 1, -1, 0.3]]],
+];
+const HPC_PART = {
+  outdoor: ['🌡️', 'Außentemperatur'], flow: ['♨️', 'Vorlauf'], operation: ['⚙️', 'Betriebsweise'], dhw_share: ['🚿', 'Warmwasser-Anteil'],
+  dhw_cop: ['🛁', 'Warmwasser selbst'], standby: ['💤', 'Bereitschaft'], heater: ['🔌', 'Heizstab'],
+};
+function hpcPartText(k, A, B) {
+  const ch = (key, d, u) => A[key] != null && B[key] != null ? `${_hpcF(A[key], d)} → ${_hpcF(B[key], d)}${u}` : '';
+  if (k === 'outdoor') return ch('out_h', 1, ' °C beim Heizen');
+  if (k === 'flow') return ch('flow', 1, ' °C');
+  if (k === 'dhw_share') return `${fmt((A.dhw_share || 0) * 100, 0)} → ${fmt((B.dhw_share || 0) * 100, 0)} % der Wärme`;
+  if (k === 'dhw_cop') return ch('cop_w', 2, ' Arbeitszahl');
+  if (k === 'standby') return ch('elec_idle', 2, ' kWh');
+  if (k === 'heater') return ch('heater', 1, ' kWh');
+  // what differs in the way the unit ran: hints, not a measured split
+  const h = [];
+  if (Math.abs((B.starts || 0) - (A.starts || 0)) >= 3) h.push(`Takte ${ch('starts', 0, '')}`);
+  if (A.mod != null && B.mod != null && Math.abs(B.mod - A.mod) >= 5) h.push(`Modulation ${ch('mod', 0, ' %')}`);
+  if (Math.abs((B.defrost_n || 0) - (A.defrost_n || 0)) >= 2) h.push(`Abtauen ${ch('defrost_n', 0, '×')}`);
+  if (A.spread != null && B.spread != null && Math.abs(B.spread - A.spread) >= 0.7) h.push(`Spreizung ${ch('spread', 1, ' K')}`);
+  return h.length ? h.join(' · ') : 'Takten, Teillast, Abtauen, Messfehler';
+}
+function hpcVerdict(r) {
+  const A = r.a, B = r.b, D = r.diff;
+  const box = (col, head, body) => `<div style="border:1px solid ${col};border-radius:12px;padding:10px 12px;margin-top:12px;background:color-mix(in srgb,${col} 7%,transparent)"><div style="font-weight:700;font-size:15px">${head}</div><div style="font-size:13px;line-height:1.5;margin-top:4px">${body}</div></div>`;
+  if (!A.ok || !B.ok) return box('var(--warn)', 'Zu wenig Daten', `Für ${[!A.ok && 'Tag A (' + _hpcDate(A) + ')', !B.ok && 'Tag B (' + _hpcDate(B) + ')'].filter(Boolean).join(' und ')} liegen keine oder zu wenige Wärmepumpen-Daten vor.` + (r.first_day ? ` Daten gibt es ab ${esc(r.first_day.split('-').reverse().join('.'))}.` : ''));
+  if (!D) return box('var(--warn)', 'Noch keine Arbeitszahl', 'An mindestens einem der Tage lief die Wärmepumpe zu wenig, um eine Arbeitszahl auszurechnen.');
+  const lim = Math.max(0.1, D.err || 0), same = Math.abs(D.cop) < lim + 0.005, up = D.cop > 0;
+  const head = (same ? 'Kein belastbarer Unterschied' : `Tag B war ${up ? 'effizienter' : 'weniger effizient'}`) + `: ${fmt(A.cop, 2)} → ${fmt(B.cop, 2)} (${_hpcSgn(D.cop, 2)})`;
+  const coarse = Math.max(A.res_e, A.res_h, B.res_e, B.res_h) >= 0.99;
+  let t = !same ? '' : (D.err || 0) >= 0.1 ? `Der Unterschied liegt innerhalb der Ablesegenauigkeit der Zähler (hier <b>±${fmt(lim, 2)}</b>${coarse ? ', weil sie nur ganze kWh melden' : ''}). `
+    : 'Bis 0,1 wertet die App als normales Auf und Ab von Tag zu Tag. ';
+  const P = (D.parts || []).filter(p => Math.abs(p.d) >= 0.02).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+  const nm = p => `${HPC_PART[p.key][1]} (${_hpcSgn(p.d, 2)})`;
+  const neg = P.filter(p => p.d < 0).slice(0, 2).map(nm), pos = P.filter(p => p.d > 0).slice(0, 2).map(nm);
+  if (neg.length) t += `Schlechter gemacht: <b>${neg.join(', ')}</b>. `;
+  if (pos.length) t += `Besser gemacht: <b>${pos.join(', ')}</b>. `;
+  if (!P.length && D.parts) t += 'Keine Einflussgröße sticht heraus. ';
+  const fd = A.flow != null && B.flow != null ? B.flow - A.flow : null, fp = (D.parts || []).find(p => p.key === 'flow');
+  if (fd != null && fp) t += Math.abs(fd) < 0.25 ? 'Der <b>Vorlauf</b> war praktisch gleich. '
+    : `Der <b>Vorlauf</b> war ${fmt(Math.abs(fd), 1)} K ${fd < 0 ? 'niedriger' : 'höher'}; das allein macht rechnerisch ${_hpcSgn(fp.d, 2)} aus. `;
+  if (A.elec_per_k && B.elec_per_k) { const pc = (B.elec_per_k / A.elec_per_k - 1) * 100; if (Math.abs(pc) >= 3) t += `Beim <b>Heizstrom je Grad</b> zwischen innen und außen lag Tag B ${fmt(Math.abs(pc), 0)} % ${pc < 0 ? 'niedriger' : 'höher'}.`; }
+  return box(same ? 'var(--accent)' : up ? COL.pv : '#ff8a8a', head, t);
+}
+function hpcWhy(r) {
+  const D = r.diff; if (!D) return '';
+  if (!D.parts) return '<div class="note" style="margin-top:12px">Ursachen lassen sich nur aufteilen, wenn an beiden Tagen geheizt wurde und Vorlauf und Außentemperatur gespeichert sind.</div>';
+  const mx = Math.max(0.1, ...D.parts.map(p => Math.abs(p.d)));
+  const rows = D.parts.filter(p => Math.abs(p.d) >= 0.005 || p.key === 'flow' || p.key === 'outdoor').sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).map(p => {
+    const w = Math.abs(p.d) / mx * 50, c = p.d >= 0 ? COL.pv : '#ff8a8a';
+    return `<div class="hpc-p" data-part="${p.key}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span>${HPC_PART[p.key][0]} <b>${HPC_PART[p.key][1]}</b></span><b>${_hpcSgn(p.d, 2)}</b></div>` +
+      `<div style="position:relative;height:8px;margin:4px 0;background:var(--card2);border-radius:4px"><i style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--muted)"></i><i style="position:absolute;top:0;bottom:0;border-radius:4px;background:${c};width:${w.toFixed(1)}%;${p.d >= 0 ? 'left:50%' : 'right:50%'}"></i></div>` +
+      `<div style="font-size:12px;color:var(--muted)">${hpcPartText(p.key, r.a, r.b)}</div></div>`;
+  }).join('');
+  const g = r.b.flow_gain;
+  return `<h2 style="font-size:14px;margin:16px 0 2px">Was hat die Arbeitszahl verändert?</h2><div class="note">Von A nach B, in Punkten der Arbeitszahl. Links = schlechter, rechts = besser. Zusammen ergeben sie ${_hpcSgn(D.cop, 2)}.</div>${rows}` +
+    (g > 0 ? `<div class="note" style="margin-top:8px">💡 <b>Faustwert für Tag B:</b> 1 K weniger Vorlauf bringt beim Heizen rechnerisch etwa <b>+${fmt(g, 2)}</b> Arbeitszahl, ein halbes Grad also etwa +${fmt(g / 2, 2)}.${g / 2 < Math.max(0.1, D.err || 0) ? ' Das ist an einem einzelnen Tagespaar kaum zu sehen – dafür ist unten der Blick über viele Tage da.' : ''}</div>` : '');
+}
+function hpcTable(r) {
+  const A = r.a, B = r.b;
+  const val = (v, u, d) => v == null ? '–' : u === 'hm' ? _hpdHm(v) : u === '%' ? _hpcF(v * 100, d) + ' %' : _hpcF(v, d) + u;
+  const cell = 'text-align:right;padding:3px 0;white-space:nowrap';
+  let h = `<div style="display:grid;grid-template-columns:1.45fr 1fr 1fr .85fr;gap:0 6px;font-size:12.5px;align-items:center;margin-top:16px">` +
+    `<div></div><div style="${cell};font-weight:600"><span style="color:${HPC_COL.a}">■</span> A · ${esc(_hpcDate(A))}</div><div style="${cell};font-weight:600"><span style="color:${HPC_COL.b}">■</span> B · ${esc(_hpcDate(B))}</div><div style="${cell};color:var(--muted)">Δ</div>`;
+  HPC_ROWS.forEach(([grp, rows]) => {
+    const use = rows.filter(x => A[x[1]] != null || B[x[1]] != null); if (!use.length) return;
+    h += `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:8px;border-bottom:1px solid var(--line)">${grp}</div>`;
+    use.forEach(([lbl, key, u, d, dir, thr]) => {
+      const a = A[key], b = B[key]; let dt = '', big = false, col = 'var(--muted)';
+      if (typeof a === 'number' && typeof b === 'number') {
+        const x = b - a, lim = key === 'cop' ? Math.max(thr, r.diff ? r.diff.err : 0) : key === 'cop_h' ? Math.max(thr, r.diff && r.diff.cop_h_err || 0) : thr;
+        big = lim != null && Math.abs(x) >= lim - 1e-9;
+        dt = u === 'hm' ? (x < 0 ? '−' : '+') + _hpdHm(Math.abs(x)) : _hpcSgn(u === '%' ? x * 100 : x, d);
+        if (big) col = dir === 0 ? 'var(--ink)' : dir * x > 0 ? COL.pv : '#ff8a8a';
+      }
+      h += `<div data-k="${key}"${big ? ' data-big="1"' : ''} style="padding:3px 0">${big ? '<b>' + lbl + '</b>' : lbl}</div><div style="${cell}">${val(a, u, d)}</div><div style="${cell}">${val(b, u, d)}</div><div style="${cell};color:${col};${big ? 'font-weight:700' : ''}">${dt}</div>`;
+    });
   });
-  html += `</div>`;
-  if (tbl) tbl.innerHTML = (okA || okB) ? html : '<div class="note">Für die gewählten Tage liegen keine Wärmepumpen-Daten vor.</div>';
+  return h + `</div><div class="note" style="margin-top:6px"><b>Fett</b> = wesentlicher Unterschied. Grün hilft der Effizienz, rot schadet ihr. * nur während geheizt wird, ohne Warmwasser und Abtauen.</div>` +
+    ((r.setpoints || []).length ? `<div class="note" style="margin-top:6px">🎯 <b>Raum-Soll geändert:</b> ${r.setpoints.map(x => `${esc(x.room)} ${fmt(x.a, 1)} → ${fmt(x.b, 1)} °C`).join(' · ')}</div>` : '');
+}
+function hpcChart(r, keys, title, h) {
+  const A = r.a.bins || [], B = r.b.bins || [], n = 48, padL = 42, padR = 14, top = 14, base = h - 20;
+  const vals = []; [A, B].forEach(s => s.forEach(x => keys.forEach(k => { if (x[k] != null) vals.push(x[k]); })));
+  if (vals.length < 2) return '';
+  const X = i => padL + (CW - padL - padR) * (i / (n - 1)), lo = Math.min(...vals) - 0.5, hi = Math.max(...vals) + 0.5, sp = Math.max(3, hi - lo);
+  const Y = v => top + (1 - (v - lo) / sp) * (base - top);
+  let g = `<text class="axis" x="${CW - 2}" y="9" text-anchor="end">${title}</text>`;
+  [0.08, 0.5, 0.92].forEach(q => { const v = lo + sp * q; g += `<line class="gl" x1="${padL}" x2="${CW - 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${fmt(v, 1)}°</text>`; });
+  [0, 6, 12, 18, 24].forEach(t => { g += `<text class="axis" x="${X(Math.min(47, t * 2)).toFixed(1)}" y="${h - 4}" text-anchor="${t === 24 ? 'end' : 'middle'}">${t} Uhr</text>`; });
+  [['a', A], ['b', B]].forEach(([d, s]) => keys.forEach((k, ki) => {
+    g += `<path d="${_hpdLine(s, x => x[k], X, Y)}" fill="none" stroke="${HPC_COL[d]}" stroke-width="2" stroke-linecap="round"${ki ? ' stroke-dasharray="5 4"' : ''}/>`;
+    s.forEach((x, i) => { if (x[k] != null && (!s[i - 1] || s[i - 1][k] == null) && (!s[i + 1] || s[i + 1][k] == null)) g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[k]).toFixed(1)}" r="2" fill="${HPC_COL[d]}"/>`; });
+  }));
+  const NM = { f: 'VL', r: 'RL', o: 'außen' }, tips = [];
+  for (let i = 0; i < n; i++) {
+    const t = s => keys.filter(k => s && s[k] != null).map(k => `${NM[k]} ${fmt(s[k], 1)}°`).join(' / ');
+    const ta = t(A[i]), tb = t(B[i]);
+    tips.push(ta || tb ? `<b>${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}</b> · A ${ta || '–'} · B ${tb || '–'}` : null);
+  }
+  return svg(h, g, { kind: 'area', pad: padL, padR, n, h, tips });
+}
+function paintHpCompare(r) {
+  const set = (id, h) => { const el = $(id); if (el) el.innerHTML = h; }, both = r.a.ok && r.b.ok;
+  set('hpc-verdict', hpcVerdict(r));
+  set('hpc-why', both ? hpcWhy(r) : '');
+  set('hpc-table', r.a.ok || r.b.ok ? hpcTable(r) : '');
+  const c1 = hpcChart(r, ['f', 'r'], 'Vorlauf / Rücklauf beim Heizen °C', 170), c2 = hpcChart(r, ['o'], 'Außen °C', 100);
+  const ln = (c, dash, t) => `<div class="it"><svg viewBox="0 0 22 6" style="width:22px;height:6px;flex:none"><line x1="1" x2="21" y1="3" y2="3" stroke="${c}" stroke-width="2.5"${dash ? ' stroke-dasharray="5 4"' : ''}/></svg>${t}</div>`;
+  set('hpc-chart', c1 || c2 ? `<h2 style="font-size:14px;margin:16px 0 6px">Temperaturen im Tagesverlauf</h2><div style="touch-action:none">${c1}</div><div style="touch-action:none">${c2}</div>` +
+    `<div class="legend" style="margin-top:6px">${ln(HPC_COL.a, 0, 'A Vorlauf')}${ln(HPC_COL.a, 1, 'A Rücklauf')}${ln(HPC_COL.b, 0, 'B Vorlauf')}${ln(HPC_COL.b, 1, 'B Rücklauf')}</div>` : '');
+  const w = [];
+  if (r.cut_min != null) w.push(`Der heutige Tag ist noch nicht vorbei: Beide Tage zählen nur <b>bis ${String(Math.floor(r.cut_min / 60)).padStart(2, '0')}:${String(r.cut_min % 60).padStart(2, '0')} Uhr</b>.`);
+  else if (r.partial) w.push('⚠️ Ein ganzer Tag gegen einen <b>unvollständigen</b> Tag: Nachtstunden, Sonne und Warmwasser verzerren das Ergebnis.');
+  [['A', r.a], ['B', r.b]].forEach(([l, d]) => {
+    if (d.ok && d.cov_h < 0.85 * d.span_h) w.push(`⚠️ Tag ${l}: nur ${fmt(d.cov_h, 1)} von ${fmt(d.span_h, 1)} Stunden aufgezeichnet.`);
+    if (d.ok && d.elec_cool > 0.3) w.push(`Tag ${l}: ${fmt(d.elec_cool, 1)} kWh fürs Kühlen sind nicht eingerechnet.`);
+  });
+  if (both && r.a.out != null && r.b.out != null && Math.abs(r.b.out - r.a.out) > 3) w.push(`⚠️ Die Tage lagen außen ${fmt(Math.abs(r.b.out - r.a.out), 1)} K auseinander. Aussagekräftiger ist „Ähnlichster Tag“.`);
+  set('hpc-warn', w.map(x => `<div class="note" style="margin-top:8px">${x}</div>`).join(''));
+  set('hpc-note', `<span style="color:var(--muted)">Arbeitszahl, Strom und Wärme stammen aus den Zählern der Wärmepumpe. Die Aufteilung nach Ursachen ist eine <b>Rechnung mit dem Datenblatt-Modell</b> (ohne Gewähr): Was Außentemperatur, Vorlauf, Warmwasser, Bereitschaft und Heizstab nicht erklären, steht unter „Betriebsweise“ – dort landen auch Messfehler. Vorlauf und Rücklauf zählen nur, solange geheizt wird, ohne Warmwasser und Abtauen.</span>`);
+}
+function paintHpcRibbons(ra, rb) {
+  const rib = $('hpc-ribbons'), leg = $('hpc-legend');
   if (rib) { let rh = ''; [['A', ra], ['B', rb]].forEach(([l, r]) => { if (r && r.segments && r.segments.length) rh += `<div style="font-size:11px;color:var(--muted);margin:6px 0 2px">${l} · ${esc(_hpcDate(r))}</div><div style="touch-action:none">${hpdRibbon(r, r.start, r.start + 86400)}</div>`; }); rib.innerHTML = rh; }
   if (leg) { const seen = new Set(); [ra, rb].forEach(r => (r && r.segments || []).forEach(s => seen.add(s.state))); leg.innerHTML = Object.keys(HP_ST).filter(s => seen.has(s)).map(s => `<div class="it"><span class="sw" style="background:${HP_ST[s].color}"></span>${HP_ST[s].label}</div>`).join(''); }
-  if (note) note.innerHTML = `Grün = Verbesserung von A → B (weniger <b>Takte</b>, mehr <b>Min/Takt</b> &amp; Laufzeit). ` +
-    `<span style="color:var(--muted)">Fairer Vergleich: zwei Tage mit <b>ähnlicher Ø Außentemperatur</b> wählen – kältere Tage takten von allein weniger.</span>`;
+}
+// Which flow temperature did better? All logged days near the outdoor temperature of tag B.
+function hpcCurrent() { const k = [$('hpc-a').value, $('hpc-b').value, hpcClock() ? 1 : 0, encodeURIComponent(hpSpecQuery(hpSpec()))].join('|'); return (_hpcCmp[k] || {}).r; }
+// Milder days have a lower flow by the heating curve alone, so comparing days by flow would
+// credit the weather to the flow: fit COP = c + a·outdoor + b·flow and read off b (per K).
+function hpcFlowSplit(sim) {
+  if (sim.length < 8) return null;
+  const n = sim.length, o = sim.map(x => x.out_h), f = sim.map(x => x.flow), c = sim.map(x => x.cop_h);
+  const mo = mean(o), mf = mean(f), mc = mean(c), S = (p, mp, q, mq) => p.reduce((s, v, i) => s + (v - mp) * (q[i] - mq), 0);
+  const oo = S(o, mo, o, mo), ff = S(f, mf, f, mf), of = S(o, mo, f, mf), oc = S(o, mo, c, mc), fc = S(f, mf, c, mc);
+  const free = oo > 1e-6 ? ff - of * of / oo : ff;       // flow variation the weather does not explain
+  const r = { n, sd: Math.sqrt(Math.max(0, free) / n), lo: Math.min(...f), hi: Math.max(...f) };
+  if (r.sd < 0.25) return r;
+  const b = (fc - (oo > 1e-6 ? of * oc / oo : 0)) / free, a = oo > 1e-6 ? (oc - b * of) / oo : 0;
+  const sse = c.reduce((s, v, i) => s + (v - mc - a * (o[i] - mo) - b * (f[i] - mf)) ** 2, 0);
+  r.gain = -b; r.err = 2.2 * Math.sqrt(sse / (n - 3) / free);
+  return r;
+}
+function paintHpcFlow() {
+  const el = $('hpc-flow'); if (!el || !_hpcFlow) return;
+  const all = (_hpcFlow.r && _hpcFlow.r.daily) || [], cur = hpcCurrent();
+  const ref = cur && (cur.b.out_h != null ? cur.b : cur.a.out_h != null ? cur.a : null);
+  const head = '<h2 style="font-size:14px;margin:18px 0 4px">Bei welchem Vorlauf läuft sie effizienter?</h2>';
+  if (!ref || all.length < 2) { el.innerHTML = all.length < 2 ? head + '<div class="note">Dafür braucht es mehrere vollständig aufgezeichnete Heiztage.</div>' : ''; return; }
+  const near = 1.5, sim = all.filter(x => Math.abs(x.out_h - ref.out_h) <= near), sp = hpcFlowSplit(sim);
+  let txt;
+  if (!sp) txt = `Erst ${sim.length} vollständige${sim.length === 1 ? 'r' : ''} Tag${sim.length === 1 ? '' : 'e'} bei ähnlichem Wetter (${_hpcF(ref.out_h, 1)} °C ±${fmt(near, 1)} K) – ab 8 Tagen gibt es hier eine Antwort.`;
+  else if (sp.gain == null) txt = `An den ${sp.n} Tagen mit ähnlichem Wetter folgte der Vorlauf fast nur der Außentemperatur (${fmt(sp.lo, 1)}–${fmt(sp.hi, 1)} °C). Daraus lässt sich nicht ablesen, welcher besser ist. Eine Antwort gibt es, wenn du die Heizkurve ein paar Tage lang um 1–2 K anders einstellst.`;
+  else {
+    const clear = Math.abs(sp.gain) > Math.max(0.02, sp.err);
+    txt = `${sp.n} Tage mit ${fmt(sp.lo, 1)}–${fmt(sp.hi, 1)} °C Vorlauf, Wetter herausgerechnet:<br>1 K weniger Vorlauf = <b>${_hpcSgn(sp.gain, 2)}</b> Arbeitszahl (Unsicherheit ±${fmt(sp.err, 2)}).<br>` +
+      (clear ? `Bei diesem Wetter lief sie mit <b>${sp.gain > 0 ? 'niedrigerem' : 'höherem'} Vorlauf effizienter</b>.`
+        : 'Das ist kleiner als die Schwankung von Tag zu Tag – <b>noch keine klare Antwort</b>.');
+  }
+  const mk = ['a', 'b'].map(d => [d, cur[d]]).filter(([, x]) => x.ok && x.cop_h != null && x.flow != null);
+  const xs = [...all, ...mk.map(m => m[1])], h = 210, padL = 42, padR = 16, top = 16, base = h - 34;
+  const lim = (k, p) => { const v = xs.map(x => x[k]); return [Math.min(...v) - p, Math.max(...v) + p]; };
+  const [x0, x1] = lim('flow', 0.5), [y0, y1] = lim('cop_h', 0.15);
+  const X = v => padL + (v - x0) / (x1 - x0) * (CW - padL - padR), Y = v => top + (1 - (v - y0) / (y1 - y0)) * (base - top);
+  let g = `<text class="axis" x="0" y="10">Arbeitszahl Heizen</text><text class="axis" x="${CW - 2}" y="${h - 3}" text-anchor="end">Ø Vorlauf beim Heizen °C</text>`;
+  const ys = niceScale(y1 - y0).step, xst = Math.max(0.5, niceScale(x1 - x0, 5).step);
+  for (let v = Math.ceil(y0 / ys) * ys; v <= y1; v += ys) g += `<line class="gl" x1="${padL}" x2="${CW - 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="axis" x="0" y="${(Y(v) + 3).toFixed(1)}">${fmt(v, ys < 0.1 ? 2 : 1)}</text>`;
+  for (let v = Math.ceil(x0 / xst) * xst; v <= x1; v += xst) g += `<text class="axis" x="${X(v).toFixed(1)}" y="${base + 14}" text-anchor="middle">${fmt(v, xst < 1 ? 1 : 0)}</text>`;
+  const isSim = new Set(sim.map(x => x.date)), tip = x => `${_hpcDate(x)} · außen ${fmt(x.out_h, 1)} °C · Vorlauf ${fmt(x.flow, 1)} °C · Arbeitszahl ${fmt(x.cop_h, 2)}`;
+  [...all].sort((p, q) => isSim.has(p.date) - isSim.has(q.date)).forEach(x => { const s = isSim.has(x.date); g += `<circle cx="${X(x.flow).toFixed(1)}" cy="${Y(x.cop_h).toFixed(1)}" r="${s ? 5 : 3.5}" fill="${s ? COL.pv : 'var(--muted)'}" fill-opacity="${s ? 0.9 : 0.35}" stroke="var(--card)" stroke-width="1.5"><title>${esc(tip(x))}</title></circle>`; });
+  mk.forEach(([d, x]) => { const px = X(x.flow), py = Y(x.cop_h); g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8" fill="none" stroke="${HPC_COL[d]}" stroke-width="3"/><text x="${(px + (d === 'a' ? -12 : 12)).toFixed(1)}" y="${(py + 4).toFixed(1)}" text-anchor="${d === 'a' ? 'end' : 'start'}" font-size="13" font-weight="700" fill="var(--ink)">${d.toUpperCase()}</text>`; });
+  const best = [...sim].filter(x => x.date !== $('hpc-b').value).sort((p, q) => Math.abs(p.out_h - ref.out_h) - Math.abs(q.out_h - ref.out_h)).slice(0, 6);
+  el.innerHTML = head + `<div class="note">Vollständige Heiztage der letzten ${_hpcFlow.r.days} Tage, die beim Heizen höchstens ${fmt(near, 1)} K von ${fmt(ref.out_h, 1)} °C (Tag ${ref === cur.b ? 'B' : 'A'}) entfernt lagen:</div>` +
+    `<div id="hpc-flow-txt" style="font-size:13px;line-height:1.55;margin:8px 0">${txt}</div>${svg(h, g)}` +
+    `<div class="legend" style="margin-top:4px"><div class="it"><span class="sw" style="background:${COL.pv};border-radius:50%"></span>ähnliches Wetter</div><div class="it"><span class="sw" style="background:var(--muted);opacity:.5;border-radius:50%"></span>andere Tage</div></div>` +
+    (best.length ? `<div class="note" style="margin:10px 0 4px">Ähnlich kalte Tage – antippen, um sie als Tag A zu nehmen:</div><div class="mchips" id="hpc-sim">${best.map(x => `<button data-hpcday="${x.date}"${x.date === $('hpc-a').value ? ' class="on"' : ''}>${esc(x.date.split('-').reverse().slice(0, 2).join('.'))}. · ${_hpcF(x.out_h, 1)}° · VL ${fmt(x.flow, 1)} · ${fmt(x.cop_h, 2)}</button>`).join('')}</div>` : '');
+}
+function hpcPick(a, b) { if (a) $('hpc-a').value = a; if (b) $('hpc-b').value = b; renderHpCompare(); }
+function hpcQuick(k) {
+  const t = _hpdDateStr(new Date());
+  if (k === 'today') return hpcPick(hpcShift(t, -1), t);
+  if (k === 'yest') return hpcPick(hpcShift(t, -2), hpcShift(t, -1));
+  const cur = hpcCurrent(), all = (_hpcFlow && _hpcFlow.r && _hpcFlow.r.daily) || [], b = $('hpc-b').value;
+  const ref = cur && cur.b.ok ? cur.b : null, w = $('hpc-warn');
+  const c = ref && ref.out_h != null ? all.filter(x => x.date !== b).sort((p, q) => Math.abs(p.out_h - ref.out_h) - Math.abs(q.out_h - ref.out_h))[0] : null;
+  if (c) hpcPick(c.date); else if (w) w.innerHTML = '<div class="note" style="margin-top:8px">Noch kein vollständiger Heiztag zum Vergleichen gefunden.</div>';
 }
 
 // ===== Takt-Trend über Wochen (+ Abgleich-Marke, vorher/nachher) =========== #
@@ -12187,7 +12732,7 @@ function renderHistory() {
   const rows = [
     ['Hochrechnung / Jahr', `${kwh(fc.year, 0)} · ${money(fc.yearCost)}`],
     ['davon Wärmepumpe', fc.hpYear > 0 ? `${kwh(fc.hpYear, 0)} · ${money(fc.hpYear * price)}`
-      + (fc.hpImported ? ' ✓' : '') : '–'],
+      + (fc.hpMeasured || fc.hpImported ? ' ✓' : '') : '–'],
     ['davon Smart Home', `${kwh(fc.shYear, 0)} · ${money(fc.shYear * price)}`],
     [`Prognose ${MON[m]}`, `${kwh(fc.monthNow, 0)} · ${money(fc.monthNowCost)}`],
     ['Wärmepumpe Winter vs. Sommer', fc.hpYear > 0
@@ -12301,7 +12846,9 @@ function renderForecastBasis(fc) {
   const ms = meterStats();
   const parts = [];
   // heat pump source
-  parts.push(fc.hpImported
+  parts.push(fc.hpMeasured
+    ? `<b>Wärmepumpe</b>: aus ${fc.hpMeasured} <b>gemessenen Monaten</b> der letzten 12${hpBasisWx() ? ', auf normales Wetter umgerechnet' : ''}${fc.hpMeasured < 12 ? ', fehlende aus dem Modell' : ''} ✓`
+    : fc.hpImported
     ? '<b>Wärmepumpe</b>: aus deiner <b>importierten HomeCom-Historie</b> (echte Monatswerte) ✓'
     : '<b>Wärmepumpe</b>: aus dem gemessenen Zählerwachstum <b>hochgerechnet</b> (noch keine CSV importiert).');
   // household source
@@ -12487,8 +13034,10 @@ function thmPrevNote(vOn, prev, meas, curY) {
         `<b>${d >= 0 ? '+' : '−'}${fmt(Math.abs(d) * 100, 0)} %</b>.`;
     }
   }
-  return ` <span style="color:var(--muted)"><b>Vorjahr ${curY - 1}</b>: dieselben Monate ein Jahr früher aus dem ` +
-    `HomeCom-Import (Strom der Wärmepumpe).</span>` + cmp;
+  return ` <span style="color:var(--muted)"><b>Vorjahr ${curY - 1}</b>: dieselben Monate ein Jahr früher, Strom der Wärmepumpe aus ` +
+    `${[['HomeCom', 'HomeCom'], ['Bridge', 'den Zählerständen der Bridge'], ['Import', 'dem HomeCom-Import']].filter(([k]) => Object.values(prev).some(v => v.src === k)).map(x => x[1]).join(', ')}.` +
+    `${Object.keys(prev).some(m => prev[m].projected) ? ` Hochgerechnet, weil nur teilweise gemessen: ${Object.keys(prev).filter(m => prev[m].projected).map(m => MON[+m]).join(', ')}.` : ''}` +
+    `${Object.keys(prev).length < 12 ? ` Keine Daten: ${MON.filter((_, m) => !prev[m]).join(', ')}.` : ''}</span>` + cmp;
 }
 /* ---- "Real je m² (gemessen)" + "Abgleich mit der Bosch-App" ---------------------
  * The last 12 months day by day (/api/heatpump/tempdays) and the calendar years
@@ -12877,6 +13426,168 @@ function hpmTable(rows, cols, year) {
   const foot = `<tr style="font-weight:700"><td>${year}</td>` + cols.map(s => { const v = tot(s); return `<td>${v != null ? hpmCell(s, v, {}) : '–'}</td>`; }).join('') + '<td></td></tr>';
   return `<table class="pvt">${head}${body}${foot}</table>`;
 }
+/* ---- 📋 Alle Daten (Wärme → Alle Daten): hours of a day, days of a month, months
+ * of a year, all years – every figure of GET /api/heatpump/overview. ---------- */
+const HPO_LS = { scale: 'bhe_hpo_scale', grp: 'bhe_hpo_grp', k: 'bhe_hpo_k' };
+// k: key, l: label, s: short label (table), u: unit, g: group, d: decimals, line: a mean (drawn as a line), c: colour
+const HPO_COLS = [
+  { k: 'e', l: 'Strom', u: 'kWh', g: 'energie', c: COL.hp }, { k: 'q', l: 'Wärme', u: 'kWh', g: 'energie', c: COL.heat },
+  { k: 'cop', l: 'Arbeitszahl', u: '', g: 'energie', d: 2, line: 1, c: '#4be0b0' },
+  { k: 'cost', l: 'Stromkosten', u: '€', g: 'energie', d: 2, c: '#f6b93b' }, { k: 'pv', l: 'davon Solarstrom', s: 'Solar', u: 'kWh', g: 'energie', c: '#c0ca33' },
+  { k: 'eH', l: 'Strom Heizen', u: 'kWh', g: 'zweck', c: '#ff8a65' }, { k: 'eW', l: 'Strom Warmwasser', s: 'Strom WW', u: 'kWh', g: 'zweck', c: '#ce93d8' },
+  { k: 'eO', l: 'Strom ohne Zuordnung', s: 'Strom Rest', u: 'kWh', g: 'zweck', c: '#90a4ae' }, { k: 'rod', l: 'davon Heizstab', s: 'Heizstab', u: 'kWh', g: 'zweck', c: '#e53935' },
+  { k: 'qH', l: 'Wärme Heizen', u: 'kWh', g: 'zweck', c: '#ffe082' }, { k: 'qW', l: 'Wärme Warmwasser', s: 'Wärme WW', u: 'kWh', g: 'zweck', c: '#81d4fa' },
+  { k: 'copH', l: 'Arbeitszahl Heizen', s: 'AZ Heizen', u: '', g: 'zweck', d: 2, line: 1, c: '#26a69a' },
+  { k: 'copW', l: 'Arbeitszahl Warmwasser', s: 'AZ WW', u: '', g: 'zweck', d: 2, line: 1, c: '#b39ddb' },
+  { k: 'run', l: 'Laufzeit', u: 'h', g: 'betrieb', min: 1, c: '#4be0b0' }, { k: 'tH', l: 'Laufzeit Heizen', s: 'Heizen', u: 'h', g: 'betrieb', min: 1, c: '#ff8a65' },
+  { k: 'tW', l: 'Laufzeit Warmwasser', s: 'WW', u: 'h', g: 'betrieb', min: 1, c: '#ce93d8' }, { k: 'tC', l: 'Laufzeit Kühlen', s: 'Kühlen', u: 'h', g: 'betrieb', min: 1, c: '#3ba9ff' },
+  { k: 'st', l: 'Starts (Takte)', s: 'Starts', u: '', g: 'betrieb', d: 0, c: '#ffb64d' }, { k: 'mps', l: 'Laufzeit je Start', s: 'je Start', u: 'min', g: 'betrieb', d: 0, line: 1, c: '#b794f6' },
+  { k: 'dfn', l: 'Abtauungen', s: 'Abtauen', u: '', g: 'betrieb', d: 0, c: '#7ed6df' }, { k: 'tD', l: 'Abtau-Zeit', u: 'min', g: 'betrieb', d: 0, c: '#7ed6df' },
+  { k: 'rodm', l: 'Heizstab-Zeit', s: 'Heizstab', u: 'min', g: 'betrieb', d: 0, c: '#e53935' }, { k: 'mod', l: 'Modulation im Mittel', s: 'Modulation', u: '%', g: 'betrieb', d: 0, line: 1, c: '#f78fb3' },
+  { k: 'pmax', l: 'Höchste Leistung', s: 'max. Leistung', u: 'kW', g: 'betrieb', d: 2, line: 1, c: '#ef6c4d' }, { k: 'flow', l: 'Durchfluss', u: 'l/min', g: 'betrieb', d: 1, line: 1, c: '#3ba9ff' },
+  { k: 'out', l: 'Außen im Mittel', s: 'Außen Ø', u: '°C', g: 'temp', line: 1, c: '#3ba9ff' }, { k: 'outmin', l: 'Außen am kältesten', s: 'Außen min', u: '°C', g: 'temp', line: 1, c: '#7ec8ff' },
+  { k: 'outmax', l: 'Außen am wärmsten', s: 'Außen max', u: '°C', g: 'temp', line: 1, c: '#1f7fd1' }, { k: 'hdd', l: 'Heizgradtage', u: 'Kd', g: 'temp', d: 0, c: '#90a4ae' },
+  { k: 'sup', l: 'Vorlauf beim Heizen', s: 'Vorlauf', u: '°C', g: 'temp', line: 1, c: '#ff7043' }, { k: 'ret', l: 'Rücklauf beim Heizen', s: 'Rücklauf', u: '°C', g: 'temp', line: 1, c: '#ffab91' },
+  { k: 'spr', l: 'Spreizung', u: 'K', g: 'temp', line: 1, c: '#4be0b0' }, { k: 'supW', l: 'Vorlauf bei Warmwasser', s: 'Vorlauf WW', u: '°C', g: 'temp', line: 1, c: '#ce93d8' },
+  { k: 'tank', l: 'Speicher im Mittel', s: 'Speicher Ø', u: '°C', g: 'temp', line: 1, c: '#81d4fa' }, { k: 'tankmin', l: 'Speicher am kältesten', s: 'Speicher min', u: '°C', g: 'temp', line: 1, c: '#4fc3f7' },
+  { k: 'tankmax', l: 'Speicher am wärmsten', s: 'Speicher max', u: '°C', g: 'temp', line: 1, c: '#0288d1' },
+];
+const HPO_GRPS = [['energie', 'Energie & Kosten'], ['zweck', 'Heizen & Warmwasser'], ['betrieb', 'Betrieb'], ['temp', 'Temperaturen']];
+const HPO_DOWN = { all: 'year', year: 'month', month: 'day' };
+let _hpo = { at: '', scale: '', d: null, seq: 0 };
+function hpoVal(c, v, unit) {
+  if (v == null) return '–';
+  let t, u = c.u;
+  if (unit && u === 'min' && v >= 600) return `${fmt(v / 60, v < 6000 ? 1 : 0)} h`;
+  if (c.min) { const h = v / 60; t = fmt(h, h < 100 ? 1 : 0); }
+  else if (c.u === '€') return unit ? money(v) : fmt(v, v < 100 ? 2 : 0);
+  else if (c.u === 'kWh') t = fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
+  else t = fmt(v, c.d != null ? c.d : 1);
+  return unit && u ? `${t} ${u}` : t;
+}
+function hpoName(scale, key, long) {
+  if (scale === 'all') return 'Alle Jahre';
+  if (scale === 'year') return key;
+  if (scale === 'month') return (long ? RV_MONL[+key.slice(5, 7) - 1] : MON[+key.slice(5, 7) - 1]) + (long ? ' ' + key.slice(0, 4) : '');
+  const d = new Date(key + 'T12:00:00'), wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()];
+  return long ? `${wd}, ${d.getDate()}. ${RV_MONL[d.getMonth()]} ${d.getFullYear()}` : `${wd} ${d.getDate()}.`;
+}
+const hpoRowName = (scale, key) => (scale === 'day' ? `${key} Uhr` : hpoName({ all: 'year', year: 'month', month: 'day' }[scale], key));
+// cost and the solar share come from the app's own price and the inverter's days
+function hpoEnrich(D) {
+  const P = STATE.pvYear || {}, by = {};
+  (P.daily || []).forEach(x => { by[x.day] = x.hp_sun_kwh; }); (P.monthly || []).forEach(x => { by[x.month] = x.hp_sun_kwh; });
+  const one = r => { if (!r) return; r.cost = r.e != null ? r.e * STATE.price : null; r.pv = by[r.key] != null ? Math.min(by[r.key], r.e == null ? 1e9 : r.e) : null; };
+  D.rows.forEach(one); one(D.total);
+  const s = D.rows.filter(r => r.pv != null);
+  if (D.total && D.total.pv == null && s.length && D.scale !== 'day') D.total.pv = s.reduce((a, r) => a + r.pv, 0);
+}
+async function renderHpOverview(force) {
+  if (!$('hpo-card')) return;
+  if (!_hpo.scale) { const s = hpmGet(HPO_LS.scale); _hpo.scale = ['day', 'month', 'year', 'all'].includes(s) ? s : 'month'; }
+  const seq = ++_hpo.seq, { scale, at } = _hpo;
+  document.querySelectorAll('#hpo-scale button').forEach(b => b.classList.toggle('on', b.dataset.hpo === scale));
+  $('hpo-prev').disabled = $('hpo-next').disabled = true;
+  if (STATE.fr && STATE.fr.connected && !STATE.pvYear && !_pvYearBusy) loadPvYear().then(() => { if (_hpo.d) hpoPaint(); });
+  let D = null, err = '';
+  try { D = await api(`/api/heatpump/overview?scale=${scale}&at=${at}`); } catch (e) { err = String(e && e.message || e); }
+  if (seq !== _hpo.seq) return;                                   // the user is already somewhere else
+  if (!D || !D.ok) { $('hpo-body').innerHTML = `<div class="note">⚠︎ Die Daten ließen sich nicht laden. ${esc((D && D.error) || err)}</div>`; return; }
+  _hpo.d = D; _hpo.at = D.at || '';
+  hpoPaint();
+}
+function hpoChart(D, c) {
+  const rows = D.rows, n = rows.length, h = 190, pad = 30, top = 12, base = h - 22, gw = (CW - pad * 2) / n;
+  const split = { e: [['eH', '#ff8a65', 'Heizen'], ['eW', '#ce93d8', 'Warmwasser'], ['eO', '#90a4ae', 'ohne Zuordnung']], q: [['qH', '#ffe082', 'Heizen'], ['qW', '#81d4fa', 'Warmwasser'], ['qO', '#90a4ae', 'ohne Zuordnung']] }[c.k];
+  const parts = split && rows.some(r => r[split[0][0]] != null) ? split : null, V = r => (r[c.k] == null ? null : c.min ? r[c.k] / 60 : r[c.k]);
+  const vals = rows.map(V).filter(v => v != null); if (!vals.length) return '<div class="note">Für diesen Zeitraum gibt es diesen Wert nicht.</div>';
+  const tips = rows.map(r => `<b>${esc(hpoRowName(D.scale, r.key))}</b> ${esc(c.l)} <b>${hpoVal(c, r[c.k], true)}</b>` +
+    (parts && r[parts[0][0]] != null ? ' · ' + parts.filter(p => r[p[0]] > 0).map(p => `${p[2]} ${fmt(r[p[0]], 1)}`).join(' · ') : ''));
+  const every = Math.ceil(n / (D.scale === 'month' ? 11 : 12)), X = i => pad + i * gw + gw / 2;
+  let g = '', lab = '';
+  rows.forEach((r, i) => { if (i % every === 0) lab += `<text class="axis" x="${X(i).toFixed(1)}" y="${h - 8}" text-anchor="middle">${esc(D.scale === 'month' ? String(+r.key.slice(8)) : D.scale === 'year' ? MON[+r.key.slice(5, 7) - 1].slice(0, 3) : r.key)}</text>`; });
+  let grid;
+  if (c.line) {
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 0.5) { hi += 0.5; lo -= 0.5; }
+    const step = niceScale(hi - lo, 4).step; lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const Y = v => base - (base - top) * (v - lo) / (hi - lo); grid = '';
+    for (let v = lo, k = 0; v <= hi + step * 1e-6 && k < 12; v += step, k++) grid += `<line class="gl" x1="${pad}" x2="${CW - 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="axis" x="${pad - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${fmt(v, step < 1 ? (step < 0.1 ? 2 : 1) : 0)}</text>`;
+    let d = '', on = false; rows.forEach((r, i) => { const v = V(r); if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; on = true; });
+    g = `<path d="${d}" fill="none" stroke="${c.c}" stroke-width="2.2" stroke-linejoin="round"/>` + rows.map((r, i) => (V(r) == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(V(r)).toFixed(1)}" r="2.6" fill="${r.running ? 'var(--card)' : c.c}" stroke="${c.c}" stroke-width="1.5"/>`)).join('');
+  } else {
+    const sc = niceScale(Math.max(0.01, ...vals)), H = v => v / sc.max * (base - top), w = Math.max(1.5, gw * 0.72);
+    grid = gridLines(h, top, base, pad, sc.max, { step: sc.step, unit: c.u });
+    rows.forEach((r, i) => {
+      const v = V(r); if (!(v > 0)) return;
+      const ps = parts && r[parts[0][0]] != null ? parts.map(p => [Math.max(0, r[p[0]] || 0), p[1]]) : [[v, c.c]];
+      const k = v / (ps.reduce((a, p) => a + p[0], 0) || 1); let y = base;
+      ps.forEach(([x, col]) => { const bh = H(x * k); if (bh <= 0) return; y -= bh; g += `<rect x="${(X(i) - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"${r.running ? ' opacity="0.55"' : ''}/>`; });
+    });
+  }
+  return svg(h, grid + g + lab, { kind: 'bar', pad, n, h, tips }) +
+    (parts && !c.line ? `<div class="legend">${parts.filter(p => rows.some(r => r[p[0]] > 0.005)).map(p => `<div class="it"><span class="sw" style="background:${p[1]}"></span>${p[2]}</div>`).join('')}</div>` : '');
+}
+function hpoPaint() {
+  const D = _hpo.d, box = $('hpo-body'); if (!D || !box) return;
+  hpoEnrich(D);
+  const T = D.total, scale = D.scale;
+  $('hpo-nav').hidden = false;
+  $('hpo-label').textContent = D.empty ? '–' : hpoName(scale, D.at, true);
+  const up = { day: ['month', D.at ? D.at.slice(0, 7) : ''], month: ['year', D.at ? D.at.slice(0, 4) : ''], year: ['all', ''] }[scale];
+  const now = { day: D.today, month: D.today.slice(0, 7), year: D.today.slice(0, 4) }[scale];
+  $('hpo-sub').innerHTML = D.empty ? '' : [T && T.running ? 'läuft noch' : '', up ? `<a data-hpoup="${up[0]}|${up[1]}">↑ ${esc(hpoName(up[0], up[1] + (up[0] === 'month' ? '-01' : ''), true))}</a>` : '',
+    now && now !== D.at ? `<a data-hpoup="${scale}|${now}">${{ day: 'heute', month: 'dieser Monat', year: 'dieses Jahr' }[scale]}</a>` : ''].filter(Boolean).join(' · ');
+  $('hpo-prev').disabled = !D.prev; $('hpo-next').disabled = !D.next;
+  $('hpo-prev').style.visibility = $('hpo-next').style.visibility = scale === 'all' ? 'hidden' : '';
+  if (D.empty) { box.innerHTML = '<div class="note">Noch keine Daten der Wärmepumpe. Verbinde sie im Setup oder importiere dort eine HomeCom-CSV.</div>'; return; }
+  if (!T) { box.innerHTML = '<div class="note">Für diesen Zeitraum gibt es keine Daten.</div>'; return; }
+  const has = c => T[c.k] != null || D.rows.some(r => r[c.k] != null), skip = c => (['eO', 'tC', 'rodm', 'rod'].includes(c.k) && !D.rows.some(r => r[c.k] > 0.005) && c.k !== 'rod');
+  const cols = HPO_COLS.filter(c => has(c) && !skip(c));
+  let html = '';
+  HPO_GRPS.forEach(([g, name]) => {
+    const cs = cols.filter(c => c.g === g && T[c.k] != null); if (!cs.length) return;
+    html += `<div class="hpo-g"><h3>${esc(name)}</h3><div class="hpo-kv">${cs.map(c => `<div><span>${esc(c.l)}</span><b>${hpoVal(c, T[c.k], true)}</b></div>`).join('')}</div></div>`;
+  });
+  const cur = cols.find(c => c.k === hpmGet(HPO_LS.k)) || cols[0], grp = HPO_GRPS.some(x => x[0] === hpmGet(HPO_LS.grp)) ? hpmGet(HPO_LS.grp) : 'energie';
+  const per = { day: 'je Stunde', month: 'je Tag', year: 'je Monat', all: 'je Jahr' }[scale];
+  if (D.rows.length) {
+    html += `<div class="hpo-g"><h3>Diagramm ${per}</h3><select id="hpo-k" aria-label="Wert im Diagramm" style="margin:4px 0 8px">` +
+      HPO_GRPS.map(([g, name]) => { const o = cols.filter(c => c.g === g); return o.length ? `<optgroup label="${esc(name)}">${o.map(c => `<option value="${c.k}"${c === cur ? ' selected' : ''}>${esc(c.l)}</option>`).join('')}</optgroup>` : ''; }).join('') +
+      `</select><div id="hpo-chart">${hpoChart(D, cur)}</div></div>`;
+    const down = HPO_DOWN[scale], tc = cols.filter(c => c.g === grp);
+    html += `<div class="hpo-g"><h3>Tabelle ${per}</h3><div class="mchips" id="hpo-grps">${HPO_GRPS.filter(([g]) => cols.some(c => c.g === g)).map(([g, name]) => `<button data-hpog="${g}" class="${g === grp ? 'on' : ''}">${esc(name)}</button>`).join('')}</div>` +
+      (tc.length ? `<div class="mtable" id="hpo-table"><table class="pvt"><tr><th></th>${tc.map(c => `<th>${esc(c.s || c.l)}<br><small>${esc(c.u) || '&nbsp;'}</small></th>`).join('')}</tr>` +
+        D.rows.map(r => `<tr${down ? ` data-hpogo="${down}|${r.key}"` : ''}><td>${esc(hpoRowName(scale, r.key))}${r.running ? '*' : ''}</td>${tc.map(c => `<td>${hpoVal(c, r[c.k])}</td>`).join('')}</tr>`).join('') +
+        `<tr style="font-weight:700"><td>Gesamt</td>${tc.map(c => `<td>${hpoVal(c, T[c.k])}</td>`).join('')}</tr></table></div>` : '<div class="note">Dafür gibt es in diesem Zeitraum keine Werte.</div>') +
+      (down ? '<div class="note" style="margin-top:6px">Zeile antippen = eine Stufe tiefer.</div>' : '') + '</div>';
+  }
+  const src = { Bridge: 'Messwerte der Bridge', Import: 'HomeCom-Import', HomeCom: 'HomeCom-Monatswerte (wie in der Bosch-App)' }, N = [];
+  N.push('Quelle der Energie: ' + (T.src || []).map(s => src[s]).filter(Boolean).join(', ') + '.');
+  if (T.cov < 0.97) N.push(`Nur <b>${fmt(T.cov * 100, 0)} %</b> dieses Zeitraums sind erfasst.`);
+  if (T.seen < 0.97) N.push(T.seen > 0 ? `Laufzeiten, Starts und Abtauungen gibt es nur für die ${fmt(T.seen * 100, T.seen < 0.1 ? 1 : 0)} % der Zeit, in der die Bridge mitgelesen hat.` : 'Laufzeiten, Starts und Abtauungen enthält der Import nicht.');
+  if (T.rod != null && T.rodcov < T.cov - 0.03) N.push(`Der Heizstab ist nur für ${fmt(T.rodcov * 100, T.rodcov < 0.1 ? 1 : 0)} % des Zeitraums bekannt.`);
+  if (T.own_e != null && Math.abs(T.own_e - T.e) > 0.01 * T.e) N.push(`Die Tage zusammen ergeben ${kwh(T.own_e, 0)} – die Summe oben ist der Wert von HomeCom.`);
+  if (T.eO > 0.02 * T.e && T.eO > 0.1) N.push('„Ohne Zuordnung“ = Standby und Zeiten ohne Messwerte, in denen nur der Zähler weiterlief.');
+  if (D.rows.some(r => r.running)) N.push('* läuft noch.');
+  N.push(`Kosten = Strom × ${fmt(STATE.price, 2)} €/kWh${T.pv != null ? ', ohne Abzug des Solarstroms' : ''}.`);
+  box.innerHTML = html + `<div class="note" style="margin-top:10px">${N.join(' ')}</div>`;
+}
+function hpoGo(scale, at) { _hpo.scale = scale; _hpo.at = at || ''; hpmSet(HPO_LS.scale, scale); renderHpOverview(true); }
+document.addEventListener('click', e => {
+  const t = e.target && e.target.closest ? e.target.closest('#hpo-card [data-hpo], #hpo-card [data-hpogo], #hpo-card [data-hpoup], #hpo-card [data-hpog], #hpo-prev, #hpo-next') : null;
+  if (!t || t.disabled) return;
+  const D = _hpo.d, k = t.dataset;
+  if (t.id === 'hpo-prev' || t.id === 'hpo-next') { const to = D && (t.id === 'hpo-prev' ? D.prev : D.next); if (to) hpoGo(_hpo.scale, to); return; }
+  if (k.hpog) { hpmSet(HPO_LS.grp, k.hpog); hpoPaint(); return; }
+  if (k.hpogo || k.hpoup) { const [s, at] = (k.hpogo || k.hpoup).split('|'); hpoGo(s, at); if (k.hpogo) revealEl($('hpo-card')); return; }
+  if (k.hpo && k.hpo !== _hpo.scale) {
+    // keep the place: from a day to its month, from a year to its newest month …
+    const at = _hpo.at, n = { day: 10, month: 7, year: 4, all: 0 }[k.hpo], last = D && D.rows.length ? D.rows[D.rows.length - 1].key : '';
+    const deep = { all: 0, year: 1, month: 2, day: 3 }, step = deep[k.hpo] - deep[_hpo.scale];
+    hpoGo(k.hpo, step <= 0 ? at.slice(0, n) : step === 1 ? last : '');
+  }
+});
+document.addEventListener('change', e => { if (e.target && e.target.id === 'hpo-k') { hpmSet(HPO_LS.k, e.target.value); $('hpo-chart').innerHTML = hpoChart(_hpo.d, HPO_COLS.find(c => c.k === e.target.value)); } });
 function renderHpMonthly() {
   const box = $('hp-monthly'); if (!box) return;
   const cy = new Date().getFullYear();
@@ -13222,7 +13933,8 @@ function renderHeatDemand() {
   try { renderHpGas(); } catch (e) { console.error(e); }
   const card = $('hp-theory-card'); if (!card) return;
   const b = buildData(), r = computeHeat(b), price = STATE.price;
-  const measured = hpYearFromMonthly() || (STATE.hpA && STATE.hpA.imported && STATE.hpA.imported.year_elec_kwh) || null;
+  const HB = Object.values(hpBasis());                // twelve measured months: their plain sum
+  const measured = (HB.length === 12 ? HB.reduce((a, x) => a + x.kwh, 0) : 0) || hpYearFromMonthly() || (STATE.hpA && STATE.hpA.imported && STATE.hpA.imported.year_elec_kwh) || null;
   // headline comparison
   const bars = [{ label: 'Theorie', v: r.eTotal, color: 'url(#gHeat)' }];
   if (measured) bars.push({ label: 'Gemessen', v: measured, color: 'url(#g1)' });
@@ -13307,38 +14019,43 @@ function renderHeatDemand() {
     //               annual level × the seasonal shape), so unmeasured months (Nov/Dec)
     //               show a proper forecast bar instead of borrowing last year's number.
     const measuredAll = hpMeasuredByMonth();
-    // Vorjahr (off by default): last year's same months. While it is shown,
-    // "Gemessen" keeps to this year – no month appears twice.
+    // Vorjahr: last year's same months. As soon as last year has any, "Gemessen" is
+    // this year and nothing else – whether the Vorjahr bar is shown or not. (Until
+    // v290.1 it borrowed last year's months, so in January both read "Vorjahr".)
     const prevYear = hpPrevYearByMonth();
     const vOn = !!prevYear && (() => { const el = $('thm-v'); return el ? el.checked : false; })();
     const cy0 = new Date().getFullYear();
     let measured = measuredAll;
-    if (vOn && measuredAll) {
+    if (prevYear) {
       measured = {};
-      Object.keys(measuredAll).forEach(k => { if (measuredAll[k].year >= cy0) measured[k] = measuredAll[k]; });
-      if (!Object.keys(measured).length) measured = null;
+      Object.keys(measuredAll || {}).forEach(k => { if (measuredAll[k].year >= cy0) measured[k] = measuredAll[k]; });
+      // the month's first day: nothing to project from yet, so what was used so far
+      const cm0 = new Date().getMonth(), R = hpRealMonths()[ymKey(cy0, cm0)];
+      if (!measured[cm0] && R) measured[cm0] = { kwh: R.elec_kwh, year: cy0, partial: true, soFar: true, actual: R.elec_kwh, source: 'measured' };
     }
+    const fullThisYear = !!measured && Object.values(measured).some(v => v.year >= cy0 && !v.partial);
     if ($('thm-v')) $('thm-v').disabled = !prevYear;
     const vLbl = $('thm-v-label');
     if (vLbl) vLbl.textContent = prevYear ? `Vorjahr ${cy0 - 1}` : 'Vorjahr (keine Daten)';
-    // "Erwartet" = our best per-month model (hpModelMonth) for EVERY month – real-
+    // "Erwartet" = a usual year (hpExpectedMonth): the measured months corrected to
+    // usual weather; only months nobody measured come from the model – real-
     // anchored for the shoulder, building-model (theory) for the cold months that
     // have no representative measurement yet. NOT substituting the measured value,
     // so you can compare expectation vs. reality side by side.
-    const expectedMonth = MON.map((_, m) => hpModelMonth(m));
+    const expectedMonth = MON.map((_, m) => hpExpectedMonth(m)), expNote = hpExpectedNote();
     // year handling for the "measured" series label
     const years = measured ? [...new Set(Object.values(measured).map(v => v.year))] : [];
     const curY = new Date().getFullYear();
     const hasPrev = years.some(y => y < curY), hasCur = years.some(y => y >= curY);
     const measLabel = !measured ? 'Gemessen'
-      : vOn ? `Gemessen ${curY}`
+      : prevYear ? `Gemessen ${curY}`
         : hasPrev && !hasCur ? `Vorjahr ${Math.max(...years)}`
           : hasPrev ? 'Gemessen / Vorjahr' : 'Gemessen';
     const lbl = $('thm-p-label'); if (lbl) lbl.textContent = measLabel;
     // checkbox state (persisted); measured checkbox disabled when no data
     const on = id => { const el = $(id); return el ? el.checked : true; };
     const pOn = !!measured && on('thm-p');
-    if ($('thm-p')) $('thm-p').disabled = !measuredAll;
+    if ($('thm-p')) $('thm-p').disabled = !measured;
 
     // high-contrast, well-separated hues (orange / blue / violet)
     // … and a quiet grey-blue for last year, right next to this year's bar
@@ -13366,7 +14083,7 @@ function renderHeatDemand() {
       on('thm-t') ? { color: COLT, label: 'Theorie' } : null,
       pOn ? { color: COLP, label: measLabel } : null,
       vOn ? { color: COLV, label: vLabel } : null,
-      on('thm-e') ? { color: COLE, label: 'Erwartet (Erfahrung)' } : null,
+      on('thm-e') ? { color: COLE, label: expNote && hpBasisWx() ? 'Erwartet (normales Wetter)' : 'Erwartet (Erfahrung)' } : null,
     ].filter(Boolean)) + `<span style="color:var(--muted);font-size:11px;margin-left:6px">tippen für kWh je Monat</span>`;
     // Gesamtverbrauch je Kategorie (Jahressumme), respektiert die Häkchen
     const price = STATE.price;
@@ -13379,17 +14096,19 @@ function renderHeatDemand() {
       `<div class="l">${label} · ${money(v * price)}</div></div>`;
     $('hp-theory-month-tot').innerHTML = '<div class="grid3">' +
       (on('thm-t') ? totCard(COLT, 'Theorie / Jahr', theoTot) : '') +
-      (pOn ? totCard(COLP, measCnt >= 12 ? measLabel + ' / Jahr' : `${measLabel} (${measCnt} Mon.)`, measTot) : '') +
+      (pOn ? totCard(COLP, measCnt >= 12 ? measLabel + ' / Jahr' : Object.values(measured).some(v => v.soFar) && measCnt === 1
+        ? `${measLabel} (bis heute)` : `${measLabel} (${measCnt} Mon.)`, measTot) : '') +
       (vOn ? totCard(COLV, prevCnt >= 12 ? vLabel + ' / Jahr' : `${vLabel} (${prevCnt} Mon.)`, prevTot) : '') +
       (on('thm-e') ? totCard(COLE, 'Erwartet / Jahr', expTot) : '') + '</div>';
     // note: compare measured vs theory over the measured months
     if (measured) {
       let worst = null, sT = 0, sP = 0;
-      Object.keys(measured).forEach(mk => {
+      const judge = measuredAll || measured;       // each month's latest full measurement, last year's too
+      Object.keys(judge).forEach(mk => {
         const m = +mk;
-        if (measured[m].partial) return;           // don't judge the extrapolated current month
-        const abs = measured[m].kwh - theoryMonth[m];
-        sT += theoryMonth[m]; sP += measured[m].kwh;
+        if (judge[m].partial) return;              // don't judge the extrapolated current month
+        const abs = judge[m].kwh - theoryMonth[m];
+        sT += theoryMonth[m]; sP += judge[m].kwh;
         if (!worst || Math.abs(abs) > Math.abs(worst.abs)) worst = { m, abs };
       });
       const totPct = sT > 0 ? (sP - sT) / sT : 0;
@@ -13399,18 +14118,22 @@ function renderHeatDemand() {
       $('hp-theory-month-note').innerHTML =
         (vOn ? 'Vier' : 'Drei') + ' Reihen je Monat – oben ein-/ausblendbar: <b>Theorie</b> (Gebäudemodell), <b>' + esc(measLabel) +
         '</b> (echte Messung) und <b>Erwartet</b> ' +
-        '(Frühjahr–Herbst: dein gemessenes Niveau × Saison-Form; <b>Nov–Feb: Theorie</b>, solange kein echter Winter gemessen ist). ' +
-        (sT > 0 ? `Über die voll gemessenen Monate liegt die Praxis <b>${totPct >= 0 ? '+' : ''}${fmt(totPct * 100, 0)} %</b> zur Theorie.` : '') +
+        (expNote ? '(ein normales Jahr).' + expNote + ' '
+          : '(Frühjahr–Herbst: dein gemessenes Niveau × Saison-Form; <b>Nov–Feb: Theorie</b>, solange kein echter Winter gemessen ist). ') +
+        (sT > 0 ? `Über die ${prevYear ? 'zuletzt ' : ''}voll gemessenen Monate${prevYear && !fullThisYear ? ` (aus ${cy0 - 1})` : ''} liegt die Praxis <b>${totPct >= 0 ? '+' : ''}${fmt(totPct * 100, 0)} %</b> zur Theorie.` : '') +
         (worst ? ` Größter Unterschied im <b>${MON[worst.m]}</b> (${worst.abs >= 0 ? '+' : '−'}${kwh(Math.abs(worst.abs), 0)}` +
           `${worst.abs > 0 ? ' – mehr als gerechnet' : ' – weniger, z. B. kaum geheizt/effizient'}).` : '') +
-        (partMonth != null ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b> läuft noch – auf den ganzen Monat <b>hochgerechnet</b> (bisher ${kwh(measured[+partMonth].actual || 0, 0)}).</span>` : '') +
+        (prevYear && !fullThisYear ? ` <span style="color:var(--muted)"><b>${cy0}</b> hat noch keinen vollen Monat` +
+          `${vOn ? '' : ` – die Werte von ${cy0 - 1} zeigt das Häkchen „Vorjahr ${cy0 - 1}“`}.</span>` : '') +
+        (partMonth != null && measured[+partMonth].soFar ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b>: nur der Verbrauch bis heute.</span>`
+          : partMonth != null ? ` <span style="color:var(--muted)"><b>${MON[+partMonth]}</b> läuft noch – auf den ganzen Monat <b>hochgerechnet</b> (bisher ${kwh(measured[+partMonth].actual || 0, 0)}).</span>` : '') +
         (projMonths.length ? ` <span style="color:var(--muted)">Nur teilweise gemessen und auf den vollen Monat <b>hochgerechnet</b> (die Bridge lief erst einen Teil des Monats): ${projMonths.join(', ')}.</span>` : '') +
         (prevMonths.length ? ` <span style="color:var(--muted)">Echte Messung aus dem Vorjahr: ${prevMonths.join(', ')}.</span>` : '') +
-        ` <span style="color:var(--muted)">Sobald du Nov/Dez bzw. Jan/Feb echt misst, ersetzt das die Theorie automatisch.</span>` +
+        (expNote ? '' : ` <span style="color:var(--muted)">Sobald du Nov/Dez bzw. Jan/Feb echt misst, ersetzt das die Theorie automatisch.</span>`) +
         thmPrevNote(vOn, prevYear, measured, curY);
     } else if (vOn) {
       $('hp-theory-month-note').innerHTML = 'Reihen: <b>Theorie</b> (Gebäudemodell), <b>Erwartet</b> und ' +
-        `<b>${esc(vLabel)}</b>.` + thmPrevNote(vOn, prevYear, null, curY);
+        `<b>${esc(vLabel)}</b>.` + expNote + thmPrevNote(vOn, prevYear, null, curY);
     } else {
       $('hp-theory-month-note').innerHTML = 'Zwei Reihen: <b>Theorie</b> (Gebäudemodell) und <b>Erwartet</b> ' +
         '(aus deinem gemessenen Niveau, saisonal verteilt). Für echte Monatsmesswerte importiere im Setup eine ' +
@@ -13861,7 +14584,8 @@ function renderHeatpump() {
   const yearE = hpYearEst();
   const scop = (im && im.seasonal_cop) || A.stats.seasonal_cop;
   if (yearE > 0) {
-    const basis = im && im.year_elec_kwh
+    const nB = Object.keys(hpBasis()).length;
+    const basis = nB ? `${nB} gemessene Monate${hpBasisWx() ? ', auf normales Wetter umgerechnet' : ' (noch ohne Wetterkorrektur)'}${nB < 12 ? ' – fehlende aus dem Modell' : ''}` : im && im.year_elec_kwh
       ? `Monatsmodell mit importierter Historie (${im.months} Monate)`
       : 'Monatsmodell: gemessene Monate, sonst dein Messniveau – im Winter das Gebäudemodell';
     $('hp-forecast').innerHTML = [
@@ -15636,7 +16360,7 @@ function renderPvNight() {
     `<span style="color:var(--muted)">Sommer-Nacht ~${kwh(summer, 1)}, Winter-Nacht ~${kwh(winter, 1)} – ` +
     `aber im <b>Winter füllt die PV den Speicher kaum</b>, darum lohnt es nicht, ihn auf die lange Winternacht auszulegen. ` +
     `Nachts laufende Dauerverbraucher (WP-Warmwasser, Standby) treiben den Wert – die lassen sich teils in den Tag schieben.` +
-    (loc ? '' : ' <b>Hinweis:</b> ohne deinen Standort (PV-Tab) rechne ich mit der Mitte Deutschlands.') + `</span>`;
+    (loc ? '' : ' <b>Hinweis:</b> ohne deinen Standort (Setup → Mein Zuhause) rechne ich mit der Mitte Deutschlands.') + `</span>`;
 }
 // Show the consumption basis the PV planner uses for ALL its numbers, so it's
 // transparent where the kWh come from.
@@ -15651,7 +16375,7 @@ function renderPvBasis() {
   const parts = [part('🏠 Hausstrom', haus), part('🔥 Wärmepumpe', wp), part('🚗 E-Auto', ev), part('❄︎ Klima', ac)].filter(Boolean);
   el.innerHTML = `<b>Rechenbasis:</b> Gesamtverbrauch <b>${kwh(tot, 0)}/Jahr</b> = ` + parts.join(' + ') +
     `. <span style="color:var(--muted)">Grundlage für Ertrag, Autarkie, Grenznutzen und Produktvorschlag. ` +
-    `Wärmepumpe = <b>Summe der Monatswerte</b> (dieselbe Zahl wie im <b>Verlauf</b> und unter <b>Wärme „Erwartet"</b>, inkl. Winter-Theorie), ` +
+    `Wärmepumpe = <b>Summe der Monatswerte</b> (dieselbe Zahl wie im <b>Verlauf</b> und unter <b>Wärme „Erwartet"</b>${Object.keys(hpBasis()).length ? `: gemessene Monate${hpBasisWx() ? ', auf normales Wetter umgerechnet' : ''}` : ', Modell'}), ` +
     `Hausstrom aus deinen Messungen, E-Auto/Klima aus deinen Eingaben oben.</span>`;
 }
 // Cost per kWp (turnkey) to judge whether an extra kWp still pays. Prefers the
@@ -17503,7 +18227,7 @@ function hpForecastDays(w) {
   // weather-driven day-to-day shape and only rescale the absolute height to the
   // real annual (hpAnnualReal). Falls back to 1 (raw theory) without real data.
   const rHeat = computeHeat(b);
-  const realAnnual = hpAnnualReal() || hpYearFromMonthly() || null;
+  const realAnnual = (Object.keys(hpBasis()).length >= 6 ? hpYearEst() : 0) || hpAnnualReal() || hpYearFromMonthly() || null;
   const cal = (realAnnual && rHeat.eTotal > 0) ? realAnnual / rHeat.eTotal : 1;
   const dayMap = new Map();
   (w.hourly || []).forEach(h => {
@@ -17807,11 +18531,12 @@ async function doPair() {
 /* Wärme-Tab in sinnvolle Cluster aufgeteilt (Unter-Tabs). Karten werden per
  * data-hs einem Cluster zugeordnet; CSS blendet die nicht-aktiven aus. Alle
  * Renders laufen beim Öffnen des Tabs weiter – die Unter-Tabs sind nur Ansicht. */
-const HEAT_SUBS = ['heizung', 'kurve', 'warmwasser', 'abgleich', 'effizienz'];
+const HEAT_SUBS = ['heizung', 'daten', 'kurve', 'warmwasser', 'abgleich', 'effizienz'];
 const HEAT_SUB_MAP = {
   'ab-card': 'abgleich', 'abr-card': 'abgleich', 'abd-card': 'abgleich', 'opt-card': 'abgleich', 'layout-card': 'abgleich',
   'hp-card': 'heizung', 'cg-hpday': 'heizung', 'hd-card': 'heizung', 'hts-card': 'heizung', 'cg-rooms': 'heizung', 'win-card': 'heizung',
   'dhwt-card': 'warmwasser', 'dhw-card': 'warmwasser',
+  'hpo-card': 'daten',
   // 📈 Heizkurve: what the house needs – the curve, heat load, building, control
   'hc-card': 'kurve', 'hcs-card': 'kurve', 'hpsig-card': 'kurve', 'cg-house': 'kurve', 'roomsync-card': 'kurve', 'hpctl-card': 'kurve',
   // everything else in the Wärme view (COP, balances, checks, forecasts) → Effizienz
@@ -17828,6 +18553,7 @@ function assignHeatSubs() {
 // calls at once → slow). Each sub-tab loads lazily the first time it's shown.
 const HEAT_SUB_RENDER = {
   heizung: ['renderHpDay', 'renderHeatingDiag', 'renderRoomTemps', 'renderHeatTimeseries', 'renderRoomTs', 'renderWindows', 'renderHpCompare'],
+  daten: ['renderHpOverview'],
   warmwasser: ['renderDhwTank', 'renderDhwImpact'],
   abgleich: ['renderAbgleich', 'renderLayout'],
   effizienz: ['renderCopTheory', 'renderHpTrend', 'renderHpCheckup'],
@@ -19216,6 +19942,7 @@ function renderEvTool() {
   evtLoadDocs(); evtLoadSurplus();
   evxInit(); evxRender();
   carRender();
+  evbRender();
 }
 
 // ---- editing --------------------------------------------------------------
@@ -19955,6 +20682,8 @@ function evtSim(A, ctx) {
         debtH = Math.max(0, d);
       }
       carH = evtResaleAt(c, r, H);
+      // v290.6: fürs Nachrechnen ist ein Auto nie mehr wert, als es gekostet hat (Rabatt auf den Listenpreis)
+      if (ctx.capVal && c.resale == null && c.price > 0) carH = Math.min(carH, c.price);
       // Abschreibung: Sonder-AfA 75/10/5/5/3/2 % (Kaufjahr voll) or linear over 6 years from the month of purchase
       let afaSum = 0;
       const sonder = BC && biz.afa !== 'linear' && evtSonderOk(start);
@@ -21906,7 +22635,9 @@ function init() {
   const hpn = $('hpd-next'); if (hpn) hpn.addEventListener('click', () => hpdShift(1));
   const hsp = $('hpd-span');
   if (hsp) hsp.addEventListener('click', e => { const b = e.target.closest('button'); if (b) hpdSetSpan(b.dataset.hsp); });
-  ['hpc-a', 'hpc-b'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => renderHpCompare()); });
+  ['hpc-a', 'hpc-b', 'hpc-clock'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => renderHpCompare()); });
+  const hcc = $('hpc-card');
+  if (hcc) hcc.addEventListener('click', e => { const q = e.target.closest('[data-hpcq]'), d = e.target.closest('[data-hpcday]'); if (q) hpcQuick(q.dataset.hpcq); else if (d) hpcPick(d.dataset.hpcday); });
   // Strom & Wärme nach Außentemperatur: range, series toggles (kept), tap readout
   const sgd = $('hpsig-span');
   if (sgd) {
@@ -22039,8 +22770,9 @@ function init() {
       const t = $('toast');
       if (t) {
         const parts = _thmHit.series.map(s => {
-          const mInfo = s.key === 'p' && _thmHit.meas ? _thmHit.meas[i] : null;
-          const mark = mInfo && (mInfo.projected || mInfo.partial) ? ' <span style="color:var(--muted)">(hochger.)</span>' : '';
+          const P = s.key === 'p' ? _thmHit.meas : s.key === 'v' ? _thmHit.prev : null, mInfo = P ? P[i] : null;
+          if (P && !mInfo) return `<span style="color:${s.color}">●</span> ${esc(s.label)} <b>keine Daten</b>`;      // not "0 kWh"
+          const mark = mInfo && mInfo.soFar ? ' <span style="color:var(--muted)">(bis heute)</span>' : mInfo && (mInfo.projected || mInfo.partial) ? ' <span style="color:var(--muted)">(hochger.)</span>' : '';
           return `<span style="color:${s.color}">●</span> ${esc(s.label)} <b>${kwh(r.values[s.key] || 0, 0)}</b>${mark}`;
         });
         t.innerHTML = `<b>${esc(r.label)}</b><div class="note" style="margin-top:2px">${parts.join(' · ')}</div>`;
@@ -22350,6 +23082,10 @@ function init() {
     ['tar-wpbase', TAR_LS.wpbase], ['tar-meter2', TAR_LS.meter2], ['tar-spotbase', TAR_LS.spotbase]];
   tarFields.forEach(([id, key]) => {
     const el = $(id); if (!el) return;
+    if (id === 'tar-wpct') {
+      let was = null; el.addEventListener('focus', () => { was = localStorage.getItem(key); });
+      el.addEventListener('change', () => { priceByHand('wp', parseFloat(was), parseFloat(el.value)); was = el.value; try { renderP27(); } catch (e) {} });
+    }
     const s = localStorage.getItem(key); if (s !== null) el.value = s;
     el.addEventListener('input', () => { try { localStorage.setItem(key, el.value); } catch (e) {} renderKonzept(); });
   });
@@ -22763,8 +23499,10 @@ function init() {
     inp.disabled = false;
   });
   $('price').addEventListener('change', () => {
+    const was = localStorage.getItem(LS.price) === null ? NaN : STATE.price;
     STATE.price = parseFloat($('price').value) || 0.35;
     localStorage.setItem(LS.price, String(STATE.price));
+    priceByHand('hh', was, parseFloat($('price').value));
     try { renderP27(); } catch (e) {}
     loadAll();
   });
@@ -24184,8 +24922,35 @@ function carChart(rows) {
   g += `<text class="axis" x="${x0}" y="${h - 2}">vor ${days} T.</text><text class="axis" x="${x1}" y="${h - 2}" text-anchor="end">jetzt</text>`;
   return svg(h, g) + `<div class="note" style="margin-top:2px"><span style="color:${COL.sh}">━</span> Akku in % · <span style="color:${COL.pv}">▬</span> lädt (zum Zeitpunkt eines Abrufs)</div>`;
 }
+// why "zu Hause / unterwegs": how far from home BMW reported the car, and the button to fix it
+function carWhere(d) {
+  if (d.sample || d.demo || !d.connected) return '';
+  const w = d.where, km = w && w.dist_m != null ? (w.dist_m < 1000 ? w.dist_m + ' m' : fmt(w.dist_m / 1000, 1) + ' km') : null, age = w && w.pos_ts ? `, Position ${carAge(w.pos_ts)}` : '';
+  let t = '';
+  if (w && !w.has_pos) t = 'BMW liefert keine Position – ob das Auto zu Hause steht, ist unbekannt.';
+  else if (w && w.stale) t = `BMW kennt nur die Position von vor der letzten Fahrt${age} – zu Hause oder unterwegs ist gerade unbekannt.`;
+  else if (w && w.src === 'pv' && w.at_home !== 1 && km) t = `BMW meldet das Auto <b>${km}</b> vom Standort im PV-Tab entfernt${age}. Der ist oft nur die Ortsmitte. Trag unter Setup → Mein Zuhause deine Adresse ein – oder, falls das Auto gerade zu Hause steht, tippe hier:`;
+  else if (w && km && w.at_home === 0) t = `${km} ${w.src === 'addr' ? 'von deiner Adresse' : 'vom Stellplatz zu Hause'} entfernt${age}.`;
+  else if (w && !w.src) t = 'Noch kein Zuhause bekannt – steht das Auto gerade zu Hause, tippe hier:';
+  if ((d.home_set || (w && w.src === 'addr')) && !t) return '';
+  return `<div class="note" style="margin:6px 0">${t}</div><button class="btn sec" data-bmwhome="1" style="margin:0 0 10px">🏠 Auto steht jetzt zu Hause${d.home_set ? ' (neu merken)' : ''}</button><div class="note" data-bmwhome-note></div>`;
+}
+async function bmwSetHome(btn) {
+  const out = document.querySelectorAll('[data-bmwhome-note]'), say = h => out.forEach(x => { x.innerHTML = h; });
+  if (STATE.demo) { say('Im Demo-Modus ohne Bridge wird nichts gespeichert.'); return; }
+  if (!confirm('Steht das Auto gerade zu Hause? Die Bridge fragt BMW nach der Position und merkt sie sich als Stellplatz (nur in deiner config.json).')) return;
+  btn.disabled = true; say('Frage BMW …');
+  try {
+    const r = await postJSON('/api/bmw/home', {});
+    if (r.ok) { CAR.d = null; CAR.p = null; await carLoad(true); carRender(); bmwSetupRender(); try { h3Load(); } catch (e) {} }
+    document.querySelectorAll('[data-bmwhome-note]').forEach(x => { x.innerHTML = r.demo ? 'Demo – nichts gespeichert.' : r.ok ? '✅ Stellplatz gemerkt.' : '⚠︎ ' + esc(r.error || 'Fehler'); });
+  } catch (e) { say('⚠︎ ' + (/^HTTP 404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : esc(e.message))); }
+  btn.disabled = false;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bmwhome]'); if (b) bmwSetHome(b); });
 function carRender() {
   const body = $('evt-car'); if (!body) return;
+  carPlanLoad().then(carPlanRender); tripRender();
   const sel = $('evt-car-sel');
   if (sel && !sel.dataset.init) {
     sel.dataset.init = '1';
@@ -24210,6 +24975,7 @@ function carRender() {
     `<div class="car-soc-v">${soc != null ? soc + ' %' : '–'}</div></div>` +
     `<div class="note">${L.charging ? '⚡ ' : L.plugged ? '🔌 ' : ''}${st}${L.at_home === 1 ? ' · 🏠 zu Hause' : L.at_home === 0 ? ' · 🛣️ unterwegs' : ''}` +
     `${L.climate_on ? ' · ❄️🔥 klimatisiert vor' : ''} · Stand ${carAge(L.ts)}</div></div>`;
+  h += carWhere(d);
   h += '<div class="grid2">' + kp(L.range_km != null ? fmt(L.range_km, 0) + ' km' : '–', 'Reichweite') +
     kp(L.odo_km != null ? fmt(L.odo_km, 0) + ' km' : '–', 'Kilometerstand') +
     kp(d.km != null ? fmt(d.km, 0) + ' km' : '–', `gefahren in ${d.days === 365 ? '1 Jahr' : d.days + ' Tagen'}`) +
@@ -24224,13 +24990,486 @@ function carRender() {
   h += `<ul class="evt-adv">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
   body.innerHTML = h;
 }
+/* ---- 🧭 Fahrten & Laden unterwegs (v292) ----------------------------------------
+ * Bridge: /api/car/trips (car_plan.trips, charge_tariff.charges) rechnet, die App zeigt.
+ * Ladekarte und eigene Preise: bhe_ev_tarif, Beträge: bhe_ev_bil.log (beide synchronisiert). */
+const TRIP = { d: null, p: null, err: null, days: 30, more: false, edit: null, init: false }, TARIF_LS = 'bhe_ev_tarif';
+const TRIP_HOW = { paid: '✏️ von dir eingetragen', auto: '📏 Betrag von BMW', own: '💳 dein Preis', bill: '🧾 Preis deiner letzten Rechnung dort', list: '💳 laut Preisliste deiner Ladekarte', guess: '🔮 geschätzt' };
+function tarifCfg() { try { const c = JSON.parse(localStorage.getItem(TARIF_LS) || '{}'); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } }
+function tripSample() {
+  const now = new Date(), T = (k, h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.getTime() / 1000 - k * 86400; }, trips = [];
+  for (let k = 1; k < 30; k++) { const wd = new Date(T(k, 12, 0) * 1000).getDay(); if (wd % 6 === 0) continue; [[7, 20, 0], [16, 40, 1]].forEach(([h, m, to]) => {
+    const km = 18 + k % 4, c = 19 + (k * 7 + to * 3) % 5, kwh = km * c / 100; trips.push({ t0: T(k, h, m), t1: T(k, h + 1, m), km, kwh, kwh100: c, src: 'soc', rough: false, to, eur: kwh / 0.9 * 0.26, fuel: km * 0.079 * 1.68, save: km * 0.079 * 1.68 - kwh / 0.9 * 0.26 }); }); }
+  trips.sort((a, b) => b.t0 - a.t0); const sum = k => trips.reduce((a, t) => a + t[k], 0);
+  return { ok: true, sample: true, days: 30, trips, total: { n: trips.length, km: sum('km'), kwh: sum('kwh'), eur: sum('eur'), fuel: sum('fuel'), save: sum('save') }, ct_kwh: 26, ct_known: true, l100: 7.9, l100_own: true, fuel_p: 1.68, fuel_live: true, fuel_kind: 'diesel', interval_min: 40, pub: 0.59,
+    charges: [{ start: T(5, 14, 0), end: T(5, 14, 25), kwh: 31.4, prov: 'HPC Musterladen', kind: 'dc', eur: 18.53, how: 'guess' }, { start: T(24, 11, 0), end: T(24, 14, 10), kwh: 21.6, prov: 'Stadtwerke Beispiel', kind: 'ac', eur: 9.94, how: 'paid' }],
+    tariffs: [{ id: 'bmw-active', name: 'BMW Charging Active', fee: 4.99, note: 'Partnernetz 0,49 € (DC) und 0,39 € (AC) je kWh.' }], provs: ['HPC Musterladen', 'Stadtwerke Beispiel'] };
+}
+function tripLoad(force) {
+  if (STATE.demo) { TRIP.d = tripSample(); return Promise.resolve(TRIP.d); }
+  if (TRIP.p && !force) return TRIP.p;
+  TRIP.p = api('/api/car/trips?days=' + TRIP.days).then(r => { TRIP.d = r && r.ok ? r : null; TRIP.err = r && !r.ok ? r.error || 'Fehler' : null; return TRIP.d; })
+    .catch(e => { TRIP.d = null; TRIP.p = null; TRIP.err = /404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : e.message; return null; });
+  return TRIP.p;
+}
+async function tarifSave(c) {
+  const v = JSON.stringify(c); try { localStorage.setItem(TARIF_LS, v); } catch (e) {}
+  if (!STATE.demo) { try { await postJSON('/api/settings', { settings: { [TARIF_LS]: v } }); } catch (e) { /* the sweep sends it again */ } }
+  await tripRefresh();
+}
+async function tripRefresh() { SAV.p = null; await Promise.all([tripLoad(true), evbLoad(true), carPlanLoad(true)]); tripRender(); evbRender(true); carPlanRender(); }
+function tripDay(ts) {
+  const d = new Date(ts * 1000), a = new Date(), k = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  return k === 0 ? 'Heute' : k === 1 ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+}
+const tripHM = ts => new Date(ts * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const tripE = v => `${v < -0.005 ? '−' : ''}${fmt(Math.abs(v), 2)} €`;
+function tripList(d) {
+  const S = { diesel: 'Diesel', e5: 'Super', e10: 'Super' }[d.fuel_kind] || 'Sprit', by = [];
+  d.trips.forEach(t => { const k = tripDay(t.t1); let g = by[by.length - 1]; if (!g || g.k !== k) by.push(g = { k, t: [] }); g.t.push(t); });
+  const show = TRIP.more ? by : by.slice(0, 5);
+  return show.map(g => `<div class="tp-d"><span>${esc(g.k)}</span><span>${fmt(g.t.reduce((a, t) => a + t.km, 0), 0)} km</span></div>` + g.t.map(t =>
+    `<div class="tp"><div><b>${fmt(t.km, 0)} km</b>${t.to === 1 ? ' nach Hause' : ''} · ${tripDay(t.t0) !== g.k ? tripDay(t.t0) + ' ' : ''}${tripHM(t.t0)}–${tripHM(t.t1)}` +
+    `<small>${t.src === 'est' ? 'Verbrauch geschätzt' : `${t.rough ? '≈ ' : ''}${fmt(t.kwh100, t.rough ? 0 : 1)} kWh/100 km`} · Strom ${tripE(t.eur)} statt ${S} ${tripE(t.fuel)}${t.gap ? ' · Bridge war zwischendurch aus' : ''}</small></div>` +
+    `<div class="tp-r"><b style="color:${t.save >= 0 ? '#4be0b0' : '#ef6c4d'}">${t.save >= 0 ? '+' : ''}${tripE(t.save)}</b><small>gespart</small></div></div>`).join('')).join('') +
+    (by.length > 5 ? `<button class="btn sec" data-tp="more" style="margin-top:8px">${TRIP.more ? 'Weniger zeigen' : `Alle ${d.trips.length} Fahrten zeigen`}</button>` : '');
+}
+function tripCharges(d) {
+  const C = d.charges || [];
+  if (!C.length) return '<div class="note">In diesem Zeitraum nicht unterwegs geladen.</div>';
+  return C.map(c => `<div class="tp"><div><b>${c.prov ? esc(c.prov) : 'Ladesäule'}</b> · ${fmt(c.kwh, 1)} kWh<small>${tripDay(c.start)} ${tripHM(c.start)} · ${TRIP_HOW[c.how] || ''} · ${fmt(c.eur / c.kwh * 100, 0)} ct/kWh</small>` +
+    (TRIP.edit === c.start ? `<div class="evb-sb" style="margin-top:6px"><input type="text" inputmode="decimal" id="tp-eur" placeholder="Betrag €" value="${c.how === 'paid' ? fmt(c.eur, 2) : ''}" aria-label="Betrag in Euro"><button class="btn sec" data-tp="pay" data-v="${c.start}">Speichern</button></div>` +
+      `<small>${c.how === 'paid' ? 'Leer speichern = wieder automatisch. ' : ''}Der Preis gilt danach auch für die nächsten Ladungen bei diesem Betreiber.</small>` : '') +
+    `</div><div class="tp-r"><b>${c.how === 'guess' ? '≈ ' : ''}${tripE(c.eur)}</b><br><button class="tp-e" data-tp="edit" data-v="${c.start}" aria-label="Betrag dieser Ladung ändern">${TRIP.edit === c.start ? 'Schließen' : 'Ändern'}</button></div></div>`).join('');
+}
+function tripTarif(d) {
+  const c = tarifCfg(), T = d.tariffs || [], t = T.find(x => x.id === c.id), own = Array.isArray(c.own) ? c.own : [], iv = (v, n) => v != null && isFinite(v) ? evtInVal(v, n) : '';
+  return `<div class="evt-g"><div class="evt-f w"><label for="tp-id">Ladekarte</label><select id="tp-id" data-tpk="id"><option value="">keine davon</option>${T.map(x => `<option value="${esc(x.id)}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>` +
+    `<div class="evt-f"><label for="tp-fee">Grundgebühr (€/Monat)</label><input type="text" inputmode="decimal" id="tp-fee" data-tpk="fee" value="${iv(c.fee, 2)}" placeholder="${t ? fmt(t.fee, 2) : '0,00'}"></div>` +
+    `<div class="evt-f"><label for="tp-from">bezahlt ab</label><input type="date" id="tp-from" data-tpk="from" value="${esc(c.from || '')}"></div></div>` +
+    `<div class="note" style="margin:6px 0">${t ? esc(t.note) + ' ' : ''}Solange die Gebühr erlassen ist, trag das Datum ein, ab dem du sie bezahlst – ohne Datum zählt sie nicht. Preislisten Stand Januar 2027, ohne Gewähr.</div>` +
+    `<div class="evt-sub">Eigene Preise je Betreiber</div>` + (own.length ? `<div class="evb-log">${own.map((x, i) => `<div><span><b>${esc(x.p)}</b><small>${[x.ac != null ? `AC ${fmt(x.ac, 2)} €` : '', x.dc != null ? `DC ${fmt(x.dc, 2)} €` : ''].filter(Boolean).join(' · ')} je kWh</small></span><button class="evb-x" data-tp="del" data-v="${i}" aria-label="Preis löschen">✕</button></div>`).join('')}</div>` : '') +
+    `<div class="evt-g"><div class="evt-f w"><label for="tp-p">Betreiber</label><input type="text" id="tp-p" maxlength="40" list="tp-pl" autocomplete="off" placeholder="z. B. Stadtwerke"><datalist id="tp-pl">${(d.provs || []).map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist></div>` +
+    evtF('Normal, AC (€/kWh)', 'id="tp-ac"', null, 'z. B. 0,45') + evtF('Schnell, DC (€/kWh)', 'id="tp-dc"', null, 'z. B. 0,61') + `</div><button class="btn sec" data-tp="add" style="margin-top:8px">Preis merken</button><div class="note" id="tp-msg" role="status"></div>`;
+}
+function tripRender() {
+  const card = $('evt-trip-card'), out = $('evt-trips'); if (!card || !out) return;
+  tripInit();
+  if (!TRIP.d && !TRIP.err) { card.hidden = true; tripLoad().then(tripRender); return; }
+  const d = TRIP.d;
+  card.hidden = !!(d && d.empty); if (d && d.empty) return;
+  if (!d) { out.innerHTML = `<div class="note">⚠️ Nicht geladen: ${esc(TRIP.err)}</div>`; return; }
+  if (out.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
+  const open = !!out.querySelector('details[open]'), T = d.total, kp = (v, l, c) => `<div class="kpi sm"><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  $('evt-trip-sel').innerHTML = [7, 30, 90, 365].map(n => `<button class="mchip${TRIP.days === n ? ' on' : ''}" data-tp="days" data-v="${n}" aria-pressed="${TRIP.days === n}">${n === 365 ? '1 Jahr' : n + ' Tage'}</button>`).join('');
+  let h = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundenes Auto.</div>' : '';
+  if (d.trips.length) h += '<div class="grid2">' + kp((T.save >= 0 ? '+' : '') + tripE(T.save), 'gespart gegenüber Sprit', T.save >= 0 ? '#4be0b0' : '#ef6c4d') + kp(fmt(T.km, 0) + ' km', T.n === 1 ? 'eine Fahrt' : `${T.n} Fahrten`) +
+      kp(tripE(T.eur), `Strom statt ${tripE(T.fuel)} Sprit`) + kp(T.km > 0 ? fmt(T.kwh / T.km * 100, 1) : '–', 'kWh je 100 km aus dem Akku') + '</div>' + tripList(d) +
+    `<div class="note" style="margin-top:8px">Strom ${fmt(d.ct_kwh, 1)} ct/kWh${d.ct_known ? ' (dein Mittel der letzten 90 Tage)' : ' (dein Strompreis zu Hause, noch zu wenig geladen für ein Mittel)'}, bisheriges Auto ${fmt(d.l100, 1)} l/100 km${d.l100_own ? '' : ' <b>(Annahme – trag den Verbrauch in „Geht die Rechnung auf?“ ein)</b>'}, Sprit im Mittel ${fmt(d.fuel_p, 2)} €/l${d.fuel_live ? '' : ' (Annahme)'}. ` +
+    `Die Bridge fragt alle ${d.interval_min} Minuten: Kurz aufeinanderfolgende Fahrten zählen als eine.</div>`;
+  else h += '<div class="note">In diesem Zeitraum noch keine Fahrt gesehen. Die erste erscheint, sobald BMW einen neuen Kilometerstand meldet.</div>';
+  h += '<div class="cp-h">🛣️ Unterwegs geladen</div>' + tripCharges(d) + `<details class="evt-more"${open ? ' open' : ''}><summary>💳 Ladekarte &amp; Preise</summary>${tripTarif(d)}</details>`;
+  out.innerHTML = h;
+}
+function tripInit() {
+  if (TRIP.init) return; TRIP.init = true; const card = $('evt-trip-card');
+  card.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-tp]'); if (!b) return; const a = b.dataset.tp, v = b.dataset.v;
+    if (a === 'days') { TRIP.days = +v; TRIP.more = false; await tripLoad(true); tripRender(); return; }
+    if (a === 'more') { TRIP.more = !TRIP.more; tripRender(); return; }
+    if (a === 'edit') { TRIP.edit = TRIP.edit === +v ? null : +v; tripRender(); const i = $('tp-eur'); if (i) i.focus(); return; }
+    if (a === 'pay') {
+      const c = TRIP.d.charges.find(x => x.start === +v), s = $('tp-eur').value.trim(), e = evtNum(s); if (!c) return;
+      if (s ? !(e >= 0 && e < 1000) : c.how !== 'paid') { $('tp-eur').focus(); return; }
+      const g = evbCfg(), day = _hpdDateStr(new Date(c.end * 1000)), mine = x => x.t === 'laden' && (x.ses ? x.ses >= c.start - 10800 && x.ses <= c.end : x.d === day && c.how === 'paid');
+      g.log = (Array.isArray(g.log) ? g.log : []).filter(x => !mine(x));
+      if (s) g.log.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: day, t: 'laden', kwh: c.kwh, eur: e, ses: c.start, wo: c.prov || '' });
+      TRIP.edit = null; b.disabled = true; document.activeElement.blur(); await evbSave(g, s ? 'Eingetragen.' : 'Gelöscht.'); await tripRefresh(); return;
+    }
+    if (a === 'del') { const c = tarifCfg(); c.own = (c.own || []).filter((_, i) => i !== +v); await tarifSave(c); return; }
+    if (a === 'add') {
+      const p = $('tp-p').value.trim(), num = id => { let n = evtNum($(id).value); if (n > 3) n /= 100; return n > 0 && n <= 3 ? n : null; }, ac = num('tp-ac'), dc = num('tp-dc');
+      if (!p || (ac == null && dc == null)) { $('tp-msg').textContent = 'Bitte Betreiber und mindestens einen Preis eintragen, z. B. 0,61.'; return; }
+      const c = tarifCfg(), x = { p }; if (ac != null) x.ac = ac; if (dc != null) x.dc = dc;
+      c.own = (Array.isArray(c.own) ? c.own : []).filter(o => String(o.p).toLowerCase() !== p.toLowerCase()).concat([x]); await tarifSave(c);
+    }
+  });
+  card.addEventListener('change', async ev => {
+    const k = ev.target.dataset && ev.target.dataset.tpk; if (!k) return; const c = tarifCfg(), s = ev.target.value.trim();
+    if (k === 'fee') { const n = evtNum(s); if (isFinite(n) && n >= 0) c.fee = n; else delete c.fee; } else if (s) c[k] = s; else delete c[k];
+    if (k === 'id') delete c.fee;
+    ev.target.blur(); await tarifSave(c);
+  });
+}
+/* ---- 🏁 Geht die Rechnung auf? (v290.6) --------------------------------------------
+ * Das E-Auto gegen das bisherige Auto: die Prognose von vor dem Kauf (einmal eingefroren, aus evtSim)
+ * neben dem, was wirklich passiert ist. Bridge: /api/ev/bilanz (bridge/ev_balance.py) rechnet,
+ * die App friert ein, nimmt Eingaben an und zeichnet. Einstellungen: bhe_ev_bil (synchronisiert). */
+const EVB = { d: null, p: null, err: null, mode: 'all', range: 'auto', t: 'laden', msg: '', init: false }, EVB_LS = 'bhe_ev_bil', EVB_H = 60;
+const EVB_COL = { real: '#338ced', plan: '#93a2c4', good: '#00a888', bad: '#e76624' };
+// [Typ, Name, Felder]: e = Betrag, k = kWh, c = ct/kWh, w = wo/was, o = km-Stand, p = Preis je Einheit, z = Zahlweise
+const EVB_T = [['laden', '🛣️ Laden unterwegs', 'kecw'], ['ins', '🛡️ Versicherung', 'ez'], ['elP', '🔌 Strompreis', 'p'], ['fuelP', '⛽ Spritpreis', 'p'],
+  ['wartung', '🔧 Wartung', 'ew'], ['reifen', '🛞 Reifen', 'ew'], ['reparatur', '🛠️ Reparatur', 'ew'], ['km', '🧭 Kilometerstand', 'o'], ['thg', '🌿 THG-Prämie', 'ew'],
+  ['wert', '📉 Wert des E-Autos', 'ew'], ['heim', '🏠 Zu Hause geladen', 'ke'], ['abo', '💳 Ladekarte', 'ew'], ['sonst', '➖ Sonstige Kosten', 'ew'], ['vorteil', '➕ Sonstiger Vorteil', 'ew']];
+const EVB_HELP = {
+  laden: 'Jede Ladung, die du woanders bezahlst – oder geschenkt bekommst (0 €). Ohne Betrag rechnet die App mit ct/kWh.',
+  ins: 'Beitrag deiner neuen Versicherung ab diesem Tag. Ändert er sich später, trag ihn mit dem neuen Datum noch einmal ein.',
+  elP: 'Dein Strompreis zu Hause in €/kWh, gültig ab diesem Tag. Ohne Eintrag gilt überall der Strompreis aus den Einstellungen.',
+  fuelP: 'Preis je Liter ab diesem Tag – nur nötig für Tage, an denen keine Preise aus deiner Umgebung da sind.',
+  km: 'Nur nötig, wenn BMW CarData den Kilometerstand nicht liefert.', heim: 'Nur nötig, wenn weder Wallbox noch Auto die Ladung melden.',
+  wert: 'Was dein E-Auto heute wert ist, z. B. laut Ankaufsrechner. Ersetzt den geschätzten Wertverlust.',
+  thg: 'Ausgezahlte Prämie. Für dieses Kalenderjahr zählt dann nur noch dein Betrag.', abo: 'Grundgebühr einer Ladekarte oder eines Ladetarifs.',
+  reifen: 'Nur was am E-Auto anfällt.', vorteil: 'Zum Beispiel gesparte Parkgebühren.', sonst: 'Zum Beispiel Zubehör, Kabel, Waschen – was das alte Auto nicht gekostet hätte.' };
+const EVB_SRC = { gemessen: '📏', eingetragen: '✏️', teils: '◐', Prognose: '🔮', Faustwert: '🔮' };
+function evbCfg() { try { const c = JSON.parse(localStorage.getItem(EVB_LS) || '{}'); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } }
+async function evbSave(c, msg) {
+  const v = JSON.stringify(c); EVB.msg = msg || '';
+  try { localStorage.setItem(EVB_LS, v); } catch (e) {}
+  if (!STATE.demo) { try { await postJSON('/api/settings', { settings: { [EVB_LS]: v } }); } catch (e) { /* the sweep sends it again */ } }
+  SAV.p = null; await evbLoad(true); evbRender(true);
+}
+function evbLoad(force) {
+  if (STATE.demo) { EVB.d = evbSample(); return Promise.resolve(EVB.d); }
+  if (EVB.p && !force) return EVB.p;
+  EVB.p = api('/api/ev/bilanz').then(r => { EVB.d = r && r.ok ? r : null; EVB.err = r && !r.ok ? r.error || 'Fehler' : null; return EVB.d; })
+    .catch(e => { EVB.d = null; EVB.p = null; EVB.err = /404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : e.message; return null; });
+  return EVB.p;
+}
+// erfundene Werte für die Demo ohne Bridge
+function evbSample() {
+  const day = k => { const d = new Date(); d.setDate(d.getDate() - k); return _hpdDateStr(d); }, n = 76, plan = { all: [], run: [] }, pts = [{ x: 0, d: day(75), all: -300, run: 0 }];
+  for (let m = 0; m <= EVB_H; m++) { plan.run.push(150 * m); plan.all.push(Math.round(-700 + 150 * m - 1900 * Math.pow(m / 12, 0.6))); }
+  const at = (a, x) => { const i = Math.floor(x); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+  for (let i = 0; i < n; i++) { const x = (i + 1) / 30.44; pts.push({ x, d: day(75 - i), run: Math.round(165 * x + 6 * Math.sin(i / 4)), all: Math.round(at(plan.all, x) + 400 + 15 * x + 6 * Math.sin(i / 4)) }); }
+  const L = pts[n], x1 = L.x, pj = k => [[x1, L[k]]].concat(plan[k].map((v, m) => [m, v + (k === 'all' ? 400 : 0) + 15 * m]).filter(p => p[0] > x1));
+  return { ok: true, demo: true, sample: true, ready: true, today: day(0), start: day(75), days: n, x: x1, months_total: EVB_H, name: 'Kompaktes Elektro-SUV', old: 'SUV Diesel (2015)', fin: 'kredit', km: 1485, km_plan: 1620, km_year: 7136,
+    pts, plan, proj: { all: pj('all'), run: pj('run') }, real: { all: L.all, run: L.run }, want: { all: Math.round(at(plan.all, x1)), run: Math.round(at(plan.run, x1)) },
+    end: { plan: { all: plan.all[60], run: plan.run[60] }, proj: { all: plan.all[60] + 1300, run: plan.run[60] + 900 } }, even: { plan: 30, now: 26 }, per100: { fuel: 13.44, el: 7.2, kwh: 22 },
+    kwh: { grid: 205, pv: 78, away: 44, est: 0 }, mood: 'good', head: 'Besser als vorhergesagt', text: 'Beispielwerte, frei erfunden.',
+    reasons: [{ id: 'deal', icon: '🤝', label: 'Kauf, Verkauf und Wert', eur: 400, note: '' }, { id: 'fuel', icon: '⛽', label: 'Spritpreis', eur: 46, note: 'im Mittel 1,70 € statt 1,62 € je Liter' }, { id: 'km', icon: '🛣️', label: 'Weniger gefahren', eur: -18, note: '1.485 km statt 1.620 km' }],
+    table: [{ id: 'fuel', icon: '⛽', label: 'Sprit, den das alte Auto gebraucht hätte (1.485 km)', plan: 207, real: 200, src: 'gemessen' }, { id: 'home', icon: '🏠', label: 'Laden zu Hause (283 kWh, 28 % Sonne)', plan: -74, real: -68, src: 'gemessen' }, { id: 'away', icon: '🛣️', label: 'Laden unterwegs (44 kWh)', plan: -27, real: -18, src: 'eingetragen' }],
+    monthly: [], hints: [], notes: ['Beispielwerte ohne Bridge.'], away: [], pub: 0.59, price_now: 0.32, tanker: { connected: false, stations: [], radius: 5 } };
+}
+// Prognose einfrieren: Vorteil = Vermögen mit dem E-Auto − Vermögen mit dem bisherigen Auto, für jeden Monat 0 … 60
+function evbSnapshot(id, startDay) {
+  if (!EVT.cfg) EVT.cfg = evtCfg();
+  const keep = EVT.cfg;
+  try {
+    EVT.cfg = Object.assign({}, keep, { switchIn: 0, cash: null });
+    const X = evtCompute(), r = X.R.find(q => q.c.id === id); if (!r || r.missing.length) return null;
+    const d = new Date(startDay + 'T12:00'); X.start = new Date(d.getFullYear(), d.getMonth(), 1);
+    const Z = evtAlts(X), K = Z.alts.find(a => a.keep), A = Z.alts.find(a => a.key === id), cur = X.cfg.cur, c = r.c, curve = [], val = [];
+    for (let H = 0; H <= EVB_H; H++) {
+      const ctx = evtSimCtx(X, H); ctx.capVal = true;
+      curve.push(Math.round((evtSim(A, ctx).VH - evtSim(K, ctx).VH) * 10) / 10);
+      if (r.fin !== 'leasing') val.push(Math.round(c.price > 0 && c.resale == null ? Math.min(c.price, evtResaleAt(c, r, H)) : evtResaleAt(c, r, H)));
+    }
+    if (curve.some(v => !isFinite(v))) return null;
+    const E = X.env, q = v => v != null && isFinite(v) ? Math.round(v * 1e4) / 1e4 : 0;
+    return { v: 1, ts: Math.floor(Date.now() / 1000), cand: id, name: c.name || 'E-Auto', old: cur.name || 'bisheriges Auto', fin: r.fin, biz: !!X.cfg.biz.on, km: q(E.km), l100: q(E.l100), fuelP: q(E.fuelP),
+      fuelEsc: q(evtC(X.cfg, 'fuelEsc')), elecEsc: q(evtC(X.cfg, 'elecEsc')), pvK: q(r.pvK), gridK: q(r.gridK), pubK: q(r.pubK), grid: q(E.grid), feedin: q(E.feedin), pubPrice: q(E.pubPrice),
+      insOld: q(cur.insur), insNew: q(r.insur), taxOld: q(E.curTax), taxNew: q(r.tax), maintOld: q((cur.maint || 0) + (X.today.risk || 0)), maintNew: q(r.maint), thg: q(E.thg), p14a: q(X.cfg.p14a),
+      once: q(r.fin === 'bar' ? (c.price || 0) + r.extras : r.down + r.extras), rate: q(r.rate), nRate: r.fin === 'leasing' ? EVB_H : q(r.nRate), sale: q(cur.sale > 0 ? cur.sale : 0), sub: q(r.subsidy), curve, val: val.length ? val : null };
+  } catch (e) { try { console.error(e); } catch (x) {} return null; } finally { EVT.cfg = keep; }
+}
+const evbE = v => (v < -0.5 ? '−' : v > 0.5 ? '+' : '') + evtE(Math.abs(v));
+function evbAt(a, x) { if (!a.length || x < a[0][0] - 1e-6 || x > a[a.length - 1][0] + 1e-6) return null; let i = 1; while (i < a.length - 1 && a[i][0] < x) i++; const p = a[i - 1], q = a[i] || p; return q[0] === p[0] ? q[1] : p[1] + (q[1] - p[1]) * Math.max(0, Math.min(1, (x - p[0]) / (q[0] - p[0]))); }
+function evbChart(d) {
+  const k = EVB.mode, N = d.months_total, R = EVB.range, xe = R === 'all' ? N : R === '12' ? Math.max(12, Math.ceil(d.x)) : Math.min(N, Math.max(1, d.x * 1.15));
+  const plan = d.plan[k].map((v, m) => [m, v]), real = d.pts.map(p => [p.x, p[k]]), proj = d.proj && R !== 'auto' ? d.proj[k] : [];
+  const cut = a => { const o = a.filter(p => p[0] <= xe); const e = evbAt(a, xe); if (e != null && (!o.length || o[o.length - 1][0] < xe)) o.push([xe, e]); return o; };
+  const P = cut(plan), Q = cut(real), J = cut(proj), h = 236, pad = 50, padR = 10, top = 14, base = h - 24;
+  let lo = 0, hi = 0; [P, Q, J].forEach(a => a.forEach(p => { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }));
+  if (lo > -0.04 * (hi - lo)) lo = 0;
+  if (hi - lo < 50) hi = lo + 50;
+  const step = evtNiceStep((hi - lo) / 4); lo = Math.floor(lo / step + 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+  const span = CW - pad - padR, X = x => pad + span * x / xe, Y = v => top + (base - top) * (hi - v) / (hi - lo), T0 = new Date(d.start + 'T12:00');
+  const when = x => new Date(T0.getTime() + x * 30.4375 * 86400000), lab = v => hi - lo >= 4000 ? evtK(v) : (v < 0 ? '−' : '') + fmt(Math.abs(v), 0) + ' €';
+  let g = '';
+  for (let v = lo; v <= hi + step / 1000; v += step) { const z = Math.abs(v) < step / 1000, y = Y(v).toFixed(1); g += `<line x1="${pad}" x2="${CW - padR}" y1="${y}" y2="${y}" stroke="${z ? 'var(--muted)' : 'var(--line)'}" stroke-width="${z ? 1.2 : 0.6}"/><text class="axis" x="${pad - 5}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${z ? '0' : lab(v)}</text>`; }
+  const nx = 5; for (let i = 0; i < nx; i++) { const x = xe * i / (nx - 1), t = when(x); g += `<text class="axis" x="${X(x).toFixed(1)}" y="${h - 7}" text-anchor="${i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle'}">${xe < 4 ? t.getDate() + '.' + (t.getMonth() + 1) + '.' : String(t.getMonth() + 1).padStart(2, '0') + '/' + String(t.getFullYear()).slice(2)}</text>`; }
+  const path = a => a.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+  const B = evbAt(plan, Math.min(N, d.x)), L = real[real.length - 1];
+  // die Fläche zwischen Prognose und Wirklichkeit: besser grün, schlechter orange
+  if (Q.length > 1) { const pl = Q.map(p => [p[0], evbAt(plan, Math.min(N, p[0]))]); g += `<path d="${path(Q)} ${path(pl.slice().reverse()).replace('M', 'L')} Z" fill="${L[1] >= B ? EVB_COL.good : EVB_COL.bad}" opacity="0.16"/>`; }
+  g += `<path d="${path(P)}" fill="none" stroke="${EVB_COL.plan}" stroke-width="2" stroke-dasharray="7 4"/>`;
+  if (J.length > 1) g += `<path d="${path(J)}" fill="none" stroke="${EVB_COL.real}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  g += `<path d="${path(Q)}" fill="none" stroke="${EVB_COL.real}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const q = Q[Q.length - 1]; if (q) g += `<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="5" fill="${EVB_COL.real}" stroke="var(--card)" stroke-width="2"/>`;
+  const n = 73, tips = []; for (let i = 0; i < n; i++) { const x = xe * i / (n - 1), a = evbAt(plan, x), b = evbAt(real, x), j = b == null ? evbAt(proj, x) : null;
+    tips.push(`<b>${when(x).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}</b><br>` + (b != null ? `<span style="color:${EVB_COL.real}">●</span> Wirklich: <b>${evbE(b)}</b><br>` : j != null ? `<span style="color:${EVB_COL.real}">◌</span> Wenn es so weitergeht: <b>${evbE(j)}</b><br>` : '') +
+      `<span style="color:${EVB_COL.plan}">●</span> Vorhergesagt: <b>${evbE(a)}</b>` + (b != null || j != null ? `<br>Unterschied: <b>${evbE((b != null ? b : j) - a)}</b>` : '')); }
+  return svg(h, g, { kind: 'area', pad, padR, n, h, tips });
+}
+function evbReasons(d) {
+  const all = d.reasons.filter(r => EVB.mode === 'all' || r.id !== 'deal'); if (!all.length) return '<div class="note">Noch keine nennenswerte Abweichung.</div>';
+  const mx = Math.max(...all.map(r => Math.abs(r.eur)));
+  return all.map(r => `<div class="evb-r"><span class="evb-l">${r.icon} ${esc(r.label)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span><span class="evb-b"><i class="${r.eur < 0 ? 'n' : 'p'}" style="width:${(Math.abs(r.eur) / mx * 50).toFixed(1)}%"></i></span><span class="evb-v">${evbE(r.eur)}</span></div>`).join('');
+}
+function evbTable(d) {
+  const all = EVB.mode === 'all', T = d.table.filter(r => all || !r.once), w = all ? d.want.all : d.want.run, v = all ? d.real.all : d.real.run;
+  return `<div class="evt-tw"><table class="evt-tab"><thead><tr><th class="lab">Vorteil des E-Autos bis heute</th><th>vorher&shy;gesagt</th><th>wirklich</th><th aria-label="Quelle" style="min-width:0"></th></tr></thead><tbody>` +
+    T.map(r => `<tr><td class="lab">${r.icon} ${esc(r.label)}</td><td>${evbE(r.plan)}</td><td><b>${evbE(r.real)}</b></td><td title="${esc(r.src)}" aria-label="${esc(r.src)}">${EVB_SRC[r.src] || ''}</td></tr>`).join('') +
+    `<tr class="key"><td class="lab">Zusammen</td><td>${evbE(w)}</td><td>${evbE(v)}</td><td></td></tr></tbody></table></div><div class="note" style="margin-top:6px">📏 gemessen · ✏️ eingetragen · ◐ teils geschätzt · 🔮 noch Wert der Prognose. Plus = das E-Auto spart, Minus = es kostet.</div>` +
+    (d.monthly.length ? `<div class="evt-sub">Monat für Monat</div><div class="evt-tw"><table class="evt-tab"><thead><tr><th class="lab">Monat</th><th>km</th><th>Sprit gespart</th><th>€/l</th><th>Strom</th><th>laufend gespart</th></tr></thead><tbody>` +
+      d.monthly.map(m => `<tr><td class="lab">${MON[+m.m.slice(5) - 1].slice(0, 3)} ${m.m.slice(2, 4)}</td><td>${fmt(m.km, 0)}</td><td>${evtE(m.fuel)}</td><td>${fmt(m.price, 2)}</td><td>${evbE(-m.el)}</td><td><b>${evbE(m.run)}</b></td></tr>`).join('') + '</tbody></table></div>' : '');
+}
+function evbAway(d) {
+  const A = (d.away || []).filter(a => !a.done && a.eur == null); if (!A.length) return '';
+  return `<div class="evt-sub">🛣️ Unterwegs geladen – was hat es gekostet?</div>` + A.slice(-6).reverse().map(a => { const t = new Date(a.start * 1000);
+    return `<div class="evb-s" data-ses="${a.id}"><div><b>${t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b>${a.prov ? ' · ' + esc(a.prov) : ''} · ${a.src === 'car' ? fmt(a.kwh, 1) + ' kWh <small>von BMW gemessen' : '≈ ' + fmt(a.kwh, 0) + ' kWh <small>am Akkustand erkannt'} · ${a.eur != null ? ({ auto: 'laut BMW ', list: 'laut Ladekarte ', own: 'laut deinem Preis ', bill: 'wie deine letzte Rechnung ' }[a.how] || '') + fmt(a.eur, 2) + ' €' : 'geschätzt ' + evtE(a.est)}</small></div>` +
+      `<div class="evb-sb"><input type="text" inputmode="decimal" placeholder="Betrag €" value="${a.eur != null ? fmt(a.eur, 2) : ''}" aria-label="Betrag in Euro" data-evb-eur><button class="btn sec" data-evb="ses">Speichern</button><button class="btn sec" data-evb="free">Kostenlos</button><button class="btn sec" data-evb="home">War zu Hause</button></div></div>`; }).join('');
+}
+function evbOut(d) {
+  const set = evbCfg(), tag = d.sample ? '<div class="note">🧪 Beispiel mit erfundenen Werten' + (set.fc ? '' : ' – so sieht es aus, wenn du dein Auto eingetragen hast') + '.</div>' : '';
+  if (!d.ready) {
+    const ok = EVT.R.filter(r => !r.missing.length), st = set.start || d.first_car || '';
+    if (d.need === 'wait') return `<div class="note">⏳ Es geht los am ${new Date(d.start + 'T12:00').toLocaleDateString('de-DE')}. Die Prognose ist eingefroren.</div>`;
+    return `<div class="note">Schon gekauft? Dann friert die App die <b>Vorhersage von vor dem Kauf</b> ein und stellt ab der Übernahme daneben, was wirklich passiert: gefahrene km, Spritpreise deiner Umgebung, dein Strom, Laden unterwegs, Versicherung, Wartung und Wertverlust.</div>` +
+      (ok.length ? `<div class="evt-g" style="margin-top:10px"><div class="evt-f w"><label>Welches Auto hast du gekauft?</label><select id="evb-cand">${ok.map(r => `<option value="${r.c.id}"${r.c.id === EVT.altSel || r.c.id === EVT.sel ? ' selected' : ''}>${esc(r.c.name || 'Kandidat')} · ${EVT_FIN[r.fin]}</option>`).join('')}</select></div>` +
+        `<div class="evt-f"><label>Übernahme am</label><input type="date" id="evb-start" value="${esc(st)}"></div>` + evtF('Kilometerstand dabei', 'id="evb-odo"', set.odo0, 'z. B. 15', { int: 1 }) + `</div>` +
+        `<div class="note" style="margin-top:8px">Verglichen wird mit „${esc(EVT.cfg.cur.name || 'jetziges Auto')}“ und den Werten, die gerade in diesem Werkzeug stehen. Stimmen sie noch mit denen vor dem Kauf überein, sind das die Behauptungen von damals.</div><button class="btn" data-evb="freeze" style="margin-top:10px">🧊 Prognose einfrieren und starten</button>`
+        : `<div class="note evt-warn">Dafür muss das gekaufte Auto unter 📋 Kandidaten stehen – mit Preis oder Rate. Leg es dort an, dann geht es hier weiter.</div>`);
+  }
+  const k = EVB.mode, all = k === 'all', dif = d.real[k] - d.want[k], S = (!all && d.say_run) || d, ic = { good: '✅', bad: '⚠️', even: '👍', early: '🌱' }[S.mood] || '', R = [['auto', 'Bisher'], ['12', '1. Jahr'], ['all', Math.round(d.months_total / 12) + ' Jahre']];
+  const be = m => m == null ? 'nicht in ' + Math.round(d.months_total / 12) + ' Jahren' : m <= 0 ? 'von Anfang an' : 'nach ' + fmt(m, 0) + ' Monaten';
+  let h = tag + `<div class="evb-h ${S.mood}"><b>${ic} ${esc(S.head)}</b><span>${esc(S.text)}</span></div>` +
+    `<div class="grid2" style="margin-top:10px">` + evtKpi(evbE(d.real[k]), all ? 'Vorteil bisher, alles zusammen' : 'laufend gespart bisher', EVB_COL.real) + evtKpi(evbE(d.want[k]), 'war bis heute vorhergesagt') +
+    evtKpi(evbE(dif), dif >= 0 ? 'besser als vorhergesagt' : 'schlechter als vorhergesagt', dif >= 0 ? EVB_COL.good : EVB_COL.bad) +
+    evtKpi(d.per100.el != null ? `${fmt(d.per100.el, 2)} €` : '–', `Strom je 100 km · Sprit wären ${fmt(d.per100.fuel, 2)} €`) + `</div>` +
+    `<div class="mchips" style="margin-top:12px"><button class="mchip${all ? ' on' : ''}" data-evb="mode" data-v="all" aria-pressed="${all}">Alles zusammen</button><button class="mchip${all ? '' : ' on'}" data-evb="mode" data-v="run" aria-pressed="${!all}">Nur laufende Kosten</button></div>` +
+    `<div class="mchips" style="margin-top:6px">${R.map(([v, l]) => `<button class="mchip${EVB.range === v ? ' on' : ''}" data-evb="range" data-v="${v}" aria-pressed="${EVB.range === v}">${l}</button>`).join('')}</div>` +
+    `<div class="evt-sub" style="margin-top:10px">Vorteil ggü. ${esc(d.old)} in €, aufsummiert seit der Übernahme</div>` + evbChart(d) +
+    `<div class="evt-lgs"><span class="evt-lg"><i style="background:${EVB_COL.real}"></i>wirklich</span><span class="evt-lg"><i style="background:repeating-linear-gradient(90deg,${EVB_COL.plan} 0 6px,transparent 6px 9px)"></i>vorhergesagt</span>` +
+    (d.proj && EVB.range !== 'auto' ? `<span class="evt-lg"><i style="background:repeating-linear-gradient(90deg,${EVB_COL.real} 0 2px,transparent 2px 5px)"></i>wenn es so weitergeht</span>` : '') + `</div>`;
+  const yrs = Math.round(d.months_total / 12);
+  h += `<div class="note" style="margin-top:8px">Nach ${yrs} Jahren: vorhergesagt <b>${evbE(d.end.plan[k])}</b>` + (d.end.proj ? `, so wie es läuft <b>${evbE(d.end.proj[k])}</b>` : '') + '.' +
+    (all ? ` Im Plus: vorhergesagt ${be(d.even.plan)}${d.proj ? `, so wie es läuft ${be(d.even.now)}` : ''}.` : '') + (d.days < 365 && d.proj ? ' Die Hochrechnung ist grob, solange kein ganzes Jahr dabei ist.' : '') + `</div>`;
+  if (d.hints.length) h += `<ul class="evt-adv">${d.hints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  h += evbAway(d) + `<div class="evt-sub">Warum anders als vorhergesagt?</div>` + evbReasons(d);
+  h += `<details class="evt-more" data-evb-d="tab"><summary>📋 Alle Posten und Monate</summary>${evbTable(d)}</details>`;
+  h += `<div class="note" style="margin-top:8px;color:var(--muted)">${d.notes.map(esc).join(' ')}${d.co2 > 0 ? ` Nebenbei ≈ ${fmt(d.co2, 0)} kg CO₂ weniger.` : ''}</div>`;
+  return h;
+}
+function evbForm(d) {
+  const c = evbCfg(), t = EVB_T.find(x => x[0] === EVB.t) || EVB_T[0], f = t[2], today = _hpdDateStr(new Date()), log = Array.isArray(c.log) ? c.log : [], wo = [...new Set(log.filter(e => e.t === t[0] && e.wo).map(e => e.wo))].slice(-20);
+  const unit = { elP: 'Preis (€/kWh)', fuelP: 'Preis (€/Liter)' }[t[0]];
+  let h = `<div class="mchips">${EVB_T.map(([k, l]) => `<button class="mchip${k === t[0] ? ' on' : ''}" data-evb="type" data-v="${k}" aria-pressed="${k === t[0]}">${l}</button>`).join('')}</div>` + (EVB_HELP[t[0]] ? `<div class="note" style="margin:8px 0">${EVB_HELP[t[0]]}</div>` : '') +
+    `<div class="evt-g" id="evb-f"><div class="evt-f"><label>${/^(ins|elP|fuelP)$/.test(t[0]) ? 'gültig ab' : 'am'}</label><input type="date" id="evb-d" value="${/^ins$/.test(t[0]) && !(c.ins || []).length ? c.start || today : today}"></div>` +
+    (f.includes('p') ? evtF(unit, 'id="evb-p"', null, t[0] === 'elP' ? 'z. B. 0,31' : 'z. B. 1,68') : '') + (f.includes('k') ? evtF('kWh', 'id="evb-k"', null, 'z. B. 32,5') : '') + (f.includes('e') ? evtF(t[0] === 'heim' ? 'Betrag (€, optional)' : 'Betrag (€)', 'id="evb-e"', null, 'z. B. 18,40') : '') +
+    (f.includes('c') ? evtF('oder ct/kWh', 'id="evb-c"', null, 'z. B. 59') : '') + (f.includes('o') ? evtF('Kilometerstand', 'id="evb-o"', null, 'z. B. 1250', { int: 1 }) : '') +
+    (f.includes('z') ? `<div class="evt-f w"><label>Zahlweise</label><select id="evb-z"><option value="1">einmal im Jahr</option><option value="2">halbjährlich</option><option value="4">vierteljährlich</option><option value="12">monatlich</option></select></div>` : '') +
+    (f.includes('w') ? `<div class="evt-f w"><label>${t[0] === 'laden' ? 'Wo / Anbieter' : 'Notiz'} (optional)</label><input type="text" id="evb-w" maxlength="60" list="evb-wl" autocomplete="off"><datalist id="evb-wl">${wo.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist></div>` : '') +
+    `</div><button class="btn" data-evb="add" style="margin-top:10px">Eintragen</button>${EVB.msg ? `<div class="note" role="status" style="margin-top:6px">${esc(EVB.msg)}</div>` : ''}`;
+  const per = { 1: 'im Jahr', 2: 'halbjährlich', 4: 'vierteljährlich', 12: 'im Monat' }, rows = [];
+  log.forEach(e => { const T = EVB_T.find(x => x[0] === e.t); if (T) rows.push([e.d, T[1], [e.kwh != null ? fmt(e.kwh, 1) + ' kWh' : '', e.eur != null ? fmt(e.eur, 2) + ' €' : '', e.km != null ? fmt(e.km, 0) + ' km' : '', e.wo ? esc(e.wo) : ''].filter(Boolean).join(' · '), 'log', e.id]); });
+  (c.ins || []).forEach((e, i) => rows.push([e.d, '🛡️ Versicherung', `${fmt(e.eur, 2)} € ${per[e.per] || ''}`, 'ins', i]));
+  (c.elP || []).forEach((e, i) => rows.push([e.d, '🔌 Strompreis', `${fmt(e.p * 100, 1)} ct/kWh`, 'elP', i])); (c.fuelP || []).forEach((e, i) => rows.push([e.d, '⛽ Spritpreis', `${fmt(e.p, 3)} €/l`, 'fuelP', i]));
+  rows.sort((a, b) => a[0] < b[0] ? 1 : -1);
+  if (rows.length) h += `<div class="evt-sub">Eingetragen (${rows.length})</div><div class="evb-log">${rows.slice(0, EVB.more ? 999 : 12).map(r => `<div><span><b>${new Date(r[0] + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })}</b> ${r[1]}<small>${r[2]}</small></span><button class="evb-x" data-evb="del" data-k="${r[3]}" data-v="${esc(String(r[4]))}" aria-label="Eintrag löschen">✕</button></div>`).join('')}</div>` + (rows.length > 12 && !EVB.more ? `<button class="btn sec" data-evb="more">Alle zeigen</button>` : '');
+  return h;
+}
+function evbBase(d) {
+  const c = evbCfg(), f = c.fc; if (!f) return '<div class="note">Erst oben die Prognose einfrieren.</div>';
+  const F = (l, k, ph, o) => evtF(l, `data-evbk="${k}"`, c[k], ph != null && isFinite(ph) ? 'Prognose: ' + evtInVal(ph, 2) : ph || '', o);
+  return `<div class="evt-sub" style="margin-top:4px">Übernahme</div><div class="evt-g"><div class="evt-f"><label>Übernahme am</label><input type="date" data-evbk="start" value="${esc(c.start || '')}"></div>` + F('Kilometerstand dabei', 'odo0', 'z. B. 15', { int: 1 }) + `</div>` +
+    `<div class="evt-sub">So lief der Kauf wirklich</div><div class="note" style="margin-bottom:6px">Leer heißt: wie vorhergesagt.</div><div class="evt-g">` + F(f.fin === 'bar' ? 'Kaufpreis mit Nebenkosten (€)' : 'Anzahlung mit Nebenkosten (€)', 'buy', f.once) + (f.fin !== 'bar' ? F('Monatsrate (€)', 'rate', f.rate) : '') + (f.sale > 0 ? F('Altes Auto verkauft für (€)', 'sale', f.sale) : '') + F('Förderung bekommen (€)', 'sub', f.sub) + F('Kfz-Steuer E-Auto (€/Jahr)', 'taxNew', f.taxNew) + `</div>` +
+    `<div class="evt-sub">Was das alte Auto gekostet hätte</div><div class="evt-g"><div class="evt-f"><label>Kraftstoff</label>${evbFuelSel(c)}</div>` +
+    F('Verbrauch (l/100 km)', 'l100', f.l100) + F('Versicherung (€/Jahr)', 'insOld', f.insOld) + F('Kfz-Steuer (€/Jahr)', 'taxOld', f.taxOld) + F('Wartung + Reparatur (€/Jahr)', 'maintOld', f.maintOld) + F('AdBlue (€ je 1.000 km)', 'adb', 'Diesel: 1,5') + F('Laden unterwegs ohne Beleg (€/kWh)', 'pub', f.pubPrice) + `</div>` +
+    `<div class="note" style="margin-top:10px">🧊 Prognose eingefroren am ${new Date((f.ts || 0) * 1000).toLocaleDateString('de-DE')}: ${esc(f.name)} statt ${esc(f.old)}, ${fmt(f.km, 0)} km im Jahr. Änderungen im Werkzeug unten ändern sie nicht mehr.</div><button class="btn sec" data-evb="thaw" style="margin-top:8px">Prognose verwerfen und neu einfrieren</button>`;
+}
+const EVB_FUELS = [['diesel', 'Diesel'], ['e5', 'Super E5'], ['e10', 'Super E10']];
+function evbFuelSel(c) { return `<select data-evbk="fuel" aria-label="Kraftstoff">${EVB_FUELS.map(([v, l]) => `<option value="${v}"${(c.fuel || 'diesel') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`; }
+function evbFuel(d) {
+  const T = (d && d.tanker) || {}, k = evbCfg().fuel || 'diesel', S = (T.stations || []).filter(s => s[k] && s.open).sort((a, b) => a[k] - b[k]).slice(0, 5), L = T.levels && T.levels[k];
+  let h = `<div class="evt-f" style="margin-bottom:8px"><label>Womit fährt das alte Auto?</label>${evbFuelSel(evbCfg())}</div>`;
+  if (T.connected) h += `<div class="note">✅ Verbunden${L ? ` – um die Ecke gerade <b>${fmt(L.price, 2)} €</b> je Liter ${Object.fromEntries(EVB_FUELS)[k] || ''} (${L.n > 3 ? `Mittel der drei günstigsten von ${L.n} offenen Tankstellen` : L.n > 1 ? `Mittel der ${L.n} offenen Tankstellen` : 'nur eine Tankstelle offen'})` : ' – die ersten Preise kommen mit der nächsten Abfrage zwischen 6 und 22 Uhr'}.</div>` + (T.error ? `<div class="note evt-warn">⚠️ ${esc(T.error)}</div>` : '') +
+    (S.length ? `<div class="evb-log">${S.map(s => `<div><span>${esc(s.brand || s.name)}<small>${esc(s.name)}${s.dist != null ? ` · ${fmt(s.dist, 1)} km` : ''}</small></span><b>${fmt(s[k], 3)} €</b></div>`).join('')}</div>` : '');
+  else h += `<div class="note">Jeden Tag der echte Spritpreis deiner Umgebung: über <b>Tankerkönig</b>, die freie Schnittstelle zu den amtlichen Meldungen aller Tankstellen. Du brauchst einen kostenlosen Schlüssel – auf <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener" style="color:var(--accent)">creativecommons.tankerkoenig.de</a> anfordern und hier einfügen.</div>`;
+  if (T.connected && T.night) h += '<div class="note">🌙 Nachts haben nur wenige offen und sind teurer. Dieser Preis wird gezeigt, zählt aber nicht mit – gerechnet wird mit dem Mittel von 6 bis 22 Uhr.</div>';
+  const la = parseFloat(localStorage.getItem(PV_LS.lat)), lo = parseFloat(localStorage.getItem(PV_LS.lon));
+  if (T.connected && T.location && isFinite(la) && isFinite(lo)) h += `<div class="note">📍 Gesucht ab ${addrInUse(addrGet()) ? (addrGet().exact ? 'deinem Haus' : 'der Mitte deines Orts') : 'deinem Standort im PV-Tab, oft nur die Ortsmitte'} (<a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=15/${la}/${lo}" target="_blank" rel="noopener" style="color:var(--accent)">Karte</a>). <a href="#" data-addr-open="1" style="color:var(--accent)">${addrGet() ? 'Adresse ändern' : 'Adresse eintragen'}</a></div>`;
+  if (T.location === false) h += `<div class="note evt-warn">📍 Dein Standort fehlt noch: <a href="#" data-addr-open="1" style="color:var(--accent)">Adresse eintragen</a>. Er wird für die Umkreissuche an Tankerkönig geschickt.</div>`;
+  return h + `<div class="evt-g" style="margin-top:8px"><div class="evt-f w"><label>${T.connected ? 'Anderer Schlüssel (leer = behalten)' : 'Tankerkönig-Schlüssel'}</label><input type="password" id="evb-key" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>` + evtF('Umkreis (km)', 'id="evb-rad"', T.radius || 5, '5', { int: 1 }) + `</div>` +
+    `<div class="evx-btns"><button class="btn sec" data-evb="key">Speichern und testen</button>${T.connected ? '<button class="btn sec" data-evb="unkey">Trennen</button>' : ''}</div><div class="note" id="evb-key-msg" role="status">${esc(EVB.keyMsg || '')}</div><div class="note" style="color:var(--muted)">Der Schlüssel bleibt auf deiner Bridge. Preise: Tankerkönig / MTS-K, CC BY 4.0. Abfrage einmal pro Stunde.</div>`;
+}
+function evbRender(force) {
+  const out = $('evt-bil'); if (!out) return;
+  evbInit();
+  if (!EVB.d && !EVB.err) { if (!out.innerHTML) out.innerHTML = '<div class="note">Lade …</div>'; evbLoad().then(() => evbRender(force)); return; }
+  const d = EVB.d, rdy = !!(d && d.ready), open = [...out.querySelectorAll('details[data-evb-d][open]')].map(x => x.dataset.evbD);
+  const foc = !force && document.activeElement && document.activeElement.closest && document.activeElement.closest('#evt-bil-card input,#evt-bil-card select');
+  if (foc) return;
+  out.innerHTML = d ? evbOut(d) : `<div class="note">⚠️ Nicht geladen: ${esc(EVB.err)}</div>`;
+  open.forEach(k => { const x = out.querySelector(`details[data-evb-d="${k}"]`); if (x) x.open = true; });
+  const show = (id, on, html) => { const det = $(id + '-det'), b = $(id); if (det) det.hidden = !on; if (b && on) b.innerHTML = html(); };
+  show('evt-bil-in', rdy, () => evbForm(d)); show('evt-bil-base', rdy && !!evbCfg().fc, () => evbBase(d)); show('evt-bil-fuel', rdy || !!(d && d.tanker && d.tanker.connected), () => evbFuel(d));
+}
+function evbInit() {
+  if (EVB.init) return; const card = $('evt-bil-card'); if (!card) return; EVB.init = true;
+  const val = id => { const e = $(id); return e ? evtNum(e.value) : NaN; }, nn = v => isFinite(v) ? v : null, nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const addLog = e => { const c = evbCfg(); c.log = (Array.isArray(c.log) ? c.log : []).concat([Object.assign({ id: nid() }, e)]); return evbSave(c, 'Eingetragen.'); };
+  const fail = m => { EVB.msg = ''; const b = card.querySelector('[data-evb="add"]'); if (b) { let n = b.nextElementSibling; if (!n || !n.classList.contains('note')) { n = document.createElement('div'); n.className = 'note'; b.after(n); } n.setAttribute('role', 'status'); n.textContent = m; } };
+  card.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-evb]'); if (!b) return; const a = b.dataset.evb, v = b.dataset.v;
+    if (a === 'mode' || a === 'range') { EVB[a] = v; evbRender(true); return; }
+    if (a === 'type') { EVB.t = v; EVB.msg = ''; $('evt-bil-in').innerHTML = evbForm(EVB.d); return; }
+    if (a === 'more') { EVB.more = true; $('evt-bil-in').innerHTML = evbForm(EVB.d); return; }
+    if (a === 'freeze') {
+      const st = $('evb-start').value, o = val('evb-odo'); if (!st) { $('evb-start').focus(); return; }
+      const fc = evbSnapshot($('evb-cand').value, st); if (!fc) { alert('Die Prognose lässt sich so nicht rechnen – fehlt beim Kandidaten noch Preis oder Rate?'); return; }
+      const c = evbCfg(); c.start = st; if (isFinite(o)) c.odo0 = o; c.fc = fc; if (!c.fuel) c.fuel = EVT.cfg.cur.fuel === 'diesel' ? 'diesel' : 'e10'; EVB.t = 'ins'; await evbSave(c); return;
+    }
+    if (a === 'thaw') { if (!confirm('Die eingefrorene Prognose verwerfen? Deine Einträge bleiben, aber die Vorhersage von damals ist danach weg.')) return; const c = evbCfg(); delete c.fc; await evbSave(c); return; }
+    if (a === 'ses' || a === 'free' || a === 'home') {
+      const row = b.closest('[data-ses]'), id = +row.dataset.ses, s = (EVB.d.away || []).find(x => x.id === id); if (!s) return;
+      if (a === 'home') { const c = evbCfg(); c.home = (Array.isArray(c.home) ? c.home : []).concat([id]).slice(-400); await evbSave(c); return; }
+      const e = a === 'free' ? 0 : evtNum(row.querySelector('[data-evb-eur]').value); if (!isFinite(e) || e < 0) { row.querySelector('[data-evb-eur]').focus(); return; }
+      await addLog({ d: _hpdDateStr(new Date(s.end * 1000)), t: 'laden', kwh: s.kwh, eur: e, ses: id, wo: a === 'free' ? 'kostenlos' : '' }); return;
+    }
+    if (a === 'del') { const c = evbCfg(), k = b.dataset.k; if (k === 'log') c.log = (c.log || []).filter(e => e.id !== v); else c[k] = (c[k] || []).filter((_, i) => i !== +v); await evbSave(c, 'Gelöscht.'); return; }
+    if (a === 'add') {
+      const t = EVB.t, d = $('evb-d').value; if (!d) return fail('Bitte ein Datum wählen.');
+      if (t === 'elP' || t === 'fuelP') { let p = val('evb-p'); if (t === 'elP' && p > 5) p /= 100; if (!(p > 0.01 && p < (t === 'elP' ? 5 : 9))) return fail('Bitte einen Preis eingeben, z. B. ' + (t === 'elP' ? '0,31.' : '1,68.')); const c = evbCfg(); c[t] = (c[t] || []).filter(e => e.d !== d).concat([{ d, p }]); await evbSave(c, 'Eingetragen.'); return; }
+      let e = nn(val('evb-e')), k = nn(val('evb-k')); const ct = val('evb-c'), o = nn(val('evb-o')), wo = $('evb-w') ? $('evb-w').value.trim() : '';
+      if (t === 'ins') { if (e == null || e < 0) return fail('Bitte den Beitrag eingeben.'); const c = evbCfg(); c.ins = (c.ins || []).filter(x => x.d !== d).concat([{ d, eur: e, per: +$('evb-z').value }]); await evbSave(c, 'Eingetragen.'); return; }
+      if (t === 'laden' && e == null && k != null && ct >= 0) e = Math.round(k * ct) / 100;
+      if (t === 'km' ? !(o >= 0) : t === 'heim' ? !(k > 0) : t === 'laden' ? e == null && !(k > 0) : e == null) return fail(t === 'km' ? 'Bitte den Kilometerstand eingeben.' : t === 'heim' || t === 'laden' ? 'Bitte kWh oder Betrag eingeben.' : 'Bitte einen Betrag eingeben.');
+      if ((e != null && e < 0) || (k != null && k < 0)) return fail('Bitte ohne Minus eingeben.');
+      const x = { d, t }; if (e != null) x.eur = e; if (k != null) x.kwh = k; if (t === 'km') x.km = o; if (wo) x.wo = wo; await addLog(x); return;
+    }
+    if (a === 'key' || a === 'unkey') {
+      const say = m => { EVB.keyMsg = m; const n = $('evb-key-msg'); if (n) n.textContent = m; };
+      if (STATE.demo) return say('Im Demo-Modus ohne Bridge wird nichts verbunden.');
+      say('Einen Moment …'); let r; try { r = await postJSON('/api/fuel/config', a === 'unkey' ? { remove: true } : { key: $('evb-key').value.trim(), radius: nn(val('evb-rad')) || 5 }); } catch (e) { r = { ok: false, error: e.message }; }
+      if (!r || !r.ok) return say('⚠️ ' + ((r && r.error) || 'Fehler'));
+      EVB.keyMsg = a === 'unkey' ? 'Getrennt. Die gesammelten Preise bleiben.' : r.test_error ? 'Gespeichert, aber noch kein Preis: ' + r.test_error : '✅ Gespeichert – Preise gelesen.'; await evbLoad(true); evbRender(true);
+    }
+  });
+  card.addEventListener('change', async ev => {
+    const k = ev.target.dataset && ev.target.dataset.evbk; if (!k) return; const c = evbCfg(), s = ev.target.value.trim();
+    if (k === 'start') { if (!s) return; c.start = s; } else if (k === 'fuel') c.fuel = s; else { const n = evtNum(s); if (isFinite(n) && n >= 0) c[k] = n; else delete c[k]; }
+    await evbSave(c);
+  });
+  card.addEventListener('input', ev => { if (ev.target.id !== 'evb-w' || EVB.t !== 'laden') return; const e = (evbCfg().log || []).filter(x => x.t === 'laden' && x.wo === ev.target.value && x.kwh > 0 && x.eur != null).pop(), f = $('evb-c'); if (e && f && !f.value) f.value = evtInVal(e.eur / e.kwh * 100, 1); });
+}
+/* ---- 🔌 Laden, Kosten & Reichweite (v288) --------------------------------------
+ * Bridge: /api/car/plan (bridge/car_plan.py) rechnet und formuliert, die App zeigt.
+ * Einstellungen: bhe_car (synchronisiert). Ohne Bridge erfundene Beispielwerte. */
+const CARP = { d: null, p: null, err: null, ts: 0 }, CAR_LS = 'bhe_car';
+function carCfg() { try { const c = JSON.parse(localStorage.getItem(CAR_LS) || '{}'); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch (e) { return {}; } }
+function carPlanSample() {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const T = (k, h) => d0.getTime() / 1000 + k * 86400 + h * 3600, wd = k => k < 2 ? ['Heute', 'Morgen'][k] : EVT_WD[(new Date((T(k, 12)) * 1000).getDay() + 6) % 7];
+  return { ok: true, sample: true, empty: false, cap: 64.5, cap_src: 'bmw', soc: 46, need_kwh: 24.4, range_now: 151, has_forecast: true, ready: null, alerts: [],
+    settings: { cap: null, target: 80, reserve: 15, low: 30, from_h: 18, ready: 7, remind: true, km: {} },
+    advice: { kind: 'sun', icon: '☀️', title: 'Morgen 11–15 Uhr anstecken', text: 'Die Sonne reicht für ≈ 13 kWh, das sind ≈ 61 km.' },
+    sun: [{ label: wd(0), kwh: 0, from: null }, { label: wd(1), kwh: 13.2, from: T(1, 11), to: T(1, 15) }, { label: wd(2), kwh: 5.1, from: T(2, 12), to: T(2, 14) }],
+    cheap: { from: T(1, 2), to: T(1, 5), ct: 24.8, save_eur: 2.1 },
+    consumption: { kwh100: 18.6, km: 1650, days: 61, now: 19.6, bins: [{ label: '0–5°', kwh100: 21.4, km: 420 }, { label: '5–10°', kwh100: 19.2, km: 610 }, { label: '10–15°', kwh100: 17.3, km: 380 }, { label: '15–20°', kwh100: 16.1, km: 240 }] },
+    cost: { measured: true, home_kwh: 341, pv_kwh: 118, grid_kwh: 223, away_kwh: 0, ct_kwh: 25.7, eur100: 5.31, pv_share: 0.35, wall100: 20.7, eur100_grid: 7.24, eur100_pv: 1.65 },
+    outlook: { fail: null, days: [0, 1, 2, 3].map(k => ({ label: wd(k), km: 26, trip_km: 0, temp: 5, soc: 46 - 7 * (k + 1), ok: true, trips: k === 1 ? [{ title: 'Schwimmen', place: 'Hallenbad', key: 'hallenbad', km: null }] : [] })) },
+    health: { src: 'bmw', soh: 99, change_pct: null, months: [{ m: '2026-11', kwh: 64.6, range100: 352 }, { m: '2026-12', kwh: 64.5, range100: 331 }] } };
+}
+function carPlanLoad(force) {
+  if (STATE.demo) { CARP.d = CARP.d || carPlanSample(); return Promise.resolve(CARP.d); }
+  if (CARP.p && !force && Date.now() - CARP.ts < 120000) return CARP.p;
+  CARP.ts = Date.now();
+  CARP.p = api('/api/car/plan').then(r => { CARP.d = r && r.ok ? r : null; CARP.err = r && !r.ok ? r.error || 'Fehler' : null; return CARP.d; })
+    .catch(e => { CARP.d = null; CARP.p = null; CARP.err = /404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : e.message; return null; });
+  return CARP.p;
+}
+async function carCfgSave(c) {
+  const v = JSON.stringify(c);
+  try { localStorage.setItem(CAR_LS, v); } catch (e) {}
+  if (STATE.demo) { carPlanRender(); return; }
+  try { await postJSON('/api/settings', { settings: { [CAR_LS]: v } }); } catch (e) { /* the sweep sends it again */ }
+  SAV.p = null;
+  await carPlanLoad(true); carPlanRender();
+}
+const carHH = ts => { const d = new Date(ts * 1000), m = d.getMinutes(); return d.getHours() + (m ? ':' + String(m).padStart(2, '0') : ''); };
+function carBar(label, frac, val, col, sub) {
+  return `<div class="cp-r"><span class="cp-l">${label}</span><span class="cp-b"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(0)}%;background:${col}"></i></span><span class="cp-v">${val}</span>${sub ? `<span class="cp-s">${sub}</span>` : ''}</div>`;
+}
+function carPlanRender() {
+  const el = $('evt-plan'); if (!el) return;
+  const d = CARP.d;
+  if (!d) {
+    if (CARP.err) { el.innerHTML = `<div class="note">⚠️ ${esc(CARP.err)}</div>`; return; }
+    el.innerHTML = '<div class="note">Lade …</div>'; carPlanLoad().then(() => { if (CARP.d || CARP.err) carPlanRender(); }); return;
+  }
+  if (d.empty) { el.innerHTML = '<div class="note">Sobald dein Auto über BMW CarData verbunden ist, stehen hier Lade-Empfehlung, Kosten je 100 km und ob der Akku für die nächsten Tage reicht.</div>'; return; }
+  // the car is there: both cards move to the top of the tab
+  const intro = $('evt-intro'), pc = $('evt-plan-card'), cc = $('evt-car-card');
+  const tc = $('evt-trip-card');
+  if (intro && pc && cc && intro.nextElementSibling !== pc) { intro.after(pc); pc.after(cc); if (tc) cc.after(tc); }
+  const open = new Set(Array.from(el.querySelectorAll('details[open]')).map(x => x.dataset.k)), A = d.advice, C = d.cost || {}, N = d.consumption || {}, S = d.settings;
+  let h = d.sample ? '<div class="note">🧪 Beispielwerte (Demo ohne Bridge).</div>' : d.demo ? '<div class="note">🧪 Demo-Daten der Bridge – erfundenes Auto.</div>' : '';
+  h += `<div class="cp-adv cp-${esc(A.kind)}"><div class="cp-ic">${A.icon}</div><div><b>${esc(A.title)}</b><div>${esc(A.text)}</div></div></div>`;
+  const c100 = N.now || 20, sun = d.sun || [];
+  if (sun.length) {
+    const mx = Math.max(6, ...sun.map(x => x.kwh));
+    h += '<div class="cp-h">☀️ Sonne fürs Auto</div>' + sun.map(x => carBar(x.label, x.kwh / mx, x.kwh >= 0.5 ? `≈ ${fmt(x.kwh, 0)} kWh` : '–', '#f6b93b',
+      x.from && x.kwh >= 0.5 ? `${carHH(x.from)}–${carHH(x.to) === '0' ? '24' : carHH(x.to)} Uhr · ≈ ${fmt(x.kwh * 0.9 / c100 * 100, 0)} km` : x.away_kwh >= 2 ? `≈ ${fmt(x.away_kwh, 0)} kWh, aber Auto meist weg` : 'nichts übrig')).join('');
+  } else h += '<div class="note">Für die Sonnen-Prognose fehlt der Standort (Setup → Mein Zuhause) oder ein paar Tage PV-Daten.</div>';
+  if (d.cheap) h += `<div class="note" style="margin-top:6px">💶 Mit deinem Tibber-Tarif am günstigsten: <b>${carHH(d.cheap.from)}–${carHH(d.cheap.to)} Uhr</b>, ${fmt(d.cheap.ct, 1)} ct/kWh${d.cheap.save_eur >= 0.1 ? ` – spart ≈ ${fmt(d.cheap.save_eur, 2)} € gegenüber sofort` : ''}.</div>`;
+  const kp = (v, l, col) => `<div class="kpi sm"><div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
+  const env = evtEnv(evtCfg()), fuel = env.l100 * env.fuelP, own = localStorage.getItem(EV_LS.l100) != null;
+  h += '<div class="cp-h">💶 Kosten je 100 km</div><div class="grid2">' +
+    kp(C.eur100 != null ? fmt(C.eur100, 2) + ' €' : '–', `Strom, letzte 90 Tage${C.measured ? '' : ' (geschätzt)'}`, '#4be0b0') +
+    kp(fmt(fuel, 2) + ' €', `${own ? 'Sprit' : 'Sprit (Annahme)'}: ${fmt(env.l100, 1)} l × ${fmt(env.fuelP, 2)} €`) +
+    kp(C.pv_share != null ? fmt(C.pv_share * 100, 0) + ' %' : '–', 'Sonne im Akku') +
+    kp(N.kwh100 != null ? fmt(N.kwh100, 1) : '–', 'kWh je 100 km aus dem Akku') + '</div>';
+  if (C.eur100_grid != null) h += `<div class="note">Nur Netzstrom ${fmt(C.eur100_grid, 2)} €, nur Sonne ${fmt(C.eur100_pv, 2)} € (entgangene Einspeisung). ${C.measured ? 'kWh und Sonnenanteil von der Wallbox.' : 'Ohne Wallbox-Werte aus Akku-% und Netzbezug während des Ladens geschätzt.'}${C.away_kwh >= 1 ? ` Unterwegs geladen: ≈ ${fmt(C.away_kwh, 0)} kWh.` : ''} 10 % Ladeverlust angenommen.</div>`;
+  else h += '<div class="note">Der Verbrauch erscheint nach etwa 50 gefahrenen km.</div>';
+  const O = d.outlook || { days: [] };
+  h += `<div class="cp-h">📅 Reicht der Akku ohne Laden?</div>` + O.days.map(x => carBar(x.label, (x.soc || 0) / 100, x.soc != null ? x.soc + ' %' : '–', x.ok ? '#4be0b0' : '#ef6c4d',
+    `${fmt(x.km + x.trip_km, 0)} km${x.trip_km ? ` (${fmt(x.trip_km, 0)} für Termine)` : ''}${x.temp != null ? ` · ${fmt(x.temp, 0)}°` : ''}${x.ok ? '' : ` · unter ${fmt(S.reserve, 0)} % Reserve`}`)).join('');
+  const trips = []; O.days.forEach(x => x.trips.forEach(t => { if (!trips.some(q => q.key === t.key)) trips.push(Object.assign({ label: x.label }, t)); }));
+  if (trips.length) h += '<div class="note" style="margin-top:6px">Termine mit Ort – trag die einfache Strecke ein, sie bleibt auf deiner Bridge:</div>' + trips.slice(0, 8).map(t =>
+    `<label class="cp-t"><span>${esc(t.label)}: ${esc(t.title)}${t.place && t.place !== t.title ? ` <small>${esc(t.place.split('\n')[0])}</small>` : ''}</span><input type="number" inputmode="decimal" min="0" max="2000" data-cpkm="${esc(t.key)}" value="${t.km != null ? t.km : ''}" placeholder="km"></label>`).join('');
+  const det = (k, t, b) => `<details class="evt-more" data-k="${k}"${open.has(k) ? ' open' : ''}><summary>${t}</summary>${b}</details>`;
+  const bm = Math.max(1, ...(N.bins || []).map(b => b.kwh100));
+  h += det('temp', '❄️ Verbrauch nach Außentemperatur', (N.bins || []).length ? N.bins.map(b => carBar(b.label, b.kwh100 / bm, fmt(b.kwh100, 1) + ' kWh', '#338ced', `≈ ${fmt(d.cap / b.kwh100 * 100, 0)} km mit vollem Akku · aus ${fmt(b.km, 0)} km`)).join('') +
+    `<div class="note">Bei der heutigen Temperatur ≈ ${fmt(c100, 1)} kWh/100 km${d.range_now != null ? `, damit reicht der Akku jetzt für ≈ <b>${fmt(d.range_now, 0)} km</b>` : ''}. Gemessen inklusive Standverbrauch.</div>` : '<div class="note">Braucht Fahrten bei verschiedenen Temperaturen (je Stufe mindestens 40 km) und den Standort im PV-Tab.</div>');
+  const H = d.health || { months: [] }, hm = H.months.slice(-12);
+  h += det('soh', '🔋 Akku-Gesundheit', (H.soh != null ? `<div class="note">BMW meldet <b>${fmt(H.soh, 0)} %</b> Gesundheit.</div>` : '') + (hm.length ? '<div style="overflow-x:auto"><table class="cp-tab"><tr><th>Monat</th><th>nutzbar</th><th>Reichweite bei 100 %</th></tr>' +
+    hm.map(m => `<tr><td>${m.m.slice(5)}/${m.m.slice(0, 4)}</td><td>${m.kwh != null ? fmt(m.kwh, 1) + ' kWh' : '–'}</td><td>${m.range100 != null ? fmt(m.range100, 0) + ' km' : '–'}</td></tr>`).join('') + '</table></div>' : '') +
+    `<div class="note">${H.src === 'bmw' ? 'Nutzbare Energie direkt von BMW.' : H.src === 'wallbox' ? 'Gemessen aus Wallbox-kWh und Akku-Hub je Ladung (ab 20 %).' : 'BMW liefert die Kapazität für dieses Auto (noch) nicht – sie wird auch aus Wallbox-Ladungen ab 20 % Hub berechnet.'} ` +
+    `${H.change_pct != null ? `Seit Beginn ${H.change_pct > 0 ? '+' : ''}${fmt(H.change_pct, 1)} %. ` : 'Ein Trend erscheint ab vier Monaten. '}Die Reichweite schwankt vor allem mit dem Wetter.</div>`);
+  const inp = (k, l, v, a) => `<div><label>${l}</label><input type="number" inputmode="decimal" data-cpset="${k}" value="${v != null ? v : ''}" ${a}></div>`;
+  h += det('set', '⚙️ Einstellungen', `<div class="grid2">` + inp('target', 'Laden bis (%)', S.target, 'min="30" max="100"') + inp('reserve', 'Reserve (%)', S.reserve, 'min="0" max="50"') +
+    inp('low', 'Erinnern ab Akku (%)', S.low, 'min="5" max="80"') + inp('from_h', 'Erinnern ab (Uhr)', S.from_h, 'min="12" max="23"') + inp('ready', 'Fertig bis (Uhr)', S.ready, 'min="0" max="23"') +
+    inp('odo0', 'Kilometerstand bei Übernahme', S.odo0, 'min="0" max="999999" placeholder="Neuwagen: 0"') +
+    inp('cap', 'Akku nutzbar (kWh)', S.cap, `min="10" max="200" placeholder="${d.cap_src === 'bmw' ? 'von BMW: ' + fmt(d.cap, 1) : 'Annahme: ' + fmt(d.cap, 0)}"`) + '</div>' +
+    `<label class="cp-t"><span>🔌 Erinnerung im Dashboard und auf dem Apple TV</span><input type="checkbox" data-cpset="remind"${S.remind ? ' checked' : ''}></label>` +
+    '<div class="note">Wallbox-Leistung, Phasen, „Auto zuerst“ und öffentlicher Ladepreis kommen aus ⚙️ Annahmen → 🚗 Fahren &amp; Laden, der Hausakku aus dem PV-Tab. Mit dem Kilometerstand bei Übernahme zählt „E-Auto gespart“ in den Dashboards alle Kilometer, sonst erst ab der Verbindung mit BMW CarData.</div>');
+  if (d.cap_src === 'default') h += `<div class="note">⚠️ Akkugröße noch angenommen (${fmt(d.cap, 0)} kWh) – trag sie unter ⚙️ ein, dann stimmen kWh und Kosten.</div>`;
+  el.innerHTML = h;
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !(t.dataset.cpkm != null || t.dataset.cpset)) return;
+  const c = carCfg(), v = t.type === 'checkbox' ? t.checked : t.value === '' ? null : parseFloat(t.value);
+  if (typeof v === 'number' && !isFinite(v)) return;
+  if (t.dataset.cpset) { if (v === null) delete c[t.dataset.cpset]; else c[t.dataset.cpset] = v; }
+  else { c.km = c.km && typeof c.km === 'object' ? c.km : {}; if (v === null) delete c.km[t.dataset.cpkm]; else c.km[t.dataset.cpkm] = v; }
+  carCfgSave(c);
+});
+function bmwHistLine(h) {                       // BMW's own list of charges: once a day, after a charge and with „Jetzt abrufen“
+  if (!h || (!h.ts && !h.err)) return '<br>🔌 Ladehistorie: kommt mit dem nächsten Abruf, danach einmal am Tag und nach jedem Laden.';
+  if (h.err) return `<br>🔌 Ladehistorie: nicht gelesen – ${esc(h.err)}`;
+  if (h.odd) return `<br>🔌 Ladehistorie: BMW antwortet, aber anders als erwartet. Diese Feldnamen (ohne Werte) helfen beim Beheben: <small>${esc(h.odd.join(', '))}</small>`;
+  const at = (t, o) => new Date(t * 1000).toLocaleString('de-DE', Object.assign({ day: 'numeric', month: 'numeric' }, o)), hm = { hour: '2-digit', minute: '2-digit' };
+  return `<br>🔌 Ladehistorie: ${h.n ? `${h.n === 1 ? '1 Ladevorgang, am' : h.n + ' Ladevorgänge, der letzte am'} ${at(h.last, hm)} Uhr` : 'noch keine Ladevorgänge'}` +
+    (h.n ? ` · ${h.paid ? h.paid + ' mit Betrag von BMW' : 'BMW nennt keinen Betrag'}` : '') + (h.zero ? ` · ${h.zero === 1 ? '1 Versuch' : h.zero + ' Versuche'} ohne Strom weggelassen` : '') + (h.nokwh ? ` · bei ${h.nokwh} nennt BMW keine kWh` : '') +
+    ` · gelesen ${at(h.ts, hm)} Uhr`;
+}
 function bmwSetupRender() {
   const st = $('bmw-status'); if (!st) return;
   const d = CAR.d, hh = STATE.health || {};
   if (hh.mode === 'demo' || (d && d.demo)) st.innerHTML = '<b>Demo</b> – die Auto-Karte im E-Auto-Tab zeigt ein erfundenes Auto. Verbinde auf deiner Bridge dein echtes Konto.';
   else if (d && d.pending) st.innerHTML = `⏳ Anmeldung läuft: <a href="${esc(d.pending.verification_uri)}" target="_blank" rel="noopener">bei BMW bestätigen</a>, Code <b>${esc(d.pending.user_code)}</b>`;
   else if (d && d.connected) st.innerHTML = `<b style="color:#4be0b0">Verbunden ✓</b>${d.vin_end ? ' – Fahrzeug …' + esc(d.vin_end) : ''} · alle ${d.interval_min} Min. · heute ${d.quota ? d.quota.n : 0}/${d.quota ? d.quota.limit : 50} Abrufe` +
-    (d.last_ok ? ` · zuletzt ${carAge(d.last_ok)}` : '') + (d.last_error ? `<br>⚠️ ${esc(d.last_error)}` : '');
+    (d.last_ok ? ` · zuletzt ${carAge(d.last_ok)}` : '') + (d.last_error ? `<br>⚠️ ${esc(d.last_error)}` : '') + bmwHistLine(d.history);
   else st.textContent = hh.bmw_connected ? 'Verbunden ✓' : 'Noch nicht verbunden.';
   const iv = $('bmw-iv'); if (iv && d && d.interval_min && !iv.dataset.touched) iv.value = d.interval_min;
   if (d && d.extra) ['lights', 'moving', 'locked', 'doors_open'].forEach(k => { const el = $('bmw-x-' + k); if (el && !el.dataset.touched) el.value = d.extra[k] || ''; });
@@ -24687,7 +25926,7 @@ function paintPvWeather() {
     (W.demo ? '' : ' · <a href="#" data-wx-change="1" style="color:var(--accent)">Standort ändern</a>') + '</div>';
 }
 function wxLocForm(msg) {
-  return '<div class="note">🌤️ Für Wetter, Sonnenstunden und Ertragsschätzung fehlt dein <b>Standort</b>. Ort eingeben:</div>' +
+  return '<div class="note">🌤️ Für Wetter, Sonnenstunden und Ertragsschätzung fehlt dein <b>Standort</b>. Am besten die <a href="#" data-addr-open="1" style="color:var(--accent)">Adresse eintragen</a>, oder hier nur den Ort:</div>' +
     '<div style="display:flex;gap:8px;margin-top:6px"><input id="wx-q" placeholder="z. B. Köln" autocomplete="off" style="flex:1;margin:0">' +
     '<button class="btn sec" id="wx-find" style="width:auto;margin:0;padding:8px 14px">Suchen</button></div>' +
     `<div id="wx-res" style="margin-top:6px">${msg || ''}</div>` +
@@ -25751,7 +26990,7 @@ function initPvReal() {
       if (e.target.closest('#wx-find')) { e.preventDefault(); wxFind(); return; }
       const b = e.target.closest('[data-wx-lat]');
       if (b) { e.preventDefault(); wxSetLocation(+b.dataset.wxLat, +b.dataset.wxLon); return; }
-      if (e.target.closest('[data-wx-change]')) { e.preventDefault(); const el = $('pvr-wx'); if (el) el.innerHTML = wxLocForm(); }
+      if (e.target.closest('[data-wx-change]')) { e.preventDefault(); if (addrGet()) { addrOpen(); return; } const el = $('pvr-wx'); if (el) el.innerHTML = wxLocForm(); }
     });
     pc.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wx-q') { e.preventDefault(); wxFind(); } });
   }
@@ -26136,6 +27375,7 @@ function initCalSetup() {
   initFootballSetup();
   initNewsSetup();
   initSchoolSetup();
+  initAddr();
   initMusicSetup();
   initLedSetup();
   initCamSetup();
@@ -26146,6 +27386,135 @@ function initCalSetup() {
   ['awb-street', 'awb-nr'].forEach(id => { const e = $(id); if (e) e.addEventListener('keydown', ev => { if (ev.key === 'Enter') awbSearch(); }); });
   const f = $('awb-found');
   if (f) f.addEventListener('click', ev => { const t = ev.target.closest('[data-awb]'); if (t) awbPick(JSON.parse(t.dataset.awb)); });
+}
+
+/* ---- Mein Zuhause (v291): one address, and everything that depends on the place -- */
+const ADDR_LS = 'bhe_addr';
+const DE_STATES = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen',
+  MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen',
+  ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
+const ADDR = { found: [], edit: false, busy: false, awb: null };
+function addrGet() { try { const a = JSON.parse(localStorage.getItem(ADDR_LS) || 'null'); return a && isFinite(a.lat) && isFinite(a.lon) ? a : null; } catch (e) { return null; } }
+function addrState() { const a = addrGet(); return a && DE_STATES[a.state] ? a.state : 'NW'; }
+function addrLabel(a) { const s = [a.street, a.nr].filter(Boolean).join(' '), t = [a.plz, a.city].filter(Boolean).join(' '); return [s, t].filter(Boolean).join(', ') || 'Koordinaten'; }
+// is the saved address still the location the app works with (the PV tab can change it)?
+function addrInUse(a) { const l = getLatLon(); return !!(a && l && Math.abs(a.lat - l.lat) < 6e-4 && Math.abs(a.lon - l.lon) < 6e-4); }
+function addrOpen() { switchView('settings'); setSub('settings', 'verb'); const c = $('addr-card'); if (c) c.scrollIntoView({ block: 'start' }); }
+const addrMap = (lat, lon) => `<a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}" target="_blank" rel="noopener" style="color:var(--accent)">auf der Karte prüfen</a>`;
+
+function addrUses(a) {
+  const use = addrInUse(a), awb = ADDR.awb, w = CAR.d && CAR.d.where, fuel = EVB.d && EVB.d.tanker, rows = [], R = (ic, t, x) => rows.push(`<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span aria-hidden="true">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="note" style="margin-top:2px">${x}</div></div></div>`);
+  const here = a.exact ? 'ab deinem Haus' : 'ab der Ortsmitte';
+  R('🌤️', 'Wetter, Heiztage, PV-Prognose', 'Für deinen Ort. An Open-Meteo geht er nur auf rund 1 km gerundet.');
+  R('☀️', 'Sonnenstand und Verschattung', 'Im 3D-Haus, bei den Strings und im PV-Planer.');
+  R('📐', 'PV-Ertrag nach PVGIS', `Der Standort steht schon im Formular. Neu geholt wird er unter <a href="#" data-addr-go="pv" style="color:var(--accent)">PV → Planen</a>, wenn du es dort antippst.`);
+  R('⛽', 'Spritpreise', (fuel && fuel.connected ? `Gesucht wird ${here}, Umkreis ${fmt(fuel.radius || 5, 0)} km.` : `Gesucht wird ${here}, sobald Tankerkönig verbunden ist.`));
+  R('🚗', 'Auto zu Hause', w && w.src === 'car' ? 'Es gilt der gemerkte Stellplatz. Der ist noch genauer als die Adresse.' : a.exact ? 'Zu Hause heißt: höchstens 150 m von deinem Haus. Parkst du weiter weg, tippe beim Auto auf „Auto steht jetzt zu Hause“.' : 'Mit der Ortsmitte nur grob. Trag Straße und Hausnummer ein.');
+  R('🗑️', 'Müllabfuhr', awb && awb.configured ? `${esc(awb.label || 'Adresse eingetragen')}${addrAwbCity(a) && !addrAwbSame(a, awb) ? ' – das ist eine andere Adresse. <a href="#" data-addr-awb="1" style="color:var(--accent)">Übernehmen</a>' : ''}` :
+    addrAwbCity(a) ? 'Noch nicht eingetragen. <a href="#" data-addr-awb="1" style="color:var(--accent)">Jetzt übernehmen</a>' : 'Automatisch geht es bisher nur bei den AWB Köln. Sonst den Kalender-Link deiner Stadt unter Wohn-Dashboard → Kalender eintragen.');
+  R('🎒', 'Feiertage im Stundenplan', DE_STATES[a.state] ? esc(DE_STATES[a.state]) + '. Ferien kommen weiter aus dem Kalender.' : 'Bundesland unbekannt, es gilt Nordrhein-Westfalen.');
+  const dc = (layoutModel() || {}).design;
+  R('🌡️', 'Normaußentemperatur', `Kommt nicht automatisch${dc != null ? `, eingestellt sind ${fmt(dc, 1)} °C` : ''}. Der Wert${a.plz ? ` für ${esc(a.plz)}` : ''} steht in der Klimakarte des Bundesverbands Wärmepumpe und gehört in Wärme → Anlagen-Check.`);
+  return (use ? '' : `<div class="note evt-warn" style="margin-top:10px">⚠️ Im PV-Tab steht gerade ein anderer Standort. <a href="#" data-addr-use="1" style="color:var(--accent)">Meine Adresse wieder überall verwenden</a></div>`) +
+    `<div style="margin-top:12px"><div class="evt-sub">Das richtet sich danach</div>${rows.join('')}</div>` +
+    '<div class="note" style="margin-top:8px;color:var(--muted)">Die Adresse liegt nur auf deiner Bridge. Zum Suchen geht sie einmal an OpenStreetMap, für die Abfuhrtermine an die AWB. Tankerkönig und PVGIS bekommen nur Koordinaten, auf rund 100 m gerundet. Adressdaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:var(--accent)">OpenStreetMap-Mitwirkende</a>.</div>';
+}
+function renderAddrSetup() {
+  const now = $('addr-now'), form = $('addr-form'), uses = $('addr-uses'); if (!now || !form || !uses) return;
+  const a = addrGet(), sel = $('addr-state');
+  if (sel && !sel.options.length) sel.innerHTML = '<option value="">Bitte wählen</option>' + Object.entries(DE_STATES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  form.hidden = !!a && !ADDR.edit;
+  now.innerHTML = a ? `<div style="font-size:17px;font-weight:600">${esc(addrLabel(a))}</div><div class="note">${a.exact ? '✅ Hausgenau' : '⚠️ Nur die Ortsmitte – mit Straße und Hausnummer wird es hausgenau'} · ${addrMap(a.lat, a.lon)}</div>` +
+    (ADDR.edit ? '' : '<div class="evx-btns" style="margin-top:8px"><button class="btn sec" data-addr-edit="1">Ändern</button><button class="btn sec" data-addr-del="1">Entfernen</button></div>') : '';
+  uses.innerHTML = a && !ADDR.edit ? addrUses(a) : '';
+  if (a && !ADDR.awb && !ADDR.awbAsk) { ADDR.awbAsk = true; Promise.allSettled([api('/api/awb/config').then(r => { ADDR.awb = r; }), evbLoad(), carLoad()]).then(renderAddrSetup); }
+}
+function addrSay(h) { const n = $('addr-note'); if (n) n.innerHTML = h; }
+const addrIn = k => (($('addr-' + k) || {}).value || '').trim();
+function addrEdit() {
+  const a = addrGet() || {}; ADDR.edit = true; ADDR.found = [];
+  ['street', 'nr', 'plz', 'city', 'state'].forEach(k => { const e = $('addr-' + k); if (e) e.value = a[k] || ''; });
+  $('addr-found').innerHTML = ''; addrSay(''); renderAddrSetup();
+}
+async function addrSearch() {
+  const q = { street: addrIn('street'), nr: addrIn('nr'), plz: addrIn('plz'), city: addrIn('city') }, out = $('addr-found'), b = $('addr-search');
+  if (!q.plz && !q.city) { addrSay('Bitte mindestens Postleitzahl oder Ort eingeben.'); return; }
+  b.disabled = true; out.innerHTML = ''; addrSay('Suche …');
+  try {
+    const r = await postJSON('/api/address/search', q);
+    if (!r || !r.ok) { addrSay('⚠️ ' + esc((r && r.error) || 'Suche nicht möglich.')); return; }
+    ADDR.found = r.results || [];
+    addrSay(!ADDR.found.length ? 'Nichts gefunden. Schreibweise prüfen oder unten die Koordinaten eintragen.' : (r.demo ? 'Demo – eine erfundene Adresse. ' : '') + (ADDR.found.length === 1 ? 'Gefunden. Antippen zum Übernehmen:' : 'Deine Adresse antippen:') +
+      (q.nr && ADDR.found.length && !ADDR.found.some(x => x.exact) ? '<br>⚠️ Die Hausnummer ist dort nicht verzeichnet. Genauer geht es unten mit den Koordinaten.' : ''));
+    out.innerHTML = ADDR.found.map((x, i) => `<button class="btn sec" data-addr-i="${i}" style="text-align:left;margin-top:6px">${x.exact ? '🏠' : '📍'} <b>${esc(addrLabel(x))}</b>` +
+      `<small style="display:block;color:var(--muted)">${esc([x.district, DE_STATES[x.state]].filter(Boolean).join(' · '))}${x.exact ? '' : x.street ? ' · nur die Straße' : ' · nur der Ort'}</small></button>`).join('');
+  } catch (e) { addrSay(/HTTP 404/.test(e.message || '') ? 'Die Bridge ist noch zu alt – bitte neu starten.' : 'Nur möglich, wenn die Seite von der Bridge geöffnet ist.'); } finally { b.disabled = false; }
+}
+function addrManual() {
+  const m = addrIn('pos').match(/^\s*\(?\s*(-?\d{1,2}[.,]\d+)\s*(?:[,;]\s*|\s+)(-?\d{1,3}[.,]\d+)\s*\)?\s*$/), st = addrIn('state');
+  const lat = m ? parseFloat(m[1].replace(',', '.')) : NaN, lon = m ? parseFloat(m[2].replace(',', '.')) : NaN;
+  if (!(lat > 47 && lat < 55.2 && lon > 5.8 && lon < 15.1)) { addrSay('Bitte zwei Zahlen wie „51.0000, 10.5000“ eintragen, zuerst die nördliche Breite. Der Punkt muss in Deutschland liegen.'); return; }
+  if (!DE_STATES[st]) { addrSay('Bitte noch das Bundesland wählen.'); return; }
+  addrPick({ street: addrIn('street'), nr: addrIn('nr'), plz: addrIn('plz'), city: addrIn('city'), district: '', state: st, lat: +lat.toFixed(4), lon: +lon.toFixed(4), exact: true });
+}
+async function addrPick(x) {
+  if (ADDR.busy || !x) return;
+  ADDR.busy = true;
+  const old = getLatLon(), la = String(x.lat), lo = String(x.lon), raw = JSON.stringify(x);
+  try { localStorage.setItem(ADDR_LS, raw); localStorage.setItem(PV_LS.lat, la); localStorage.setItem(PV_LS.lon, lo); } catch (e) {}
+  const a = $('pv-lat'), b = $('pv-lon'); if (a) a.value = la; if (b) b.value = lo;
+  ADDR.edit = false; ADDR.found = []; $('addr-found').innerHTML = ''; addrSay('Stelle alles um …'); renderAddrSetup();
+  const msg = ['✅ Gespeichert.'];
+  try {                                  // first the setting itself, the bridge works with it right away
+    await postJSON('/api/settings', { settings: { [ADDR_LS]: raw, [PV_LS.lat]: la, [PV_LS.lon]: lo } });
+    const r = await postJSON('/api/address/apply', { old: old ? [old.lat, old.lon] : null, new: [x.lat, x.lon] });
+    if (r && r.km >= 0.2) msg.push(`Der bisherige Standort lag ${fmt(r.km, 1)} km daneben.`);
+  } catch (e) { msg.push('Die Bridge war nicht erreichbar; sie bekommt die Adresse, sobald sie wieder da ist.'); }
+  try { ADDR.awb = await api('/api/awb/config'); } catch (e) {}
+  if (addrAwbCity(x) && !addrAwbSame(x, ADDR.awb)) { const t = await addrAwb(x); if (t) msg.push(t); }
+  STATE.pvwx = STATE.pvwxYear = null; EVB.d = null; CAR.d = null; CAR.p = null; EVB.p = null;
+  loadPvWeather('fetch'); evbLoad(true).then(renderAddrSetup).catch(() => {}); carLoad(true).then(renderAddrSetup).catch(() => {}); renderAwbSetup();
+  ADDR.busy = false; addrSay(msg.join(' ')); renderAddrSetup();
+}
+// the waste collection dates: so far only one city has a module
+function addrAwbCity(a) { return !!(a && a.street && a.nr && /^Köln$/i.test(a.city || '') && !(ADDR.awb && ADDR.awb.available === false)); }
+const addrNorm = s => String(s || '').toLowerCase().replace(/stra(ß|ss)e\b/g, 'str').replace(/str\./g, 'str').replace(/[^a-z0-9äöüß]/g, '');
+function addrAwbSame(a, r) { return !!(r && r.configured && addrNorm(String(r.label || '').split(',')[0]) === addrNorm(a.street + ' ' + a.nr)); }
+async function addrAwb(a) {
+  const hand = 'Die Müllabfuhr bitte von Hand wählen: Wohn-Dashboard → Müllabfuhr.';
+  try {
+    const r = await api('/api/awb/streets?street=' + encodeURIComponent(a.street) + '&nr=' + encodeURIComponent(a.nr));
+    const hit = ((r && r.ok && r.results) || []).filter(x => addrNorm(x.label.split(',')[0]) === addrNorm(a.street + ' ' + a.nr) && (!a.plz || !/\b\d{5}\b/.test(x.label) || x.label.includes(a.plz)));
+    if (hit.length !== 1) return hand;
+    const s = await postJSON('/api/awb/config', hit[0]); if (!s || !s.ok) return hand;
+    ADDR.awb = await api('/api/awb/config'); _kioskCal = null;
+    return `Müllabfuhr übernommen (${s.count} Termine).`;
+  } catch (e) { return hand; }
+}
+async function addrRemove() {
+  const a = addrGet(); if (!a || !confirm('Adresse löschen? Damit Wetter und Sonnenstand weiter stimmen, bleibt nur der ungefähre Ort, auf rund 1 km gerundet. Die Müllabfuhr entfernst du bei ihrer eigenen Karte.')) return;
+  try { localStorage.removeItem(ADDR_LS); } catch (e) {}
+  if (addrInUse(a)) { const la = a.lat.toFixed(2), lo = a.lon.toFixed(2), x = $('pv-lat'), y = $('pv-lon'); try { localStorage.setItem(PV_LS.lat, la); localStorage.setItem(PV_LS.lon, lo); } catch (e) {} if (x) x.value = la; if (y) y.value = lo; }
+  _flushSettingsNow(); ['street', 'nr', 'plz', 'city', 'pos', 'state'].forEach(k => { const e = $('addr-' + k); if (e) e.value = ''; });
+  ADDR.edit = false; addrSay('Entfernt.'); renderAddrSetup();
+}
+function initAddr() {
+  const c = $('addr-card'); if (!c) return;
+  c.addEventListener('click', e => {
+    const t = e.target.closest('button,a[data-addr-go],a[data-addr-use],a[data-addr-awb]'); if (!t) return;
+    const d = t.dataset;
+    if (t.tagName === 'A') e.preventDefault();
+    if (t.id === 'addr-search') addrSearch();
+    else if (t.id === 'addr-manual') addrManual();
+    else if (d.addrI != null) addrPick(ADDR.found[+d.addrI]);
+    else if (d.addrEdit) addrEdit();
+    else if (d.addrDel) addrRemove();
+    else if (d.addrUse) addrPick(addrGet());
+    else if (d.addrGo) { switchView('pv'); setSub('pv', 'planen'); }
+    else if (d.addrAwb) { addrSay('Frage die AWB …'); addrAwb(addrGet()).then(m => { addrSay(m); renderAddrSetup(); renderAwbSetup(); }); }
+  });
+  c.addEventListener('keydown', e => { if (e.key === 'Enter' && /^addr-(street|nr|plz|city)$/.test(e.target.id)) { e.preventDefault(); addrSearch(); } });
+  document.addEventListener('click', e => { if (e.target.closest('[data-addr-open]')) { e.preventDefault(); addrOpen(); } });
 }
 
 /* ---- Setup → Müllabfuhr (AWB Köln) ------------------------------------------- */

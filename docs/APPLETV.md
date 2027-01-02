@@ -64,6 +64,13 @@ viel vom heute erwarteten Ertrag schon da ist („von ≈ 12 kWh“, ist er erre
 „außen 4°“ steht das Wetter
 des Tages als Symbol.
 
+**Gespart 💶 (ab v290, unter „Sonne & Wetter“):** PV-Anlage, E-Auto und Wärmepumpe mit „insgesamt“ und „heute“, dazu die Summe; im
+3D-Haus als zweite Zeile unter den Live-Werten. Rechenweg siehe `DASHBOARD.md`. Braucht die neue TV-App und die neue Bridge.
+
+**Auto 🚗 (ab v288, unter „Sonne & Wetter“):** Akku, Reichweite bei der heutigen Temperatur, „Fertig um …“ beim Laden, Stromkosten je
+100 km und wann sich Anstecken lohnt – dieselben Werte wie im E-Auto-Tab der App (siehe `EAUTO.md`). Der Hinweis „Auto anstecken“
+erscheint oben bei den Hinweisen, auch in einer älteren TV-App.
+
 **Sonne & Wetter ☀️ (ganz unten):** Heute, morgen und übermorgen: wie der Himmel wird (sonnig, heiter,
 wechselhaft, trüb, mit Regen/Schnee), die Temperaturen, die Sonne als Tacho (Anteil der hellen Stunden mit
 Sonnenschein) und der **erwartete PV-Ertrag** als Balken – aus der Wettervorhersage und dem, was deine Anlage an den
@@ -108,7 +115,7 @@ So kommt das Haus auf den Fernseher: tvOS kann keine Webseiten anzeigen, deshalb
 (nach denselben Regeln wie die App: Illustration, Flächen nach Abstand sortiert). Die **Form** des Hauses gibt die App der
 Bridge – einmal ein paar Sekunden nach dem Start und nach jeder Änderung in den 3D-Einstellungen (`POST /api/house3d/scene`,
 gespeichert in der Bridge-Datenbank, etwa 130 kB). Den **Zustand** rechnet die Bridge alle 10 Sekunden mit denselben
-Zuordnungen wie die App aus (Fenster → Raum, Rollläden, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
+Zuordnungen wie die App aus (je Fenster Raum, Lampen und Rollladen, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
 `bhe_h3d`), die TV-App holt ihn mit `GET /api/tv/house3d`, die Form mit `GET /api/tv/house3d/scene`. Steht dort
 „Noch keine Hausform“, öffne einmal die App auf dem iPhone oder iPad mit dieser Bridge. Auf dem Fernseher ist es immer
 der Illustrations-Stil.
@@ -146,7 +153,7 @@ Braucht die Bridge ab v258 und die neu gebaute App (Xcode → ▶︎ Run); eine 
 (nichts rutscht mehr oben heraus): Kopfzeile, Hinweise, Energie, Heute, rechts Radio, Kameras, Räume und – wenn noch Platz
 ist – die nächsten Termine, ganz unten ein **Laufband** mit Fußball-Ergebnissen, den nächsten Spielen und
 Schlagzeilen. Alles Weitere liegt darunter – **nach unten wischen**: die Kinder-Routine (während sie läuft), alle
-Termine (mit den Fußballspielen), die Nachrichten, **Sonne & Wetter** (siehe unten) und als letzte Karte der Weg zur
+Termine (mit den Fußballspielen), die Nachrichten, **Sonne & Wetter** (siehe unten) das **Auto** und als letzte Karte der Weg zur
 Seite **Technik** (siehe oben). Jede dieser Karten leuchtet auf, wenn der Fokus auf ihr liegt,
 und die Seite rollt mit; nach oben wischen führt zurück.
 

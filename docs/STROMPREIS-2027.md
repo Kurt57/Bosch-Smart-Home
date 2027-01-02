@@ -48,6 +48,10 @@ Voreingestellt ist die Senkung der Stromsteuer ab 1.1.2027.
   der WP-Preis dazu.
 * **„Stromsteuer-Senkung einrechnen“** füllt automatisch aus: 1.1.2027, heutiger Preis − 2,32 ct.
   Überschreib das mit dem echten Preis aus dem Preisbrief.
+* **Die Senkung wird nur einmal abgezogen**, egal wie oft du klickst. Haushaltsstrom und WP-Tarif
+  zählen getrennt. Einen Preis, den du ab dem 1.1.2027 selbst einträgst, behandelt die App als neuen
+  Anbieterpreis und lässt ihn stehen (ab v290.5).
+* **„Preis davor“** dient nur dem Vergleich und lässt sich dort korrigieren.
 * **Am Stichtag** stellt die App den Arbeitspreis und den WP-Preis selbst um. Den alten Preis merkt
   sie sich als „vorher“, damit die Karte weiter vergleichen kann.
 * Gespeichert wird unter `bhe_price_next` und `bhe_price_prev`. Wie alle `bhe_*`-Einstellungen

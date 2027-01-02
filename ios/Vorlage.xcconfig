@@ -1,0 +1,4 @@
+// Deine eigenen Angaben zum Signieren. projekt.sh macht daraus Lokal.xcconfig;
+// die bleibt auf deinem Mac und kommt nicht ins Repo.
+DEVELOPMENT_TEAM =
+APP_ID = de.energiebridge.energie

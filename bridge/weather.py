@@ -2,7 +2,8 @@
 """Weather forecast for PV- and heat-demand prognosis – standard library only.
 
 Source: the free Open-Meteo forecast API (no account, no API key,
-``api.open-meteo.com``). We fetch the hourly global horizontal irradiance
+``api.open-meteo.com``). The place goes out rounded to 0.01° (about 1 km) – the
+weather model is coarser than that, the house is nobody's business. We fetch the hourly global horizontal irradiance
 (``shortwave_radiation`` in W/m²), the outside air temperature and cloud cover
 for the next couple of days. The bridge/front-end turn that into an expected PV
 yield (kWh) and – together with the building data – an expected heating demand.
@@ -27,7 +28,7 @@ def fetch(lat: float, lon: float, days: int = 2, timeout: float = 20.0) -> dict:
     ``ghi`` is global horizontal irradiance in W/m², ``temp`` the 2 m air
     temperature in °C, ``cloud`` the cloud cover in %. Raises on network/parse
     errors; the caller decides how to surface that."""
-    q = (f"?latitude={round(float(lat), 4)}&longitude={round(float(lon), 4)}"
+    q = (f"?latitude={round(float(lat), 2)}&longitude={round(float(lon), 2)}"
          f"&hourly=shortwave_radiation,temperature_2m,cloudcover"
          f"&forecast_days={int(days)}&timezone=auto")
     conn = http.client.HTTPSConnection(API_HOST, 443, timeout=timeout, context=_CTX)
@@ -68,7 +69,7 @@ def fetch_current(lat: float, lon: float, timeout: float = 15.0) -> dict:
     """The weather right now (Open-Meteo "current", model data for the location):
     {"code" (WMO), "cloud" %, "temp" °C, "wind_kmh", "wind_dir" °, "gust_kmh",
     "precip_mm", "snow_cm", "is_day", "ts"} – for the 3D house."""
-    q = (f"?latitude={round(float(lat), 4)}&longitude={round(float(lon), 4)}"
+    q = (f"?latitude={round(float(lat), 2)}&longitude={round(float(lon), 2)}"
          "&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,"
          "wind_gusts_10m,precipitation,snowfall,is_day&timezone=auto")
     c = (_get_json(API_HOST, API_PATH + q, timeout) or {}).get("current") or {}
@@ -116,7 +117,7 @@ def fetch_days(lat: float, lon: float, past_days: int = 92, forecast_days: int =
     Hourly values describe the PRECEDING hour (Open-Meteo convention): the row
     with ts = 12:00 is 11:00–12:00. "cloud" per day = mean cloud cover of the
     daylight hours; "rad_kwh" = global horizontal irradiation in kWh/m²."""
-    q = (f"?latitude={round(float(lat), 4)}&longitude={round(float(lon), 4)}"
+    q = (f"?latitude={round(float(lat), 2)}&longitude={round(float(lon), 2)}"
          f"&daily={DAILY_VARS}&hourly={HOURLY_VARS}"
          f"&past_days={max(0, min(92, int(past_days)))}&forecast_days={max(1, min(16, int(forecast_days)))}"
          f"&timezone=auto")
@@ -161,6 +162,54 @@ def fetch_days(lat: float, lon: float, past_days: int = 92, forecast_days: int =
                       "cloud": round(c[0] / c[1]) if c and c[1] else None})
     return {"daily": daily, "hourly": hourly, "tz": data.get("timezone", "auto"),
             "utc_offset": int(data.get("utc_offset_seconds", 0) or 0)}
+
+
+# --------------------------------------------------------------------------- #
+# Degree days per month: how cold was it, and how cold is it usually there?
+# --------------------------------------------------------------------------- #
+ARCHIVE_HOST = "archive-api.open-meteo.com"
+HDD_YEARS = 10                       # "usual" = the mean of the last ten full years
+
+
+def degree_days(days, this_year: int) -> dict:
+    """Heating degree days G20/15 (20 °C minus the day's mean, on days below
+    15 °C) from [("YYYY-MM-DD", mean °C or None)]: {"normal": [12 values],
+    "years": n, "months": {"YYYY-MM": {"hdd", "cov"}}}. A month with at least
+    80 % of its days counts and is scaled to the whole month."""
+    import calendar
+    acc: dict = {}
+    for day, t in days:
+        if t is None or len(str(day)) < 10:
+            continue
+        a = acc.setdefault(str(day)[:7], [0.0, 0])
+        a[0] += 20.0 - t if t < 15.0 else 0.0
+        a[1] += 1
+    months = {}
+    for k, (s, n) in acc.items():
+        dim = calendar.monthrange(int(k[:4]), int(k[5:7]))[1]
+        if n >= 0.8 * dim:
+            months[k] = {"hdd": round(s * dim / n, 1), "cov": round(n / dim, 3)}
+    normal, years = [], 99
+    for m in range(1, 13):
+        v = [months[k]["hdd"] for k in (f"{y}-{m:02d}" for y in range(this_year - HDD_YEARS, this_year)) if k in months]
+        years = min(years, len(v))
+        normal.append(round(sum(v) / len(v), 1) if v else None)
+    return {"normal": normal, "years": years, "months": {k: months[k] for k in sorted(months)[-26:]}}
+
+
+def fetch_degree_days(lat: float, lon: float, timeout: float = 40.0) -> dict:
+    """The degree days of the last ten years from Open-Meteo's archive. The
+    place goes out rounded to 0.1° (about 10 km) – plenty for a monthly climate."""
+    now = time.localtime()
+    end = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
+    q = (f"?latitude={round(float(lat), 1)}&longitude={round(float(lon), 1)}"
+         f"&start_date={now.tm_year - HDD_YEARS}-01-01&end_date={end}&daily=temperature_2m_mean&timezone=auto")
+    d = (_get_json(ARCHIVE_HOST, "/v1/archive" + q, timeout) or {}).get("daily") or {}
+    t = d.get("temperature_2m_mean") or []
+    r = degree_days([(day, _f(t, i, None)) for i, day in enumerate(d.get("time") or [])], now.tm_year)
+    if r["years"] < 3:
+        raise RuntimeError("Open-Meteo: zu wenige Tage im Archiv")
+    return r
 
 
 def geocode(name: str, timeout: float = 15.0) -> list:

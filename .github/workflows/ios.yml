@@ -1,0 +1,192 @@
+# Builds the iPhone app on a Mac and walks through every page in the simulator,
+# against a bridge in demo mode (invented values, no accounts). The pictures are
+# attached to the run as "screens".
+name: iPhone-App
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    # Intel: the Apple silicon machines are at times so busy that a run never starts
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, house, walk]           # side by side: three Macs, a third of the time
+    env:
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: tailnet
+        with:
+          path: |
+            ios/Tailnet.xcframework
+            ios/Tailnet/build/sum
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: tailnet-${{ hashFiles('ios/Tailnet/**') }}
+          restore-keys: tailnet-
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ios/Tailnet/go.mod
+          cache: false
+      - uses: actions/cache/restore@v4          # it takes brew five minutes to build it
+        id: xcodegen
+        with:
+          path: /usr/local/Cellar/xcodegen
+          key: xcodegen-intel-1
+      - name: Project
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          command -v xcodegen > /dev/null || brew link xcodegen > /dev/null 2>&1 || brew install --quiet xcodegen
+          xcodebuild -version; go version
+          ios/projekt.sh --nur-bauen
+          ls -la ios/Tailnet.xcframework/*/*.a
+          # the test network for "on the road", see ios/Tailnet/node_test.go
+          cd ios/Tailnet && go test -c -o "$RUNNER_TEMP/testnet" .
+          "$RUNNER_TEMP/testnet" -test.run TestNode
+      # saved here, so that a later failure does not cost the next run ten minutes
+      - uses: actions/cache/save@v4
+        if: steps.tailnet.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ios/Tailnet.xcframework
+            ios/Tailnet/build/sum
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: ${{ steps.tailnet.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: steps.xcodegen.outputs.cache-hit != 'true'
+        with:
+          path: /usr/local/Cellar/xcodegen
+          key: ${{ steps.xcodegen.outputs.cache-primary-key }}
+      - name: Build
+        run: |
+          set -o pipefail
+          cd ios
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone 16 Pro') or d['name'].startswith('iPhone 17 Pro')]
+          print(found[-1]['udid'])")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          # no film of the click tests: this machine encodes it without a graphics chip, and then nothing else gets its turn
+          SCHEME=Energie.xcodeproj/xcshareddata/xcschemes/Energie.xcscheme
+          perl -0pi -e 's/\s+(systemAttachmentLifetime|preferredScreenCaptureFormat) = "[^"]*"//g; s/<TestAction/<TestAction\n      systemAttachmentLifetime = "keepNever"\n      preferredScreenCaptureFormat = "screenshots"/' "$SCHEME"
+          python3 -c "import sys, xml.dom.minidom as m; print(dict(m.parse(sys.argv[1]).getElementsByTagName('TestAction')[0].attributes.items()))" "$SCHEME"
+          xcodebuild build-for-testing -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|warning: unre" build.log | sort -u | head -60; exit 1; }
+          grep -E "ios/Energie.*warning:" build.log | sort -u | head -30 || true
+      - name: Demo bridge and simulator
+        run: |
+          # a time zone where it is about noon now: the sun shines in the pictures
+          ZONE=$(python3 -c "
+          import datetime
+          d = (12 - datetime.datetime.now(datetime.timezone.utc).hour + 12) % 24 - 12
+          print('Etc/GMT%+d' % -d if d else 'Etc/GMT')")
+          echo "ZONE=$ZONE" >> "$GITHUB_ENV"
+          TZ=$ZONE nohup python3 bridge/shc_bridge.py --config "$RUNNER_TEMP/demo.json" serve --demo --host 127.0.0.1 --port 8090 > "$RUNNER_TEMP/bridge.log" 2>&1 &
+          for i in $(seq 90); do curl -fs http://127.0.0.1:8090/api/tv > /dev/null && break; sleep 1; done
+          curl -fs -X POST -H 'Content-Type: application/json' --data-binary @ios/demo/haus.json http://127.0.0.1:8090/api/house3d/scene
+          TESTNET=127.0.0.1:8099 BRIDGE=http://127.0.0.1:8090 nohup "$RUNNER_TEMP/testnet" -test.run TestNetwork -test.timeout 0 > "$RUNNER_TEMP/testnet.log" 2>&1 &
+          for i in $(seq 40); do grep -q "test network ready" "$RUNNER_TEMP/testnet.log" && break; sleep 1; done
+          tail -1 "$RUNNER_TEMP/testnet.log"
+          xcrun simctl boot "$DEVICE"; xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          xcrun simctl status_bar "$DEVICE" override --batteryState charged --batteryLevel 100 --wifiBars 3
+          xcrun simctl install "$DEVICE" ios/build/Build/Products/Debug-iphonesimulator/Energie.app
+      - name: Pictures
+        if: matrix.part != 'walk'
+        timeout-minutes: 25
+        run: |
+          cd ios && mkdir -p screens
+          export SIMCTL_CHILD_TZ=$ZONE
+          LAST=$(TZ=$ZONE python3 -c "import datetime as d; print((d.date.today().replace(day=1) - d.timedelta(1)).strftime('%Y-%m'))")
+          limit() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }   # macOS has no timeout
+          open_app() { limit 60 xcrun simctl launch --terminate-running-process "$DEVICE" de.energiebridge.energie "$@" > /dev/null || echo "the app did not start in time"; }
+          picture() {                    # picture NAME: full size as artifact, a small copy in the log (demo values only)
+            limit 60 xcrun simctl io "$DEVICE" screenshot --type=jpeg "screens/$1.jpg" 2> /dev/null || { echo "$(date +%T) $1: no picture"; return 0; }
+            sips -Z 620 -s formatOptions 45 "screens/$1.jpg" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "$(date +%T) $1"; echo "@@ $1.jpg"; base64 -b 180 -i "$RUNNER_TEMP/small.jpg"; echo "@@"
+          }
+          shot() { local name=$1 wait=$2; shift 2; open_app "$@"; sleep "$wait"; picture "$name"; }   # shot NAME SECONDS arguments…
+          motion() { xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$1"; }
+          A="-bridgeURL http://127.0.0.1:8090"
+          open_app $A; sleep 40                      # warming up
+          if [ "${{ matrix.part }}" = pages ]; then
+            shot 0-start 15
+            pages() { local n=$1 page=$2 count=$3; shift 3; for i in $(seq 0 $((count - 1))); do shot "$n-$((i + 1))" 18 $A -page "$page" -shift $((i * 640)) "$@"; done; }
+            pages 1-jetzt now 4
+            pages 2-solar solar 5
+            pages 3-waerme heat 4
+            pages 4-daten data 4 -scale month -at "$LAST"
+            pages 5-auto car 8
+            pages 6-setup setup 1
+            motion false
+            for page in now solar heat car; do shot 9-bewegt-$page 12 $A -page $page; done
+          else
+            shot 8-haus-tag 12 $A -page house -sun 34
+            # what is the app busy with?
+            PID=$(pgrep -f "Energie.app/Energie" | head -1); [ -z "$PID" ] || { limit 60 sample "$PID" 3 -file "$RUNNER_TEMP/sample.txt" > /dev/null 2>&1; sed -n '/Call graph/,/Total number/p' "$RUNNER_TEMP/sample.txt" | cut -c1-170 | head -70; } || true
+            sleep 15; picture 8-haus-tag-2
+            shot 8-haus-jetzt 20 $A -page house
+            shot 8-haus-nacht 20 $A -page house -sun night
+            # on the road: the home address is dead, the way leads through the test network
+            C="-bridgeURL http://192.0.2.1:8090 -tailnet YES -tailControl http://127.0.0.1:8099"
+            shot 7-unterwegs-1 4 $C
+            sleep 20; picture 7-unterwegs-2
+            shot 7-unterwegs-3 20 $C -page setup -shift 250
+            motion false
+            shot 9-bewegt-unterwegs 4 $C
+            shot 9-bewegt-haus 25 $A -page house -sun 34
+            shot 8-haus-voll 90 $A -page house -sun 34 -houseQuality full
+          fi
+          motion true
+          limit 60 xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'subsystem == "de.energiebridge.energie"' | cut -c1-200 | tail -150 || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i energie || echo "keine Abstürze"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.part != 'walk'
+        with:
+          name: screens-${{ matrix.part }}
+          path: ios/screens
+          if-no-files-found: ignore
+      - name: Walk through the app
+        if: matrix.part == 'walk'
+        run: |
+          cd ios; CODE=0
+          # right after the start the machine is so busy that even the bridge needs half a minute to answer:
+          # wait until the load has settled, then the lightest test first
+          ( while sleep 30; do date +%T; sysctl -n vm.loadavg; top -l 2 -n 5 -o cpu -stats command,cpu | tail -5; done ) > load.log 2>&1 &
+          WATCH=$!
+          walk() { local name=$1; shift; xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
+            -derivedDataPath build -resultBundlePath "build/$name.xcresult" CODE_SIGNING_ALLOWED=NO "$@" >> test.log 2>&1 || CODE=$?; }
+          calm() {
+            for i in $(seq 24); do sysctl -n vm.loadavg | awk -v n="$(sysctl -n hw.ncpu)" '{ exit !($2 < 4 * n) }' && break; sleep 20; done
+            echo "$(date +%T) calm after $i looks: $(sysctl -n vm.loadavg)"
+          }
+          calm
+          for path in tv tv/tech tv/house3d savings "pv?days=400" "heatpump/overview?scale=month&at="; do curl -fs -m 120 -o /dev/null "http://127.0.0.1:8090/api/$path" || echo "slow: $path"; done
+          walk first -only-testing:EnergieUITests/ScreensTests/testFirstStart
+          calm
+          walk result -skip-testing:EnergieUITests/ScreensTests/testFirstStart
+          kill $WATCH || true
+          grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
+          if [ $CODE != 0 ]; then                    # steps, what was on the screen, and its picture (demo values only)
+            grep -E "^ +t = |SICHT|error:|Test Case" test.log | grep -vE "Checking|Capturing" | cut -c1-190 | tail -260
+            perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$DEVICE" log show --last 15m --style compact --predicate 'subsystem == "de.energiebridge.energie"' | cut -c1-260 | tail -80 || true
+            tail -30 "$RUNNER_TEMP/bridge.log" | cut -c1-200
+            echo "load"; cat load.log
+            xcrun xcresulttool export attachments --path build/result.xcresult --output-path "$RUNNER_TEMP/seen" > /dev/null 2>&1 || true
+            N=0; for f in $(find "$RUNNER_TEMP/seen" -name '*.png' -o -name '*.jp*g' -o -name '*.heic' | head -4); do
+              N=$((N + 1)); sips -Z 620 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/small.jpg" > /dev/null || continue
+              echo "@@ fehler-$N.jpg"; base64 -b 180 -i "$RUNNER_TEMP/small.jpg"; echo "@@"
+            done
+          fi
+          exit $CODE

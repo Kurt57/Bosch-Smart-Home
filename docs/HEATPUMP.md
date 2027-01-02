@@ -205,6 +205,32 @@ Startskripte (`start-macos.command`, `update-macos.command`, …) nehmen ein sol
 
 ---
 
+## Zwei Tage vergleichen: welcher lief effizienter – und warum? (ab v286)
+
+Wärme → **🔥 Heizung** → **⚖️ Zwei Tage vergleichen**. Tag A = vorher, Tag B = nachher; Schnellwahl *Gestern ↔ heute*,
+*Vorgestern ↔ gestern* und *🌡️ Ähnlichster Tag zu B* (ähnlichste Außentemperatur beim Heizen).
+
+* **Heute** ist noch nicht vorbei: Beide Tage zählen dann nur bis zur jetzigen Uhrzeit (abschaltbar).
+* **Ergebnis** mit Einordnung: Aus der Auflösung der Zähler (ganze kWh, 0,1 kWh …) rechnet die Bridge, wie genau die
+  Arbeitszahl eines Tages überhaupt ist. Kleinere Unterschiede (mindestens 0,1) gelten als „kein belastbarer Unterschied“.
+* **Was hat die Arbeitszahl verändert?** Aufteilung auf Außentemperatur, Vorlauf, Betriebsweise, Warmwasser-Anteil, Warmwasser
+  selbst, Bereitschaft und Heizstab; die Teile ergeben zusammen den Unterschied. Außentemperatur und Vorlauf kommen aus dem
+  Datenblatt-Modell (eigene Punkte unter „Arbeitszahl Datenblatt vs. Praxis“). „Betriebsweise“ ist der Rest: Takten, Teillast,
+  Abtauen und Messfehler. Eine Rechnung, ohne Gewähr.
+* **Tabelle**: Ø Außen, Vorlauf, Rücklauf, Spreizung (nur während geheizt wird, ohne Warmwasser und Abtauen), Räume und Raum-Soll,
+  Takte, Modulation, Abtauen, Warmwasser-Anteil, Bereitschaft, Heizstab. **Fett** = wesentlicher Unterschied.
+  **Heizstrom je Grad** = Heizstrom pro Tag ÷ (Raum − außen): sinkt er, sparst du, auch wenn die Arbeitszahl gleich bleibt.
+* **Bei welchem Vorlauf läuft sie effizienter?** Alle vollständigen Heiztage der letzten 60 Tage, die höchstens 1,5 K von der
+  Außentemperatur des Tages B entfernt lagen, als Punkte (Vorlauf ↔ Arbeitszahl Heizen). Ab 8 Tagen rechnet die App
+  aus, was 1 K weniger Vorlauf bringt. Den Einfluss der Außentemperatur zieht sie dabei ab – sonst sähe ein niedriger Vorlauf
+  immer gut aus, weil er durch die Heizkurve mit mildem Wetter zusammenfällt. Ist die Unsicherheit größer als der Effekt oder
+  folgte der Vorlauf nur dem Wetter, steht das so da.
+
+**Ein Tag** zeigt dieselben Mittelwerte (Außen, Vorlauf, Rücklauf, Spreizung, Arbeitszahl Heizen und Warmwasser) als Kacheln.
+API: `/api/heatpump/compare?a=JJJJ-MM-TT&b=…&clock=1` und `/api/heatpump/flowdays?days=60`.
+
+---
+
 ## Aufbau des Wärme-Tabs (ab v246)
 
 Fünf Unter-Tabs, jede Grafik nur noch einmal:
@@ -699,3 +725,47 @@ hat. Alte Einstellungen (`bhe_bau_end`, `bhe_hp_damp`, `bhe_va_bau`) werden igno
 
 Die Karte **WP vs. Gas** nennt den Zeitraum jetzt auch in der Tabelle und weist darauf hin, dass die Bosch-App
 das Kalenderjahr zeigt, die Karte die letzten 12 vollen Monate – deshalb weichen die kWh ab, die Arbeitszahl kaum.
+
+## 📋 Alle Daten: jede Zahl je Tag, Monat und Jahr (ab v290.4)
+
+**Wärme → Alle Daten** zeigt alles, was die Wärmepumpe meldet, in vier Stufen: **Gesamt** (eine Zeile je Jahr), **Jahr** (je Monat),
+**Monat** (je Tag) und **Tag** (je Stunde). Oben stehen die Summen und Mittelwerte des Zeitraums, darunter ein Diagramm mit wählbarem
+Wert und die Tabelle. Mit ‹ › blätterst du, ein Tipp auf eine Tabellenzeile geht eine Stufe tiefer, „↑“ wieder hinauf.
+
+| Gruppe | Werte |
+|---|---|
+| Energie & Kosten | Strom, Wärme, Arbeitszahl, Stromkosten (dein Preis), Solarstrom-Anteil (mit Wechselrichter) |
+| Heizen & Warmwasser | Strom und Wärme je Zweck, Arbeitszahl je Zweck, Heizstab |
+| Betrieb | Laufzeit, Starts, Laufzeit je Start, Abtauungen, Heizstab-Zeit, Modulation, höchste Leistung, Durchfluss |
+| Temperaturen | außen (Mittel, min, max), Heizgradtage (20/15), Vorlauf, Rücklauf, Spreizung, Warmwasserspeicher |
+
+**Woher die Zahlen kommen**
+
+- **Energie:** aus den Zählerständen der Wärmepumpe, die die Bridge alle paar Minuten liest. Für die Zeit davor gilt der HomeCom-Import.
+  Abgeschlossene Monate von diesem und dem letzten Jahr zeigen den Wert von HomeCom selbst (wie in der Bosch-App); weicht die Summe
+  der Tage um mehr als 1 % ab, steht das darunter.
+- **Laufzeit, Starts, Abtauungen:** nur aus der Zeit, in der die Bridge mitliest – der Import enthält sie nicht. Starts zählt die
+  Wärmepumpe selbst; Abtauungen und Heizstab-Zeit leitet die Bridge aus Leistung und Wärme ab.
+- **Lücken:** Lief die Bridge eine Weile nicht, verteilt sie den Verbrauch aus dem Zähler gleichmäßig auf die Lücke („ohne Zuordnung“).
+  Für Laufzeit und Temperaturen bleibt „–“.
+- **Mittelwerte:** Vorlauf, Rücklauf und Modulation zählen nur, solange der Verdichter läuft.
+
+Fertige Tage rechnet die Bridge einmal aus und merkt sie sich (Tabelle `hp_day`); schon gespeicherte Messwerte werden beim ersten
+Öffnen nachgerechnet. Schnittstelle: `GET /api/heatpump/overview?scale=day|month|year|all&at=2026-12`.
+
+## „Erwartet“: der Strom eines normalen Jahres
+
+„Erwartet“ (Wärme → Heizkurve → Monate), die Jahresprognose, der PV-Planer und der Tarifvergleich rechnen mit denselben
+Monatswerten:
+
+1. **Messung:** die letzten zwölf vollen Monate, je Monat aus der besten Quelle – HomeCom-Monatswert, sonst die
+   Zählerstände der Bridge, sonst der CSV-Import.
+2. **Heizen und Warmwasser trennen:** HomeCom liefert beides getrennt. Sonst gelten die zwei sparsamsten Sommermonate als
+   Warmwasser-Verbrauch je Tag.
+3. **Wetter:** Der Heizanteil wird mit den Heizgradtagen (20/15) des Monats auf das übliche Maß umgerechnet, höchstens
+   −30 % / +40 %. Warmwasser bleibt unverändert.
+4. **Lücken:** Nur Monate ohne Messung kommen aus dem Gebäudemodell.
+
+Die Heizgradtage stammen aus dem Archiv von Open-Meteo (Tagesmittel der letzten zehn Jahre). Die Bridge fragt es im
+Hintergrund höchstens alle 6 Stunden ab, normal alle 20 Tage, und schickt den Standort auf 0,1° gerundet (rund 10 km).
+Ohne Standort (PV-Tab) oder ohne Internet gelten die Messwerte ohne Wetterkorrektur; der Text unter dem Diagramm sagt es.

@@ -167,6 +167,7 @@
   .mchips button .sw{width:10px; height:10px; border-radius:3px; flex:none; opacity:.3}
   .mchips button.on{color:var(--ink); border-color:var(--accent)}
   .mchips button.on .sw{opacity:1}
+  #hpc-clock-row:not([hidden]){display:flex}
   .mtable{overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px}
   /* 🚗 E-Auto-Auswahl (v261) */
   .evt-g{display:grid; grid-template-columns:1fr 1fr; gap:8px 10px}
@@ -326,6 +327,25 @@
   .pvx-rd{min-height:1.4em}
   .evx-now{font-size:13.5px; padding:8px 10px; border-radius:10px; background:var(--card2, rgba(255,255,255,.04)); margin:2px 0 8px}
   .evx-now.old{opacity:.7}
+  .cp-adv{display:flex; gap:12px; align-items:center; padding:12px 14px; border-radius:14px; background:rgba(75,224,176,.10); font-size:14px; line-height:1.45}
+  .cp-adv b{font-size:17px}
+  .cp-adv.cp-need{background:rgba(239,108,77,.15)} .cp-adv.cp-sun{background:rgba(246,185,59,.14)}
+  .cp-ic{font-size:30px}
+  .tp-d{display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); margin:12px 0 2px}
+  .tp{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--line); font-size:13px}
+  .tp b{font-weight:650} .tp small{display:block; color:var(--muted); font-size:12px; margin-top:2px; line-height:1.4}
+  .tp-r{text-align:right; white-space:nowrap; flex:none} .tp-r b{font-size:14px}
+  .tp-e{background:none; border:0; color:var(--muted); font-size:12px; text-decoration:underline; min-height:32px; padding:4px 0; cursor:pointer}
+  .cp-h{font-weight:650; font-size:14px; margin:16px 0 6px}
+  .cp-r{display:grid; grid-template-columns:62px 1fr 74px; gap:2px 8px; align-items:center; font-size:13px; margin:7px 0}
+  .cp-b{height:10px; border-radius:5px; background:var(--bg2); overflow:hidden}
+  .cp-b i{display:block; height:100%; border-radius:5px}
+  .cp-v{text-align:right; font-weight:650; white-space:nowrap}
+  .cp-s{grid-column:2 / 4; font-size:12px; color:var(--muted)}
+  .cp-t{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; font-size:13px; color:var(--ink)}
+  .cp-t input[type=number]{width:84px; flex:none; margin:0} .cp-t input[type=checkbox]{width:22px; height:22px; flex:none}
+  .cp-t small{color:var(--muted)}
+  .cp-tab{width:100%; font-size:13px} .cp-tab td, .cp-tab th{text-align:left; padding:4px 6px}
   .car-now{margin:2px 0 10px}
   .car-soc{display:flex; align-items:center; gap:10px}
   .car-soc-bar{flex:1; height:22px; border-radius:7px; background:var(--bg2); overflow:hidden; border:1px solid var(--line)}
@@ -349,6 +369,23 @@
   .evx-steps{margin:6px 0 8px; padding-left:20px; font-size:13px; line-height:1.45}
   .evx-steps li{margin:3px 0}
   .evx-btns{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0}
+  .evb-h{display:flex; flex-direction:column; gap:3px; margin-top:8px; padding:12px 14px; border-radius:14px; background:rgba(147,162,196,.10); border-left:4px solid #93a2c4}
+  .evb-h b{font-size:17px}.evb-h span{font-size:14px; color:var(--muted)}
+  .evb-h.good{border-color:#00a888}.evb-h.bad{border-color:#e76624}
+  .evb-r{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 74px; gap:8px; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:13.5px}
+  .evb-r:first-of-type{border-top:0}
+  .evb-l small,.evb-log small,.evb-s small{display:block; color:var(--muted); font-size:12px}
+  .evb-b{position:relative; height:12px; background:linear-gradient(var(--muted),var(--muted)) center/1px 100% no-repeat}
+  .evb-b i{position:absolute; top:0; height:100%}
+  .evb-b i.p{left:calc(50% + 1px); background:#00a888; border-radius:0 4px 4px 0}
+  .evb-b i.n{right:calc(50% + 1px); background:#e76624; border-radius:4px 0 0 4px}
+  .evb-v{text-align:right; font-weight:700; font-variant-numeric:tabular-nums}
+  .evb-s{padding:10px 0; border-top:1px solid var(--line); font-size:14px}.evb-s small{display:inline}
+  .evb-sb{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px}
+  .evb-sb input,.evb-sb .btn{margin:0; padding:9px 10px; width:100%; font-size:14px; min-height:44px}
+  .evb-log > div{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:14px}
+  .evb-x{flex:none; width:44px; height:44px; border:0; background:none; color:var(--muted); font-size:16px; cursor:pointer}
+  @media (min-width:600px){ .evb-sb{grid-template-columns:1.2fr 1fr 1fr 1fr} }
   .evx-take{display:flex; flex-direction:column; gap:4px; margin:10px 0 4px}
   .evx-take small{color:var(--muted); font-size:12px}
   .pvx-in input{width:42px; padding:2px 4px; font-size:13px; text-align:right}
@@ -599,6 +636,23 @@
   .strform legend{font-size:12px; font-weight:700; padding:0 4px}
   .strform label{display:block; font-size:11.5px; color:var(--muted); margin-top:6px}
   .strform input, .strform select{padding:7px 8px; border-radius:9px; font-size:14px; margin-top:2px}
+  /* 📋 Alle Daten der Wärmepumpe */
+  #hpo-nav{display:flex; align-items:center; gap:8px; margin:12px 0}
+  #hpo-nav .btn{flex:0 0 auto; width:auto; min-width:48px; padding:10px 16px; font-size:18px; margin:0}
+  #hpo-nav .btn:disabled{opacity:.3}
+  #hpo-nav > div{flex:1 1 auto; min-width:0; text-align:center; line-height:1.3}
+  #hpo-nav small{display:block; color:var(--muted); font-size:12px}
+  #hpo-sub a{color:var(--accent); cursor:pointer; text-decoration:none}
+  .hpo-g{margin-top:14px}
+  .hpo-g h3{margin:0 0 4px; font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.04em; text-transform:uppercase}
+  .hpo-kv{display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:0 16px}
+  .hpo-kv div{display:flex; justify-content:space-between; gap:8px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px}
+  .hpo-kv span{color:var(--muted); min-width:0} .hpo-kv b{white-space:nowrap}
+  #hpo-table table{width:auto; min-width:100%}
+  #hpo-table td, #hpo-table th{padding:7px 8px; vertical-align:bottom}
+  #hpo-table td:first-child, #hpo-table th:first-child{position:sticky; left:0; background:var(--card); z-index:1}
+  #hpo-table tr[data-hpogo]{cursor:pointer} #hpo-table tr[data-hpogo] td:first-child{color:var(--accent); font-weight:600}
+  #hpo-table th small{font-weight:400}
   /* sub-tab bar inside a view (e.g. Wärme split into clusters) */
   .subnav{display:flex; gap:6px; overflow-x:auto; padding:2px 0 12px; -webkit-overflow-scrolling:touch; scrollbar-width:none}
   .subnav::-webkit-scrollbar{display:none}
@@ -609,6 +663,7 @@
   #heat-subnav{position:sticky; top:var(--hdr-h,64px); z-index:21; background:var(--bg);
     padding-top:8px; box-shadow:0 8px 14px -6px rgba(11,18,32,.55)}
   #v-heatpump.hsa-heizung > [data-hs]:not([data-hs="heizung"]),
+  #v-heatpump.hsa-daten > [data-hs]:not([data-hs="daten"]),
   #v-heatpump.hsa-kurve > [data-hs]:not([data-hs="kurve"]),
   #v-heatpump.hsa-warmwasser > [data-hs]:not([data-hs="warmwasser"]),
   #v-heatpump.hsa-abgleich > [data-hs]:not([data-hs="abgleich"]),
@@ -1293,8 +1348,14 @@
     background:linear-gradient(0deg,rgba(8,12,22,.7),rgba(8,12,22,0)); font-size:14px; line-height:1.45; text-shadow:0 1px 3px rgba(0,0,0,.6)}
   #h3-bottom .dash-dots{margin:8px 0 0; gap:24px} #h3-bottom .dash-dots > *{background:rgba(255,255,255,.45)} #h3-bottom .dash-dots .on{background:#fff}
   .h3-tip{font-size:12px; opacity:.75; margin-top:2px}
-  #h3-pick{position:absolute; z-index:3; background:rgba(16,22,34,.96); border:1px solid rgba(255,255,255,.15); border-radius:14px; padding:10px; box-shadow:0 8px 28px rgba(0,0,0,.45)}
-  #h3-pick button{display:block; width:100%; text-align:left; border:0; border-radius:9px; padding:8px 10px; margin-top:4px; background:rgba(255,255,255,.07); color:#fff; font-size:15px; cursor:pointer}
+  #h3-pick{overflow-y:auto; -webkit-overflow-scrolling:touch; color:#fff; position:absolute; z-index:3; background:rgba(16,22,34,.96); border:1px solid rgba(255,255,255,.15); border-radius:14px; padding:10px; box-shadow:0 8px 28px rgba(0,0,0,.45)}
+  .h3-pg{font-weight:650; font-size:14px; margin:12px 0 2px}
+  .h3-pr{display:flex; align-items:center; gap:10px; margin-top:8px; font-size:14px; color:#fff}
+  #h3-pick select{flex:1; width:100%; margin:4px 0 0; background:#1b2536; color:#fff; border:1px solid rgba(255,255,255,.15); border-radius:9px; padding:9px; font-size:16px}
+  #h3-pick button small{opacity:.8; font-size:12.5px; margin-left:auto; text-align:right}
+  #h3-pick button.chg{box-shadow:inset 0 0 0 2px #39c8ff}
+  #h3-pick button.h3-pd{justify-content:center; background:#338ced; font-weight:700; position:sticky; bottom:-10px; margin-top:8px}
+  #h3-pick button{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; border-radius:9px; padding:8px 10px; margin-top:4px; background:rgba(255,255,255,.07); color:#fff; font-size:15px; cursor:pointer}
   #h3-pick button.on{background:#4be0b0; color:#0b1220; font-weight:700}
   .h3-pt{font-weight:700; font-size:15px} .h3-ps{font-size:12.5px; opacity:.75; margin:3px 0 4px; line-height:1.4}
   #h3-panel{position:absolute; z-index:4; top:0; right:0; bottom:0; width:min(380px,100%); overflow-y:auto; background:rgba(12,18,30,.97);
@@ -1384,6 +1445,25 @@
   /* Heute: kumulierte Werte (Autarkie-Ring + Kacheln) */
   #kiosk-today:not(:empty){margin:16px 0; background:var(--k-card); border:.5px solid var(--k-sep);
     border-radius:22px; padding:16px 18px; box-shadow:var(--k-shadow)}
+  /* 💶 Gespart (v290): one table for the Wohn-Dashboard and the house dashboard */
+  #kiosk-save{margin:16px 0; background:var(--k-card); border:.5px solid var(--k-sep); border-radius:22px; padding:14px 18px; box-shadow:var(--k-shadow); --sv-sub:var(--k-sub); --sv-line:var(--k-sep); --sv-neg:var(--kb-red)}
+  #h2-save{margin-top:12px; --sv-sub:#6e6e73; --sv-line:#e8eaed; --sv-neg:#c2410c}
+  #kiosk-save[hidden],#h2-save[hidden],#h3-save[hidden]{display:none}
+  .sv-t{width:100%; border-collapse:collapse; font-size:17px; font-variant-numeric:tabular-nums}
+  .sv-t th,.sv-t td{padding:8px 0 8px 10px; text-align:right; font-weight:500; white-space:nowrap; border-top:.5px solid var(--sv-line); background:none; color:inherit}
+  .sv-t thead th{border-top:0; padding-top:0; font-size:13px; font-weight:600; color:var(--sv-sub)}
+  .sv-t th:first-child{text-align:left; padding-left:0; white-space:normal; width:99%}
+  .sv-t tbody th > div{display:flex; align-items:center; gap:10px}
+  .sv-t small{display:block; font-size:12px; font-weight:400; color:var(--sv-sub)}
+  .sv-t td b{font-size:19px; font-weight:750} .sv-t .neg,.sv-t .neg b{color:var(--sv-neg)}
+  .sv-t .sum th,.sv-t .sum td{font-weight:700} .sv-i{width:24px; text-align:center; flex:none} .sum .sv-i{display:none}
+  .sv-d{font-size:13px; color:var(--sv-sub); line-height:1.5} .sv-d summary{cursor:pointer; padding:6px 0} .sv-d p{margin:4px 0 8px} .sv-n{font-size:12px; color:var(--sv-sub)}
+  #h3-save{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-variant-numeric:tabular-nums; text-shadow:none; pointer-events:none}
+  .sv-c,.sv-h{display:flex; flex-direction:column; gap:1px; padding:6px 10px; border-radius:12px; background:rgba(9,16,32,.6); line-height:1.3; font-size:12px}
+  .sv-c{align-items:flex-end} .sv-c > span{align-self:flex-start; color:#dbe3f1} .sv-c i{font-style:normal; font-size:14px} .sv-c b{font-size:15px}
+  .sv-h{color:#dbe3f1} .sv-h small{font-size:12px; line-height:18.5px; color:#b9c3d6}
+  .sv-c em{font-style:normal} .sv-c em + em{display:none}
+  @media (max-width:560px){#h3-save{flex-wrap:nowrap; gap:4px} .sv-c,.sv-h{padding:6px 8px; flex:1 1 auto; white-space:nowrap} .sv-c em{display:none} .sv-c em + em{display:inline}}
   .kt-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px}
   .kt-cmp{font-size:13px; color:var(--k-sub); white-space:nowrap}
   .kt-body{display:flex; flex-wrap:wrap; gap:16px 20px; align-items:center}
@@ -1798,6 +1878,7 @@
   <section class="view" id="v-heatpump">
     <div class="subnav" id="heat-subnav">
       <button data-hs="heizung" class="on">🔥 Heizung</button>
+      <button data-hs="daten">📋 Alle Daten</button>
       <button data-hs="kurve">📈 Heizkurve</button>
       <button data-hs="warmwasser">🚿 Warmwasser</button>
       <button data-hs="abgleich">⚖️ Abgleich</button>
@@ -1809,6 +1890,16 @@
       <button class="btn sec" id="hp-refresh" style="margin-top:10px">🔄 Verbrauch jetzt nachladen</button>
       <div class="note" id="hp-refresh-note" style="margin-top:8px">War die Wärmepumpe zwischendurch nicht erreichbar?
         Der Zählerstand zählt trotzdem weiter – hiermit liest die App ihn frisch und holt versäumte kWh nach.</div>
+    </div>
+    <div class="card" id="hpo-card">
+      <h2><span class="info" data-info="hp-overview" role="button" aria-label="Info">i</span>📋 Alle Daten der Wärmepumpe</h2>
+      <div class="seg" id="hpo-scale" role="group" aria-label="Zeitraum"><button data-hpo="day">Tag</button><button data-hpo="month">Monat</button><button data-hpo="year">Jahr</button><button data-hpo="all">Gesamt</button></div>
+      <div id="hpo-nav">
+        <button class="btn sec" id="hpo-prev" aria-label="Zurück">‹</button>
+        <div><b id="hpo-label">–</b><small id="hpo-sub"></small></div>
+        <button class="btn sec" id="hpo-next" aria-label="Weiter">›</button>
+      </div>
+      <div id="hpo-body"><div class="note">Lade …</div></div>
     </div>
     <div class="card cgroup" id="cg-hpday">
       <div class="seg cg-seg" role="group" aria-label="Wärmepumpe je Tag"><button data-cg="0" class="on">🕒 Ein Tag</button><button data-cg="1">⚖️ Zwei Tage vergleichen</button></div>
@@ -1840,14 +1931,21 @@
       </div>
       <div class="card" id="hpc-card">
         <h2><span class="info" data-info="hp-compare" role="button" aria-label="Info">i</span>⚖️ Tagesvergleich Wärmepumpe</h2>
-        <div class="note" style="margin-bottom:10px">Zwei Tage direkt nebeneinander – ideal für <b>„vorher / nachher"</b> (z.&nbsp;B. ein Tag vor und einer nach dem hydraulischen Abgleich). Grün = Verbesserung von A → B.</div>
+        <div class="note" style="margin-bottom:10px">Welcher Tag lief effizienter – und <b>woran lag es</b>? Tag A = vorher, Tag B = nachher.</div>
+        <div class="mchips"><button data-hpcq="today">Gestern ↔ heute</button><button data-hpcq="yest">Vorgestern ↔ gestern</button><button data-hpcq="near">🌡️ Ähnlichster Tag zu B</button></div>
         <div class="grid2">
           <div><label>Tag A</label><input id="hpc-a" type="date"></div>
           <div><label>Tag B</label><input id="hpc-b" type="date"></div>
         </div>
-        <div id="hpc-table" style="margin-top:12px"></div>
+        <label id="hpc-clock-row" hidden style="align-items:center;gap:8px;margin-top:10px"><input id="hpc-clock" type="checkbox" checked style="width:auto;margin:0"> Beide Tage nur bis zur jetzigen Uhrzeit</label>
+        <div id="hpc-warn"></div>
+        <div id="hpc-verdict"></div>
+        <div id="hpc-why"></div>
+        <div id="hpc-table"></div>
+        <div id="hpc-chart"></div>
         <div id="hpc-ribbons" style="margin-top:12px"></div>
         <div class="legend" id="hpc-legend" style="margin-top:8px"></div>
+        <div id="hpc-flow"></div>
         <div class="note" id="hpc-note" style="margin-top:10px"></div>
       </div>
     </div>
@@ -2441,6 +2539,7 @@
         <summary style="cursor:pointer; color:var(--accent); font-size:13px">
           📍 Echten Ertrag für deinen Standort holen (PVGIS)
           <span class="info" data-info="pvgis" role="button" aria-label="Info">i</span></summary>
+        <div class="note" style="margin-top:6px">Der Standort kommt aus <b>Setup → 🏠 Mein Zuhause</b>.</div>
         <div class="grid2" style="margin-top:8px">
           <div><label>Breitengrad (lat)</label>
             <input id="pv-lat" type="number" step="0.0001" inputmode="decimal" placeholder="z. B. 51.05"></div>
@@ -2775,6 +2874,14 @@
         Langstrecke. Die Dokumente bleiben in der Bridge auf deinem Mac.</div>
       <div id="evt-summary"></div>
     </div>
+    <!-- 🏁 Geht die Rechnung auf? (v290.6): Prognose vor dem Kauf gegen Wirklichkeit -->
+    <div class="card" id="evt-bil-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-bil" role="button" aria-label="Info">i</span>🏁 Geht die Rechnung auf?</h2>
+      <div id="evt-bil"></div>
+      <details class="evt-more" id="evt-bil-in-det" hidden><summary>✏️ Eintragen: Laden, Versicherung, Strompreis, Wartung …</summary><div id="evt-bil-in"></div></details>
+      <details class="evt-more" id="evt-bil-fuel-det" hidden><summary>⛽ Spritpreise deiner Umgebung</summary><div id="evt-bil-fuel"></div></details>
+      <details class="evt-more" id="evt-bil-base-det" hidden><summary>⚙️ Übernahme, Kauf und altes Auto</summary><div id="evt-bil-base"></div></details>
+    </div>
     <div class="card" id="evt-prof-card" data-sub="eauto">
       <h2><span class="info" data-info="evt-prof" role="button" aria-label="Info">i</span>🧭 Euer Fahrprofil</h2>
       <div id="evt-prof-out"></div>
@@ -2833,10 +2940,19 @@
       <h2><span class="info" data-info="evt-ext" role="button" aria-label="Info">i</span>🔌 Wallbox &amp; E-Auto: gemessen</h2>
       <div id="evt-ext"></div>
     </div>
+    <div class="card" id="evt-plan-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-carplan" role="button" aria-label="Info">i</span>🔌 Laden, Kosten &amp; Reichweite</h2>
+      <div id="evt-plan"></div>
+    </div>
     <div class="card" id="evt-car-card" data-sub="eauto">
       <h2><span class="info" data-info="evt-car" role="button" aria-label="Info">i</span>🚗 Dein Auto: Akku &amp; Kilometer</h2>
       <div class="mchips" id="evt-car-sel"></div>
       <div id="evt-car"></div>
+    </div>
+    <div class="card" id="evt-trip-card" data-sub="eauto">
+      <h2><span class="info" data-info="evt-trips" role="button" aria-label="Info">i</span>🧭 Fahrten &amp; Laden unterwegs</h2>
+      <div class="mchips" id="evt-trip-sel"></div>
+      <div id="evt-trips"></div>
     </div>
     <div class="card" id="evt-setup-card" data-sub="eauto">
       <h2>⚙️ Annahmen</h2>
@@ -2951,6 +3067,36 @@
   <!-- SETUP --------------------------------------------------------------->
   <section class="view" id="v-settings">
     <div class="subnav vsub" data-subnav="settings" role="group" aria-label="Setup"><button data-s="verb" class="on">🔌 Verbindungen</button><button data-s="dash">📺 Wohn-Dashboard</button><button data-s="sys">⚙️ System</button></div>
+    <div class="card" id="addr-card" data-sub="verb">
+      <h2>🏠 Mein Zuhause</h2>
+      <div id="addr-now"></div>
+      <div id="addr-form">
+        <div class="note" style="line-height:1.6; margin-bottom:10px">Einmal eintragen – Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und Feiertage richten sich danach.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <div style="flex:3; min-width:170px"><label for="addr-street">Straße</label>
+            <input id="addr-street" autocomplete="address-line1" placeholder="z. B. Musterweg"></div>
+          <div style="flex:1; min-width:80px"><label for="addr-nr">Hausnummer</label>
+            <input id="addr-nr" autocomplete="off" placeholder="4"></div>
+        </div>
+        <div style="display:flex; gap:8px">
+          <div style="flex:1; min-width:80px"><label for="addr-plz">PLZ</label>
+            <input id="addr-plz" autocomplete="postal-code" inputmode="numeric" maxlength="5" placeholder="12345"></div>
+          <div style="flex:2"><label for="addr-city">Ort</label>
+            <input id="addr-city" autocomplete="address-level2" enterkeyhint="search" placeholder="Musterstadt"></div>
+        </div>
+        <button class="btn" id="addr-search">🔍 Adresse suchen</button>
+        <div id="addr-found" style="margin-top:8px"></div>
+        <details style="margin-top:10px"><summary style="cursor:pointer; color:var(--accent); font-size:13px">Adresse wird nicht gefunden? Koordinaten eintragen</summary>
+          <label for="addr-pos">Koordinaten (Google Maps: lange auf dein Haus tippen, dann die Zahlen kopieren)</label>
+          <input id="addr-pos" autocomplete="off" placeholder="51.0000, 10.5000">
+          <label for="addr-state">Bundesland</label>
+          <select id="addr-state"></select>
+          <button class="btn sec" id="addr-manual">Übernehmen</button>
+        </details>
+      </div>
+      <div class="note" id="addr-note" role="status" style="margin-top:8px; line-height:1.6"></div>
+      <div id="addr-uses"></div>
+    </div>
     <div class="card" data-sub="verb">
       <h2>Status</h2>
       <div id="status-rows"></div>
@@ -3252,6 +3398,7 @@
         <div class="grid2" id="pnext-wp-row" hidden><div><label>WP-Arbeitspreis neu (€/kWh)</label><input id="pnext-wp" type="number" step="0.0001" min="0" inputmode="decimal"></div></div>
         <div class="evx-btns"><button class="btn sec" id="pnext-st">Stromsteuer-Senkung einrechnen (−2,3 ct)</button><button class="btn sec" id="pnext-clear">Löschen</button></div>
         <div class="note" id="pnext-note"></div>
+        <div id="pnext-old-row" style="margin-top:6px" hidden><label>Preis davor (€/kWh, nur zum Vergleichen)</label><input id="pnext-old" type="number" step="0.0001" min="0" inputmode="decimal"></div>
       </details>
       <label style="margin-top:10px; display:block">Grundpreis Haushalt (€ / Jahr)</label>
       <input id="tar-hhbase" type="number" step="10" min="0" inputmode="numeric" placeholder="z. B. 120">
@@ -3356,6 +3503,8 @@
         <button class="btn sec" id="bmw-refresh" style="flex:1; min-width:140px">Jetzt abrufen</button>
         <button class="btn sec" id="bmw-disconnect" style="flex:1; min-width:140px">Trennen</button>
       </div>
+      <button class="btn sec" data-bmwhome="1" style="margin-top:8px">🏠 Auto steht jetzt zu Hause</button>
+      <div class="note" data-bmwhome-note>Merkt sich den Stellplatz für „zu Hause / unterwegs“ – einmal tippen, wenn das Auto daheim steht.</div>
       <div class="note" id="bmw-note" style="margin-top:8px"></div>
       <details style="margin-top:10px">
         <summary style="cursor:pointer;font-weight:600;font-size:13px">Abruf-Intervall &amp; zusätzliche Werte</summary>
@@ -3699,7 +3848,7 @@
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Eine Zeile je Stunde: <code>Zeit | Mo | Di | Mi | Do | Fr</code>, „-“ = frei. Das Dashboard zeigt den heutigen
         bzw. nächsten Schultag, die laufende Stunde und den Schulschluss, am Vorabend „Morgen Sport – Sportsachen
-        einpacken“. <b>Feiertage in NRW</b> erkennt es selbst; <b>Ferien</b>: ganztägiger Kalendertermin mit „Ferien“
+        einpacken“. Die <b>Feiertage deines Bundeslands</b> (aus Setup → „🏠 Mein Zuhause“) erkennt es selbst; <b>Ferien</b>: ganztägiger Kalendertermin mit „Ferien“
         oder „schulfrei“ im Namen. Der Plan bleibt in der Bridge (wie die übrigen Einstellungen).
       </div>
       <label>Titel (optional)</label>
@@ -3984,6 +4133,7 @@
     <div id="kiosk-flow"></div>
     <div id="kiosk-today"></div>
   </div>
+  <div id="kiosk-save" hidden></div>
   <div id="kiosk-loads"></div>
   <div id="kiosk-rooms"></div>
   <div id="kiosk-vent" class="k-sub"></div>
@@ -4010,6 +4160,7 @@
       <div class="h2-head"><h3>Tägliche Energie</h3>
         <a href="#pv" data-h2go="pv" aria-label="PV-Auswertung öffnen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></svg></a></div>
       <div id="h2-card" class="h2-card"></div>
+      <div id="h2-save" class="h2-card" hidden></div>
       <div id="h2-foot" class="h2-foot"></div>
     </div>
   </div>
@@ -4028,6 +4179,7 @@
   <div id="h3-wx" role="group" aria-label="Wetter-Vorschau"></div>
   <div id="h3-vals" aria-live="off" hidden></div>
   <div id="h3-bottom">
+    <div id="h3-save" hidden></div>
     <div id="h3-info"></div>
     <div class="dash-dots"><a href="#dash" data-h3go="dash" aria-label="Wohn-Dashboard"></a><a href="#dash2" data-h3go="dash2" aria-label="Haus-Dashboard"></a><span class="on" aria-label="3D-Haus"></span></div>
   </div>
