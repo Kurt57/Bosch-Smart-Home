@@ -77,6 +77,10 @@ jobs:
           found = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone 16 Pro') or d['name'].startswith('iPhone 17 Pro')]
           print(found[-1]['udid'])")
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          # no film of the click tests: this machine encodes it without a graphics chip, and then nothing else gets its turn
+          SCHEME=Energie.xcodeproj/xcshareddata/xcschemes/Energie.xcscheme
+          perl -0pi -e 's/\s+(systemAttachmentLifetime|preferredScreenCaptureFormat) = "[^"]*"//g; s/<TestAction/<TestAction\n      systemAttachmentLifetime = "keepNever"\n      preferredScreenCaptureFormat = "screenshots"/' "$SCHEME"
+          python3 -c "import sys, xml.dom.minidom as m; print(dict(m.parse(sys.argv[1]).getElementsByTagName('TestAction')[0].attributes.items()))" "$SCHEME"
           xcodebuild build-for-testing -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|warning: unre" build.log | sort -u | head -60; exit 1; }
           grep -E "ios/Energie.*warning:" build.log | sort -u | head -30 || true
@@ -158,17 +162,19 @@ jobs:
         run: |
           cd ios; CODE=0
           # right after the start the machine is so busy that even the bridge needs half a minute to answer:
-          # the lightest test goes first, and the others wait until the load has settled
+          # wait until the load has settled, then the lightest test first
           ( while sleep 30; do date +%T; sysctl -n vm.loadavg; top -l 2 -n 5 -o cpu -stats command,cpu | tail -5; done ) > load.log 2>&1 &
           WATCH=$!
           walk() { local name=$1; shift; xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
             -derivedDataPath build -resultBundlePath "build/$name.xcresult" CODE_SIGNING_ALLOWED=NO "$@" >> test.log 2>&1 || CODE=$?; }
+          calm() {
+            for i in $(seq 24); do sysctl -n vm.loadavg | awk -v n="$(sysctl -n hw.ncpu)" '{ exit !($2 < 4 * n) }' && break; sleep 20; done
+            echo "$(date +%T) calm after $i looks: $(sysctl -n vm.loadavg)"
+          }
+          calm
+          for path in tv tv/tech tv/house3d savings "pv?days=400" "heatpump/overview?scale=month&at="; do curl -fs -m 120 -o /dev/null "http://127.0.0.1:8090/api/$path" || echo "slow: $path"; done
           walk first -only-testing:EnergieUITests/ScreensTests/testFirstStart
-          curl -fs -m 120 -o /dev/null http://127.0.0.1:8090/api/tv/tech || true
-          for i in $(seq 15); do
-            sysctl -n vm.loadavg | awk -v n="$(sysctl -n hw.ncpu)" '{ exit !($2 < n) }' && break; sleep 20
-          done
-          echo "calm after $i looks: $(sysctl -n vm.loadavg)"
+          calm
           walk result -skip-testing:EnergieUITests/ScreensTests/testFirstStart
           kill $WATCH || true
           grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
