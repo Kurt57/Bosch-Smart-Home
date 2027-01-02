@@ -9,7 +9,8 @@ final class EnergyStore: ObservableObject {
     @Published private var feeds: [String: J] = [:]
     @Published private(set) var problem: String?
     @Published private(set) var lastAnswer: Date?
-    /// paths that have been answered (or refused) since the start
+    /// paths that have been answered since the start, or that this bridge does not know.
+    /// No answer at all is neither: the card keeps loading instead of saying that something is not connected.
     @Published private(set) var asked: Set<String> = []
     /// paths this bridge does not know: it is older than the app
     @Published private(set) var unknown: Set<String> = []
@@ -63,11 +64,11 @@ final class EnergyStore: ObservableObject {
         case .failure(let error):
             if error is CancellationError || (error as? URLError)?.code == .cancelled { return true }
             Launch.note("no answer for \(path): \(error)")
-            asked.insert(path)
             switch error {
             case BridgeError.signIn: BridgeLogin.shared.needed = true
             case BridgeError.http(404):             // an older bridge does not know this path: the card stays away
                 unknown.insert(path)
+                asked.insert(path)
                 return true
             case let known as BridgeError: problem = known.errorDescription
             default: problem = "Bridge nicht erreichbar"

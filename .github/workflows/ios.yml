@@ -157,6 +157,11 @@ jobs:
         if: matrix.part == 'walk'
         run: |
           cd ios; CODE=0
+          # right after the start the machine is so busy that even the bridge needs half a minute: warm up as for the pictures
+          perl -e 'alarm 60; exec @ARGV' xcrun simctl launch "$DEVICE" de.energiebridge.energie -bridgeURL http://127.0.0.1:8090 > /dev/null || true
+          for path in tv/tech savings "pv?days=1" fronius; do curl -fs -m 120 -o /dev/null -w "$path %{time_total} s\n" "http://127.0.0.1:8090/api/$path" || true; done
+          sleep 30
+          perl -e 'alarm 30; exec @ARGV' xcrun simctl terminate "$DEVICE" de.energiebridge.energie || true
           xcodebuild test-without-building -project Energie.xcodeproj -scheme Energie -destination "id=$DEVICE" \
             -derivedDataPath build -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || CODE=$?
           grep -E "error:|Test Case|Failing|\*\* TEST" test.log | tail -40
