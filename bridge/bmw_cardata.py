@@ -34,6 +34,8 @@ subscribe "CarData API". No password ever reaches this bridge:
        POST   /customers/containers                     {name, purpose, technicalDescriptors}
        GET    /customers/vehicles/{vin}/telematicData?containerId=…
               → {"telematicData": {key: {"value", "unit", "timestamp"}}}
+       GET    /customers/vehicles/{vin}/chargingHistory?from=…&to=…[&nextToken=…]
+              → {"data": [charging sessions], "next_token"}        (v290.7)
 
    **About 50 requests a day** in total (error CU-429 above that) – the bridge
    polls rarely (default every 40 minutes) and keeps a daily counter.
@@ -283,6 +285,27 @@ def telematics(token: str, vin: str, container: str, opener=None) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def charging_history(token: str, vin: str, since: float, until: float, opener=None, room=None, pages: int = 4) -> tuple:
+    """BMW's own list of charging sessions → (rows as BMW sends them, requests
+    used). `room()` is called before every request (the daily limit)."""
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")      # noqa: E731
+    rows, more, used = [], None, 0
+    while used < pages:
+        if room:
+            room()
+        q = {"from": iso(since), "to": iso(until)}
+        if more:
+            q["nextToken"] = more
+        used += 1
+        r = api(token, "GET", f"/customers/vehicles/{urllib.parse.quote(vin)}/chargingHistory?{urllib.parse.urlencode(q)}", opener=opener)
+        part = r if isinstance(r, list) else r.get("data") if isinstance(r, dict) else None
+        rows += [x for x in part or [] if isinstance(x, dict)]
+        more = (r.get("next_token") or r.get("nextToken")) if isinstance(r, dict) else None
+        if not more:
+            break
+    return rows, used
+
+
 # --------------------------------------------------------------------------- #
 # Interpretation                                                               #
 # --------------------------------------------------------------------------- #
@@ -385,3 +408,34 @@ def interpret(tele: dict, home: tuple | None = None, extra: dict | None = None, 
             out[role] = (1 if t else 0) if t is not None else (_num(v) if _num(v) is not None else str(v)[:40])
     out["data_ts"] = ts
     return out
+
+
+def charge_session(raw: dict, home: tuple | None = None, rough_m: float = 0) -> dict | None:
+    """One row of the charging history → start, end, kWh from the plug, cost, at
+    home or not. Of the place only "at home" (1/0/None) is kept. None when the
+    time or the energy is missing."""
+    def ts(v):
+        n = _num(v)
+        if n is not None:
+            return n / 1000 if n > 1e11 else n if n > 1e9 else None
+        return parse_ts(v)
+    start, end = ts(raw.get("startTime")), ts(raw.get("endTime"))
+    kwh = _num(raw.get("energyConsumedFromPowerGridKwh"))
+    if not start or not end or end < start or kwh is None or not 0 < kwh < 400:
+        return None
+    cost = raw.get("chargingCostInformation")
+    cost = cost if isinstance(cost, dict) else {}
+    eur = _num(cost.get("calculatedChargingCost"))
+    if eur is not None and (str(cost.get("currency") or "EUR").upper() not in ("EUR", "€") or not 0 < eur < 1000):
+        eur = None
+    place = raw.get("chargingLocation")
+    place = place if isinstance(place, dict) else {}
+    lat, lon = _num(place.get("mapMatchedLatitude")), _num(place.get("mapMatchedLongitude"))
+    at_home = None
+    if home and lat is not None and lon is not None:
+        dist = distance_m(home[0], home[1], lat, lon)
+        at_home = 1 if dist <= HOME_RADIUS_M else None if dist <= rough_m else 0
+    point = raw.get("publicChargingPoint")
+    if lat is None and isinstance(point, dict) and any(point.values()):
+        at_home = 0
+    return {"start": int(start), "end": int(end), "kwh": round(kwh, 2), "eur": round(eur, 2) if eur is not None else None, "home": at_home}

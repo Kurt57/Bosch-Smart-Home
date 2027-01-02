@@ -269,7 +269,8 @@ struct HouseMesh {
 final class HouseStore: ObservableObject {
     static let shared = HouseStore()
     @Published private(set) var shape: HouseShape?
-    private var loading = false
+    private var wanted: String?
+    private var loading: Task<Void, Never>?
 
     private static var file: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("house.json")
@@ -277,21 +278,48 @@ final class HouseStore: ObservableObject {
 
     /// hash: what the bridge has at the moment
     func need(_ hash: String?) async {
-        guard !loading else { return }
-        loading = true
-        defer { loading = false }
+        if let hash { wanted = hash }
+        if loading == nil {
+            // on its own: a page that closes meanwhile must not stop it
+            loading = Task {
+                await load()
+                loading = nil
+            }
+        }
+        await loading?.value
+    }
+
+    private func load() async {
         if shape == nil, let data = try? Data(contentsOf: HouseStore.file) { shape = await HouseStore.build(data) }
-        guard let hash, shape?.hash != hash, let data = try? await Bridge.get("/api/tv/house3d/scene"), let fresh = await HouseStore.build(data) else { return }
-        shape = fresh
-        try? data.write(to: HouseStore.file, options: .atomic)
+        for _ in 0 ..< 10 {
+            guard let hash = wanted, shape?.hash != hash else { return }
+            if let data = try? await Bridge.get("/api/tv/house3d/scene"), let fresh = await HouseStore.build(data) {
+                shape = fresh
+                try? data.write(to: HouseStore.file, options: .atomic)
+                if fresh.hash != hash { return }        // newer than what was asked for
+            } else {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+            }
+        }
     }
 
     func forget() {
         shape = nil
+        wanted = nil
         try? FileManager.default.removeItem(at: HouseStore.file)
     }
 
     nonisolated private static func build(_ data: Data) async -> HouseShape? {
-        await Task.detached(priority: .userInitiated) { try? HouseShape(data: data) }.value
+        await Task.detached(priority: .userInitiated) { () -> HouseShape? in
+            let began = Date()
+            do {
+                let shape = try HouseShape(data: data)
+                Launch.note("house: \(shape.faces.count) faces in \(Int(Date().timeIntervalSince(began) * 1000)) ms")
+                return shape
+            } catch {
+                Launch.note("house: \(error)")
+                return nil
+            }
+        }.value
     }
 }

@@ -182,6 +182,40 @@ def sessions(steps: list, cap: float, since_ts: float, day_of, home_marked=()) -
     return keep, home
 
 
+def with_history(away: list, home: list, hist: list, since_ts: float, day_of, home_marked=()) -> tuple:
+    """The car maker's own list of charges (v290.7): its kWh are measured, so they
+    replace the estimate from the percent; a charge on the road that nobody saw
+    is added. At home the wallbox stays the truth; only what came from the
+    percent there gets the better kWh."""
+    away, home = [dict(a) for a in away], list(home)
+    exact: dict = {}
+    for h in sorted(hist, key=lambda x: x["start"]):
+        if h["end"] < since_ts or h["kwh"] < 0.3:
+            continue
+        hit = next((a for a in away if a["start"] <= h["end"] and h["start"] <= a["end"]), None)
+        near = [i for i, x in enumerate(home) if x[2] <= h["end"] and h["start"] <= x[3]]
+        if not hit and h["home"] == 0 and not any(int(home[i][2]) in home_marked for i in near) and h["start"] not in home_marked:
+            t0 = min([home[i][2] for i in near] + [h["start"]])
+            hit = {"id": int(t0), "start": h["start"], "end": h["end"], "kwh": h["kwh"], "day": day_of(h["end"])}
+            home = [x for i, x in enumerate(home) if i not in near]
+            away.append(hit)
+        if hit:
+            exact.setdefault(hit["id"], []).append(h)
+        elif near:
+            f = h["kwh"] / max(0.01, sum(home[i][1] for i in near))
+            if 0.5 <= f <= 2:
+                for i in near:
+                    d, k, t0, t1 = home[i]
+                    home[i] = (d, k * f, t0, t1)
+    for a in away:
+        x = exact.get(a["id"])
+        if x:
+            a["kwh"], a["src"] = sum(h["kwh"] for h in x), "car"
+            if all(h["eur"] is not None for h in x):
+                a["eur"] = round(sum(h["eur"] for h in x), 2)
+    return sorted(away, key=lambda a: a["start"]), home
+
+
 # --------------------------------------------------------------------------- #
 # the forecast, taken apart
 # --------------------------------------------------------------------------- #
@@ -349,7 +383,7 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
         aw = 0.0
         for a in found:
             if a["day"] == d and not a["done"]:
-                aw += a["kwh"] * pub_price
+                aw += a["kwh"] * pub_price if a.get("eur") is None else a["eur"]
                 kw["away"] += a["kwh"]
         for e in log:
             if e["d"] != d:
@@ -557,6 +591,6 @@ def build(st: dict, today: date, *, odo: list, home: dict, steps_home: list, awa
             "even": be, "per100": per, "kwh": {k: round(v, 1) for k, v in kw.items()}, "reasons": reasons, "table": table, "monthly": mm,
             "co2": round(km_sum * l100 / 100 * (2.65 if st["fuel"] == "diesel" else 2.37) - kw["grid"] * 0.35 - kw["away"] * 0.35) if km_sum > 0 else None,
             "away": [{"id": a["id"], "start": int(a["start"]), "end": int(a["end"]), "kwh": round(a["kwh"], 1), "done": a["done"],
-                      "est": round(a["kwh"] * pub_price, 2)} for a in found][-40:],
+                      "est": round(a["kwh"] * pub_price, 2), "src": a.get("src"), "eur": a.get("eur")} for a in found][-40:],
             "price_now": el_at(today), "fuel_now": at([x for x in fsorted], today), "pub": pub_price, "l100": l100,
             **say("all"), "say_run": say("run"), "hints": hints, "notes": notes}

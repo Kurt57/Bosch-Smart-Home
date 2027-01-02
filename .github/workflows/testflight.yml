@@ -1,5 +1,6 @@
 # Builds the iPhone app for real devices and sends it to TestFlight. Sleeps until the
-# repository variable TESTFLIGHT is "an" and the secrets exist, see docs/TESTFLIGHT.md.
+# variable TESTFLIGHT is "an" and the secrets exist, see docs/TESTFLIGHT.md. Both may lie
+# in the environment "Claude" or in the repository itself.
 name: TestFlight
 on:
   push:
@@ -12,13 +13,29 @@ concurrency:
   group: testflight
   cancel-in-progress: true
 jobs:
+  # a job's own "if" is read before its environment is opened, so a small job looks first
+  switch:
+    runs-on: ubuntu-latest
+    environment: Claude
+    outputs:
+      on: ${{ steps.look.outputs.on }}
+    steps:
+      - id: look
+        env:
+          SWITCH: ${{ vars.TESTFLIGHT }}
+        run: |
+          [ "$SWITCH" = an ] && ON=yes || ON=no
+          echo "on=$ON" >> "$GITHUB_OUTPUT"; echo "TestFlight: $ON"
   upload:
-    if: vars.TESTFLIGHT == 'an'
+    needs: switch
+    if: needs.switch.outputs.on == 'yes'
+    environment: Claude
     runs-on: macos-26                            # Apple accepts only Xcode 26 and later
     timeout-minutes: 60
     env:
-      TEAM: ${{ vars.APPLE_TEAM_ID }}
-      APP: ${{ vars.APP_ID }}
+      # secrets, so that the log of a public repository does not show them
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      APP: ${{ secrets.APP_ID }}
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ISSUER: ${{ secrets.ASC_ISSUER_ID }}
     steps:

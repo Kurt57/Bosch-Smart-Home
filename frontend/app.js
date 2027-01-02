@@ -96,8 +96,9 @@ const SERIES_LABEL = {
 };
 const HP_MODE = { dhw: 'Warmwasser', ch: 'Heizung', cooling: 'Kühlen',
   frost: 'Frostschutz', off: 'Bereitschaft', '': 'Bereitschaft' };
-const APP_BUILD = 'v298';   // short tag shown always-on in the header
-const APP_VERSION = 'v298 · 2027-01-01 · 🏁 PV → E-Auto: „Geht die Rechnung auf?“ – die Vorhersage von vor dem Kauf eingefroren und daneben, was wirklich passiert: Diagramm mit Gesamtvorteil gegenüber dem bisherigen Auto, Gründe für jede Abweichung, Spritpreise der Umgebung (Tankerkönig), Laden unterwegs, Strompreis mit Datum, Versicherung, Wartung, Wert. ' +
+const APP_BUILD = 'v299';   // short tag shown always-on in the header
+const APP_VERSION = 'v299 · 2027-01-02 · 🔌 „Geht die Rechnung auf?“ liest Ladevorgänge aus BMWs eigener Ladehistorie (BMW CarData, einmal am Tag): Laden unterwegs erscheint von selbst mit gemessenen kWh, du ergänzt nur noch den Betrag – oder bestätigst den von BMW, falls er mitkommt. ' +
+  'v298 · 2027-01-01 · 🏁 PV → E-Auto: „Geht die Rechnung auf?“ – die Vorhersage von vor dem Kauf eingefroren und daneben, was wirklich passiert: Diagramm mit Gesamtvorteil gegenüber dem bisherigen Auto, Gründe für jede Abweichung, Spritpreise der Umgebung (Tankerkönig), Laden unterwegs, Strompreis mit Datum, Versicherung, Wartung, Wert. ' +
   'v297 · 2027-01-01 · Stromtarif: „Stromsteuer-Senkung einrechnen“ zieht die Senkung nur noch einmal ab, auch bei mehreren Klicks und nach dem 1.1.; selbst eingetragene Preise bleiben stehen, der Preis davor bleibt zum Vergleich und lässt sich korrigieren.' +
   'v296 · 2027-01-01 · 📋 Wärme → „Alle Daten“: jede Zahl der Wärmepumpe je Tag (Stunden), Monat (Tage), Jahr (Monate) und gesamt (Jahre) – Strom, Wärme, Arbeitszahl, Kosten, Solarstrom, Heizen/Warmwasser, Heizstab, Laufzeit, Starts, Abtauungen, Leistung, alle Temperaturen; als Übersicht, Diagramm und Tabelle, Zeile antippen = eine Stufe tiefer. ' +
   'v295 · 2027-01-01 · „Erwartet“ neu: statt eines Modells mit zu hohem Sommer jetzt deine letzten zwölf gemessenen Monate, der Heizanteil über die Heizgradtage auf ein normales Wetterjahr an deinem Ort umgerechnet (10-Jahres-Mittel, Open-Meteo). Jahresprognose, PV-Planer und Tarif rechnen mit denselben Werten; das Modell füllt nur noch Monate ohne Messung. ' +
@@ -25091,8 +25092,8 @@ function evbTable(d) {
 function evbAway(d) {
   const A = (d.away || []).filter(a => !a.done); if (!A.length) return '';
   return `<div class="evt-sub">🛣️ Unterwegs geladen – was hat es gekostet?</div>` + A.slice(-6).reverse().map(a => { const t = new Date(a.start * 1000);
-    return `<div class="evb-s" data-ses="${a.id}"><div><b>${t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b> · ≈ ${fmt(a.kwh, 0)} kWh <small>geschätzt ${evtE(a.est)}</small></div>` +
-      `<div class="evb-sb"><input type="text" inputmode="decimal" placeholder="Betrag €" aria-label="Betrag in Euro" data-evb-eur><button class="btn sec" data-evb="ses">Speichern</button><button class="btn sec" data-evb="free">Kostenlos</button><button class="btn sec" data-evb="home">War zu Hause</button></div></div>`; }).join('');
+    return `<div class="evb-s" data-ses="${a.id}"><div><b>${t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</b> · ${a.src === 'car' ? fmt(a.kwh, 1) + ' kWh <small>von BMW gemessen' : '≈ ' + fmt(a.kwh, 0) + ' kWh <small>am Akkustand erkannt'} · ${a.eur != null ? 'laut BMW ' + fmt(a.eur, 2) + ' €' : 'geschätzt ' + evtE(a.est)}</small></div>` +
+      `<div class="evb-sb"><input type="text" inputmode="decimal" placeholder="Betrag €" value="${a.eur != null ? fmt(a.eur, 2) : ''}" aria-label="Betrag in Euro" data-evb-eur><button class="btn sec" data-evb="ses">Speichern</button><button class="btn sec" data-evb="free">Kostenlos</button><button class="btn sec" data-evb="home">War zu Hause</button></div></div>`; }).join('');
 }
 function evbOut(d) {
   const set = evbCfg(), tag = d.sample ? '<div class="note">🧪 Beispiel mit erfundenen Werten' + (set.fc ? '' : ' – so sieht es aus, wenn du dein Auto eingetragen hast') + '.</div>' : '';
@@ -25322,13 +25323,19 @@ document.addEventListener('change', e => {
   else { c.km = c.km && typeof c.km === 'object' ? c.km : {}; if (v === null) delete c.km[t.dataset.cpkm]; else c.km[t.dataset.cpkm] = v; }
   carCfgSave(c);
 });
+function bmwHistLine(h) {                       // BMW's own list of charges, asked once a day
+  if (!h || (!h.ts && !h.err)) return '<br>🔌 Ladehistorie: kommt mit dem nächsten Abruf, danach einmal am Tag.';
+  if (h.err) return `<br>🔌 Ladehistorie: nicht gelesen – ${esc(h.err)}`;
+  if (h.odd) return `<br>🔌 Ladehistorie: BMW antwortet, aber anders als erwartet. Diese Feldnamen (ohne Werte) helfen beim Beheben: <small>${esc(h.odd.join(', '))}</small>`;
+  return `<br>🔌 Ladehistorie: ${h.n ? `${h.n} Ladevorgänge, der letzte am ${new Date(h.last * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}` : 'noch keine Ladevorgänge'}`;
+}
 function bmwSetupRender() {
   const st = $('bmw-status'); if (!st) return;
   const d = CAR.d, hh = STATE.health || {};
   if (hh.mode === 'demo' || (d && d.demo)) st.innerHTML = '<b>Demo</b> – die Auto-Karte im E-Auto-Tab zeigt ein erfundenes Auto. Verbinde auf deiner Bridge dein echtes Konto.';
   else if (d && d.pending) st.innerHTML = `⏳ Anmeldung läuft: <a href="${esc(d.pending.verification_uri)}" target="_blank" rel="noopener">bei BMW bestätigen</a>, Code <b>${esc(d.pending.user_code)}</b>`;
   else if (d && d.connected) st.innerHTML = `<b style="color:#4be0b0">Verbunden ✓</b>${d.vin_end ? ' – Fahrzeug …' + esc(d.vin_end) : ''} · alle ${d.interval_min} Min. · heute ${d.quota ? d.quota.n : 0}/${d.quota ? d.quota.limit : 50} Abrufe` +
-    (d.last_ok ? ` · zuletzt ${carAge(d.last_ok)}` : '') + (d.last_error ? `<br>⚠️ ${esc(d.last_error)}` : '');
+    (d.last_ok ? ` · zuletzt ${carAge(d.last_ok)}` : '') + (d.last_error ? `<br>⚠️ ${esc(d.last_error)}` : '') + bmwHistLine(d.history);
   else st.textContent = hh.bmw_connected ? 'Verbunden ✓' : 'Noch nicht verbunden.';
   const iv = $('bmw-iv'); if (iv && d && d.interval_min && !iv.dataset.touched) iv.value = d.interval_min;
   if (d && d.extra) ['lights', 'moving', 'locked', 'doors_open'].forEach(k => { const el = $('bmw-x-' + k); if (el && !el.dataset.touched) el.value = d.extra[k] || ''; });

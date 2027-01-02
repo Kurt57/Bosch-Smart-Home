@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Start arguments for the pictures of a debug build ("-page solar -shift 650").
 enum Launch {
@@ -9,6 +10,16 @@ enum Launch {
         return nil
         #endif
     }
+
+    /// A line in the system log, for the runs in the simulator.
+    static func note(_ text: @autoclosure () -> String) {
+        #if DEBUG
+        let line = text()
+        log.notice("\(line, privacy: .public)")
+        #endif
+    }
+
+    private static let log = Logger(subsystem: "de.energiebridge.energie", category: "app")
 
     /// how far a page is pushed up
     static let shift = text("shift").flatMap { Double($0) } ?? 0

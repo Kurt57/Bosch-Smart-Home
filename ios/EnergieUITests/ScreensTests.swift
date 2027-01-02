@@ -14,7 +14,10 @@ final class ScreensTests: XCTestCase {
     }
 
     private func see(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].firstMatch.waitForExistence(timeout: 60), "„\(text)“ fehlt")
+        if app.staticTexts[text].firstMatch.waitForExistence(timeout: 60) { return }
+        // what is there instead? (the log of the run shows these lines)
+        for line in app.debugDescription.split(separator: "\n").filter({ $0.contains("label:") }).prefix(70) { print("SICHT \(line.prefix(170))") }
+        XCTFail("„\(text)“ fehlt")
     }
 
     func testPages() {
@@ -33,6 +36,9 @@ final class ScreensTests: XCTestCase {
         app.staticTexts["Alle Daten"].firstMatch.tap()
         let back = app.buttons["Zeitraum davor"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 60))
+        // grey until the bridge has answered
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: back)
+        if XCTWaiter().wait(for: [ready], timeout: 90) != .completed { see("Tabelle je Tag") }
         back.tap()
         see("Tabelle je Tag")
     }
@@ -55,10 +61,10 @@ final class ScreensTests: XCTestCase {
         see("Unterwegs")
     }
 
-    /// Nobody answers at the home address: the app has to go through Tailscale – here a
+    /// Nobody answers at the home address (192.0.2.1 exists nowhere): the app has to go through Tailscale – here a
     /// test network on the same Mac (ios/Tailnet/node_test.go) – and find the bridge there.
     func testAway() {
-        start("http://127.0.0.1:9", ["-tailnet", "YES", "-tailControl", "http://127.0.0.1:8099"])
+        start("http://192.0.2.1:8090", ["-tailnet", "YES", "-tailControl", "http://127.0.0.1:8099"])
         let live = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Verbunden über Tailscale")).firstMatch
         XCTAssertTrue(live.waitForExistence(timeout: 90), "kein Weg durch den Tunnel")
         see("Gespart")

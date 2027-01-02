@@ -5,9 +5,13 @@ import UIKit
 /// (/api/tv/house3d), `tick` moves what moves.
 @MainActor
 final class HouseScene {
+    /// full on the whole screen, less in the small card; the simulator has to draw without a graphics chip
+    enum Quality: String { case full, card, plain }
+
     let scene = SCNScene()
     let eye = SCNNode()
     let shape: HouseShape
+    private let quality: Quality
     var still = false
     var flowsOn = true { didSet { flowRoot.isHidden = !flowsOn } }
 
@@ -20,8 +24,11 @@ final class HouseScene {
     private static let warm = UIColor(red: 1, green: 0.84, blue: 0.55, alpha: 1)
 
     // camera
-    var yaw: Double = 0.62, pitch: Double = 0.42, distance: Double = 58
-    var center = V3(4.9, 1.4, -11)
+    private static let middle = V3(1.8, 1.8, -3.6)
+    var yaw: Double = 0.62, pitch: Double = 0.42, distance: Double = 62
+    var center = HouseScene.middle
+    /// the distance at which the whole house is in the picture
+    private var far: Double = 62
     var spin = true
     private var idle = 0.0
     private var drift = SIMD2<Double>.zero
@@ -69,8 +76,9 @@ final class HouseScene {
     private static let puffImage = radial([(0, 0.95), (0.45, 0.7), (0.8, 0.2), (1, 0)])
     private static let slatImage = slats()
 
-    init(_ shape: HouseShape) {
+    init(_ shape: HouseShape, _ quality: Quality = .full) {
         self.shape = shape
+        self.quality = quality
         buildLights()
         buildWindows()
         buildSolar()
@@ -105,10 +113,10 @@ final class HouseScene {
     }
 
     /// adds light to what is behind it
-    private func halo(_ color: UIColor, _ image: UIImage = HouseScene.glowImage) -> SCNMaterial {
+    private func halo(_ color: UIColor, _ image: UIImage? = nil) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .constant
-        m.diffuse.contents = image
+        m.diffuse.contents = image ?? HouseScene.glowImage
         m.multiply.contents = color
         m.blendMode = .add
         m.writesToDepthBuffer = false
@@ -166,20 +174,21 @@ final class HouseScene {
         camera.bloomIntensity = 0.7
         camera.bloomThreshold = 0.9
         camera.bloomBlurRadius = 12
-        camera.screenSpaceAmbientOcclusionIntensity = 0.9
+        camera.screenSpaceAmbientOcclusionIntensity = quality == .full ? 0.9 : 0
         camera.screenSpaceAmbientOcclusionRadius = 1.2
         camera.screenSpaceAmbientOcclusionBias = 0.05
         camera.fieldOfView = 28
         eye.camera = camera
         add(eye)
 
-        for (node, size) in [(sun, 4096.0), (moon, 2048.0)] {
+        let map: Double = quality == .full ? 4096 : quality == .card ? 2048 : 1024
+        for (node, size) in [(sun, map), (moon, map / 2)] {
             let light = SCNLight()
             light.type = .directional
             light.castsShadow = true
-            light.shadowMode = .deferred
+            light.shadowMode = quality == .plain ? .forward : .deferred
             light.shadowMapSize = CGSize(width: size, height: size)
-            light.shadowSampleCount = 12
+            light.shadowSampleCount = quality == .full ? 12 : quality == .card ? 6 : 1
             light.shadowRadius = 2.5
             light.shadowBias = 2
             light.shadowColor = UIColor(white: 0, alpha: 0.72)
@@ -593,21 +602,22 @@ final class HouseScene {
         self.state = state
         let wx = state.wx, percent: Double = Launch.text("sun") != nil ? 15 : wx.cloud.double ?? 0
         let cloud: Double = min(1, max(0, percent / 100))
-        // "-sun 35": the pictures of a debug build show a clear day at any hour
+        // "-sun 35" or "-sun night": the pictures of a debug build show a clear day or night at any hour
         let day = Launch.text("sun").flatMap { Double($0) }
-        night = day == nil && state.night.flag
+        let asked = Launch.text("sun") == "night"
+        night = asked || (day == nil && state.night.flag)
         let rain = wx.rain.flag, snow = wx.snow.flag, fog = wx.fog.flag, cover = wx.snow_cover.flag
         storm = wx.storm.flag
         let face = state.face.double ?? 180
 
         // sun and sky
-        let el: Double = day ?? state.sun.el.double ?? 30
+        let el: Double = asked ? -20 : day ?? state.sun.el.double ?? 30
         let north: Double = day == nil ? state.sun.az.double ?? 180 : 145
         let az: Double = (north - face) * Double.pi / 180, high: Double = max(3, el) * Double.pi / 180
         let east: Double = -sin(az) * cos(high), south: Double = cos(az) * cos(high)
         let way = V3(Float(east), Float(sin(high)), Float(south))
         sun.simdPosition = V3(4, 0, -12) + way * 90
-        sun.simdLook(at: V3(4, 0, -12))
+        sun.simdLook(at: V3(4, 0, -12), up: V3(0, 1, 0), localFront: V3(0, 0, -1))
         let clear: Double = min(1, max(0.12, el / 22))
         let power: Double = night ? 0 : clear * (1 - 0.8 * cloud)
         let low: Double = min(1, max(0, (14 - el) / 14))
@@ -650,7 +660,7 @@ final class HouseScene {
         lamp("path", state.path.flag, 700)
         lamp("garden", state.garden.flag, 900)
         lamp("entry", state.entry.flag, 700)
-        lamp("street", night || cloud > 0.95, dark ? 1100 : 300)
+        lamp("street", night || cloud > 0.95, dark ? 650 : 250)
         entryLamp.diffuse.contents = state.entry.flag ? UIColor(red: 1, green: 0.9, blue: 0.66, alpha: 1) : UIColor(white: night ? 0.12 : 0.55, alpha: 1)
 
         // car
@@ -797,8 +807,8 @@ final class HouseScene {
 
     func home() {
         withTransaction(0.9) {
-            center = V3(4.9, 1.4, -11)
-            distance = 58
+            center = HouseScene.middle
+            distance = far
             pitch = 0.42
             place()
         }
@@ -824,13 +834,17 @@ final class HouseScene {
         let wx: Double = cos(p) * sin(y), wz: Double = cos(p) * cos(y)
         let way = V3(Float(wx), Float(sin(p)), Float(wz))
         eye.simdPosition = center + way * d
-        eye.simdLook(at: center)
+        // the up is given: without it every turn tips the picture a little further
+        eye.simdLook(at: center, up: V3(0, 1, 0), localFront: V3(0, 0, -1))
     }
 
     /// The view: portrait looks through a narrow window, so the angle counts sideways.
     func fit(_ size: CGSize) {
         camera.projectionDirection = size.width < size.height ? .horizontal : .vertical
         camera.fieldOfView = size.width < size.height ? 27 : 26
+        let fitting: Double = size.width < size.height ? 62 : 50
+        if distance == far { distance = fitting }
+        far = fitting
     }
 
     func tick(_ dt: Double) {

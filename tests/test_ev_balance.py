@@ -8,11 +8,96 @@ import unittest
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge"))
+import bmw_cardata as bc     # noqa: E402
 import ev_balance as eb      # noqa: E402
 import fuelprice             # noqa: E402
 import shc_bridge as sb      # noqa: E402
 
 T0 = date(2026, 3, 1)
+
+
+class History(unittest.TestCase):
+    """BMW's own list of charges (v290.7), with an invented answer and place."""
+    HOME = (10.0, 20.0)
+    NOW = 1_790_000_000
+
+    def row(self, ago_h, kwh, lat=10.5, **kw):
+        t = self.NOW - int(ago_h * 3600)
+        return {"startTime": t, "endTime": t + 3600, "energyConsumedFromPowerGridKwh": kwh,
+                "chargingLocation": {"mapMatchedLatitude": lat, "mapMatchedLongitude": 20.0, "formattedAddress": "Geheimweg 1"}, **kw}
+
+    def test_row(self):
+        r = bc.charge_session(self.row(5, 31.4, chargingCostInformation={"calculatedChargingCost": 18.5, "currency": "EUR"}), self.HOME)
+        self.assertEqual((r["kwh"], r["eur"], r["home"]), (31.4, 18.5, 0))
+        self.assertEqual(set(r), {"start", "end", "kwh", "eur", "home"})
+        self.assertEqual(bc.charge_session(self.row(5, 8, lat=10.0), self.HOME)["home"], 1)
+        self.assertIsNone(bc.charge_session(self.row(5, 8, lat=10.05), self.HOME, 15000)["home"])
+        iso = {**self.row(5, 8), "startTime": "2026-03-02T10:00:00Z", "endTime": "2026-03-02T11:00:00Z"}
+        self.assertEqual(bc.charge_session(iso)["end"] - bc.charge_session(iso)["start"], 3600)
+        for bad in ({}, {**self.row(5, 8), "startTime": None}, self.row(5, None), self.row(5, 0)):
+            self.assertIsNone(bc.charge_session(bad))
+        self.assertIsNone(bc.charge_session(self.row(5, 8, chargingCostInformation={"calculatedChargingCost": 9, "currency": "CHF"}))["eur"])
+
+    def test_merge(self):
+        day = lambda t: datetime.fromtimestamp(t).date()      # noqa: E731
+        t = self.NOW
+        h = lambda a, b, k, home, eur=None: {"start": t + a, "end": t + b, "kwh": k, "home": home, "eur": eur}   # noqa: E731
+        away = [{"id": t, "start": t, "end": t + 4000, "kwh": 30.0, "day": day(t)}]
+        home = [(day(t), 10.0, t + 90000, t + 99000), (day(t), 20.0, t + 200000, t + 209000)]
+        hist = [h(600, 1800, 20, 0, 12.0), h(2400, 3000, 7, 0, 4.0),      # two at one stop
+                h(91000, 98000, 11, 1), h(201000, 208000, 22, 0),         # the second was not at home after all
+                h(300000, 303000, 15, 0), h(400000, 403000, 9, None), h(-9e6, -8.9e6, 50, 0)]
+        a, hm = eb.with_history(away, home, hist, t - 86400, day)
+        self.assertEqual([(x["id"] - t, x["kwh"], x.get("eur")) for x in a], [(0, 27, 16.0), (200000, 22, None), (300000, 15, None)])
+        self.assertEqual([x[1] for x in hm], [11.0])
+        self.assertEqual(away[0]["kwh"], 30.0)                            # the input stays as it was
+        a, hm = eb.with_history([], home, hist, t - 86400, day, home_marked=[t + 200000, t + 300000])
+        self.assertNotIn(200000, [x["id"] - t for x in a])
+        self.assertNotIn(300000, [x["id"] - t for x in a])
+        self.assertEqual(eb.with_history(away, home, [], 0, day), (away, home))
+
+    def sync(self, answers, kv=None, cfg=None):
+        class S:
+            def __init__(s): s.kv = dict(kv or {})
+            def kv_get(s, k): return s.kv.get(k)
+            def kv_set(s, k, v): s.kv[k] = v
+        s, asked = S(), []
+
+        def ask(token, method, path, body=None, opener=None):
+            asked.append(path)
+            r = answers[min(len(asked), len(answers)) - 1]
+            if isinstance(r, Exception):
+                raise r
+            return r
+        old, bc.api = bc.api, ask
+        try:
+            c = sb.bmw_charges_sync({"bmw_vin": "TESTWAGEN", "bmw_tokens": {"access_token": "x"}, "bmw_home": list(self.HOME), **(cfg or {})}, s, {}, now=self.NOW)
+        finally:
+            bc.api = old
+        return c, asked, s
+
+    def test_sync(self):
+        c, asked, s = self.sync([{"data": [self.row(50, 30)], "next_token": "n2"}, {"data": [self.row(5, 12)]}])
+        self.assertEqual([r["kwh"] for r in c["rows"]], [30, 12])
+        self.assertIn("nextToken=n2", asked[1])
+        self.assertEqual(sb.bmw_quota(s, self.NOW)["n"], 2)
+        self.assertNotIn("Geheimweg", s.kv[sb.BMW_KV_CHARGES])
+        again, asked, _ = self.sync([{"data": []}], s.kv)
+        self.assertEqual((again, asked), (None, []))                      # once a day
+
+    def test_refused(self):
+        c, asked, _ = self.sync([bc.CarDataError("BMW GET /customers/vehicles/TESTWAGEN/chargingHistory: 400"), {"data": [self.row(5, 12)]}])
+        self.assertEqual((len(asked), c["err"], len(c["rows"])), (2, None, 1))    # the second try asks for less
+        c, asked, _ = self.sync([bc.CarDataError("BMW GET /customers/vehicles/TESTWAGEN/chargingHistory: 400")])
+        self.assertEqual(len(asked), 2)
+        self.assertNotIn("TESTWAGEN", c["err"])
+        c, asked, _ = self.sync([bc.CarDataAuthError("nein (403)")])
+        self.assertEqual((len(asked), c["err"]), (1, "nein (403)"))
+        c, _, _ = self.sync([{"data": [{"ganz": 1, "anders": 2}]}])
+        self.assertEqual(c["odd"], ["anders", "ganz"])
+        full = {sb.BMW_KV_QUOTA: '{"day": "%s", "n": 46}' % sb._local_day(self.NOW)}
+        c, asked, _ = self.sync([{"data": []}], full)
+        self.assertEqual(asked, [])
 
 
 def fc(**kw):

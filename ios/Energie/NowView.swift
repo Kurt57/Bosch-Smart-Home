@@ -26,6 +26,8 @@ struct NowView: View {
             }
         }
         .polling(["tv", "tv/house3d"], every: 10)
+        // not in the card: as long as it has nothing to show, it is not there and nothing in it runs
+        .task(id: store("tv/house3d").scene.string) { await HouseStore.shared.need(store("tv/house3d").scene.string) }
         .polling(["fronius", "ext", "bmw"], every: 60)
     }
 
@@ -117,7 +119,7 @@ private struct Hints: View {
                     .accessibilityElement(children: .combine)
                 }
                 if items.count > 2 {
-                    Button(all ? "Weniger" : "\(items.count - 2) weitere Hinweise") { withAnimation(.snappy) { all.toggle() } }
+                    Button(all ? "Weniger" : items.count == 3 ? "1 weiterer Hinweis" : "\(items.count - 2) weitere Hinweise") { withAnimation(.snappy) { all.toggle() } }
                         .font(.caption.weight(.semibold)).foregroundStyle(Ink.text2).frame(minHeight: 30)
                 }
             }
