@@ -35,7 +35,7 @@ mit dem gesamten Vorteil des E-Autos gegenüber dem bisherigen Auto, aufsummiert
    Änderungen im Werkzeug ändern die Vorhersage nicht mehr.
 3. Unter **✏️ Eintragen** die neue **Versicherung** (Betrag, Zahlweise, ab wann).
 4. Unter **⛽ Spritpreise deiner Umgebung** den kostenlosen Schlüssel von
-   [Tankerkönig](https://creativecommons.tankerkoenig.de) einfügen. Gesucht wird ab dem Standort aus dem PV-Tab (dem vom Wetter); die Karte zeigt ihn an. Gezählt werden Preise von 6 bis 22 Uhr.
+   [Tankerkönig](https://creativecommons.tankerkoenig.de) einfügen. Gesucht wird ab deiner Adresse aus Setup → 🏠 Mein Zuhause; die Karte zeigt den Punkt an. Gezählt werden Preise von 6 bis 22 Uhr.
 5. Unter **⚙️ Übernahme, Kauf und altes Auto** steht, was wirklich bezahlt wurde: Anzahlung, Rate, Verkauf des
    alten Autos, Förderung. Leer heißt „wie vorhergesagt“.
 

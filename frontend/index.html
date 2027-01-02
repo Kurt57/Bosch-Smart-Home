@@ -2619,6 +2619,7 @@
         <summary style="cursor:pointer; color:var(--accent); font-size:13px">
           📍 Echten Ertrag für deinen Standort holen (PVGIS)
           <span class="info" data-info="pvgis" role="button" aria-label="Info">i</span></summary>
+        <div class="note" style="margin-top:6px">Der Standort kommt aus <b>Setup → 🏠 Mein Zuhause</b>.</div>
         <div class="grid2" style="margin-top:8px">
           <div><label>Breitengrad (lat)</label>
             <input id="pv-lat" type="number" step="0.0001" inputmode="decimal" placeholder="z. B. 51.05"></div>
@@ -3144,6 +3145,36 @@
     <div class="card" id="home-card" data-sub="verb">
       <h2>🏠 Dein Haus</h2>
       <div id="home-body"></div>
+    </div>
+    <div class="card" id="addr-card" data-sub="verb">
+      <h2>🏠 Mein Zuhause</h2>
+      <div id="addr-now"></div>
+      <div id="addr-form">
+        <div class="note" style="line-height:1.6; margin-bottom:10px">Einmal eintragen – Wetter, PV-Ertrag, Sonnenstand, Spritpreise, „Auto zu Hause“, Müllabfuhr und Feiertage richten sich danach.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <div style="flex:3; min-width:170px"><label for="addr-street">Straße</label>
+            <input id="addr-street" autocomplete="address-line1" placeholder="z. B. Musterweg"></div>
+          <div style="flex:1; min-width:80px"><label for="addr-nr">Hausnummer</label>
+            <input id="addr-nr" autocomplete="off" placeholder="4"></div>
+        </div>
+        <div style="display:flex; gap:8px">
+          <div style="flex:1; min-width:80px"><label for="addr-plz">PLZ</label>
+            <input id="addr-plz" autocomplete="postal-code" inputmode="numeric" maxlength="5" placeholder="12345"></div>
+          <div style="flex:2"><label for="addr-city">Ort</label>
+            <input id="addr-city" autocomplete="address-level2" enterkeyhint="search" placeholder="Musterstadt"></div>
+        </div>
+        <button class="btn" id="addr-search">🔍 Adresse suchen</button>
+        <div id="addr-found" style="margin-top:8px"></div>
+        <details style="margin-top:10px"><summary style="cursor:pointer; color:var(--accent); font-size:13px">Adresse wird nicht gefunden? Koordinaten eintragen</summary>
+          <label for="addr-pos">Koordinaten (Google Maps: lange auf dein Haus tippen, dann die Zahlen kopieren)</label>
+          <input id="addr-pos" autocomplete="off" placeholder="51.0000, 10.5000">
+          <label for="addr-state">Bundesland</label>
+          <select id="addr-state"></select>
+          <button class="btn sec" id="addr-manual">Übernehmen</button>
+        </details>
+      </div>
+      <div class="note" id="addr-note" role="status" style="margin-top:8px; line-height:1.6"></div>
+      <div id="addr-uses"></div>
     </div>
     <div class="card" id="status-card" data-sub="verb">
       <h2>Status</h2>
@@ -3896,7 +3927,7 @@
       <div class="note" style="line-height:1.6; margin-bottom:10px">
         Eine Zeile je Stunde: <code>Zeit | Mo | Di | Mi | Do | Fr</code>, „-“ = frei. Das Dashboard zeigt den heutigen
         bzw. nächsten Schultag, die laufende Stunde und den Schulschluss, am Vorabend „Morgen Sport – Sportsachen
-        einpacken“. <b>Feiertage in NRW</b> erkennt es selbst; <b>Ferien</b>: ganztägiger Kalendertermin mit „Ferien“
+        einpacken“. Die <b>Feiertage deines Bundeslands</b> (aus Setup → „🏠 Mein Zuhause“) erkennt es selbst; <b>Ferien</b>: ganztägiger Kalendertermin mit „Ferien“
         oder „schulfrei“ im Namen. Der Plan bleibt in der Bridge (wie die übrigen Einstellungen).
       </div>
       <label>Titel (optional)</label>
