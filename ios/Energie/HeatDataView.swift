@@ -123,8 +123,10 @@ struct HeatDataView: View {
                 EmptyCard(icon: "tray", text: "Noch keine Daten der Wärmepumpe.", loading: false)
             } else if answer.exists {
                 if answer.total.exists { content } else { EmptyCard(icon: "tray", text: "Für diesen Zeitraum gibt es keine Daten.", loading: false) }
+            } else if store.unknown.contains(path) {
+                EmptyCard(icon: "arrow.up.circle", text: "Dafür braucht die Bridge mindestens Version v290.4.", loading: false)
             } else {
-                EmptyCard(icon: "arrow.up.circle", text: "Dafür braucht die Bridge mindestens Version v290.4.", loading: !store.asked.contains(path))
+                EmptyCard(icon: "hourglass", text: "Die Bridge rechnet noch …", loading: true)
             }
         }
         .toolbarBackground(.hidden, for: .navigationBar)

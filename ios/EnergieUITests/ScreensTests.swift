@@ -36,6 +36,9 @@ final class ScreensTests: XCTestCase {
         app.staticTexts["Alle Daten"].firstMatch.tap()
         let back = app.buttons["Zeitraum davor"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 60))
+        // grey until the bridge has answered
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: back)
+        if XCTWaiter().wait(for: [ready], timeout: 90) != .completed { see("Tabelle je Tag") }
         back.tap()
         see("Tabelle je Tag")
     }

@@ -11,6 +11,8 @@ final class EnergyStore: ObservableObject {
     @Published private(set) var lastAnswer: Date?
     /// paths that have been answered (or refused) since the start
     @Published private(set) var asked: Set<String> = []
+    /// paths this bridge does not know: it is older than the app
+    @Published private(set) var unknown: Set<String> = []
 
     private var tried: Set<String> = []
 
@@ -25,40 +27,52 @@ final class EnergyStore: ObservableObject {
         }
     }
 
-    func load(_ paths: [String]) async {
-        await withTaskGroup(of: (String, Result<Data, Error>).self) { group in
+    /// True if the bridge has answered all of them (an unknown path counts: asking again soon would not help).
+    @discardableResult
+    func load(_ paths: [String]) async -> Bool {
+        await withTaskGroup(of: (String, Result<Data, Error>).self, returning: Bool.self) { group in
             for path in paths {
                 group.addTask {
                     do { return (path, .success(try await Bridge.get("/api/" + path))) }
                     catch { return (path, .failure(error)) }
                 }
             }
-            for await (path, result) in group { take(path, result) }
+            var good = true
+            for await (path, result) in group {
+                if !take(path, result) { good = false }
+            }
+            return good
         }
     }
 
-    private func take(_ path: String, _ result: Result<Data, Error>) {
+    private func take(_ path: String, _ result: Result<Data, Error>) -> Bool {
         switch result {
         case .success(let data):
             let answer = J(data: data)
             guard answer.exists else {
                 problem = BridgeError.notABridge.errorDescription
-                return
+                return false
             }
             feeds[path] = answer
+            unknown.remove(path)
             asked.insert(path)
             problem = nil
             lastAnswer = Date()
             try? data.write(to: EnergyStore.file(path), options: .atomic)
+            return true
         case .failure(let error):
-            if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
+            if error is CancellationError || (error as? URLError)?.code == .cancelled { return true }
+            Launch.note("no answer for \(path): \(error)")
             asked.insert(path)
             switch error {
             case BridgeError.signIn: BridgeLogin.shared.needed = true
-            case BridgeError.http(404): break       // an older bridge does not know this path: the card stays away
+            case BridgeError.http(404):             // an older bridge does not know this path: the card stays away
+                unknown.insert(path)
+                return true
             case let known as BridgeError: problem = known.errorDescription
             default: problem = "Bridge nicht erreichbar"
             }
+            return false
         }
     }
 
@@ -66,6 +80,7 @@ final class EnergyStore: ObservableObject {
     func reset() {
         feeds = [:]
         asked = []
+        unknown = []
         tried = []
         problem = nil
         lastAnswer = nil
@@ -95,9 +110,12 @@ private struct Polling: ViewModifier {
         content.task(id: "\(paths.joined(separator: "|"))#\(phase == .active)#\(address)") {
             store.warm(paths)
             guard phase == .active, !address.isEmpty else { return }
+            var failed = 0.0
             while !Task.isCancelled {
-                await store.load(paths)
-                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                failed = await store.load(paths) ? 0 : failed + 1
+                // no answer: again after 3, 6, 9 … seconds instead of a whole round later
+                let pause = failed > 0 ? min(seconds, failed * 3) : seconds
+                try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
             }
         }
     }
