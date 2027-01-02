@@ -54,8 +54,129 @@ struct H3CarShape: Decodable {
     let port: [Double]?
 }
 
+struct H3Fan: Decodable {
+    let c: [Double]
+    let u: [Double]
+    let n: [Double]
+}
+
+struct H3PVShape: Decodable {
+    let id: String
+    let name: String?
+    let mods: Int?
+}
+
+/// Where things stand – sent along since v303, when a house can be put together in the app.
+struct H3Spots: Decodable {
+    let old: Int?
+    let target: [Double]?
+    let k: Double?
+    let car: [Double]?
+    let zs: Double?
+    let a3: Double?
+    let wb: [Double]?
+    let hp: H3Fan?
+    let flows: [String: [[Double]]]?
+    let cards: [String: [Double]]?
+    let street: [Double]?
+    let entry: [Double]?
+    let path: [H3Glow]?
+    let garden: [H3Glow]?
+    let shadows: [H3Cast]?
+    let hi: [String]?
+    let cloud: [Double]?
+}
+
+/// a light on the ground: [[x, y, z], radius, strength]
+struct H3Glow: Decodable {
+    let p: [Double], r: Double, a: Double
+
+    init(from decoder: Decoder) throws {
+        var list = try decoder.unkeyedContainer()
+        p = try list.decode([Double].self)
+        r = try list.decode(Double.self)
+        a = try list.decode(Double.self)
+    }
+}
+
+/// corners of a volume that throws a shadow
+struct H3Cast: Decodable {
+    let p: [[Double]]
+    let b: Double?
+}
+
+/// The fixed points of the house. A scene without them (or the first model, `old`) uses the numbers below.
+struct H3At {
+    var old = true
+    var target = V3(6.5, 2, -10), k = 1.0
+    var car: (x: Double, z: Double)? = (x: 12.9, z: 0.6)
+    var zs = 10.5, a3 = 17.2
+    var wb: V3? = V3(10.49, 1.0, 1.6)
+    var fan: (c: V3, u: V3, n: V3)? = (c: V3(0.812, 0.78, 4.51), u: V3(0, 0, 1), n: V3(1, 0, 0))
+    var flows: [String: [V3]] = [
+        "roof": [V3(6.5, 6.0, 1.8), V3(7.6, 3.0, 3.85), V3(7.9, 2.7, 3.58), V3(7.9, 0.35, 3.58)],
+        "flat": [V3(5.0, 3.6, -6.4), V3(8.4, 3.3, -3.45), V3(8.4, 3.0, 3.58), V3(7.9, 2.7, 3.58)],
+        "house": [V3(7.9, 0.35, 3.58), V3(7.9, 0.08, 3.9), V3(3.9, 0.08, 3.9), V3(3.9, 0.6, 3.58)],
+        "grid": [V3(7.9, 0.08, 3.9), V3(7.9, 0.05, 4.7), V3(16.9, 0.05, 4.7), V3(16.9, 0.05, 7.9), V3(16.9, 0.9, 8.3)],
+        "car": [V3(7.9, 0.08, 3.9), V3(10.25, 0.05, 3.0), V3(10.25, 0.05, 1.6), V3(10.3, 1.2, 1.6)]
+    ]
+    var cards: [String: V3] = [
+        "roof": V3(6.5, 6.4, 1.8), "flat": V3(5.0, 3.9, -6.4), "house": V3(3.9, 2.9, 3.6), "batt": V3(7.9, 0.4, 3.6),
+        "grid": V3(16.9, 1.1, 8.3), "hp": V3(0.55, 1.6, 4.5), "temp": V3(-4, 0.3, 7.5)
+    ]
+    var street: V3 = V3(17.9, 0, 9.4)
+    var entry: V3? = V3(9.4, 0, 0.6)
+    var path: [(p: V3, r: Double, a: Double)] = [(p: V3(11.5, 0, -27.6), r: 1.6, a: 0.4), (p: V3(10.1, 0, -31.9), r: 1.6, a: 0.4), (p: V3(8.0, 0, -36.5), r: 5, a: 0.45)]
+    var garden: [(p: V3, r: Double, a: Double)] = [(p: V3(4.9, 0, -12.2), r: 3.2, a: 0.4), (p: V3(4.9, 0, -15.2), r: 3.5, a: 0.35)]
+    var shadows: [(p: [V3], b: Double)] = []
+    var high: [String] = ["w3", "w4", "w5"], dormers: [String] = ["w3", "w4"], low: [String] = ["w13", "w14", "w15"]
+    var battery = "🔋 Akku (Keller)"
+    /// where the clouds drift: x from, x to, z from, z to
+    var sky: [Double] = [-12, 22, -36, 16]
+
+    init(_ raw: H3Spots?) {
+        guard let raw, (raw.old ?? 0) != 1 else { return }
+        func pt(_ l: [Double]?) -> V3? {
+            guard let l, l.count == 3 else { return nil }
+            return V3(l[0], l[1], l[2])
+        }
+        func lights(_ l: [H3Glow]?) -> [(p: V3, r: Double, a: Double)] {
+            var out: [(p: V3, r: Double, a: Double)] = []
+            for x in l ?? [] { if let q = pt(x.p) { out.append((p: q, r: x.r, a: x.a)) } }
+            return out
+        }
+        old = false
+        target = pt(raw.target) ?? V3(0, 1.6, -3)
+        k = raw.k ?? 1
+        car = nil
+        if let c = raw.car, c.count == 2 { car = (x: c[0], z: c[1]) }
+        zs = raw.zs ?? 10.4
+        a3 = raw.a3 ?? 10
+        wb = pt(raw.wb)
+        fan = nil
+        if let h = raw.hp, let c = pt(h.c), let u = pt(h.u), let n = pt(h.n) { fan = (c: c, u: u, n: n) }
+        flows = [:]
+        for (id, l) in raw.flows ?? [:] { flows[id] = l.compactMap { pt($0) } }
+        cards = [:]
+        for (id, l) in raw.cards ?? [:] { cards[id] = pt(l) }
+        street = pt(raw.street) ?? V3(0, 0, 8)
+        entry = pt(raw.entry)
+        path = lights(raw.path)
+        garden = lights(raw.garden)
+        shadows = (raw.shadows ?? []).map { (p: $0.p.compactMap { pt($0) }, b: $0.b ?? 0) }
+        high = raw.hi ?? []
+        dormers = high
+        low = []
+        battery = "🔋 Akku"
+        if let c = raw.cloud, c.count == 4 { sky = c }
+    }
+}
+
 struct H3SceneData: Decodable {
     let hash: String
+    let at: H3Spots?
+    let wins: [[String]]?
+    let pv: [H3PVShape]?
     let face: Double?
     let neighbor: Bool?
     let P: [H3Poly]
@@ -94,7 +215,17 @@ struct H3CarState: Decodable {
     let cabin: Bool?
 }
 
+struct H3PVPart: Decodable {
+    let id: String
+    let name: String?
+    let mods: Int?
+    let str: Int?
+    let w: Double?
+    let src: String?
+}
+
 struct H3PVState: Decodable {
+    let fields: [H3PVPart]?
     let w: Double?
     let roof: Double?
     let flat: Double?
@@ -104,8 +235,20 @@ struct H3PVState: Decodable {
 }
 
 struct H3HPState: Decodable {
+    let there: Bool?
     let on: Bool?
     let w: Double?
+}
+
+extension H3StateData {
+    /// one PV field: power, string and how the value came about (older bridge: only roof and flat)
+    func field(_ id: String) -> (w: Double?, str: Int, name: String, src: String) {
+        if let p = pv?.fields?.first(where: { $0.id == id }) {
+            return (w: p.w, str: p.str ?? 0, name: p.name ?? "Solar", src: p.src ?? "geschätzt")
+        }
+        let roof = id == "roof", i = roof ? (pv?.rs ?? 0) : (pv?.fs ?? 1)
+        return (w: roof ? pv?.roof : pv?.flat, str: i, name: roof ? "Satteldach" : "Flachdach", src: (pv?.live ?? false) ? "String \(i + 1)" : "geschätzt")
+    }
 }
 
 struct H3LiveState: Decodable {
@@ -289,17 +432,21 @@ struct H3Face {
 struct H3Move {
     let x: Double, z: Double, c: Double, s: Double
 
-    init(u: Double) {
-        let R = 3.2, zt = 10.5 - R, a1 = zt - 0.6, a2 = R * .pi / 2, a3 = 17.2
+    let x0: Double, z0: Double      // where it is parked
+
+    init(u: Double, at: H3At) {
+        let home = at.car ?? (x: 12.9, z: 0.6)
+        x0 = home.x; z0 = home.z
+        let R = 3.2, zt = at.zs - R, a1 = zt - z0, a2 = R * .pi / 2, a3 = at.a3
         let d = u * (a1 + a2 + a3)
         var a = 0.0
         if d <= a1 {
-            x = 12.9; z = 0.6 + d
+            x = x0; z = z0 + d
         } else if d <= a1 + a2 {
             let w = (d - a1) / R
-            x = 12.9 - R + R * cos(w); z = zt + R * sin(w); a = -w
+            x = x0 - R + R * cos(w); z = zt + R * sin(w); a = -w
         } else {
-            x = 12.9 - R - (d - a1 - a2); z = 10.5; a = -.pi / 2
+            x = x0 - R - (d - a1 - a2); z = at.zs; a = -.pi / 2
         }
         c = cos(a); s = sin(a)
     }
@@ -307,7 +454,7 @@ struct H3Move {
     func turn(_ p: V3) -> V3 { V3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) }
 
     func point(_ p: V3) -> V3 {
-        let q = turn(V3(p.x - 12.9, p.y, p.z - 0.6))
+        let q = turn(V3(p.x - x0, p.y, p.z - z0))
         return V3(q.x + x, q.y, q.z + z)
     }
 }
@@ -366,6 +513,8 @@ struct H3Field {
 
 struct H3Scene {
     let hash: String
+    let at: H3At
+    let windows: [String]
     let fields: [String: H3Field]
     let neighbor: Bool
     let faces: [H3Face]
@@ -376,6 +525,8 @@ struct H3Scene {
 
     init(_ d: H3SceneData) {
         hash = d.hash
+        at = H3At(d.at)
+        windows = d.wins?.compactMap { $0.first } ?? ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
         neighbor = d.neighbor ?? true
         let fcs = d.P.map { H3Face($0) }
         faces = fcs
@@ -383,18 +534,16 @@ struct H3Scene {
         car = (d.car?.P ?? []).map { H3Face($0) }
         carSprites = (d.car?.S ?? []).map { H3Spr($0) }
         var fl: [String: H3Field] = [:]
-        let roof = fcs.flatMap { $0.dec }.filter { $0.kind == "pv" && $0.field == "roof" }
-        let flat = fcs.filter { $0.kind == "pv" && $0.field == "flat" }
-        if let f = H3Field.make(roof, mods: 12) { fl["roof"] = f }
-        if let f = H3Field.make(flat, mods: 22) { fl["flat"] = f }
+        let solar = (fcs + fcs.flatMap { $0.dec }).filter { $0.kind == "pv" }
+        for (id, mods) in d.pv?.map({ ($0.id, $0.mods ?? 1) }) ?? [("roof", 12), ("flat", 22)] {
+            if let f = H3Field.make(solar.filter { $0.field == id }, mods: mods) { fl[id] = f }
+        }
         fields = fl
         port = d.car?.port.map { V3($0[0], $0[1], $0[2]) }
     }
 }
 
 // MARK: - The view
-
-private let h3WinIDs = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
 
 struct House3DView: View {
     var close: () -> Void
@@ -555,13 +704,15 @@ struct House3DView: View {
         }
         if let gr = live?.grid_w { out.append(("⚡", H3Renderer.fmtW(gr), abs(gr) < 20 ? "Netz" : gr > 0 ? "Bezug" : "Einspeisung", c(190, 120, 255))) }
         let hpOn = st.hp?.on ?? false
-        out.append(("♨️", hpOn ? (st.hp?.w.map { H3Renderer.fmtW($0) } ?? "an") : "aus", "Wärmepumpe", hpOn ? c(127, 224, 180) : c(150, 160, 175)))
+        if st.hp?.there ?? true {
+            out.append(("♨️", hpOn ? (st.hp?.w.map { H3Renderer.fmtW($0) } ?? "an") : "aus", "Wärmepumpe", hpOn ? c(127, 224, 180) : c(150, 160, 175)))
+        }
         if let car = st.car, car.known == true, car.home != false {
             let ch = car.charging ?? false
             out.append(("🚗", car.soc.map { "\(Int($0.rounded())) %" } ?? "–", ch ? "lädt" + ((car.wb_w ?? 0) > 300 ? " " + H3Renderer.fmtW(car.wb_w) : "") : "Auto", ch ? c(120, 200, 255) : c(210, 216, 226)))
         }
         if let t = st.wx?.temp { out.append(("🌡️", String(format: "%.1f", t).replacingOccurrences(of: ".", with: ",") + " °C", "außen", c(150, 190, 255))) }
-        for id in h3WinIDs where st.open?[id] == true { out.append(("🪟", st.rooms?[id] ?? "Fenster", "offen", c(255, 190, 80))) }
+        for (id, on) in (st.open ?? [:]).sorted(by: { $0.key < $1.key }) where on { out.append(("🪟", st.rooms?[id] ?? "Fenster", "offen", c(255, 190, 80))) }
         return out
     }
 
@@ -575,7 +726,7 @@ struct House3DView: View {
     private func infoLine(_ st: H3StateData) -> String {
         var bits: [String] = []
         var on: [String] = []
-        for id in h3WinIDs where st.lit?[id] == true {
+        for (id, lit) in (st.lit ?? [:]).sorted(by: { $0.key < $1.key }) where lit {
             if let r = st.rooms?[id], !r.isEmpty, !on.contains(r) { on.append(r) }
         }
         bits.append(on.isEmpty ? "💡 kein Fenster beleuchtet" : "💡 Licht an: " + on.joined(separator: ", "))
@@ -694,6 +845,16 @@ enum H3Renderer {
         g.fill(Path(ellipseIn: rect), with: .radialGradient(Gradient(colors: [inner, outer]), center: c, startRadius: 0, endRadius: R))
     }
 
+    /// the colour of a PV string, as in the app
+    static func strCol(_ i: Int) -> (Double, Double, Double) {
+        switch i {
+        case 1: return (56, 189, 216)
+        case 2: return (150, 220, 110)
+        case 3: return (240, 140, 200)
+        default: return (246, 185, 59)
+        }
+    }
+
     static func fmtW(_ v: Double?) -> String {
         guard let v else { return "–" }
         let a = abs(v)
@@ -708,8 +869,9 @@ enum H3Renderer {
         A.t += dt
         let t = A.t
         let W = Double(size.width), Hh = Double(size.height)
-        let wx = st.wx
+        let wx = st.wx, at = scene.at
         let face = st.face ?? 180
+        func height(_ x: Double, _ z: Double) -> Double { at.old ? h3TY(x, z) : 0 }
 
         // roller shutters and garage doors move like the real ones (≈ 12 s / 10 s full travel)
         func stepTo(_ cur: Double?, _ tgt: Double, _ v: Double) -> Double {
@@ -747,7 +909,7 @@ enum H3Renderer {
         let snowK = (wx?.snow_cover ?? false) ? 0.85 : 0, wet = rain ? 0.86 : 1
 
         // camera (parallel projection, like the app's illustration)
-        let Tg = V3(6.5, 2, -10), dist = 52.0
+        let Tg = at.target, dist = 52.0 * at.k
         let cp = cos(A.pitch)
         let cam = Tg + dist * V3(cp * sin(A.yaw), sin(A.pitch), cp * cos(A.yaw))
         let f = simd_normalize(Tg - cam), r = simd_normalize(simd_cross(f, V3(0, 1, 0))), u = simd_cross(r, f)
@@ -791,10 +953,10 @@ enum H3Renderer {
         for i in A.clouds.indices {
             A.clouds[i].x += sin(wd) * wsp * dt
             A.clouds[i].y += -cos(wd) * wsp * dt
-            if A.clouds[i].x > 22 { A.clouds[i].x = -12 }
-            if A.clouds[i].x < -12 { A.clouds[i].x = 22 }
-            if A.clouds[i].y > 16 { A.clouds[i].y = -36 }
-            if A.clouds[i].y < -36 { A.clouds[i].y = 16 }
+            if A.clouds[i].x > at.sky[1] { A.clouds[i].x = at.sky[0] }
+            if A.clouds[i].x < at.sky[0] { A.clouds[i].x = at.sky[1] }
+            if A.clouds[i].y > at.sky[3] { A.clouds[i].y = at.sky[2] }
+            if A.clouds[i].y < at.sky[2] { A.clouds[i].y = at.sky[3] }
         }
 
         // collect what to draw
@@ -802,11 +964,11 @@ enum H3Renderer {
         let pvRoof = st.pv?.roof, pvFlat = st.pv?.flat
         let charging = st.car?.charging ?? false, entry = st.entry ?? false
         // the car drives off and comes back when "zu Hause" changes while the house is on screen
-        let carGoal: Double = (!(st.car?.known ?? false) || (st.car?.home ?? true)) ? 0 : 1
+        let carGoal: Double = at.car == nil ? 1 : (!(st.car?.known ?? false) || (st.car?.home ?? true)) ? 0 : 1
         let carU = A.carU.map { $0 + max(-dt / 6.5, min(dt / 6.5, carGoal - $0)) } ?? carGoal
         A.carU = carU
         let carHome = carU <= 0, driving = carU > 0 && carU < 1
-        let move = driving ? H3Move(u: carU * carU * (3 - 2 * carU)) : nil
+        let move = driving ? H3Move(u: carU * carU * (3 - 2 * carU), at: at) : nil
         func sh(_ p: H3Face, z zForced: Double? = nil) {
             if !p.two && simd_dot(p.n, cam - p.v[0]) <= 0 { return }
             var pts: [CGPoint] = []
@@ -855,28 +1017,29 @@ enum H3Renderer {
         for p in scene.faces { sh(p) }
         if let move { for p in scene.car { sh(H3Face(p, at: move)) } } else if carHome { for p in scene.car { sh(p) } }
         // battery level: ten light fields on the ground on both sides of the car
-        if carHome, let soc = st.car?.soc, st.car?.known == true {
+        if carHome, let home = at.car, let soc = st.car?.soc, st.car?.known == true {
             let on = Int((soc / 10).rounded())
             let col = soc < 20 ? V3(239, 108, 77) : soc < 50 ? V3(246, 185, 59) : V3(75, 224, 176)
             let run = charging ? on + Int(t * 3) % max(1, 11 - on) : -1
             for i in 0..<10 {
-                let z0 = -1.6 + Double(i) * 0.44, z1 = z0 + 0.36
+                let z0 = home.z - 2.2 + Double(i) * 0.44, z1 = z0 + 0.36
                 let c = i < max(on, 1) ? col : i <= run ? V3(120, 210, 255) : V3(58, 64, 76)
-                for (x0, x1) in [(11.5, 11.78), (14.02, 14.3)] {
+                for (x0, x1) in [(home.x - 1.4, home.x - 1.12), (home.x + 1.12, home.x + 1.4)] {
                     sh(H3Face(light: [V3(x0, 0.03, z1), V3(x1, 0.03, z1), V3(x1, 0.03, z0), V3(x0, 0.03, z0)], c: c))
                 }
             }
         }
         // heat-pump fan (turns while it runs)
         let spin = (st.hp?.on ?? false) ? t * 9 : 0
-        for b in 0..<3 {
-            let a = spin + Double(b) * 2.094, c0 = V3(0.812, 0.78, 4.51)
-            let pA = c0 + V3(0, sin(a - 0.32) * 0.38, cos(a - 0.32) * 0.38), pB = c0 + V3(0, sin(a + 0.32) * 0.38, cos(a + 0.32) * 0.38)
-            sh(H3Face(v: [c0, pA, pB], c: V3(70, 74, 80), n: V3(1, 0, 0)))
+        if let fan = at.fan {
+            func tip(_ w: Double) -> V3 { fan.c + V3(0, sin(w) * 0.38, 0) + fan.u * (cos(w) * 0.38) }
+            for b in 0..<3 {
+                let a = spin + Double(b) * 2.094
+                sh(H3Face(v: [fan.c, tip(a - 0.32), tip(a + 0.32)], c: V3(70, 74, 80), n: fan.n))
+            }
         }
         // charging cable wallbox → car
-        if carHome && charging, let pP = scene.port {
-            let wbP = V3(10.49, 1.0, 1.6)
+        if carHome && charging, let pP = scene.port, let wbP = at.wb {
             var pts: [V3] = []
             for k in 0...14 {
                 let tt = Double(k) / 14, sag = sin(tt * .pi) * 0.45
@@ -960,17 +1123,23 @@ enum H3Renderer {
             func blk(_ x0: Double, _ x1: Double, _ y1: Double, _ z0: Double, _ z1: Double) -> [V3] {
                 [V3(x0, 0, z0), V3(x1, 0, z0), V3(x1, 0, z1), V3(x0, 0, z1), V3(x0, y1, z0), V3(x1, y1, z0), V3(x1, y1, z1), V3(x0, y1, z1)]
             }
-            let nx = scene.neighbor ? -8.3 : 0
-            shadow(blk(nx, 8.6, 3.3, -3.5, 3.95) + [V3(nx, 7.5, 0), V3(8.6, 7.5, 0)])
-            shadow(blk(0.9, 10.8, 3.2, -9.5, -3.5)); shadow(blk(8.3, 10.85, 3.2, -9.5, 0.45)); shadow(blk(0.9, 11, 2.92, -13.5, -9.5))
-            if scene.neighbor { shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5)) }
-            shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42))
-            if carHome { shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9)) }
-            if let move { shadow(blk(12.0, 13.8, 1.6, -1.7, 2.9).map { move.point($0) }) }
+            if at.old {
+                let nx = scene.neighbor ? -8.3 : 0
+                shadow(blk(nx, 8.6, 3.3, -3.5, 3.95) + [V3(nx, 7.5, 0), V3(8.6, 7.5, 0)])
+                shadow(blk(0.9, 10.8, 3.2, -9.5, -3.5)); shadow(blk(8.3, 10.85, 3.2, -9.5, 0.45)); shadow(blk(0.9, 11, 2.92, -13.5, -9.5))
+                if scene.neighbor { shadow(blk(-8.5, 0.9, 3.0, -17.4, -3.5)) }
+                shadow(blk(1.92, 8.08, 3.0, -45.3, -38.9), h3TY(5, -42))
+            } else {
+                for x in at.shadows { shadow(x.p, x.b) }
+            }
+            let cx0 = at.car?.x ?? 0, cz0 = at.car?.z ?? 0
+            let carBlock = blk(cx0 - 0.9, cx0 + 0.9, 1.6, cz0 - 2.3, cz0 + 2.3)
+            if carHome { shadow(carBlock) }
+            if let move { shadow(carBlock.map { move.point($0) }) }
         }
         // light pools on the ground
         func pool(_ p: V3, _ R: Double, _ col: (Double, Double, Double), _ a: Double, flat: Double = 0.45) {
-            guard let q = proj(V3(p.x, p.y + h3TY(p.x, p.z), p.z))?.pt else { return }
+            guard let q = proj(V3(p.x, p.y + height(p.x, p.z), p.z))?.pt else { return }
             var c2 = g
             c2.translateBy(x: q.x, y: q.y)
             c2.scaleBy(x: 1, y: flat)
@@ -978,22 +1147,23 @@ enum H3Renderer {
         }
         let warm = (255.0, 226.0, 160.0)
         if night || cl > 0.85 {
-            pool(V3(17.9, 0, 9.4), 6, (255, 214, 150), 0.32)
-            if st.path ?? false { pool(V3(11.5, 0, -27.6), 1.6, warm, 0.4); pool(V3(10.1, 0, -31.9), 1.6, warm, 0.4); pool(V3(8.0, 0, -36.5), 5, warm, 0.45) }
-            if st.garden ?? false { pool(V3(4.9, 0, -12.2), 3.2, warm, 0.4); pool(V3(4.9, 0, -15.2), 3.5, warm, 0.35) }
-            if entry { pool(V3(9.4, 0, 0.6), 3.5, warm, 0.4) }
-            for id in h3WinIDs where lit[id] == true && id != "w5" && id != "w3" && id != "w4" {
+            pool(at.street, 6, (255, 214, 150), 0.32)
+            if st.path ?? false { for l in at.path { pool(l.p, l.r, warm, l.a) } }
+            if st.garden ?? false { for l in at.garden { pool(l.p, l.r, warm, l.a) } }
+            if entry, let door = at.entry { pool(door, 3.5, warm, 0.4) }
+            for id in scene.windows where lit[id] == true && !at.high.contains(id) {
                 if let s = scene.sprites.first(where: { $0.win == id }), openK(id) > 0.03 {
                     let n = s.n ?? V3(0, 0, 1)
-                    pool(V3(s.p.x + n.x * 1.4, 0, s.p.z + n.z * 1.4), 2.6, (255, 200, 120), (["w13", "w14", "w15"].contains(id) ? 0.12 : 0.28) * openK(id))
+                    pool(V3(s.p.x + n.x * 1.4, 0, s.p.z + n.z * 1.4), 2.6, (255, 200, 120), (at.low.contains(id) ? 0.12 : 0.28) * openK(id))
                 }
             }
         }
-        if carHome && (st.car?.head ?? false) { pool(V3(12.9, 0, 5.4), 5.5, (255, 250, 225), night ? 0.5 : 0.2, flat: 0.4) }
+        if carHome, let home = at.car, st.car?.head ?? false { pool(V3(home.x, 0, home.z + 4.8), 5.5, (255, 250, 225), night ? 0.5 : 0.2, flat: 0.4) }
 
         // PV value written flat onto the module field; hidden when seen from behind or too flat
         func fieldText(_ f: String) {
-            guard let F = scene.fields[f], let val = f == "roof" ? st.pv?.roof : st.pv?.flat else { return }
+            let now = st.field(f)
+            guard let F = scene.fields[f], let val = now.w else { return }
             if night && val < 20 { return }
             if simd_dot(F.n, simd_normalize(cam - F.c)) < 0.3 { return }
             guard let p0 = proj(F.c)?.pt, let pu = proj(F.c + F.u)?.pt, let pv = proj(F.c + F.v)?.pt else { return }
@@ -1006,9 +1176,8 @@ enum H3Renderer {
             if abs(det) < 0.22 * lu * lv || lu < 4 { return }
             if det < 0 { eu = CGPoint(x: -eu.x, y: -eu.y) }
             if eu.x < 0 { eu = CGPoint(x: -eu.x, y: -eu.y); ev = CGPoint(x: -ev.x, y: -ev.y) }
-            let idx = f == "roof" ? (st.pv?.rs ?? 0) : (st.pv?.fs ?? 1)
-            let col = idx == 1 ? rgb(56, 189, 216) : rgb(246, 185, 59)
-            let sub = "\(F.mods) Module · " + ((st.pv?.live ?? false) ? "String \(idx + 1)" : "geschätzt")
+            let tone = strCol(now.str), col = rgb(tone.0, tone.1, tone.2)
+            let sub = "\(F.mods) Module · " + now.src
             let tV = g.resolve(Text(fmtW(val)).font(.system(size: 100, weight: .heavy)).foregroundColor(.white))
             let tS = g.resolve(Text(sub).font(.system(size: 46, weight: .semibold)).foregroundColor(col))
             let big = CGSize(width: 4000, height: 400)
@@ -1069,7 +1238,7 @@ enum H3Renderer {
                 case "winglow":
                     if let w = s.win, lit[w] == true {
                         let ok = openK(w)
-                        if ok > 0.03 && ((night || cl > 0.7) && w != "w3" && w != "w4" || night) {
+                        if ok > 0.03 && ((night || cl > 0.7) && !at.dormers.contains(w) || night) {
                             glow(&g, q, R * 1.6, (255, 196, 110), (night ? 0.42 : 0.18) * ok)
                         }
                     }
@@ -1104,10 +1273,11 @@ enum H3Renderer {
             }
         }
         // heat pump: vapour on cold days while it runs (not seen from the garden)
-        if (st.hp?.on ?? false) && (wx?.temp ?? 0) < 6 && cam.z > 0 {
+        if let fan = at.fan, st.hp?.on ?? false, (wx?.temp ?? 0) < 6, at.old ? cam.z > 0 : simd_dot(fan.n, cam - fan.c) > 0 {
             for k in 0..<5 {
                 let tt = (t * 0.35 + Double(k) / 5).truncatingRemainder(dividingBy: 1)
-                if let q = proj(V3(0.95 + tt * 1.4, 0.9 + tt * 1.3, 4.51 + sin(Double(k) * 2 + t) * 0.2))?.pt {
+                let p = fan.c + fan.n * (0.138 + tt * 1.4) + V3(0, 0.12 + tt * 1.3, 0) + fan.u * (sin(Double(k) * 2 + t) * 0.2)
+                if let q = proj(p)?.pt {
                     glow(&g, q, (6 + tt * 22) * S0 * 0.032, (255, 255, 255), 0.35 * (1 - tt))
                 }
             }
@@ -1165,12 +1335,10 @@ enum H3Renderer {
         let live = st.live
         let pv = st.pv?.w, load = live?.load_w.map { max(0, $0) }, grid = live?.grid_w
         let batt = live?.batt_w, soc = live?.soc
-        let rs = st.pv?.rs ?? 0, fs = st.pv?.fs ?? 1
-        let yellow = (246.0, 185.0, 59.0), cyan = (56.0, 189.0, 216.0)
-        func strCol(_ i: Int) -> (Double, Double, Double) { i == 1 ? cyan : yellow }
+        let at = scene.at, parts = scene.fields.keys.sorted()
         func flow(_ path: [V3], _ col: (Double, Double, Double), _ on: Bool, _ rev: Bool = false) {
             let pp = path.compactMap(proj)
-            guard pp.count == path.count else { return }
+            guard pp.count == path.count, pp.count > 1 else { return }
             var lp = Path()
             lp.addLines(pp)
             g.stroke(lp, with: .color(rgb(col.0, col.1, col.2, on ? 0.75 : 0.25)), lineWidth: 3)
@@ -1192,17 +1360,15 @@ enum H3Renderer {
                 }
             }
         }
-        flow([V3(6.5, 6.0, 1.8), V3(7.6, 3.0, 3.85), V3(7.9, 2.7, 3.58), V3(7.9, 0.35, 3.58)], strCol(rs), (st.pv?.roof ?? 0) > 20)
-        flow([V3(5.0, 3.6, -6.4), V3(8.4, 3.3, -3.45), V3(8.4, 3.0, 3.58), V3(7.9, 2.7, 3.58)], strCol(fs), (st.pv?.flat ?? 0) > 20)
-        flow([V3(7.9, 0.35, 3.58), V3(7.9, 0.08, 3.9), V3(3.9, 0.08, 3.9), V3(3.9, 0.6, 3.58)], (90, 200, 255), (load ?? 0) > 20)
-        flow([V3(7.9, 0.08, 3.9), V3(7.9, 0.05, 4.7), V3(16.9, 0.05, 4.7), V3(16.9, 0.05, 7.9), V3(16.9, 0.9, 8.3)], (190, 120, 255),
-             abs(grid ?? 0) > 20, (grid ?? 0) > 0)
-        flow([V3(7.9, 0.08, 3.9), V3(10.25, 0.05, 3.0), V3(10.25, 0.05, 1.6), V3(10.3, 1.2, 1.6)], (120, 200, 255), st.car?.charging ?? false)
+        for id in parts { let f = st.field(id); flow(at.flows[id] ?? [], strCol(f.str), (f.w ?? 0) > 20) }
+        flow(at.flows["house"] ?? [], (90, 200, 255), (load ?? 0) > 20)
+        flow(at.flows["grid"] ?? [], (190, 120, 255), abs(grid ?? 0) > 20, (grid ?? 0) > 0)
+        if at.car != nil { flow(at.flows["car"] ?? [], (120, 200, 255), st.car?.charging ?? false) }
 
         if lean { return }                            // the values sit in the bar and on the modules
         var placed: [CGRect] = []
-        func card(_ p: V3, _ title: String, _ val: String, _ sub: String?, _ col: (Double, Double, Double)) {
-            guard let q = proj(p) else { return }
+        func card(_ p: V3?, _ title: String, _ val: String, _ sub: String?, _ col: (Double, Double, Double)) {
+            guard let p, let q = proj(p) else { return }
             let accent = rgb(col.0, col.1, col.2)
             let tT = g.resolve(Text(title).font(.system(size: 11 * K, weight: .semibold)).foregroundColor(accent))
             let tV = g.resolve(Text(val).font(.system(size: 15 * K, weight: .bold)).foregroundColor(.white))
@@ -1236,28 +1402,29 @@ enum H3Renderer {
             g.fill(Path(ellipseIn: CGRect(x: q.x - 4, y: q.y - 4, width: 8, height: 8)), with: .color(accent))
         }
         if let pv, !(night && pv < 20) {
-            let live = st.pv?.live ?? false
-            card(V3(6.5, 6.4, 1.8), "☀️ Satteldach · 12", fmtW(st.pv?.roof), live ? "String \(rs + 1)" : "geschätzt", strCol(rs))
-            card(V3(5.0, 3.9, -6.4), "☀️ Flachdach · 22", fmtW(st.pv?.flat), live ? "String \(fs + 1) · 15° Ost" : "geschätzt · 15° Ost", strCol(fs))
+            for id in parts {
+                let f = st.field(id), note = at.old && id == "flat" ? " · 15° Ost" : ""
+                card(at.cards[id], "☀️ \(f.name) · \(scene.fields[id]?.mods ?? 0)", fmtW(f.w), f.src + note, strCol(f.str))
+            }
         }
-        if let load { card(V3(3.9, 2.9, 3.6), "🏠 Haus", fmtW(load), nil, (90, 200, 255)) }
+        if let load { card(at.cards["house"], "🏠 Haus", fmtW(load), nil, (90, 200, 255)) }
         if let soc {
             let b = batt ?? 0
-            card(V3(7.9, 0.4, 3.6), "🔋 Akku (Keller) \(Int(soc.rounded())) %", batt == nil ? "–" : abs(b) < 25 ? "Ruhe" : fmtW(b),
+            card(at.cards["batt"], at.battery + " \(Int(soc.rounded())) %", batt == nil ? "–" : abs(b) < 25 ? "Ruhe" : fmtW(b),
                  b > 25 ? "liefert" : b < -25 ? "lädt" : nil, (80, 220, 150))
         }
-        if let grid { card(V3(16.9, 1.1, 8.3), "⚡ Netz", fmtW(grid), abs(grid) < 20 ? nil : grid > 0 ? "Bezug" : "Einspeisung", (190, 120, 255)) }
+        if let grid { card(at.cards["grid"], "⚡ Netz", fmtW(grid), abs(grid) < 20 ? nil : grid > 0 ? "Bezug" : "Einspeisung", (190, 120, 255)) }
         let hpOn = st.hp?.on ?? false
-        card(V3(0.55, 1.6, 4.5), "♨️ Wärmepumpe", hpOn ? (st.hp?.w.map { fmtW($0) } ?? "läuft") : "aus", nil, hpOn ? (127, 224, 180) : (150, 160, 175))
-        if let car = st.car, car.known == true, carHome {
+        if at.fan != nil { card(at.cards["hp"], "♨️ Wärmepumpe", hpOn ? (st.hp?.w.map { fmtW($0) } ?? "läuft") : "aus", nil, hpOn ? (127, 224, 180) : (150, 160, 175)) }
+        if let car = st.car, car.known == true, carHome, let home = at.car {
             let ch = car.charging ?? false
-            card(V3(12.9, 1.8, 0.6), "🚗 Auto", car.soc.map { "\(Int($0.rounded())) %" } ?? "–",
+            card(V3(home.x, 1.8, home.z), "🚗 Auto", car.soc.map { "\(Int($0.rounded())) %" } ?? "–",
                  ch ? "lädt" + ((car.wb_w ?? 0) > 300 ? " " + fmtW(car.wb_w) : "") : "zu Hause", ch ? (120, 200, 255) : (210, 216, 226))
         }
         if let temp = st.wx?.temp {
-            card(V3(-4, 0.3, 7.5), "🌡️ außen", String(format: "%.1f", temp).replacingOccurrences(of: ".", with: ",") + " °C", nil, (150, 190, 255))
+            card(at.cards["temp"], "🌡️ außen", String(format: "%.1f", temp).replacingOccurrences(of: ".", with: ",") + " °C", nil, (150, 190, 255))
         }
-        for id in h3WinIDs where st.open?[id] == true {
+        for id in scene.windows where st.open?[id] == true {
             if let s = scene.sprites.first(where: { $0.win == id }) { card(s.p, "🪟 offen", st.rooms?[id] ?? "", nil, (255, 190, 80)) }
         }
     }

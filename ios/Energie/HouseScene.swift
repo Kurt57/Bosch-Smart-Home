@@ -15,7 +15,6 @@ final class HouseScene {
     var still = false
     var flowsOn = true { didSet { flowRoot.isHidden = !flowsOn } }
 
-    private static let windows = ["w1", "w2", "w3", "w4", "w5", "w6", "w9", "w13", "w14", "w15", "w8", "w10"]
     private static let red = UIColor(red: 1, green: 0.36, blue: 0.3, alpha: 1)
     private static let amber = UIColor(red: 1, green: 0.76, blue: 0.27, alpha: 1)
     private static let green = UIColor(red: 0.18, green: 0.9, blue: 0.71, alpha: 1)
@@ -24,9 +23,8 @@ final class HouseScene {
     private static let warm = UIColor(red: 1, green: 0.84, blue: 0.55, alpha: 1)
 
     // camera
-    private static let middle = V3(1.8, 1.8, -3.6)
     var yaw: Double = 0.62, pitch: Double = 0.42, distance: Double = 62
-    var center = HouseScene.middle
+    var center = V3.zero
     /// the distance at which the whole house is in the picture
     private var far: Double = 62
     var spin = true
@@ -157,12 +155,15 @@ final class HouseScene {
         paint.readsFromDepthBuffer = true
         node.geometry?.materials = [paint]
         node.eulerAngles.x = -.pi / 2
-        node.simdPosition = V3(x, HouseShape.ground(x, z) + 0.09, z)
+        node.simdPosition = V3(x, shape.ground(x, z) + 0.09, z)
         node.castsShadow = false
         node.renderingOrder = 10
         node.isHidden = true
         return node
     }
+
+    /// what sun and moon shine at
+    private var aim: V3 { shape.spots.slope ? V3(4, 0, -12) : V3(shape.spots.middle.x, 0, shape.spots.middle.z) }
 
     private func add(_ node: SCNNode) { scene.rootNode.addChildNode(node) }
 
@@ -197,8 +198,8 @@ final class HouseScene {
             node.light = light
             add(node)
         }
-        moon.simdPosition = V3(20, 44, -50)
-        moon.simdLook(at: V3(4, 0, -12))
+        moon.simdPosition = aim + V3(16, 44, -38)
+        moon.simdLook(at: aim)
         moon.light?.color = UIColor(red: 0.62, green: 0.74, blue: 1, alpha: 1)
 
         sunDisc.geometry = SCNPlane(width: 34, height: 34)
@@ -219,7 +220,7 @@ final class HouseScene {
             case "paved", "street": color = snow ? simd_min(color * 1.25, V3(repeating: 235)) : color * (wet ? 0.8 : 1)
             default: break
             }
-            if face.kind == "lawn" { lawn.lawn(face, color: color) } else { wall.add(face, color: color) }
+            if face.kind == "lawn" { lawn.lawn(face, color: color, slope: shape.spots.slope) } else { wall.add(face, color: color) }
         }
         solidNode.childNodes.forEach { $0.removeFromParentNode() }
         solidNode.addChildNode(SCNNode(geometry: geometry(wall, material(wet ? 0.55 : 0.86))))
@@ -231,7 +232,7 @@ final class HouseScene {
         foliage = []
         for plant in shape.sprites where plant.kind == "bush" || plant.kind == "tree" {
             let tree = plant.kind == "tree"
-            let foot = HouseShape.ground(plant.p.x, plant.p.z)
+            let foot = shape.ground(plant.p.x, plant.p.z)
             let node = SCNNode()
             node.simdPosition = V3(plant.p.x, foot, plant.p.z)
             let middle = plant.p.y - foot
@@ -369,7 +370,7 @@ final class HouseScene {
     }
 
     private func buildSolar() {
-        for name in ["roof", "flat"] {
+        for name in shape.fields.keys.sorted() {
             var mesh = HouseMesh()
             for face in shape.faces where face.kind == "pv" && (face.field ?? "flat") == name { mesh.add(face, color: face.c) }
             guard !mesh.points.isEmpty else { continue }
@@ -396,7 +397,8 @@ final class HouseScene {
 
     private func buildCar() {
         var body = HouseMesh(), head = HouseMesh(), tail = HouseMesh()
-        let pivot = V3(12.9, 0, 0.6)
+        guard let home = shape.spots.car else { return }
+        let pivot = V3(Float(home.x), 0, Float(home.y))
         func moved(_ face: HouseFace) -> HouseFace {
             var out = face
             out.v = face.v.map { $0 - pivot }
@@ -448,12 +450,12 @@ final class HouseScene {
 
         // ten fields of light beside the car show its battery
         barPaint = (0 ..< 10).map { _ in shine(.darkGray) }
-        for x: Float in [11.64, 14.16] {
+        for x: Float in [pivot.x - 1.26, pivot.x + 1.26] {
             bars.append((0 ..< 10).map { i in
                 let plate = SCNBox(width: 0.28, height: 0.04, length: 0.36, chamferRadius: 0.02)
                 plate.materials = [barPaint[i]]
                 let node = SCNNode(geometry: plate)
-                node.simdPosition = V3(x, 0.06, -1.42 + Float(i) * 0.44)
+                node.simdPosition = V3(x, 0.06, pivot.z - 2.02 + Float(i) * 0.44)
                 node.castsShadow = false
                 node.name = "car"
                 parked.addChildNode(node)
@@ -462,7 +464,8 @@ final class HouseScene {
         }
         add(parked)
 
-        let from = V3(10.49, 1.0, 1.6), to = shape.port
+        guard let from = shape.spots.box else { return }
+        let to = shape.port
         let rope: [V3] = (0 ... 16).map { k in
             let t = Float(k) / 16
             var p: V3 = simd_mix(from, to, V3(repeating: t))
@@ -539,6 +542,11 @@ final class HouseScene {
     }
 
     private func buildHeatPump() {
+        guard let unit = shape.spots.fan else { return }
+        let mount = SCNNode()
+        mount.simdPosition = unit.at + unit.to * 0.033
+        mount.eulerAngles.y = atan2(-unit.to.z, unit.to.x)
+        add(mount)
         let blade = material(0.5)
         blade.diffuse.contents = UIColor(white: 0.28, alpha: 1)
         for k in 0 ..< 3 {
@@ -548,17 +556,16 @@ final class HouseScene {
             mesh.add([V3.zero, one, two], V3(1, 0, 0), V3(255, 255, 255), two: true)
             fan.addChildNode(SCNNode(geometry: geometry(mesh, blade)))
         }
-        fan.simdPosition = V3(0.845, 0.78, 4.51)
-        add(fan)
+        mount.addChildNode(fan)
         // a place to tap
         let box = SCNNode(geometry: SCNBox(width: 1.1, height: 1.7, length: 1.7, chamferRadius: 0))
         box.geometry?.materials = [shine(.clear)]
         box.geometry?.firstMaterial?.writesToDepthBuffer = false
         box.opacity = 0.0001
         box.castsShadow = false
-        box.simdPosition = V3(0.45, 0.85, 4.5)
+        box.simdPosition = V3(-0.395, 0.07, 0)
         box.name = "hp"
-        add(box)
+        mount.addChildNode(box)
 
         let mist = SCNParticleSystem()
         mist.birthRate = 9
@@ -574,8 +581,8 @@ final class HouseScene {
         mist.particleColor = UIColor(white: 1, alpha: 0.16)
         mist.blendMode = .alpha
         mist.isLightingEnabled = false
-        steam.simdPosition = V3(1.0, 1.0, 4.51)
-        add(steam)
+        steam.simdPosition = V3(0.155, 0.22, 0)
+        mount.addChildNode(steam)
         steam.setValue(mist, forKey: "mist")
     }
 
@@ -586,12 +593,11 @@ final class HouseScene {
             flowRoot.addChildNode(flow.node)
         }
         let yellow = UIColor(red: 1, green: 0.72, blue: 0.2, alpha: 1)
-        make("roof", [V3(6.5, 6.0, 1.8), V3(7.6, 3.0, 3.85), V3(7.9, 2.7, 3.64), V3(7.9, 0.35, 3.64)], yellow)
-        make("flat", [V3(5.0, 3.6, -6.4), V3(8.45, 3.35, -3.45), V3(8.45, 3.0, 3.64), V3(7.9, 2.7, 3.64)], yellow)
-        make("house", [V3(7.9, 0.35, 3.64), V3(7.9, 0.1, 3.9), V3(3.9, 0.1, 3.9), V3(3.9, 0.7, 3.64)], UIColor(red: 0.3, green: 0.75, blue: 1, alpha: 1))
-        make("grid", [V3(7.9, 0.1, 3.9), V3(7.9, 0.1, 4.7), V3(16.9, 0.1, 4.7), V3(16.9, 0.1, 7.9), V3(16.9, 0.9, 8.3)], UIColor(red: 0.62, green: 0.5, blue: 1, alpha: 1))
-        make("car", [V3(7.9, 0.1, 3.9), V3(10.25, 0.1, 3.0), V3(10.25, 0.1, 1.6), V3(10.3, 1.2, 1.6)], UIColor(red: 0.3, green: 0.85, blue: 1, alpha: 1))
-        make("hp", [V3(7.9, 0.1, 3.9), V3(7.9, 0.1, 5.5), V3(0.45, 0.1, 5.5), V3(0.45, 0.7, 5.2)], UIColor(red: 1, green: 0.45, blue: 0.25, alpha: 1))
+        let colors: [String: UIColor] = [
+            "house": UIColor(red: 0.3, green: 0.75, blue: 1, alpha: 1), "grid": UIColor(red: 0.62, green: 0.5, blue: 1, alpha: 1),
+            "car": UIColor(red: 0.3, green: 0.85, blue: 1, alpha: 1), "hp": UIColor(red: 1, green: 0.45, blue: 0.25, alpha: 1)
+        ]
+        for (id, path) in shape.spots.flows where colors[id] != nil || shape.fields[id] != nil { make(id, path, colors[id] ?? yellow) }
         add(flowRoot)
     }
 
@@ -616,8 +622,8 @@ final class HouseScene {
         let az: Double = (north - face) * Double.pi / 180, high: Double = max(3, el) * Double.pi / 180
         let east: Double = -sin(az) * cos(high), south: Double = cos(az) * cos(high)
         let way = V3(Float(east), Float(sin(high)), Float(south))
-        sun.simdPosition = V3(4, 0, -12) + way * 90
-        sun.simdLook(at: V3(4, 0, -12), up: V3(0, 1, 0), localFront: V3(0, 0, -1))
+        sun.simdPosition = aim + way * 90
+        sun.simdLook(at: aim, up: V3(0, 1, 0), localFront: V3(0, 0, -1))
         let clear: Double = min(1, max(0.12, el / 22))
         let power: Double = night ? 0 : clear * (1 - 0.8 * cloud)
         let low: Double = min(1, max(0, (14 - el) / 14))
@@ -626,7 +632,7 @@ final class HouseScene {
         sun.light?.castsShadow = power > 0.04
         moon.light?.intensity = night ? 260 * (1 - 0.6 * cloud) : 0
         moon.light?.castsShadow = night
-        sunDisc.simdPosition = V3(4, 0, -12) + way * 120
+        sunDisc.simdPosition = aim + way * 120
         sunDisc.isHidden = night || cloud > 0.9
         sunDisc.opacity = 1 - cloud * 0.9
         let mood = "\(night)\(Int(cloud * 5))\(Int(low * 5))\(rain)\(snow)\(fog)"
@@ -644,7 +650,7 @@ final class HouseScene {
         wind = SIMD2(Float(sin(to) * speed), Float(-cos(to) * speed))
 
         // windows, roller shutters, garage
-        for id in HouseScene.windows {
+        for id in shape.windows {
             let lit = state.lit[id].flag
             if let pane = glass[id] {
                 pane.emission.contents = lit ? UIColor(red: 1, green: 0.76, blue: 0.42, alpha: 1) : UIColor.black
@@ -674,8 +680,10 @@ final class HouseScene {
         bars.flatMap { $0 }.forEach { $0.isHidden = soc == nil || !auto.known.flag }
 
         // solar fields
-        for name in ["roof", "flat"] {
-            let watts = state.pv[name].double
+        var parts: [String: J] = [:]
+        for part in state.pv.fields.array { if let id = part.id.string { parts[id] = part } }
+        for name in shape.fields.keys {
+            let watts = parts[name]?.w.double ?? state.pv[name].double
             pvPaint[name]?.setValue(watts ?? 0, forKey: "watts")
             guard let sign = signs[name]?.node, let field = shape.fields[name] else { continue }
             sign.isHidden = watts == nil || (night && (watts ?? 0) < 20)
@@ -692,8 +700,7 @@ final class HouseScene {
         if heating, !still, (wx.temp.double ?? 20) < 7, let mist = steam.value(forKey: "mist") as? SCNParticleSystem { steam.addParticleSystem(mist) }
 
         let live = state.live, grid = live.grid_w.double ?? 0
-        flows["roof"]?.power((state.pv.roof.double ?? 0))
-        flows["flat"]?.power((state.pv.flat.double ?? 0))
+        for name in shape.fields.keys { flows[name]?.power(parts[name]?.w.double ?? state.pv[name].double ?? 0) }
         flows["house"]?.power(live.load_w.double ?? 0)
         flows["grid"]?.power(-grid)
         flows["hp"]?.power(heating ? state.hp.w.double ?? 600 : 0)
@@ -801,13 +808,13 @@ final class HouseScene {
         let k = distance * 0.0009
         center += eye.simdWorldRight * Float(-dx * k)
         center.y += Float(dy * k)
-        center = simd_clamp(center, V3(-10, -1, -46), V3(20, 9, 14))
+        center = shape.spots.slope ? simd_clamp(center, V3(-10, -1, -46), V3(20, 9, 14)) : simd_clamp(center, V3(-20, -1, -28), V3(20, 12, 12))
         idle = 7
     }
 
     func home() {
         withTransaction(0.9) {
-            center = HouseScene.middle
+            center = shape.spots.middle
             distance = far
             pitch = 0.42
             place()
@@ -842,7 +849,7 @@ final class HouseScene {
     func fit(_ size: CGSize) {
         camera.projectionDirection = size.width < size.height ? .horizontal : .vertical
         camera.fieldOfView = size.width < size.height ? 27 : 26
-        let fitting: Double = size.width < size.height ? 62 : 50
+        let fitting: Double = (size.width < size.height ? 62 : 50) * (shape.spots.slope ? 1 : max(0.75, shape.spots.scale * 1.15))
         if distance == far { distance = fitting }
         far = fitting
     }
@@ -868,7 +875,7 @@ final class HouseScene {
             let d = Float(dt / seconds)
             return still ? goal : now + max(-d, min(d, goal - now))
         }
-        for id in HouseScene.windows {
+        for id in shape.windows {
             let goal = shutGoal[id] ?? 0, now = toward(shutNow[id] ?? 0, goal, 5)
             shutNow[id] = now
             for curtain in shutters[id] ?? [] {
@@ -907,7 +914,7 @@ final class HouseScene {
         if heating && !still { fan.eulerAngles.x = Float((time * 9).truncatingRemainder(dividingBy: 2 * .pi)) }
         for (name, paint) in pvPaint {
             let watts = (paint.value(forKey: "watts") as? Double) ?? 0
-            let beat: Double = 0.5 + 0.5 * sin(time * 1.7 + (name == "roof" ? 0.0 : 2.0))
+            let beat: Double = 0.5 + 0.5 * sin(time * 1.7 + Double(name.unicodeScalars.first?.value ?? 0))
             paint.emission.intensity = watts > 50 ? CGFloat(0.04 + 0.05 * beat) : 0
         }
         for (name, field) in shape.fields { orient(name, field, force: false) }
@@ -944,14 +951,15 @@ final class HouseScene {
 
     /// Down the driveway, right into the street, along the front (0 at home … 1 gone).
     private func drive(_ u: Double) {
-        let r = 3.2, turn = 10.5 - r, a1 = turn - 0.6, a2 = r * .pi / 2, a3 = 17.2
+        guard let home = shape.spots.car else { return }
+        let r = 3.2, street = shape.spots.street, turn = street - r, a1 = turn - home.y, a2 = r * .pi / 2, a3 = shape.spots.away
         let d: Double = u * (a1 + a2 + a3)
-        var x: Double = 12.9, z: Double = 0.6 + d, a: Double = 0
+        var x: Double = home.x, z: Double = home.y + d, a: Double = 0
         if d > a1 + a2 {
-            x = 12.9 - r - (d - a1 - a2); z = 10.5; a = -.pi / 2
+            x = home.x - r - (d - a1 - a2); z = street; a = -.pi / 2
         } else if d > a1 {
             let w = (d - a1) / r
-            x = 12.9 - r + r * cos(w); z = turn + r * sin(w); a = -w
+            x = home.x - r + r * cos(w); z = turn + r * sin(w); a = -w
         }
         car.simdPosition = V3(Float(x), 0, Float(z))
         car.eulerAngles.y = Float(a)

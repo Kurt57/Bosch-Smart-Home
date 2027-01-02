@@ -161,6 +161,9 @@ Falls die App mal eine andere Bridge-Adresse braucht: in der App unten auf
 
 ## 5. Bridge dauerhaft laufen lassen (optional)
 
+**Am einfachsten ab v291:** `./install-linux.sh` (Raspberry Pi, Linux) oder `install-autostart-macos.command` (Mac) –
+dazu Passwort, Datensicherung und Umzug: **[INSTALLATION.md](INSTALLATION.md)**. Von Hand geht es so:
+
 **systemd (Linux / Raspberry Pi):** `/etc/systemd/system/bosch-strom.service`
 
 ```ini

@@ -904,6 +904,12 @@ final class DashboardModel: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 401 {                    // a bridge with a password: show the code to confirm
+                error = "Dieses Apple TV ist noch nicht freigegeben."
+                payload = nil
+                BridgeLogin.shared.needed = true
+                return
+            }
             guard code == 200 else {
                 error = code == 403
                     ? "Die Bridge lehnt den Zugriff ab (403) – ist das Apple TV im Heimnetz?"

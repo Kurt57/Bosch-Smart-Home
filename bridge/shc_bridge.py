@@ -56,6 +56,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections import deque
@@ -159,6 +160,10 @@ try:
 except Exception:  # pragma: no cover - keeps the bridge running without it
     evdocs = None
 
+import auth as bridge_auth      # the password: not optional – without it a protected bridge must not start
+import backup as bridge_backup
+import planning                 # gas meter → a year's use, before the heat pump is there (v292)
+
 DEFAULT_FRONTEND = os.path.normpath(os.path.join(HERE, "..", "frontend"))
 DEFAULT_DB = os.path.join(HERE, "energy.db")
 DEFAULT_CERT = os.path.join(HERE, "shc-client-cert.pem")
@@ -236,7 +241,9 @@ def load_config(path: str) -> dict:
         # Auto-update: when > 0, the bridge periodically checks the git remote
         # and, if new commits are available, pulls and restarts itself. 0 = off.
         "auto_update_interval": 0,     # minutes between update checks (0 = off)
-        # The bridge has no login: only the home network, this computer and VPNs
+        # Nightly safety copy (backup.py): on/hour, "dir" = second place (USB disk, NAS)
+        "backup": {},
+        # Without a password (Setup → System) the bridge has no login: in any case only the home network, this computer and VPNs
         # (Tailscale 100.64.0.0/10) may connect. true = also the public internet
         # (only behind your own reverse proxy with authentication!).
         "allow_public_clients": False,
@@ -1289,6 +1296,8 @@ class Store:
             )
             # since v221: the feed-in register (2.8.0) and whether the time of
             # day is known (older readings carry only a date, stored at 12:00)
+            self.conn.execute("CREATE TABLE IF NOT EXISTS gas_readings("
+                              "ts INTEGER PRIMARY KEY, m3 REAL NOT NULL, note TEXT)")
             mrcols = [r[1] for r in self.conn.execute("PRAGMA table_info(meter_readings)")]
             if "exp_kwh" not in mrcols:
                 self.conn.execute("ALTER TABLE meter_readings ADD COLUMN exp_kwh REAL")
@@ -2063,6 +2072,20 @@ class Store:
             if r and abs(r["ts"] - ts) <= 120:
                 return {"imp_wh": r["imp_wh"], "exp_wh": r["exp_wh"]}
         return None
+
+    # -- gas meter (v292): m³ as read, before the heat pump is there ------- #
+    def gas_upsert(self, ts: int, m3: float, note: str = ""):
+        with self.lock, self.conn:
+            self.conn.execute("INSERT INTO gas_readings(ts,m3,note) VALUES(?,?,?) ON CONFLICT(ts)"
+                              " DO UPDATE SET m3=excluded.m3, note=excluded.note", (int(ts), float(m3), note or ""))
+
+    def gas_list(self) -> list[dict]:
+        with self.lock:
+            return [dict(r) for r in self.conn.execute("SELECT ts,m3,note FROM gas_readings ORDER BY ts")]
+
+    def gas_delete(self, ts: int):
+        with self.lock, self.conn:
+            self.conn.execute("DELETE FROM gas_readings WHERE ts=?", (int(ts),))
 
     def meter_delete(self, ts: int):
         with self.lock, self.conn:
@@ -16692,6 +16715,9 @@ def compute_review(store: "Store", year: int | None = None, price: float = 0.35,
     return res
 
 
+BACKUP_KV = "backup_state_v1"
+
+
 class Runtime:
     def __init__(self, store: Store, cfg: dict):
         self.store = store
@@ -16728,6 +16754,11 @@ class Runtime:
         self.fr_state = {}              # latest PV snapshot (live flow, details, identity)
         self.led = None                 # LedRunner (LED strip as a signal display)
         self.demo_only = False          # started with --demo: no real cameras
+        base = os.path.dirname(os.path.abspath(cfg.get("_config_path", DEFAULT_CONFIG)))
+        self.auth = bridge_auth.Auth(os.path.join(base, "auth.json"))
+        self._backup_lock = threading.Lock()
+        self._backup_thread = None
+        self.backup_busy = False
         self.cams = None                # cameras.CamManager, see cam_manager()
         self._cams_lock = threading.Lock()
         self.cam_cfg_lock = threading.Lock()   # read – change – save of the camera list
@@ -17107,6 +17138,134 @@ class Runtime:
         if got:
             self.calc_clear("spothist")
         return {"rows": got, "requests": req}
+
+    # -- safety copies (backup.py) ----------------------------------------- #
+    def _cfg_path(self) -> str:
+        return self.cfg.get("_config_path", DEFAULT_CONFIG)
+
+    def backup_cfg(self) -> dict:
+        c = self.cfg.get("backup")
+        c = c if isinstance(c, dict) else {}
+        try:
+            hour = min(23, max(0, int(c.get("hour", 3))))
+        except (TypeError, ValueError):
+            hour = 3
+        return {"on": c.get("on", True) is not False, "hour": hour, "dir": str(c.get("dir") or ""), "mount": c.get("mount") or None}
+
+    def backup_run(self) -> dict:
+        """One copy now (waits for a running one); the result is kept for the app."""
+        with self._backup_lock:
+            self.backup_busy = True
+            st = _kv_json(self.store, BACKUP_KV)
+            c, now = self.backup_cfg(), time.time()
+            st["try_ts"] = int(now)
+            try:
+                p = bridge_backup.create(self._cfg_path(), self.cfg, self.store.conn, self.store.lock, version=_git_rev_short() or "")
+                st.update(ok_ts=int(now), size=os.path.getsize(p), error=None, secs=round(time.time() - now, 1))
+                bridge_backup.thin_out(os.path.dirname(p), bridge_backup.KEEP_LOCAL)
+                if c["dir"]:
+                    try:
+                        bridge_backup.copy_to(p, c["dir"], c["mount"])
+                        bridge_backup.thin_out(c["dir"], bridge_backup.KEEP_EXTRA)
+                        st.update(extra_ok_ts=int(now), extra_error=None)
+                    except (bridge_backup.BackupError, OSError) as exc:
+                        st["extra_error"] = str(exc)
+            except Exception as exc:
+                st["error"] = str(exc) or exc.__class__.__name__
+                print(f"[backup] {exc}", file=sys.stderr)
+            finally:
+                self.backup_busy = False
+            self.store.kv_set(BACKUP_KV, json.dumps(st))
+            return st
+
+    def backup_run_async(self) -> dict:
+        if not self.backup_busy:
+            self.backup_busy = True
+            threading.Thread(target=self.backup_run, daemon=True, name="backup-now").start()
+        return {"ok": True, "busy": True}
+
+    def backup_path(self, name: str) -> str | None:
+        """The file behind a name from the list – names only, no paths."""
+        if not bridge_backup.NAME_RE.fullmatch(name or ""):
+            return None
+        for d in (bridge_backup.folder(self._cfg_path()), self.backup_cfg()["dir"]):
+            if d and os.path.isfile(os.path.join(d, name)):
+                return os.path.join(d, name)
+        return None
+
+    def backup_status(self) -> dict:
+        c = self.backup_cfg()
+        if self.demo_only:
+            now = int(time.time())
+            d0 = int(datetime.now().replace(hour=3, minute=0, second=0, microsecond=0).timestamp())
+            ts = [t for t in (d0 - i * 86400 for i in range(0, 4)) if t < now][:3]
+            return {"ok": True, "demo": True, "on": True, "hour": 3, "dir": "/Volumes/Sicherung", "dir_ok": True, "same_disk": False,
+                    "busy": False, "protected": True, "drives": [], "folder": "bridge/backups",
+                    "state": {"ok_ts": ts[0], "extra_ok_ts": ts[0], "size": 41_800_000},
+                    "copies": [{"name": bridge_backup.file_name(t), "ts": t, "size": 41_800_000 - i * 120_000, "before": False,
+                                "here": True, "extra": True} for i, t in enumerate(ts)]}
+        here = bridge_backup.listing(bridge_backup.folder(self._cfg_path()))
+        extra = bridge_backup.listing(c["dir"]) if c["dir"] else []
+        hn, en = {x["name"] for x in here}, {x["name"] for x in extra}
+        copies = {x["name"]: x for x in here + extra}
+        return {"ok": True, "on": c["on"], "hour": c["hour"], "dir": c["dir"], "dir_ok": bool(c["dir"]) and os.path.isdir(c["dir"]),
+                "same_disk": bool(c["dir"]) and bridge_backup.same_disk(c["dir"], self._cfg_path()),
+                "busy": self.backup_busy, "protected": self.auth.enabled, "drives": bridge_backup.drives(),
+                "folder": bridge_backup.folder(self._cfg_path()), "state": _kv_json(self.store, BACKUP_KV),
+                "restored": bridge_backup.last_result(self._cfg_path()),
+                "copies": sorted(({**x, "here": n in hn, "extra": n in en} for n, x in copies.items()), key=lambda x: -x["ts"])}
+
+    def backup_config_set(self, body: dict) -> dict:
+        c = dict(self.cfg.get("backup") or {})
+        if "on" in body:
+            c["on"] = bool(body["on"])
+        if "hour" in body:
+            try:
+                c["hour"] = min(23, max(0, int(body["hour"])))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "Diese Uhrzeit passt nicht."}
+        if "dir" in body:
+            if str(body["dir"] or "").strip():
+                try:
+                    c["dir"] = bridge_backup.check_dir(body["dir"], self._cfg_path())
+                    c["mount"] = bridge_backup._mount_of(c["dir"])
+                except bridge_backup.BackupError as exc:
+                    return {"ok": False, "error": str(exc)}
+            else:
+                c.pop("dir", None)
+                c.pop("mount", None)
+            st = _kv_json(self.store, BACKUP_KV)
+            st.pop("extra_ok_ts", None)
+            st.pop("extra_error", None)
+            self.store.kv_set(BACKUP_KV, json.dumps(st))
+        self.cfg["backup"] = c
+        save_config(self.cfg, self._cfg_path())
+        if c.get("dir") and "dir" in body:
+            self.backup_run_async()                     # the new place gets its first copy at once
+        return {"ok": True}
+
+    def start_backup(self):
+        """Every night a copy; one that was missed is made up for ten minutes
+        after the start. Never in the demo."""
+        if self._backup_thread or self.demo_only:
+            return
+
+        def loop():
+            self._warm_stop.wait(600)
+            while not self._warm_stop.is_set():
+                try:
+                    c, st = self.backup_cfg(), _kv_json(self.store, BACKUP_KV)
+                    now = time.time()
+                    # both places have to be up to date; after an error try again in an hour
+                    last = min(st.get("ok_ts") or 0, (st.get("extra_ok_ts") or 0) if c["dir"] else now)
+                    if c["on"] and self.mode != "demo" and bridge_backup.due(last, c["hour"], now) \
+                            and now - (st.get("try_ts") or 0) > 3600:
+                        self.backup_run()
+                except Exception as exc:  # pragma: no cover
+                    print(f"[backup] {exc}", file=sys.stderr)
+                self._warm_stop.wait(300)
+        self._backup_thread = threading.Thread(target=loop, daemon=True, name="backup")
+        self._backup_thread.start()
 
     def start_mpv_poller(self):
         """Growatt micro-inverter (v273): every 5 minutes today's curve + the
@@ -17521,6 +17680,8 @@ def save_config(cfg: dict, path: str):
             # v278: BMW CarData
             "bmw_client_id", "bmw_tokens", "bmw_vin", "bmw_container", "bmw_container_keys",
             "bmw_interval_min", "bmw_extra", "bmw_home", "bmw_home_ts",
+            # was missing: one saved setting in the app silently switched it off again
+            "allow_public_clients", "backup",
             # v290.6: fuel prices around the house
             "tanker_key", "tanker_radius")
     # one writer at a time, and atomically (temp file + rename): two saves at once
@@ -17780,6 +17941,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(raw) > H3_SCENE_MAX:
             return self._send_json({"ok": False, "error": "Hausform zu groß"}, 400)
         self.store.kv_set(H3_SCENE_KEY, raw)
+        self.store.kv_set(H3_META_KEY, json.dumps(h3_meta(body), ensure_ascii=False))
         return self._send_json({"ok": True, "hash": body["hash"]})
 
     def _tv_house3d(self) -> dict:
@@ -17811,7 +17973,11 @@ class Handler(BaseHTTPRequestHandler):
                 lat, lon = float(st.get("bhe_pv_lat")), float(st.get("bhe_pv_lon"))
             except (TypeError, ValueError):
                 lat, lon = 51.0, 10.0
-            out = compute_house3d(house, cfg, live, one.get("strings"), hp_on, hp_w, wb, h3_sun(now, lat, lon), now)
+            try:
+                meta = json.loads(self.store.kv_get(H3_META_KEY) or "null")
+            except (TypeError, ValueError):
+                meta = None
+            out = compute_house3d(house, cfg, live, one.get("strings"), hp_on, hp_w, wb, h3_sun(now, lat, lon), now, meta)
             raw = self.store.kv_get(H3_SCENE_KEY)
             try:
                 out["scene"] = json.loads(raw).get("hash") if raw else None
@@ -17957,6 +18123,7 @@ class Handler(BaseHTTPRequestHandler):
             "homecom_login": _hc_login_info(self.ctx) if self.cfg.get("homecom_refresh_token") else None,
             "homecom_helper_ts": _kv_json(self.store, HC_HELPER_KV).get("seen_ts"),
             "hp_import": self.store.hp_history_count(),
+            "auth_enabled": self.ctx.auth.enabled,
             "auto_update_interval": int(self.cfg.get("auto_update_interval", 0) or 0),
             "is_git_repo": _is_git_repo(),
             "electrolux_available": electrolux is not None,
@@ -18540,8 +18707,259 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = parse_qs(parsed.query)
         if path.startswith("/api/"):
+            if path.startswith("/api/auth/"):
+                return self._get_auth(path)
+            if not self._auth_ok(path):
+                return
+            if path.startswith("/api/backup"):
+                return self._get_backup(path, qs)
             return self._api(path, qs)
-        return self._static(path, qs)
+        return self._static(path, qs)          # the app itself (no data in it)
+
+    # -- password and signed-in devices (auth.py) --------------------------- #
+    def _cookie_name(self) -> str:
+        # cookies do not know ports: two bridges on one computer must not sign each other out
+        return f"bhe_s{self.server.server_address[1]}"
+
+    def _token(self) -> str | None:
+        want = self._cookie_name()
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == want:
+                return v
+        h = self.headers.get("Authorization") or ""
+        return h[7:].strip() if h.startswith("Bearer ") else None
+
+    def _set_cookie(self, token: str | None) -> dict:
+        age = bridge_auth.COOKIE_DAYS * 86400 if token else 0
+        return {"Set-Cookie": f"{self._cookie_name()}={token or ''}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax"}
+
+    def _content_length(self) -> int:
+        try:
+            return max(0, int(self.headers.get("Content-Length") or 0))
+        except ValueError:
+            return 0
+
+    def _is_helper(self, path: str) -> bool:
+        """The HomeCom login helper on this very computer (a small AppleScript
+        without a cookie) – and not something a proxy passed on."""
+        return (path in ("/api/homecom/catch", "/api/homecom/helper")
+                and (self.client_address or ("",))[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+                and (self.headers.get("Host") or "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
+                and not self.headers.get("Origin")
+                and not any(self.headers.get(h) for h in ("X-Forwarded-For", "Forwarded", "X-Real-IP", "X-Forwarded-Host")))
+
+    def _auth_ok(self, path: str) -> bool:
+        a = self.ctx.auth
+        if not a.enabled or a.session(self._token()) or self._is_helper(path):
+            return True
+        n = self._content_length()
+        if n > 1_000_000 or self.headers.get("Transfer-Encoding"):
+            self.close_connection = True              # the body stays unread
+        elif n:
+            self._read_exact(n)
+        self._send_bytes(401, json.dumps({"ok": False, "auth": True, "error": "Bitte zuerst anmelden."}).encode("utf-8"),
+                         "application/json; charset=utf-8", {"X-Bridge-Auth": "1"}, cors=False)
+        return False
+
+    def _addr(self) -> str:
+        return (self.client_address or ("",))[0]
+
+    def _get_auth(self, path):
+        a = self.ctx.auth
+        if path == "/api/auth/status":
+            tok = self._token()
+            on, me = a.enabled, a.session(tok)
+            out = {"ok": True, "enabled": on, "signed_in": bool(me) or not on, "min_len": bridge_auth.MIN_LEN,
+                   "demo": self.ctx.demo_only}
+            if on and not me:
+                out.update(wait_s=a.wait_s(self._addr()), broken=a.broken)
+            if me:
+                out["devices"] = a.devices(tok)
+                # used again: the browser keeps the cookie for another year
+                return self._send_bytes(200, json.dumps(out).encode("utf-8"), "application/json; charset=utf-8",
+                                        self._set_cookie(tok), cors=False)
+            return self._send_json(out)
+        return self._send_json({"error": "unknown endpoint"}, 404)
+
+    def _auth_reply(self, obj, token=None, status=200, clear=False):
+        self._send_bytes(status, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8",
+                         self._set_cookie(token) if token or clear else None, cors=False)
+
+    def _post_auth(self, path, body):
+        a = self.ctx.auth
+        if self._foreign_site():                       # another web site must not lock anyone out
+            return self._auth_reply({"ok": False, "error": "Das geht nur in der App dieser Bridge – öffne sie über ihre "
+                                                            "Adresse im Heimnetz (z. B. http://192.168.…:8090) oder per VPN."}, status=403)
+        body = body if isinstance(body, dict) else {}
+        tok, addr = self._token(), self._addr()
+        name = bridge_auth.device_name(self.headers.get("User-Agent") or "")
+        if path == "/api/auth/login":
+            ok, msg = a.verify(body.get("password"), addr)
+            if not ok:
+                return self._auth_reply({"ok": False, "error": msg, "wait_s": a.wait_s(addr)}, status=429 if a.wait_s(addr) else 403)
+            return self._auth_reply({"ok": True}, a.new_session(name, addr))
+        if path == "/api/auth/pair/start":
+            if not a.enabled:
+                return self._auth_reply({"ok": True, "open": True})
+            try:
+                return self._auth_reply({"ok": True, **a.pair_start(str(body.get("name") or name), addr)})
+            except ValueError as exc:
+                return self._auth_reply({"ok": False, "error": str(exc)}, status=429)
+        if path == "/api/auth/pair/poll":
+            state, new = a.pair_poll(body.get("id"))
+            out = {"ok": True, "state": state}
+            if new and body.get("want_cookie"):        # the Apple TV app keeps it itself
+                out["cookie"] = {"name": self._cookie_name(), "value": new}
+            return self._auth_reply(out, new)
+        # from here on: only signed-in devices (or no password yet)
+        if a.enabled and not a.session(tok):
+            return self._auth_reply({"ok": False, "auth": True, "error": "Bitte zuerst anmelden."}, status=401)
+        if path == "/api/auth/logout":
+            a.sign_out(token=tok)
+            return self._auth_reply({"ok": True}, clear=True)
+        if self.ctx.demo_only:
+            return self._auth_reply({"ok": False, "error": "In der Demo gibt es kein Passwort."})
+        if path == "/api/auth/set":
+            if a.enabled:
+                ok, msg = a.verify(body.get("old"), addr)
+                if not ok:
+                    return self._auth_reply({"ok": False, "error": "Bisheriges Passwort: " + str(msg), "wait_s": a.wait_s(addr)})
+            try:
+                a.set_password(body.get("password"), keep=tok)
+            except ValueError as exc:
+                return self._auth_reply({"ok": False, "error": str(exc)})
+            except OSError as exc:
+                return self._auth_reply({"ok": False, "error": f"Speichern ging nicht ({exc.strerror or exc})."})
+            return self._auth_reply({"ok": True}, tok if a.session(tok) else a.new_session(name, addr))
+        if path == "/api/auth/clear":
+            ok, msg = a.verify(body.get("old"), addr)
+            if not ok:
+                return self._auth_reply({"ok": False, "error": msg, "wait_s": a.wait_s(addr)})
+            a.clear()
+            return self._auth_reply({"ok": True}, clear=True)
+        if path == "/api/auth/signout":
+            return self._auth_reply({"ok": a.sign_out(sid=str(body.get("id") or ""))})
+        if path == "/api/auth/pair/find":
+            hit = a.pair_find(body.get("code"))
+            return self._auth_reply({"ok": bool(hit), **(hit or {"error": "Diesen Code gibt es nicht (mehr)."})})
+        if path == "/api/auth/pair/approve":
+            hit = a.pair_approve(body.get("code"), body.get("name"))
+            return self._auth_reply({"ok": bool(hit), **(hit or {"error": "Diesen Code gibt es nicht (mehr)."})})
+        return self._auth_reply({"error": "unknown endpoint"}, status=404)
+
+    # -- safety copies (backup.py) ------------------------------------------ #
+    def _backup_denied(self, secret: bool = False) -> bool:
+        """The copies contain sign-ins: never for another web site, and reading or
+        replacing them only once a password protects the bridge."""
+        if self._foreign_site():
+            err, st = "Das geht nur in der App dieser Bridge.", 403
+        elif self.ctx.demo_only:
+            err, st = "In der Demo gibt es keine Sicherungen.", 200
+        elif secret and not self.ctx.auth.enabled:
+            err, st = "Dafür braucht die Bridge ein Passwort (Setup → System): In der Sicherung stehen deine Zugänge.", 403
+        else:
+            return False
+        self._send_bytes(st, json.dumps({"ok": False, "error": err}).encode("utf-8"), "application/json; charset=utf-8", cors=False)
+        return True
+
+    def _get_backup(self, path, qs):
+        if path == "/api/backup":
+            if self._foreign_site():
+                return self._backup_denied()
+            return self._send_bytes(200, json.dumps(self.ctx.backup_status()).encode("utf-8"),
+                                    "application/json; charset=utf-8", cors=False)
+        if path == "/api/backup/file":
+            if self._backup_denied(secret=True):
+                return
+            p = self.ctx.backup_path((qs.get("name") or [""])[0])
+            if not p:
+                return self._send_json({"ok": False, "error": "Diese Sicherung gibt es nicht."}, 404)
+            return self._send_file(p, "application/zip")
+        return self._send_json({"error": "unknown endpoint"}, 404)
+
+    def _send_file(self, p: str, ctype: str):
+        """A big file straight from the disk, never as a whole in memory."""
+        with open(p, "rb") as fh:
+            size = os.fstat(fh.fileno()).st_size
+            try:
+                self.send_response(200)
+                for k, v in (("Content-Type", ctype), ("Content-Length", str(size)), ("Cache-Control", "no-store"),
+                             ("Content-Disposition", f'attachment; filename="{os.path.basename(p)}"')):
+                    self.send_header(k, v)
+                self.end_headers()
+                left = size
+                while left > 0:
+                    b = fh.read(min(1 << 18, left))
+                    if not b:
+                        self.close_connection = True
+                        break
+                    self.wfile.write(b)
+                    left -= len(b)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, socket.timeout):
+                self.close_connection = True
+
+    def _post_backup(self, path, body):
+        body = body if isinstance(body, dict) else {}
+        if self._backup_denied(secret=path == "/api/backup/restore"):
+            return
+        if path == "/api/backup/now":
+            return self._send_json(self.ctx.backup_run_async())
+        if path == "/api/backup/config":
+            return self._send_json(self.ctx.backup_config_set(body))
+        if path == "/api/backup/restore":
+            p = self.ctx.backup_path(str(body.get("name") or ""))
+            if not p:
+                return self._send_json({"ok": False, "error": "Diese Sicherung gibt es nicht."}, 404)
+            return self._send_json(self._backup_stage(p))
+        return self._send_json({"error": "unknown endpoint"}, 404)
+
+    def _backup_stage(self, p: str) -> dict:
+        try:
+            info = bridge_backup.stage(p, self.cfg.get("_config_path", DEFAULT_CONFIG))
+        except (bridge_backup.BackupError, OSError) as exc:
+            return {"ok": False, "error": str(exc)}
+        _schedule_restart()
+        return {"ok": True, "created": info.get("created"), "restarting": True}
+
+    def _post_backup_upload(self):
+        """A copy from another computer (moving house): stored on the disk piece
+        by piece, checked, then restored with a restart."""
+        n = self._content_length()
+        if self._foreign_site() or self.ctx.demo_only or not self.ctx.auth.enabled:
+            self.close_connection = True
+            self._backup_denied(secret=True)
+            return
+        base = os.path.dirname(os.path.abspath(self.cfg.get("_config_path", DEFAULT_CONFIG)))
+        err = None
+        if n <= 0:
+            err = "Leere Datei."
+        elif n > bridge_backup.MAX_UPLOAD:
+            err = "Die Datei ist zu groß."
+        elif shutil.disk_usage(base).free < 2 * n + (256 << 20):
+            err = "Zu wenig Platz auf dem Rechner der Bridge."
+        if err:
+            self.close_connection = True
+            return self._send_json({"ok": False, "error": err})
+        fd, tmp = tempfile.mkstemp(prefix=".hochgeladen-", dir=base)
+        try:
+            left = n
+            with os.fdopen(fd, "wb") as fh:
+                while left > 0:
+                    b = self.rfile.read(min(1 << 18, left))
+                    if not b:
+                        break
+                    fh.write(b)
+                    left -= len(b)
+            if left:
+                self.close_connection = True
+                return self._send_json({"ok": False, "error": "Hochladen abgebrochen."})
+            return self._send_json(self._backup_stage(tmp))
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
     # -- write actions (pairing / config / mode from the web UI) ----------- #
     def _read_json(self) -> dict:
@@ -18555,17 +18973,32 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if not parsed.path.startswith("/api/"):
             return self.send_error(404)
+        if not parsed.path.startswith("/api/auth/") and not self._auth_ok(parsed.path):
+            return
+        if parsed.path == "/api/backup/upload":     # raw file as well
+            try:
+                return self._post_backup_upload()
+            except Exception as exc:
+                self.close_connection = True
+                return self._send_json({"ok": False, "error": str(exc)}, 500)
         if parsed.path == "/api/ev/doc":            # raw file upload, not JSON
             try:
                 return self._post_ev_doc_upload(parse_qs(parsed.query))
             except Exception as exc:
                 self.close_connection = True
                 return self._send_json({"ok": False, "error": str(exc)}, 500)
+        if parsed.path.startswith("/api/auth/") and self._content_length() > 10_000:
+            self.close_connection = True            # open to devices that are not signed in: keep it small
+            return self._send_json({"ok": False, "error": "Anfrage zu groß."}, 413)
         try:
             body = self._read_json()
         except ValueError:
             return self._send_json({"error": "invalid json"}, 400)
         try:
+            if parsed.path.startswith("/api/auth/"):
+                return self._post_auth(parsed.path, body)
+            if parsed.path.startswith("/api/backup/"):
+                return self._post_backup(parsed.path, body)
             if parsed.path == "/api/config":
                 return self._post_config(body)
             if parsed.path == "/api/pair":
@@ -18648,6 +19081,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._post_cams(parsed.path[len("/api/cams/"):], body)
             if parsed.path == "/api/meter":
                 return self._post_meter(body)
+            if parsed.path == "/api/gas":
+                return self._post_gas(body)
+            if parsed.path == "/api/gas/delete":
+                return self._post_gas(body, delete=True)
             if parsed.path == "/api/meter/delete":
                 return self._post_meter_delete(body)
             if parsed.path == "/api/routine/toggle":
@@ -19485,18 +19922,21 @@ class Handler(BaseHTTPRequestHandler):
         self._send_bytes(status, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8",
                          self._CAM_HEAD, cors=False)
 
-    def _cams_foreign(self) -> bool:
-        """Does another web site ask? Pictures of the house and the HomeKit code are
-        only for this app and the Apple TV: a page someone at home opens must not
-        reach them, not even with a name of its own that points to this computer
-        (DNS rebinding). Answers with 403 if so."""
+    def _foreign_site(self) -> bool:
         if self.cfg.get("allow_public_clients"):       # behind the user's own proxy, under any name
             return False
         host = (self.headers.get("Host") or "").strip().lower()
         origin = (self.headers.get("Origin") or "").strip().lower()
         site = (self.headers.get("Sec-Fetch-Site") or "same-origin").strip().lower()
-        if (not host or _is_home_name(host)) and site in ("same-origin", "none") \
-                and (not origin or urlparse(origin).netloc == host):
+        return not ((not host or _is_home_name(host)) and site in ("same-origin", "none")
+                    and (not origin or urlparse(origin).netloc == host))
+
+    def _cams_foreign(self) -> bool:
+        """Does another web site ask? Pictures of the house and the HomeKit code are
+        only for this app and the Apple TV: a page someone at home opens must not
+        reach them, not even with a name of its own that points to this computer
+        (DNS rebinding). Answers with 403 if so."""
+        if not self._foreign_site():
             return False
         self._cams_json({"ok": False, "error": "Kameras gibt es nur, wenn die Seite von der Bridge geöffnet ist – unter "
                                                "ihrer Adresse im Heimnetz oder per VPN."}, 403)
@@ -20082,6 +20522,32 @@ class Handler(BaseHTTPRequestHandler):
             print(f"[meter] check: {exc}", file=sys.stderr)
             out["check"] = None
         return out
+
+    def _gas_payload(self) -> dict:
+        """The gas meter readings and what they say about a whole year."""
+        rows = self.store.gas_list()
+        try:                                    # share of hot water in %, set in the app
+            dhw = float(str(self._settings_load().get("bhe_gas_dhw") or 15).replace(",", ".")) / 100
+        except ValueError:
+            dhw = 0.15
+        return {"ok": True, "readings": rows, "intervals": planning.intervals(rows),
+                "year": planning.year_estimate(rows, dhw)}
+
+    def _post_gas(self, body, delete: bool = False):
+        try:
+            ts = int(body.get("ts"))
+            m3 = None if delete else float(body.get("m3"))
+        except (TypeError, ValueError):
+            return self._send_json({"ok": False, "error": "Datum und Zählerstand (m³) sind erforderlich."}, 400)
+        if delete:
+            self.store.gas_delete(ts)
+            return self._send_json(self._gas_payload())
+        if not (0 <= m3 < 1e7):                 # also refuses nan and inf
+            return self._send_json({"ok": False, "error": "Der Zählerstand passt nicht."}, 400)
+        if not (0 < ts <= time.time() + 300):
+            return self._send_json({"ok": False, "error": "Die Ablesung liegt in der Zukunft."}, 400)
+        self.store.gas_upsert(ts, m3, str(body.get("note") or "")[:120])
+        return self._send_json(self._gas_payload())
 
     def _post_meter(self, body):
         """Add/update a utility-meter reading: time, grid import register
@@ -20788,6 +21254,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(self._appliances_payload())
             if path == "/api/meter":
                 return self._send_json(self._meter_payload())
+            if path == "/api/gas":
+                return self._send_json(self._gas_payload())
             if path == "/api/routine":
                 return self._send_json(compute_routines(self.store, self._settings_load(),
                                                         include_all=qs.get("all", ["0"])[0] == "1"))
@@ -21261,9 +21729,9 @@ class Handler(BaseHTTPRequestHandler):
         return f"{st.st_mtime_ns:x}-{st.st_size:x}"
 
     def _asset_version(self) -> str:
-        """Short tag that changes whenever app.js changes – used in its URL."""
+        """Short tag that changes whenever app.js or haus.js changes – used in their URLs."""
         try:
-            return hashlib.md5(self._file_sig(os.path.join(self.frontend_dir, "app.js")).encode()).hexdigest()[:10]
+            return hashlib.md5("|".join(self._file_sig(os.path.join(self.frontend_dir, n)) for n in ("app.js", "haus.js")).encode()).hexdigest()[:10]
         except OSError:
             return "0"
 
@@ -21299,7 +21767,8 @@ class Handler(BaseHTTPRequestHandler):
                 with open(full, "rb") as fh:
                     data = fh.read()
                 if is_html:          # point the page at the versioned script URL
-                    data = data.replace(b'src="app.js"', b'src="app.js?v=' + self._asset_version().encode() + b'"')
+                    for n in (b"app.js", b"haus.js"):
+                        data = data.replace(b'src="' + n + b'"', b'src="' + n + b'?v=' + self._asset_version().encode() + b'"')
                 text = ext in (".html", ".js", ".css", ".json", ".svg", ".webmanifest")
                 gz = gzip.compress(data, 6) if (text and len(data) >= 1024) else None
                 etag = '"' + hashlib.md5(sig.encode()).hexdigest()[:16] + '"'
@@ -21663,6 +22132,8 @@ def _bonjour_name() -> str | None:
         except Exception:
             pass
     h = socket.gethostname() or ""
+    if h and "." not in h and os.path.exists("/run/avahi-daemon/pid"):      # Raspberry Pi OS and most desktops
+        return h + ".local"
     return h if h.endswith(".local") else None
 
 
@@ -23941,6 +24412,25 @@ H3_WIN_GUESS = {"w1": "Küche", "w2": "Wohnzimmer", "w3": "Kinderzimmer 1", "w4"
                 "w6": "Flur", "w9": "Eingang", "w13": "Büro", "w8": "Wohnzimmer", "w10": "Esszimmer"}
 H3_SCENE_KEY = "house3d_scene"
 H3_SCENE_MAX = 4_000_000
+# what belongs to the shape and is needed here (v303: houses from a building plan have their own windows and PV fields)
+H3_META_KEY = "house3d_meta"
+H3_OLD = {"wins": [[w, H3_WIN_SIDE.get(w, ""), H3_WIN_GUESS.get(w, ""), H3_WIN_SAME.get(w, "")] for w in H3_WIN_IDS],
+          "pv": [{"id": "roof", "name": "Satteldach", "mods": 12, "str": 0}, {"id": "flat", "name": "Flachdach", "mods": 22, "str": 1}],
+          "gate": True, "car": True, "hp": True}
+
+
+def h3_meta(scene: dict) -> dict:
+    """Windows, PV fields and what the house has – taken from the shape the app sends.
+    An app from before v303 sends none of it: then it is the fixed model."""
+    wins, pv, at = scene.get("wins"), scene.get("pv"), scene.get("at")
+    if not isinstance(wins, list) or not isinstance(pv, list) or not isinstance(at, dict):
+        return H3_OLD
+    txt = lambda v, n=80: str(v if v is not None else "")[:n]
+    num = lambda v, d=0: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else d
+    return {"wins": [[txt(w[0], 20), txt(w[1]), txt(w[2], 40), txt(w[3], 20)] for w in wins[:120] if isinstance(w, list) and len(w) == 4],
+            "pv": [{"id": txt(p.get("id"), 20), "name": txt(p.get("name"), 40), "mods": max(1, num(p.get("mods"), 1)), "str": max(0, num(p.get("str")))}
+                   for p in pv[:12] if isinstance(p, dict) and p.get("id")],
+            "gate": bool(at.get("gate")), "car": bool(at.get("car")), "hp": bool(at.get("hp"))}
 
 
 def h3_sun(ts: float, lat: float, lon: float) -> tuple:
@@ -23999,29 +24489,33 @@ def h3_cfg(settings: dict | None) -> dict:
     return base
 
 
-def h3_assign(cfg: dict, lights: list, shutters: list) -> dict:
+def h3_assign(cfg: dict, lights: list, shutters: list, wins: list | None = None) -> dict:
     """Room, lamps and roller shutter of each window – the same rules as h3Assign
     in the app: own choice first, otherwise all lamps of the room and ONE shutter
     of the room (never an average; with several in the room it is a guess)."""
+    rows = wins if wins is not None else H3_OLD["wins"]
+    ids, same, wish = [w[0] for w in rows], {w[0]: w[3] for w in rows if w[3]}, {w[0]: w[2] for w in rows}
+    # left / middle / right in the window's name, as in the app
+    side_of = {w[0]: m_.group(0).lower() for w in rows for m_ in [re.search(r"links|mitte|rechts", w[1], re.I)] if m_}
     rooms = {x.get("room") for x in list(lights) + list(shutters) if x.get("room")}
     m = dict(cfg.get("win") or {})
     lc, sp = cfg.get("lamp") or {}, cfg.get("shut") or {}
     lamps, shd, guess, label = {}, {}, {}, {}
-    for w in H3_WIN_IDS:
+    for w in ids:
         if m.get(w) is None:
-            if w in H3_WIN_SAME:
-                m[w] = m.get(H3_WIN_SAME[w])
-            elif H3_WIN_GUESS[w] in rooms:
-                m[w] = H3_WIN_GUESS[w]
-    for w in H3_WIN_IDS:
-        v = lc.get(H3_WIN_SAME[w]) if lc.get(w) is None and w in H3_WIN_SAME else lc.get(w)
+            if w in same:
+                m[w] = m.get(same[w])
+            elif wish[w] in rooms:
+                m[w] = wish[w]
+    for w in ids:
+        v = lc.get(same[w]) if lc.get(w) is None and w in same else lc.get(w)
         own = isinstance(v, list) and bool(v)
         lamps[w] = ([] if v == "-" else [x for x in lights if x.get("id") in v] if own else
                     [x for x in lights if x.get("room") == m[w] and x.get("light")] if m.get(w) else [])
         label[w] = m.get(w) or ((lamps[w][0].get("room") or lamps[w][0].get("name") or "") if own and lamps[w] else "")
     auto, used = [], set()
-    for w in H3_WIN_IDS:
-        v = sp.get(w) or ("-" if sp.get(H3_WIN_SAME.get(w)) == "-" else "")
+    for w in ids:
+        v = sp.get(w) or ("-" if sp.get(same.get(w)) == "-" else "")
         shd[w] = None
         if not v:
             auto.append(w)
@@ -24034,13 +24528,13 @@ def h3_assign(cfg: dict, lights: list, shutters: list) -> dict:
                 and not H3_GATE.search(f"{x.get('name') or ''} {x.get('room') or ''}")] if r else []
         if not cand:
             for w in ws:
-                if w in H3_WIN_SAME:
-                    shd[w] = shd[H3_WIN_SAME[w]]
+                if w in same:
+                    shd[w] = shd[same[w]]
             continue
         free = [x for x in cand if x.get("id") not in used] or cand
         left = list(free)
         for w in ws:
-            side = H3_WIN_SIDE.get(w)
+            side = side_of.get(w)
             hit = next((x for x in left if side in (x.get("name") or "").lower()), None) if side else None
             if hit is not None:
                 shd[w] = hit
@@ -24062,16 +24556,18 @@ def h3_shut_text(shut: dict, shd: dict) -> str | None:
 
 
 def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | None, hp_on: bool, hp_w,
-                    wb_w, sun: tuple, now: float) -> dict:
+                    wb_w, sun: tuple, now: float, meta: dict | None = None) -> dict:
     """What the TV's 3D house shows right now – the same rules as h3State in the app."""
     lights = house.get("lights") or []
     wins = house.get("windows") or []
     shutters = house.get("shutters") or []
     txt = lambda x: f"{x.get('name') or ''} {x.get('room') or ''}"
-    asg = h3_assign(cfg, lights, shutters)
+    meta = meta or H3_OLD
+    ids = [w[0] for w in meta["wins"]]
+    asg = h3_assign(cfg, lights, shutters, meta["wins"])
     m, shd = asg["map"], asg["shd"]
-    lit = {w: any(x.get("on") is True for x in asg["lamps"][w]) for w in H3_WIN_IDS}
-    opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in H3_WIN_IDS}
+    lit = {w: any(x.get("on") is True for x in asg["lamps"][w]) for w in ids}
+    opened = {w: bool(m.get(w)) and any(x.get("room") == m.get(w) and x.get("open") for x in wins) for w in ids}
 
     def find(dev_id, rx, nrx=None):
         if dev_id:
@@ -24098,24 +24594,29 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
         x = next((y for y in shutters if y.get("id") == rid), None)
         return float(x["level"]) if x and x.get("level") is not None else None
     g1 = cfg.get("gar1") or (gc[0] if gc else None)
-    gar = [gval(g1)]                     # one wide garage door
-    # PV: 12 modules on the pitched roof, 22 on the flat roof, each field on one MPP tracker
+    gar = [gval(g1) if meta.get("gate") else None]      # one wide garage door
+    # PV: the fields of the model, each on one MPP tracker; several fields on one string share its power by modules
     pv_w = max(0.0, float(live["pv_w"])) if live and live.get("pv_w") is not None else house.get("pv_demo")
     ps = cfg.get("pvStr") or {}
-    rs = int(ps.get("roof")) if str(ps.get("roof", "")).strip() in ("0", "1") else 0
-    fs = int(ps.get("flat")) if str(ps.get("flat", "")).strip() in ("0", "1") else 1
 
     def sp_w(i):
         x = next((y for y in strings or [] if y.get("n") == i + 1), None)
         return max(0.0, float(x["p_w"])) if x and x.get("p_w") is not None else None
-    roof = pv_w * 12 / 34 if pv_w is not None else None
-    flat = pv_w * 22 / 34 if pv_w is not None else None
-    str_live = False
-    if rs != fs and sp_w(rs) is not None and sp_w(fs) is not None:
-        roof, flat, str_live = sp_w(rs), sp_w(fs), True
+    fields = [{**p, "str": int(ps[p["id"]]) if str(ps.get(p["id"], "")).strip() in ("0", "1", "2", "3") else p["str"]} for p in meta["pv"]]
+    strs, mods = {p["str"] for p in fields}, sum(p["mods"] for p in fields)
+    str_live = len(strs) > 1 and all(sp_w(i) is not None for i in strs)
+    for p in fields:
+        on = sum(q["mods"] for q in fields if q["str"] == p["str"])
+        w = sp_w(p["str"]) * p["mods"] / on if str_live else pv_w * p["mods"] / mods if pv_w is not None else None
+        p["w"] = None if w is None else round(w)
+        p["src"] = (f"String {p['str'] + 1}" if str_live and on == p["mods"] else
+                    "gemessen" if len(fields) == 1 and pv_w is not None else "geschätzt")
+    by = {p["id"]: p for p in fields}
+    roof, flat = (by.get(k, {}).get("w") for k in ("roof", "flat"))
+    rs, fs = by.get("roof", {}).get("str", 0), by.get("flat", {}).get("str", 1)
     car = house.get("car") or None
     ex = (car or {}).get("extra") or {}
-    car_home = not car or car.get("at_home") != 0
+    car_home = bool(meta.get("car")) and (not car or car.get("at_home") != 0)
     charging = bool(car and car.get("charging")) or bool(wb_w is not None and wb_w > 300)
     wx = h3_weather(house.get("weather"))
     el, az = sun
@@ -24129,8 +24630,8 @@ def compute_house3d(house: dict, cfg: dict, live: dict | None, strings: list | N
         "car": {"home": car_home, "known": car is not None, "soc": (car or {}).get("soc"), "charging": charging,
                 "wb_w": rnd(wb_w), "head": bool(ex.get("lights") or ex.get("moving")),
                 "tail": bool(ex.get("lights") or ex.get("moving")), "cabin": bool(car and car.get("climate_on"))},
-        "pv": {"w": rnd(pv_w), "roof": rnd(roof), "flat": rnd(flat), "live": str_live, "rs": rs, "fs": fs},
-        "hp": {"on": bool(hp_on), "w": rnd(hp_w)},
+        "pv": {"w": rnd(pv_w), "roof": rnd(roof), "flat": rnd(flat), "live": str_live, "rs": rs, "fs": fs, "fields": fields},
+        "hp": {"on": bool(hp_on) and bool(meta.get("hp")), "w": rnd(hp_w) if meta.get("hp") else None, "there": bool(meta.get("hp"))},
         "live": {k: (live or {}).get(k) for k in ("load_w", "grid_w", "batt_w", "soc")},
         "demo": bool(house.get("demo")),
     }
@@ -24969,6 +25470,12 @@ def cmd_serve(args, cfg):
     # cloud: a second start used to refresh the HomeCom token first and only then
     # fail on the busy port – leaving the running bridge with a used-up token
     _lock_fh = None if args.demo else _instance_lock(args.config)
+    if not args.demo:
+        done = bridge_backup.apply(args.config, cfg, version=_git_rev_short() or "")
+        if done:
+            print("  Sicherung wiederhergestellt." if done["ok"] else f"  ⚠️  Wiederherstellen ging nicht: {done['error']}")
+            if done["ok"]:
+                cfg = load_config(args.config)
     store = Store(cfg["db"])
     seed_products(store)                      # keep the hardware catalog in the DB
     cfg["_config_path"] = args.config
@@ -25005,6 +25512,7 @@ def cmd_serve(args, cfg):
     ctx.start_ext_poller()                    # wallbox/car via Home Assistant – only once mapped
     ctx.start_fuel_poller()                   # fuel prices – only with a Tankerkönig key
     ctx.start_bmw_poller()                    # BMW CarData – only once signed in, never in the demo
+    ctx.start_backup()                        # nightly safety copy, never in the demo
 
     # optional: start the heat-pump (HomeCom) poller if already connected – not
     # in the demo, which must never touch the real accounts (single-use tokens)
@@ -25045,6 +25553,9 @@ def cmd_serve(args, cfg):
     ip_hint = local_ip()
     mode_txt = {"demo": "DEMO", "live": "LIVE (" + cfg.get("shc_ip", "") + ")",
                 "idle": "IDLE – noch nicht gekoppelt, bitte Setup im Browser öffnen"}[ctx.mode]
+    if cfg.get("allow_public_clients") and not ctx.auth.enabled:
+        print("\n  ⚠️  allow_public_clients ist an, aber es ist kein Passwort gesetzt – wer die Adresse kennt, sieht und\n"
+              "      schaltet alles. Passwort setzen: python3 shc_bridge.py password", file=sys.stderr)
     print("\n  Bosch Home Energy bridge running")
     print(f"  Mode:        {mode_txt}")
     print(f"  Open on this machine:  http://localhost:{args.port}/")
@@ -25093,6 +25604,53 @@ def cmd_serve(args, cfg):
             _lock_fh.close()
 
 
+def cmd_password(args, cfg):
+    """Also the way back in when the password is forgotten: whoever sits at the
+    computer of the bridge may set a new one."""
+    a = bridge_auth.Auth(os.path.join(os.path.dirname(os.path.abspath(args.config)), "auth.json"))
+    if args.clear:
+        a.clear()
+        print("Passwort entfernt – im Heimnetz kommt jetzt jedes Gerät ohne Anmeldung hinein.")
+        return
+    import getpass
+    try:
+        if sys.stdin.isatty():
+            pw = getpass.getpass("Neues Passwort (mindestens 8 Zeichen, bleibt unsichtbar): ")
+            if pw != getpass.getpass("Noch einmal: "):
+                sys.exit("Die beiden Eingaben sind verschieden – nichts geändert.")
+        else:
+            pw = sys.stdin.readline().rstrip("\r\n")
+        a.set_password(pw)
+    except ValueError as exc:
+        sys.exit(f"{exc} Nichts geändert.")
+    except (EOFError, KeyboardInterrupt):
+        sys.exit("\nAbgebrochen – nichts geändert.")
+    print("Passwort gespeichert. Alle Geräte müssen sich einmal neu anmelden.")
+
+
+def cmd_backup(args, cfg):
+    try:
+        p = bridge_backup.create(args.config, cfg, version=_git_rev_short() or "", dest=args.to)
+    except (bridge_backup.BackupError, OSError) as exc:
+        sys.exit(f"Sicherung ging nicht: {exc}")
+    print(f"Gesichert: {p}  ({os.path.getsize(p) / 1e6:.1f} MB)\nDarin stehen auch deine Zugänge – bewahre die Datei wie ein Passwort auf.")
+
+
+def cmd_restore(args, cfg):
+    lock = _instance_lock(args.config)
+    try:
+        bridge_backup.stage(args.file, args.config)
+        done = bridge_backup.apply(args.config, cfg, version=_git_rev_short() or "")
+    except (bridge_backup.BackupError, OSError) as exc:
+        sys.exit(f"Wiederherstellen ging nicht: {exc}")
+    if not done or not done["ok"]:
+        sys.exit(f"Wiederherstellen ging nicht: {(done or {}).get('error')}")
+    print(f"Wiederhergestellt (Stand {datetime.fromtimestamp(done['created'] or 0):%d.%m.%Y %H:%M})."
+          + (f" Der bisherige Stand liegt in backups/{done['before']}." if done.get("before") else ""))
+    if lock is not None:
+        lock.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Bosch Smart Home energy bridge")
     parser.add_argument("--config", default=DEFAULT_CONFIG, help="path to config.json")
@@ -25113,6 +25671,15 @@ def main():
 
     sub.add_parser("diag", help="test the connection to the Bosch cloud (heat pump)")
 
+    p_pw = sub.add_parser("password", help="set, change or remove the password of the bridge (also while it runs)")
+    p_pw.add_argument("--clear", action="store_true", help="remove the password")
+
+    p_bak = sub.add_parser("backup", help="write a safety copy now")
+    p_bak.add_argument("--to", help="folder (default: bridge/backups)")
+
+    p_res = sub.add_parser("restore", help="restore a safety copy (the bridge must not be running)")
+    p_res.add_argument("file", help="energie-sicherung-….zip")
+
     args = parser.parse_args()
     cfg = load_config(args.config)
 
@@ -25122,6 +25689,12 @@ def main():
         cmd_serve(args, cfg)
     elif args.cmd == "diag":
         cmd_diag(args, cfg)
+    elif args.cmd == "password":
+        cmd_password(args, cfg)
+    elif args.cmd == "backup":
+        cmd_backup(args, cfg)
+    elif args.cmd == "restore":
+        cmd_restore(args, cfg)
 
 
 if __name__ == "__main__":

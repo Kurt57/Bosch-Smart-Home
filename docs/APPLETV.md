@@ -114,7 +114,8 @@ Wolken, Regen, Schnee, Nebel und Gewitter. Das Haus dreht sich langsam.
 So kommt das Haus auf den Fernseher: tvOS kann keine Webseiten anzeigen, deshalb zeichnet die TV-App das Haus selbst
 (nach denselben Regeln wie die App: Illustration, Flächen nach Abstand sortiert). Die **Form** des Hauses gibt die App der
 Bridge – einmal ein paar Sekunden nach dem Start und nach jeder Änderung in den 3D-Einstellungen (`POST /api/house3d/scene`,
-gespeichert in der Bridge-Datenbank, etwa 130 kB). Den **Zustand** rechnet die Bridge alle 10 Sekunden mit denselben
+gespeichert in der Bridge-Datenbank, 100 bis 200 kB). Ab v303 kommen Fensterliste, PV-Felder und die Orte von Auto,
+Wärmepumpe und Wallbox mit; ein selbst gebautes Haus braucht deshalb einmal die neue TV-App aus Xcode. Den **Zustand** rechnet die Bridge alle 10 Sekunden mit denselben
 Zuordnungen wie die App aus (je Fenster Raum, Lampen und Rollladen, Garagentore, Gartenlicht, Weglicht, PV-Strings; alles aus
 `bhe_h3d`), die TV-App holt ihn mit `GET /api/tv/house3d`, die Form mit `GET /api/tv/house3d/scene`. Steht dort
 „Noch keine Hausform“, öffne einmal die App auf dem iPhone oder iPad mit dieser Bridge. Auf dem Fernseher ist es immer
@@ -231,6 +232,12 @@ Du brauchst **Xcode** (kostenlos im Mac App Store) und eine **Apple-ID**.
    eintragen – dieselbe wie am iPhone (z. B. `192.168.2.20:8090`, `mac-name.local:8090` oder die
    Tailscale-Adresse). Tippen geht auch übers iPhone: Es meldet sich mit einer Tastatur für das Apple TV.
    Fragt das Apple TV, ob die App Geräte im lokalen Netzwerk finden darf: **Erlauben**.
+
+### Bridge mit Passwort (ab v291)
+
+Hat die Bridge ein [Passwort](INSTALLATION.md#passwort), zeigt das Apple TV einen sechsstelligen Code. Am iPhone unter
+**Setup → System → Passwort & Geräte** eingeben, freigeben, fertig – es bleibt angemeldet. Dafür muss die App auf dem Apple TV
+auf dem Stand v291 sein (in Xcode neu installieren); eine ältere zeigt nur „Fehler 401“.
 
 ### Gültigkeit der Installation
 

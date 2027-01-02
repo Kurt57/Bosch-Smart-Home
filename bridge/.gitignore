@@ -10,3 +10,16 @@ __pycache__/
 config.json.tmp
 # cameras: helper programs, HomeKit keys and pairings
 camdata/
+# password (hash) and signed-in devices, safety copies
+auth.json
+auth.json.tmp
+backups/
+restore-pending.zip*
+restore-result.json
+.wiederherstellung-*/
+.hochgeladen-*
+energy.db.defekt-*
+*.neu
+# read-only key for updates from a private GitHub project
+.github-key
+.github-key.pub
