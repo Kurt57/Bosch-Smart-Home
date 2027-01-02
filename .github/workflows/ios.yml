@@ -118,7 +118,7 @@ jobs:
           open_app $A; sleep 40                      # warming up
           if [ "${{ matrix.part }}" = pages ]; then
             shot 0-start 15
-            pages() { local n=$1 page=$2 count=$3; shift 3; for i in $(seq 0 $((count - 1))); do shot "$n-$((i + 1))" 9 $A -page "$page" -shift $((i * 640)) "$@"; done; }
+            pages() { local n=$1 page=$2 count=$3; shift 3; for i in $(seq 0 $((count - 1))); do shot "$n-$((i + 1))" 18 $A -page "$page" -shift $((i * 640)) "$@"; done; }
             pages 1-jetzt now 4
             pages 2-solar solar 5
             pages 3-waerme heat 4
