@@ -13627,7 +13627,8 @@ def fuel_poll_once(cfg, store, settings, now=None, getter=None) -> dict:
     lv = {f: v for f in fuelprice.FUELS if (v := fuelprice.level(rows, f))}
     if not lv:
         return {"ok": False, "error": f"Im Umkreis von {rad:g} km ist gerade keine offene Tankstelle mit Preis."}
-    store.fuel_add(_local_day(now), lv)
+    if 6 <= time.localtime(now).tm_hour < 22:    # at night few are open, and dear: shown, but not part of the day
+        store.fuel_add(_local_day(now), lv)
     return {"ok": True, "ts": now, "levels": lv, "stations": rows[:40], "radius": rad}
 
 
@@ -17652,6 +17653,7 @@ class Handler(BaseHTTPRequestHandler):
         L = self.ctx.fuel_last or {}
         out = {"connected": fuel_configured(self.cfg), "radius": self.cfg.get("tanker_radius") or 5,
                "location": bool(st.get("bhe_pv_lat") and st.get("bhe_pv_lon")), "error": self.ctx.fuel_last_error,
+               "night": bool(L.get("ts")) and not 6 <= time.localtime(L["ts"]).tm_hour < 22,
                "ts": L.get("ts"), "levels": L.get("levels"), "stations": L.get("stations") or []}
         if self.ctx.mode == "demo":
             p = list(demo_fuel_days(datetime.now().date()).values())[-1]

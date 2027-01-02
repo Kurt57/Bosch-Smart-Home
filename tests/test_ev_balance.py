@@ -238,6 +238,7 @@ class Fuel(unittest.TestCase):
             self.assertTrue(sb.fuel_poll_once(cfg, s, st, now, getter=lambda p: self.ANS)["ok"])
             up = {"ok": True, "stations": [{"isOpen": True, "diesel": 1.72}]}
             sb.fuel_poll_once(cfg, s, st, now + 3600, getter=lambda p: up)
+            self.assertTrue(sb.fuel_poll_once(cfg, s, st, now + 14 * 3600, getter=lambda p: up)["ok"])   # 2 o'clock at night
             self.assertEqual(s.fuel_days("diesel"), {"2026-03-02": 1.67})
 
 
